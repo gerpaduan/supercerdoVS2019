@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-11-27 - POS sin conexión: teclado del POS normal, usuario que sigue y venta en curso que pasa
+
+- **Cambio:** Código+Enter → Cantidad (balanza o 1) → Enter; Fin y 1-7 para cobrar (4 Cta. Cte. no usable, 7/+ mixto); aviso «Venta registrada»; lista de todas las ventas sin conexión; sigue el usuario que operaba en la pestaña; la venta en curso pasa con su clientId (y desde el error de Finalizar); no se vuelve al POS normal con una venta a medio cargar. Ver `docs/DECISIONS.md` (2026-11-27 (d)).
+- **Archivos:** `wwwroot/pos-offline.html`, `wwwroot/Scripts/app/pos-offline-{app,online,db,traspaso}.js`, `wwwroot/sw-pos.js`, `wwwroot/lib/sweetalert2/`, `wwwroot/Scripts/app/forma-pago.js`, `Views/Shared/_PosOffline.cshtml`, `Views/Login/Index.cshtml`, `Controllers/VentasController.PosOffline.cs`, `WebCore.Tests/js/pos-offline-traspaso.test.js`; manual `Ventas.POS.md`, `ventas-y-pos.md`.
+- **Prueba de punta a punta (copia local, servidor detenido):** error de Finalizar → «Seguir sin conexión con esta venta» y banda de corte → la venta pasó con su clientId, mismo usuario, caja abierta sin conexión; al volver subieron caja y venta, una sola venta y el borrador quedó FINALIZADA; reenviar el mismo clientId no duplica (por clave única y por borrador). Se encontró y corrigió que el POS normal volvía a guardar el carrito (con clientId nuevo) al irse de la página.
+- **Pendiente:** no desplegado; sin corte de internet real ni celular.
+
 ## 2026-11-27 - Líneas de venta: filtros de descuento/recargo y anulaciones
 
 - **Cambio:** dos filtros nuevos, columna «Desc./Rec.», marcas de anulación y venta cancelada, y resaltados más suaves. Ver `docs/DECISIONS.md` (2026-11-27 (c)).

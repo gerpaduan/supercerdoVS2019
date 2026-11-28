@@ -33,7 +33,9 @@ var ARCHIVOS = [
     'Scripts/app/pos-offline-ticket.js',
     'Scripts/app/pos-offline-app.js',
     'Scripts/carnisys.balanza.js',
-    'lib/bootstrap/dist/css/bootstrap.min.css'
+    'lib/bootstrap/dist/css/bootstrap.min.css',
+    // Copia local de SweetAlert2 11.26.25 (aviso de venta registrada sin internet).
+    'lib/sweetalert2/sweetalert2.all.min.js'
 ].map(function (a) { return BASE + a; });
 
 self.addEventListener('install', function (event) {

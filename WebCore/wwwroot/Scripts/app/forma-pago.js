@@ -1077,10 +1077,23 @@ function finalizarVenta(data) {
         },
 
         error: function (xhr) {
+            // POS sin conexion (2026-11-27): si Finalizar no llego al servidor (sin red o proxy caido) y la PC esta preparada,
+            // se ofrece seguir con ESTA venta sin conexion (pos-offline-online.js la lleva con su mismo clientId).
+            const sinServidor = xhr.status === 0 || xhr.status === 502 || xhr.status === 503 || xhr.status === 504;
+            const ofrecerSinConexion = sinServidor && !payload.cobroSaldo
+                && window.PosOfflineOnline && window.PosOfflineOnline.disponible();
             Swal.fire({
                 icon: 'error',
                 title: 'Error',
-                text: getMensajeErrorFinalizarVenta(xhr.responseJSON) || 'Error del servidor'
+                text: getMensajeErrorFinalizarVenta(xhr.responseJSON) || 'Error del servidor',
+                showDenyButton: !!ofrecerSinConexion,
+                denyButtonText: 'Seguir sin conexión con esta venta'
+            }).then(function (r) {
+                if (!r.isDenied) return;
+                const $modalFp = $('#modalFormaPago');
+                if (!$modalFp.hasClass('show')) { window.PosOfflineOnline.pasarASinConexion(); return; }
+                $modalFp.one('hidden.bs.modal', function () { window.PosOfflineOnline.pasarASinConexion(); });
+                $modalFp.modal('hide');
             });
             window.POSFinalizandoVenta = false;
             window.POSVentaFinalizada = false;

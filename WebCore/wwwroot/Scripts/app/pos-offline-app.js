@@ -3,6 +3,12 @@
  *   datos guardados y vigentes? -> quien vende (contraseña o PIN) -> caja (la que informo el servidor, o apertura sin conexion)
  *   -> venta (codigo / F10 / balanza, Consumidor Final, sin descuentos) -> cobro (todas las formas menos Cta Cte)
  *   -> la venta va a la cola (IndexedDB) y sale el ticket. Cuando vuelve la conexion se suben solas (PosOfflineSync).
+ * Teclado (2026-11-27, igual que el POS normal): Codigo + Enter -> Cantidad (peso de la balanza o unidades) + Enter ->
+ * agrega y vuelve a Codigo; Fin -> "Cobrar con" con 1 Efectivo, 2 Debito, 3 Credito, 4 Cta. Cte. (se ve pero no se puede
+ * usar), 5 QR, 6 Transferencia, 7 o + Pago mixto; Enter registra; Esc vuelve a Codigo.
+ * Quien vende: si en esta pestaña venia operando un usuario con sesion (relevo que deja pos-offline-online.js en
+ * sessionStorage), sigue ese mismo; en una pestaña nueva, con el navegador recien abierto o despues de "Salir" se pide.
+ * La venta en curso del POS normal llega como 'traspaso' (ver pos-offline-traspaso.js) y conserva su clientId.
  * Nada de esto toca el servidor mientras no hay conexion. Detalle: docs/03-modulos/ventas-y-pos.md "POS sin conexion".
  */
 (function (window, document) {
@@ -23,13 +29,25 @@
     var USUARIOS_PARA_BUSCADOR = 8;
     // Dias restantes a partir de los cuales se avisa que el permiso esta por vencer.
     var DIAS_AVISO_VENCIMIENTO = 3;
+    // Sesion de esta pestaña y relevo del POS normal (sessionStorage: se borran solos al cerrar la pestaña). El relevo lo
+    // escribe pos-offline-online.js; Views/Login/Index.cshtml borra los dos al cerrar sesion.
+    var CLAVE_SESION = 'carnisys-pos-offline-sesion';
+    var CLAVE_RELEVO = 'carnisys-pos-offline-relevo';
+    // Historial de ventas sin conexion de esta PC (incluye las ya subidas): tope de filas y de dias.
+    var MAX_HISTORIAL = 300;
+    var DIAS_HISTORIAL = 7;
+    // Mismos numeros que el POS normal (forma-pago.js obtenerAtajoFormaPago). Cta. Cte. se muestra para no cambiar la
+    // costumbre del cajero, pero sin conexion no se puede usar.
     var FORMAS = [
         { clave: 'Efectivo', texto: 'Efectivo', tecla: '1' },
         { clave: 'Debito', texto: 'Débito', tecla: '2' },
         { clave: 'Credito', texto: 'Crédito', tecla: '3' },
-        { clave: 'Qr', texto: 'QR', tecla: '4' },
-        { clave: 'Transferencia', texto: 'Transferencia', tecla: '5' }
+        { clave: 'CtaCte', texto: 'Cta. Cte.', tecla: '4', noDisponible: true },
+        { clave: 'Qr', texto: 'QR', tecla: '5' },
+        { clave: 'Transferencia', texto: 'Transferencia', tecla: '6' },
+        { clave: 'Mixto', texto: 'Pago mixto', tecla: '7', mixto: true }
     ];
+    var TECLA_MIXTO_POS = '+';
 
     var estado = {
         catalogo: null,
@@ -37,12 +55,64 @@
         sesion: null,
         usuarioElegido: null,
         carrito: [],
+        // clientId del carrito en curso: el de la venta traida del POS normal, o null (se crea al registrar).
+        clientIdCarrito: null,
+        // Paso del teclado: 'codigo' | 'cantidad' | 'pago'.
+        paso: 'codigo',
+        // Producto leido que espera la cantidad: { resultado, codigo }.
+        seleccion: null,
+        // Forma elegida en "Cobrar con" (objeto de FORMAS) o null.
+        forma: null,
+        recien: null,
         causa: null,
         online: false,
-        cobro: null,
         ultimoVisto: 0,
         vigencia: null
     };
+
+    // ---------------------------------------------------------------- sesion de la pestaña
+
+    function leerJsonSesion(clave) {
+        try {
+            var t = window.sessionStorage.getItem(clave);
+            return t ? JSON.parse(t) : null;
+        } catch (e) {
+            console.warn('POS sin conexión: no se pudo leer ' + clave, e);
+            return null;
+        }
+    }
+
+    function guardarSesion(s) {
+        try { window.sessionStorage.setItem(CLAVE_SESION, JSON.stringify(s)); }
+        catch (e) { console.warn('POS sin conexión: no se pudo guardar la sesión de la pestaña', e); }
+    }
+
+    function borrarSesion(conRelevo) {
+        try {
+            window.sessionStorage.removeItem(CLAVE_SESION);
+            if (conRelevo) window.sessionStorage.removeItem(CLAVE_RELEVO);
+        } catch (e) { console.warn('POS sin conexión: no se pudo borrar la sesión de la pestaña', e); }
+    }
+
+    function usuarioGuardado(id) {
+        return (estado.catalogo.usuarios || []).filter(function (u) { return u.id === id; })[0] || null;
+    }
+
+    // Quien vende al abrir la pagina: la sesion de esta pestaña (F5) o el usuario que venia operando con conexion en ella.
+    // Tiene que estar entre los usuarios guardados para vender sin conexion y, el relevo, ser de la misma sucursal.
+    function sesionInicial() {
+        var limite = HORAS_SESION * 3600 * 1000;
+        var s = leerJsonSesion(CLAVE_SESION);
+        if (s && Date.now() - s.inicio < limite && usuarioGuardado(s.idUsuario)) return s;
+        var r = leerJsonSesion(CLAVE_RELEVO);
+        var u = r && usuarioGuardado(Number(r.idUsuario));
+        if (u && Number(r.idSucursal) === idSucursal() && Date.now() - Number(r.visto) < limite) {
+            s = { idUsuario: u.id, nombre: u.nombre, admin: !!u.admin, inicio: Date.now(), viaRelevo: true };
+            guardarSesion(s);
+            return s;
+        }
+        return null;
+    }
 
     function $(id) { return document.getElementById(id); }
     function mostrar(id, si) { $(id).hidden = !si; }
@@ -141,7 +211,8 @@
         if (estado.vigencia.motivo === 'vencida' && estado.catalogo.usuarios && estado.catalogo.usuarios.length) {
             estado.catalogo = Vig.sinClaves(estado.catalogo);
             estado.sesion = null;
-            Promise.all([Db.guardar('catalogo', estado.catalogo), Db.borrar('sesion')])
+            borrarSesion(true);
+            Db.guardar('catalogo', estado.catalogo)
                 .catch(function (e) { console.warn('No se pudieron borrar las claves vencidas', e); });
         }
         noPreparada(Vig.texto(estado.vigencia.motivo));
@@ -157,25 +228,83 @@
         });
     }
 
+    function textoForma(clave) {
+        var f = FORMAS.filter(function (x) { return x.clave === clave; })[0];
+        return f ? f.texto : (clave || '');
+    }
+
+    // Historial de lo hecho sin conexion en esta PC (kv 'historial'): la cola solo guarda lo que falta subir, esto conserva
+    // tambien lo ya subido para mostrar "todas las ventas sin conexion". Se poda por cantidad y antiguedad.
+    function agregarHistorial(item, operacion) {
+        return Db.leer('historial').then(function (lista) {
+            var limite = Date.now() - DIAS_HISTORIAL * 24 * 3600 * 1000;
+            lista = (Array.isArray(lista) ? lista : []).filter(function (h) { return h && h.fecha >= limite; });
+            lista.push({
+                clientId: item.clientId, tipo: item.tipo, fecha: item.orden || Date.now(), fechaTexto: item.fechaTexto,
+                vendedor: item.nombreVendedor || '', operacion: operacion, total: item.tipo === 'caja' ? item.pedido.cajaInicio : item.total
+            });
+            return Db.guardar('historial', lista.slice(-MAX_HISTORIAL));
+        }).catch(function (e) { console.warn('POS sin conexión: no se pudo guardar el historial', e); });
+    }
+
+    function filaHistorial(h, estadoCola) {
+        var tr = document.createElement('tr');
+        if (estado.recien && h.clientId === estado.recien) tr.className = 'recien';
+        [h.fechaTexto, h.vendedor, h.operacion].forEach(function (t) {
+            var td = document.createElement('td');
+            td.textContent = t || '';
+            tr.appendChild(td);
+        });
+        var tdTotal = document.createElement('td');
+        tdTotal.className = 'text-end';
+        tdTotal.textContent = dinero(h.total);
+        tr.appendChild(tdTotal);
+        var tdEstado = document.createElement('td');
+        var marca = document.createElement('span');
+        if (estadoCola && estadoCola.estado === 'rechazada') {
+            marca.className = 'estado-rechazada';
+            marca.textContent = 'Revisar: ' + (estadoCola.motivo || '');
+        } else if (estadoCola) {
+            marca.className = 'estado-pendiente';
+            marca.textContent = 'Pendiente de subir';
+        } else {
+            marca.className = 'estado-subida';
+            marca.textContent = 'Subida';
+        }
+        tdEstado.appendChild(marca);
+        tr.appendChild(tdEstado);
+        return tr;
+    }
+
     function refrescarCola() {
-        return Db.cola().then(function (cola) {
+        return Promise.all([Db.cola(), Db.leer('historial')]).then(function (v) {
+            var cola = v[0];
+            var historial = Array.isArray(v[1]) ? v[1] : [];
             var pendientes = cola.filter(function (i) { return i.estado === 'pendiente'; });
-            var rechazadas = cola.filter(function (i) { return i.estado === 'rechazada'; });
             $('textoPendientes').textContent = pendientes.length
                 ? pendientes.length + (pendientes.length === 1 ? ' operación pendiente de subir' : ' operaciones pendientes de subir')
                 : 'Nada pendiente de subir';
-            mostrar('vistaCola', cola.length > 0);
+
+            // Filas: el historial, mas lo de la cola que no figure en el (operaciones anteriores a este cambio).
+            var enCola = {};
+            cola.forEach(function (i) { enCola[i.clientId] = i; });
+            var filas = historial.slice();
+            var vistos = {};
+            filas.forEach(function (h) { vistos[h.clientId] = true; });
+            cola.forEach(function (i) {
+                if (vistos[i.clientId]) return;
+                filas.push({
+                    clientId: i.clientId, tipo: i.tipo, fecha: i.orden, fechaTexto: i.fechaTexto, vendedor: i.nombreVendedor,
+                    operacion: i.tipo === 'caja' ? 'Apertura de caja' : textoForma(i.pedido.formaPago),
+                    total: i.tipo === 'caja' ? i.pedido.cajaInicio : i.total
+                });
+            });
+            filas.sort(function (a, b) { return (b.fecha || 0) - (a.fecha || 0); });
+
+            mostrar('vistaCola', filas.length > 0);
             var lista = $('listaCola');
             lista.innerHTML = '';
-            cola.slice().reverse().forEach(function (i) {
-                var div = document.createElement('div');
-                div.className = 'border-bottom py-1' + (i.estado === 'rechazada' ? ' estado-rechazada' : '');
-                var desc = i.tipo === 'caja'
-                    ? 'Apertura de caja · ' + i.fechaTexto + ' · ' + dinero(i.pedido.cajaInicio)
-                    : 'Venta · ' + i.fechaTexto + ' · ' + (i.pedido.formaPago || '') + ' · ' + dinero(i.total);
-                div.textContent = desc + ' · ' + (i.nombreVendedor || '') + (i.estado === 'rechazada' ? ' · REVISAR: ' + (i.motivo || '') : ' · pendiente');
-                lista.appendChild(div);
-            });
+            filas.forEach(function (h) { lista.appendChild(filaHistorial(h, enCola[h.clientId])); });
             return cola;
         });
     }
@@ -183,7 +312,7 @@
     function irA(vista) {
         ['vistaNoPreparada', 'vistaLogin', 'vistaCaja', 'vistaVenta'].forEach(function (v) { mostrar(v, v === vista); });
         actualizarFranja();
-        if (vista === 'vistaVenta') { renderCarrito(); $('inputCodigo').focus(); }
+        if (vista === 'vistaVenta') { renderCarrito(); irACodigo(); }
         if (vista === 'vistaCaja') $('inputCajaInicio').focus();
     }
 
@@ -229,14 +358,19 @@
             $('inputPin').value = '';
             if (!r.ok) { mensaje('mensajeLogin', r.mensaje); return; }
             estado.sesion = { idUsuario: u.id, nombre: u.nombre, admin: !!u.admin, inicio: Date.now() };
-            return Db.guardar('sesion', estado.sesion).then(irSegunCaja);
+            guardarSesion(estado.sesion);
+            return irSegunCaja();
         }).catch(function (e) { mensaje('mensajeLogin', e.message); });
     }
 
+    // "Salir": tambien se descarta el relevo, asi un F5 no vuelve a entrar solo con el usuario anterior.
     function salir() {
         estado.sesion = null;
         estado.carrito = [];
-        Db.borrar('sesion').then(function () { irA('vistaLogin'); renderUsuarios(); });
+        estado.clientIdCarrito = null;
+        borrarSesion(true);
+        irA('vistaLogin');
+        renderUsuarios();
     }
 
     // ---------------------------------------------------------------- caja
@@ -245,8 +379,30 @@
         return Promise.all([Db.leer('cajas'), recuperarCarrito()]).then(function (valores) {
             var cajas = valores[0];
             var caja = cajas && cajas[claveCaja()];
-            irA(caja && caja.abierta ? 'vistaVenta' : 'vistaCaja');
+            return cargarTraspaso().then(function () {
+                irA(caja && caja.abierta ? 'vistaVenta' : 'vistaCaja');
+            });
         });
+    }
+
+    // Venta en curso traida del POS normal (la deja pos-offline-online.js al pasar a sin conexion). Se carga si es de este
+    // vendedor y sucursal y no hay otra venta sin conexion a medio hacer; si la hay, espera a que se termine esa.
+    function cargarTraspaso() {
+        return Db.leer('traspaso').then(function (t) {
+            if (!t || !estado.sesion) return;
+            if (Date.now() - Number(t.creado) > HORAS_SESION * 3600 * 1000) return Db.borrar('traspaso');
+            if (t.idUsuario !== estado.sesion.idUsuario || Number(t.idSucursal) !== idSucursal()) return;
+            if (estado.carrito.length > 0) {
+                mostrarAviso('Hay una venta traída del POS normal: se carga cuando termines o vacíes esta.');
+                return;
+            }
+            estado.carrito = Array.isArray(t.lineas) ? t.lineas : [];
+            estado.clientIdCarrito = t.clientId || null;
+            return Db.borrar('traspaso').then(function () {
+                guardarCarrito();
+                mostrarAviso('Se trajo la venta en curso del POS normal. Revisá los productos antes de cobrar.');
+            });
+        }).catch(function (e) { console.warn('POS sin conexión: no se pudo leer la venta traída del POS normal', e); });
     }
 
     function idSucursal() {
@@ -282,6 +438,7 @@
             }
         };
         Db.encolar(item)
+            .then(function () { return agregarHistorial(item, 'Apertura de caja'); })
             .then(function () { return Db.leer('cajas'); })
             .then(function (cajas) {
                 cajas = cajas || {};
@@ -312,91 +469,190 @@
             b.type = 'button';
             b.className = 'btn btn-sm btn-outline-danger';
             b.textContent = 'Quitar';
-            b.addEventListener('click', function () { estado.carrito.splice(i, 1); renderCarrito(); $('inputCodigo').focus(); });
+            b.addEventListener('click', function () { estado.carrito.splice(i, 1); renderCarrito(); irACodigo(); });
             tdQuitar.appendChild(b);
             tr.appendChild(tdQuitar);
             cuerpo.appendChild(tr);
         });
         $('textoTotal').textContent = dinero(totalCon('Efectivo'));
+        mostrar('btnVaciar', estado.carrito.length > 0);
+        if (estado.carrito.length === 0) estado.clientIdCarrito = null;
         renderBotonesPago();
         guardarCarrito();
     }
 
     // El carrito en curso se guarda en la PC en cada cambio: un corte de luz o una recarga no lo pierde (mismo criterio
-    // que el borrador del POS normal). Se recupera solo para el mismo vendedor.
+    // que el borrador del POS normal). Se recupera solo para el mismo vendedor, con su clientId (venta traida del POS normal).
     function guardarCarrito() {
         if (!estado.sesion) return;
-        Db.guardar('carrito', { idVendedor: estado.sesion.idUsuario, lineas: estado.carrito }).catch(function (e) {
-            console.warn('No se pudo guardar el carrito sin conexión', e);
-        });
+        Db.guardar('carrito', { idVendedor: estado.sesion.idUsuario, lineas: estado.carrito, clientId: estado.clientIdCarrito })
+            .catch(function (e) { console.warn('No se pudo guardar el carrito sin conexión', e); });
     }
 
     function recuperarCarrito() {
         return Db.leer('carrito').then(function (c) {
-            estado.carrito = c && estado.sesion && c.idVendedor === estado.sesion.idUsuario && Array.isArray(c.lineas) ? c.lineas : [];
-        }).catch(function () { estado.carrito = []; });
+            var propio = c && estado.sesion && c.idVendedor === estado.sesion.idUsuario && Array.isArray(c.lineas);
+            estado.carrito = propio ? c.lineas : [];
+            estado.clientIdCarrito = propio && c.lineas.length ? (c.clientId || null) : null;
+        }).catch(function () { estado.carrito = []; estado.clientIdCarrito = null; });
     }
 
+    function vaciarVenta() {
+        if (!estado.carrito.length) return;
+        confirmar('¿Vaciar la venta?', 'Se quitan todos los productos cargados.', 'Vaciar').then(function (si) {
+            if (!si) { irACodigo(); return; }
+            estado.carrito = [];
+            estado.clientIdCarrito = null;
+            renderCarrito();
+            irACodigo();
+            cargarTraspaso().then(function () { renderCarrito(); });
+        });
+    }
+
+    // "Cobrar con": un boton por forma con su tecla y el total con esa forma. La elegida queda resaltada y mas grande.
     function renderBotonesPago() {
         var cont = $('botonesPago');
         cont.innerHTML = '';
         var hay = estado.carrito.length > 0;
+        cont.classList.toggle('con-eleccion', !!estado.forma);
         FORMAS.forEach(function (f) {
             var b = document.createElement('button');
             b.type = 'button';
-            b.className = 'btn ' + (f.clave === 'Efectivo' ? 'btn-success' : 'btn-outline-primary');
-            b.disabled = !hay;
-            b.innerHTML = '';
-            b.appendChild(document.createTextNode(f.texto + ' (' + f.tecla + ')'));
+            b.className = 'btn ' + (f.noDisponible ? 'btn-outline-secondary no-disponible' : 'btn-outline-primary')
+                + (estado.forma === f ? ' elegida' : '');
+            b.disabled = !hay && !f.noDisponible;
+            if (f.noDisponible) { b.setAttribute('aria-disabled', 'true'); b.title = 'No disponible sin conexión'; }
+            var tecla = document.createElement('span');
+            tecla.className = 'tecla';
+            tecla.textContent = f.tecla;
+            b.appendChild(tecla);
+            b.appendChild(document.createTextNode(f.texto));
             var small = document.createElement('small');
-            small.textContent = hay ? dinero(totalCon(f.clave)) : '';
+            small.textContent = f.noDisponible ? 'no disponible' : (hay && !f.mixto ? dinero(totalCon(f.clave)) : '');
             b.appendChild(small);
-            b.addEventListener('click', function () { cobrar(f.clave, false); });
+            b.addEventListener('click', function () { elegirForma(f); });
             cont.appendChild(b);
         });
-        var mixto = document.createElement('button');
-        mixto.type = 'button';
-        mixto.className = 'btn btn-outline-secondary';
-        mixto.disabled = !hay;
-        mixto.textContent = 'Pago mixto (6)';
-        mixto.addEventListener('click', function () { cobrar(null, true); });
-        cont.appendChild(mixto);
     }
 
-    // Cantidad para la linea, mismo criterio que pos-product.js: etiqueta de peso > campo Cantidad > codigo escaneado
-    // (EAN valido: 1, aunque sea pesable, porque la etiqueta ya trae el precio) > balanza (pesable) > 1.
-    function cantidadPara(resultado, codigo) {
-        if (resultado.cantidadSugerida) return { ok: true, valor: Number(resultado.cantidadSugerida), balanza: false };
-        var tipeada = numero($('inputCantidad').value);
-        if (tipeada > 0) return { ok: true, valor: tipeada, balanza: false };
-        if (Buscar.esEan13Valido(codigo) || Buscar.esEan8Valido(codigo)) return { ok: true, valor: 1, balanza: false };
-        if (resultado.pesable && window.CarnisysBalanza && window.CarnisysBalanza.estaDisponible()) {
-            var v = window.CarnisysBalanza.validarParaAgregar();
-            if (!v.ok) return { ok: false, mensaje: v.mensaje + ' O escribí la cantidad a mano.' };
-            return { ok: true, valor: Number(v.lectura.peso), balanza: true };
-        }
-        if (resultado.pesable) return { ok: false, mensaje: 'Producto pesable: ingresá la cantidad en kg (la balanza no responde).' };
-        return { ok: true, valor: 1, balanza: false };
+    // ---------------------------------------------------------------- codigo y cantidad
+
+    function balanzaLista() { return !!(window.CarnisysBalanza && window.CarnisysBalanza.estaDisponible()); }
+
+    function pesoActual() {
+        var l = balanzaLista() && window.CarnisysBalanza.lecturaVigente ? window.CarnisysBalanza.lecturaVigente() : null;
+        return l && l.peso > 0 ? Number(l.peso) : 0;
     }
 
-    function agregarPorCodigo(codigo) {
+    function textoKg(n) { return Number(n).toLocaleString('es-AR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
+
+    // Vuelve al campo Codigo (paso inicial): suelta el producto en espera y la forma de pago elegida.
+    function irACodigo() {
+        estado.paso = 'codigo';
+        estado.seleccion = null;
+        estado.forma = null;
+        var cant = $('inputCantidad');
+        cant.value = '';
+        cant.disabled = true;
+        cant.classList.remove('campo-activo');
+        delete cant.dataset.manual;
+        $('labelCantidad').textContent = 'Cantidad';
+        $('tarjetaPago').classList.remove('activa');
+        limpiarCobro();
+        renderBotonesPago();
+        $('inputCodigo').focus();
+    }
+
+    // Cantidad para un codigo que se agrega directo, mismo criterio que pos-product.js: etiqueta de peso > codigo escaneado
+    // (EAN valido: 1, aunque sea pesable, porque la etiqueta ya trae el precio).
+    function cantidadDirecta(resultado, codigo) {
+        if (resultado.cantidadSugerida) return Number(resultado.cantidadSugerida);
+        if (Buscar.esEan13Valido(codigo) || Buscar.esEan8Valido(codigo)) return 1;
+        return 0;
+    }
+
+    // Enter en Codigo: un codigo escaneado o una etiqueta de balanza se agregan directo; si no, pasa a Cantidad con el peso
+    // de la balanza (pesable) o 1 (unitario) para confirmar con Enter.
+    function leerCodigo(codigo) {
+        codigo = String(codigo || '').trim();
+        if (!codigo) return;
         var r = Buscar.buscarProducto(codigo, $('chkPrecioManual').checked, estado.catalogo);
-        if (r.error || r.success === false) { mensaje('mensajeVenta', r.error || r.message); return false; }
-        var cant = cantidadPara(r, String(codigo).trim());
-        if (!cant.ok) { mensaje('mensajeVenta', cant.mensaje); return false; }
+        if (r.error || r.success === false) {
+            mensaje('mensajeVenta', r.error || r.message);
+            $('inputCodigo').select();
+            return;
+        }
+        mensaje('mensajeVenta', '');
+        var directa = cantidadDirecta(r, codigo);
+        if (directa > 0) {
+            if (agregarLinea(r, directa, false)) $('textoProducto').textContent = 'Agregado: ' + r.nombre + '.';
+            return;
+        }
+        estado.paso = 'cantidad';
+        estado.seleccion = { resultado: r, codigo: codigo };
+        var cant = $('inputCantidad');
+        cant.disabled = false;
+        cant.classList.add('campo-activo');
+        delete cant.dataset.manual;
+        if (r.pesable) {
+            $('labelCantidad').textContent = 'Cantidad (kg)';
+            var peso = pesoActual();
+            cant.value = peso > 0 ? textoKg(peso) : '';
+            $('textoProducto').textContent = r.nombre + ' · ' + dinero(r.precioKg) + '/kg · '
+                + (balanzaLista() ? 'toma el peso de la balanza; Enter agrega.' : 'escribí los kg y Enter (la balanza no responde).');
+        } else {
+            $('labelCantidad').textContent = 'Cantidad (unidades)';
+            cant.value = '1';
+            $('textoProducto').textContent = r.nombre + ' · ' + dinero(r.precioKg) + ' · escribí la cantidad y Enter.';
+        }
+        cant.focus();
+        cant.select();
+    }
+
+    // La balanza actualiza Cantidad mientras se pesa, salvo que el cajero haya escrito un numero.
+    function alLeerPeso(lectura) {
+        $('textoBalanza').textContent = lectura && lectura.peso > 0 ? 'Balanza: ' + lectura.peso + ' kg' : '';
+        var cant = $('inputCantidad');
+        if (estado.paso !== 'cantidad' || !estado.seleccion || !estado.seleccion.resultado.pesable || cant.dataset.manual) return;
+        var peso = pesoActual();
+        cant.value = peso > 0 ? textoKg(peso) : '';
+    }
+
+    // Enter en Cantidad. Pesable sin tocar el campo: se exige el peso estable de la balanza (como el POS normal); con un
+    // numero escrito a mano, manda lo escrito.
+    function confirmarCantidad() {
+        var sel = estado.seleccion;
+        if (!sel) { irACodigo(); return; }
+        var cant = $('inputCantidad');
+        var valor;
+        var deBalanza = false;
+        if (sel.resultado.pesable && !cant.dataset.manual && balanzaLista()) {
+            var v = window.CarnisysBalanza.validarParaAgregar();
+            if (!v.ok) { mensaje('mensajeVenta', v.mensaje + ' O escribí la cantidad a mano.'); cant.select(); return; }
+            valor = Number(v.lectura.peso);
+            deBalanza = true;
+        } else {
+            valor = numero(cant.value);
+        }
+        if (!(valor > 0)) { mensaje('mensajeVenta', 'Cantidad inválida.'); cant.select(); return; }
+        if (agregarLinea(sel.resultado, valor, deBalanza)) $('textoProducto').textContent = 'Agregado: ' + sel.resultado.nombre + '. Seguí con otro código o Fin para cobrar.';
+    }
+
+    function agregarLinea(r, cantidad, deBalanza) {
         if (estado.carrito.length >= (estado.config.maxLineas || 300)) { mensaje('mensajeVenta', 'La venta llegó al máximo de líneas.'); return false; }
         estado.carrito.push({
             codigo: r.codigo,
             nombre: r.nombre,
-            cantKg: redondearCantidad(cant.valor),
+            cantKg: redondearCantidad(cantidad),
             precioBase: r.precioKg,
             origenPrecio: r.origenPrecio,
-            balanza: cant.balanza
+            balanza: deBalanza
         });
         mensaje('mensajeVenta', '');
-        $('inputCantidad').value = '';
+        $('inputCodigo').value = '';
         $('chkPrecioManual').checked = false;
         renderCarrito();
+        irACodigo();
         return true;
     }
 
@@ -425,8 +681,8 @@
             b.appendChild(der);
             b.addEventListener('click', function () {
                 mostrar('capaBuscar', false);
-                if (agregarPorCodigo(String(p.codigo))) $('inputCodigo').value = '';
-                $('inputCodigo').focus();
+                $('inputCodigo').value = String(p.codigo);
+                leerCodigo(String(p.codigo));
             });
             lista.appendChild(b);
         });
@@ -434,61 +690,147 @@
 
     // ---------------------------------------------------------------- cobro
 
-    function cobrar(forma, mixto) {
-        if (estado.carrito.length === 0) return;
-        if (!mixto && forma !== 'Efectivo') { registrarVenta(forma, false, 0, 0); return; }
-        estado.cobro = { forma: forma, mixto: mixto };
-        mostrar('grupoMixto', mixto);
+    // Aviso o pregunta con SweetAlert (copia local, ver pos-offline.html); sin la libreria, el dialogo del navegador.
+    // Marca propia de "aviso abierto": Swal.isVisible() sigue en true durante la animacion de cierre y bloqueaba los atajos
+    // que el cajero apretaba enseguida (visto en la prueba del 2026-11-27).
+    function conDialogo(promesa) {
+        estado.dialogo = true;
+        return promesa.then(function (r) { estado.dialogo = false; return r; }, function (e) { estado.dialogo = false; throw e; });
+    }
+
+    function avisar(icono, titulo, texto) {
+        if (window.Swal) return conDialogo(window.Swal.fire({ icon: icono, title: titulo, text: texto, confirmButtonText: 'Aceptar', returnFocus: false }));
+        window.alert(titulo + (texto ? '\n' + texto : ''));
+        return Promise.resolve();
+    }
+
+    function confirmar(titulo, texto, boton) {
+        if (window.Swal) {
+            return conDialogo(window.Swal.fire({ icon: 'question', title: titulo, text: texto, showCancelButton: true, confirmButtonText: boton, cancelButtonText: 'Cancelar', returnFocus: false }))
+                .then(function (r) { return r.isConfirmed; });
+        }
+        return Promise.resolve(window.confirm(titulo + '\n' + texto));
+    }
+
+    function hayDialogo() { return estado.dialogo === true; }
+
+    // Fin: pasa a "Cobrar con" (sin productos, avisa y queda en Codigo).
+    function irAPago() {
+        if (!estado.carrito.length) { mensaje('mensajeVenta', 'No hay productos para cobrar.'); $('inputCodigo').focus(); return; }
+        estado.paso = 'pago';
+        estado.seleccion = null;
+        estado.forma = null;
+        var cant = $('inputCantidad');
+        cant.value = '';
+        cant.disabled = true;
+        cant.classList.remove('campo-activo');
+        limpiarCobro();
+        $('textoCobro').textContent = 'Elegí cómo cobra: 1 a 7.';
+        renderBotonesPago();
+        var tarjeta = $('tarjetaPago');
+        tarjeta.classList.add('activa');
+        tarjeta.focus();
+        tarjeta.scrollIntoView({ block: 'nearest' });
+    }
+
+    function limpiarCobro() {
+        $('textoCobro').textContent = '';
+        $('textoVuelto').textContent = '';
+        $('inputEfectivo').value = '';
+        mostrar('grupoPagaCon', false);
+        mostrar('grupoMixto', false);
+        mostrar('ayudaRegistrar', false);
+        mensaje('mensajeCobro', '');
+    }
+
+    function llenarOtrasFormas() {
         var select = $('selectOtraForma');
-        select.innerHTML = '';
-        FORMAS.filter(function (f) { return f.clave !== 'Efectivo'; }).forEach(function (f) {
+        if (select.options.length) return;
+        FORMAS.filter(function (f) { return !f.noDisponible && !f.mixto && f.clave !== 'Efectivo'; }).forEach(function (f) {
             var o = document.createElement('option');
             o.value = f.clave;
             o.textContent = f.texto;
             select.appendChild(o);
         });
-        $('labelEfectivo').textContent = mixto ? 'Parte en efectivo ($)' : 'Paga con ($, vacío = justo)';
-        $('inputEfectivo').value = '';
-        mensaje('mensajeCobro', '');
-        actualizarCobro();
-        mostrar('capaCobro', true);
-        $('inputEfectivo').focus();
     }
 
-    function formaDelCobro() { return estado.cobro.mixto ? $('selectOtraForma').value : 'Efectivo'; }
+    // Elige la forma (tecla o clic). Efectivo pide "paga con" (vacio = justo); mixto, la parte en efectivo y con que va el
+    // resto; las demas solo esperan Enter para registrar. Cta. Cte. no se puede usar sin conexion.
+    function elegirForma(f) {
+        if (!estado.carrito.length) return;
+        if (estado.paso !== 'pago') irAPago();
+        if (f.noDisponible) {
+            mensaje('mensajeCobro', 'Cuenta corriente no está disponible sin conexión.');
+            return;
+        }
+        estado.forma = f;
+        limpiarCobro();
+        renderBotonesPago();
+        if (f.mixto) {
+            llenarOtrasFormas();
+            $('labelEfectivo').textContent = 'efectivo';
+            mostrar('grupoPagaCon', true);
+            mostrar('grupoMixto', true);
+        } else if (f.clave === 'Efectivo') {
+            $('labelEfectivo').textContent = 'Paga con';
+            $('inputEfectivo').placeholder = 'vacío = justo';
+            mostrar('grupoPagaCon', true);
+        }
+        mostrar('ayudaRegistrar', true);
+        actualizarCobro();
+        if (f.mixto || f.clave === 'Efectivo') $('inputEfectivo').focus();
+        else $('tarjetaPago').focus();
+    }
+
+    function formaDelCobro() {
+        if (!estado.forma) return null;
+        return estado.forma.mixto ? $('selectOtraForma').value : estado.forma.clave;
+    }
 
     function actualizarCobro() {
-        if (!estado.cobro) return;
+        var f = estado.forma;
+        if (!f) return;
         var total = totalCon(formaDelCobro());
-        $('cobroTotal').textContent = dinero(total);
+        $('textoCobro').innerHTML = '';
+        var b = document.createElement('b');
+        b.textContent = f.texto + ' ' + dinero(total);
+        $('textoCobro').appendChild(b);
         var efectivo = numero($('inputEfectivo').value);
         var texto = '';
-        if (!estado.cobro.mixto && efectivo > 0) texto = efectivo >= total ? 'Vuelto: ' + dinero(efectivo - total) : 'Falta: ' + dinero(total - efectivo);
-        if (estado.cobro.mixto && efectivo > 0) texto = 'Con ' + $('selectOtraForma').selectedOptions[0].textContent + ': ' + dinero(Math.max(0, total - efectivo));
+        if (f.clave === 'Efectivo' && efectivo > 0) texto = efectivo >= total ? ' Vuelto: ' + dinero(efectivo - total) : ' Falta: ' + dinero(total - efectivo);
+        if (f.mixto && efectivo > 0) texto = ' · con ' + $('selectOtraForma').selectedOptions[0].textContent + ': ' + dinero(Math.max(0, total - efectivo));
         $('textoVuelto').textContent = texto;
     }
 
+    // Enter con una forma elegida: valida y registra.
     function confirmarCobro(evento) {
-        evento.preventDefault();
+        if (evento) evento.preventDefault();
+        var f = estado.forma;
+        if (!f) { mensaje('mensajeCobro', 'Elegí la forma de pago (1 a 7).'); return; }
         var forma = formaDelCobro();
         var total = totalCon(forma);
         var efectivo = numero($('inputEfectivo').value);
-        if (estado.cobro.mixto) {
-            if (!(efectivo > 0) || efectivo >= total) { mensaje('mensajeCobro', 'En pago mixto, la parte en efectivo tiene que ser mayor a 0 y menor al total.'); return; }
+        if (f.mixto) {
+            if (!(efectivo > 0) || efectivo >= total) { mensaje('mensajeCobro', 'En pago mixto, la parte en efectivo tiene que ser mayor a 0 y menor al total.'); $('inputEfectivo').select(); return; }
             registrarVenta(forma, true, efectivo, 0);
-        } else {
-            if (efectivo > 0 && efectivo < total) { mensaje('mensajeCobro', 'El pago es menor al total.'); return; }
+        } else if (f.clave === 'Efectivo') {
+            if (efectivo > 0 && efectivo < total) { mensaje('mensajeCobro', 'El pago es menor al total.'); $('inputEfectivo').select(); return; }
             registrarVenta('Efectivo', false, 0, efectivo > 0 ? efectivo : 0);
+        } else {
+            registrarVenta(forma, false, 0, 0);
         }
-        mostrar('capaCobro', false);
     }
 
-    // Arma la venta, la deja en la cola (lo primero: si algo falla despues, la venta ya esta a salvo) e imprime el ticket.
+    // Arma la venta, la deja en la cola (lo primero: si algo falla despues, la venta ya esta a salvo), avisa e imprime.
+    // Una venta traida del POS normal conserva su clientId: si en realidad ya se habia guardado, el servidor no la duplica.
     function registrarVenta(forma, esMixto, efectivoMixto, pagaCon) {
+        // Un segundo Enter mientras se guarda no registra otra venta igual.
+        if (estado.registrando) return;
         // El carrito no se pierde si el permiso vencio con la venta armada.
         if (!revisarVigencia()) return;
+        estado.registrando = true;
         var ahora = new Date();
-        var clientId = uuid();
+        var clientId = estado.clientIdCarrito || uuid();
         var lineas = estado.carrito.map(function (l) {
             return {
                 codigo: l.codigo,
@@ -503,6 +845,7 @@
             };
         });
         var total = totalCon(forma);
+        var operacion = esMixto ? 'Mixto (efectivo y ' + textoForma(forma) + ')' : textoForma(forma);
         var item = {
             clientId: clientId,
             tipo: 'venta',
@@ -529,18 +872,30 @@
             }
         };
         Db.encolar(item).then(function () {
+            estado.registrando = false;
             estado.carrito = [];
+            estado.clientIdCarrito = null;
+            estado.recien = clientId;
             renderCarrito();
-            mensaje('mensajeVenta', 'Venta registrada en esta PC (' + dinero(total) + '). Se sube sola cuando vuelva la conexión.', true);
-            $('inputCodigo').focus();
-            refrescarCola();
-            return Ticket.imprimir({
+            irACodigo();
+            $('textoProducto').textContent = '';
+            // La venta ya esta a salvo: una falla de impresion no se informa como venta no guardada.
+            Ticket.imprimir({
                 clientId: clientId, fecha: ahora, formaPago: forma, efectivoMixto: esMixto ? efectivoMixto : 0,
                 lineas: lineas, total: total, pagaCon: pagaCon, vuelto: pagaCon > 0 ? pagaCon - total : 0
-            }, estado.catalogo.ticket);
+            }, estado.catalogo.ticket).catch(function (e) { console.warn('POS sin conexión: no se pudo imprimir el ticket', e); });
+            agregarHistorial(item, operacion).then(refrescarCola);
+            var detalle = operacion + ' · ' + dinero(total) + (pagaCon > total ? ' · vuelto ' + dinero(pagaCon - total) : '')
+                + '. Se sube sola cuando vuelva la conexión.';
+            avisar('success', 'Venta registrada', detalle).then(function () {
+                irACodigo();
+                // Si habia otra venta traida del POS normal esperando, se carga ahora.
+                cargarTraspaso().then(renderCarrito);
+            });
         }).catch(function (e) {
             // La venta NO quedo guardada: el carrito sigue en pantalla para reintentar.
-            mensaje('mensajeVenta', 'No se pudo guardar la venta en esta PC: ' + e.message);
+            estado.registrando = false;
+            mensaje('mensajeCobro', 'No se pudo guardar la venta en esta PC: ' + e.message);
         });
     }
 
@@ -594,15 +949,50 @@
 
     // ---------------------------------------------------------------- teclado y arranque
 
+    // Atajos globales de la venta (mismos que el POS normal). Codigo y Cantidad manejan su propio Enter; con un aviso de
+    // SweetAlert abierto, el teclado es de el (Enter/Esc lo cierran).
     function teclas(e) {
-        if (e.key === 'Escape') { mostrar('capaBuscar', false); mostrar('capaCobro', false); $('inputCodigo').focus(); return; }
+        if (hayDialogo()) return;
+        if (e.key === 'Escape') {
+            mostrar('capaBuscar', false);
+            if (!$('vistaVenta').hidden) { e.preventDefault(); irACodigo(); }
+            return;
+        }
         if ($('vistaVenta').hidden) return;
         if (e.key === 'F10') { e.preventDefault(); abrirBusqueda(); return; }
-        var enCampo = /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '');
-        if (enCampo || !$('capaBuscar').hidden || !$('capaCobro').hidden) return;
-        var forma = FORMAS.filter(function (f) { return f.tecla === e.key; })[0];
-        if (forma) { e.preventDefault(); cobrar(forma.clave, false); }
-        if (e.key === '6') { e.preventDefault(); cobrar(null, true); }
+        if (!$('capaBuscar').hidden) return;
+
+        var activo = document.activeElement || {};
+        if (e.key === 'End') {
+            e.preventDefault();
+            if (estado.paso === 'pago' && estado.forma) confirmarCobro();
+            else irAPago();
+            return;
+        }
+        if (estado.paso !== 'pago') return;
+
+        // "Paga con" tiene su propio Enter (envio del formulario): aca no, para no registrar dos veces.
+        var enImporte = activo === $('inputEfectivo');
+        if (e.key === 'Enter') {
+            if (enImporte) return;
+            e.preventDefault();
+            confirmarCobro();
+            return;
+        }
+        if (enImporte || activo.tagName === 'SELECT') return;
+        var tecla = e.key === TECLA_MIXTO_POS ? '7' : e.key;
+        var forma = FORMAS.filter(function (f) { return f.tecla === tecla; })[0];
+        if (forma) { e.preventDefault(); elegirForma(forma); }
+    }
+
+    // Con una venta en curso no se vuelve al POS normal: esa venta no pasa y quedaria olvidada en la PC.
+    function volverAlPos() {
+        if (estado.carrito.length > 0) {
+            avisar('warning', 'Hay una venta en curso', 'Terminá de cobrar o vaciá esta venta antes de volver al POS normal.')
+                .then(function () { if (estado.paso !== 'pago') irACodigo(); });
+            return;
+        }
+        window.location.href = Red.base() + 'Ventas/POS';
     }
 
     function enlazar() {
@@ -610,32 +1000,32 @@
         $('inputFiltroUsuario').addEventListener('input', renderUsuarios);
         $('formCaja').addEventListener('submit', abrirCaja);
         // El formulario tiene dos campos de texto y ningun boton de envio: el navegador no lo envia con Enter (envio
-        // implicito del HTML), asi que Enter se maneja a mano. Enter en Cantidad pasa a Codigo.
+        // implicito del HTML), asi que Enter se maneja a mano en cada campo.
         $('formCodigo').addEventListener('submit', function (e) { e.preventDefault(); });
         $('inputCodigo').addEventListener('keydown', function (e) {
             if (e.key !== 'Enter') return;
             e.preventDefault();
-            var codigo = $('inputCodigo').value.trim();
-            if (!codigo) return;
-            if (agregarPorCodigo(codigo)) $('inputCodigo').value = '';
-            else $('inputCodigo').select();
+            leerCodigo($('inputCodigo').value);
         });
         $('inputCantidad').addEventListener('keydown', function (e) {
             if (e.key !== 'Enter') return;
             e.preventDefault();
-            $('inputCodigo').focus();
+            confirmarCantidad();
         });
+        // Escribir en Cantidad deja de seguir a la balanza.
+        $('inputCantidad').addEventListener('input', function () { $('inputCantidad').dataset.manual = '1'; });
         $('btnBuscar').addEventListener('click', abrirBusqueda);
+        $('btnVaciar').addEventListener('click', vaciarVenta);
         $('inputBuscar').addEventListener('input', renderBusqueda);
         $('formCobro').addEventListener('submit', confirmarCobro);
         $('inputEfectivo').addEventListener('input', actualizarCobro);
         $('selectOtraForma').addEventListener('change', actualizarCobro);
         $('btnSalir').addEventListener('click', salir);
         $('btnProbar').addEventListener('click', function () { $('textoCausa').textContent = 'Comprobando…'; chequearRed(); });
-        $('btnVolverPos').addEventListener('click', function () { window.location.href = Red.base() + 'Ventas/POS'; });
+        $('btnVolverPos').addEventListener('click', volverAlPos);
         $('btnRespaldo').addEventListener('click', descargarRespaldo);
         Array.prototype.forEach.call(document.querySelectorAll('[data-cerrar]'), function (b) {
-            b.addEventListener('click', function () { mostrar('capaBuscar', false); mostrar('capaCobro', false); $('inputCodigo').focus(); });
+            b.addEventListener('click', function () { mostrar('capaBuscar', false); irACodigo(); });
         });
         document.addEventListener('keydown', teclas);
         window.addEventListener('online', chequearRed);
@@ -652,19 +1042,20 @@
         if (!Db || !window.indexedDB) { noPreparada('Este navegador no permite guardar datos para trabajar sin conexión.'); return; }
         Db.pedirPersistencia();
         if (window.CarnisysBalanza) {
-            window.CarnisysBalanza.start({ onPeso: function (l) { $('textoBalanza').textContent = l && l.peso > 0 ? 'Balanza: ' + l.peso + ' kg' : ''; } });
+            window.CarnisysBalanza.start({ onPeso: alLeerPeso });
             window.CarnisysBalanza.activar();
         }
-        Promise.all([releerDatos(), Db.leer('sesion')])
-            .then(function (valores) {
-                var sesion = valores[1];
+        // Antes la sesion sin conexion quedaba 12 h en la PC (IndexedDB 'sesion'): ahora es de la pestaña. Se borra la vieja.
+        Db.borrar('sesion').catch(function (e) { console.warn('POS sin conexión: no se pudo borrar la sesión anterior', e); });
+        releerDatos()
+            .then(function () {
                 refrescarCola();
                 if (!revisarVigencia()) return;
-                var vigente = sesion && (Date.now() - sesion.inicio) < HORAS_SESION * 3600 * 1000
-                    && (estado.catalogo.usuarios || []).some(function (u) { return u.id === sesion.idUsuario; });
-                if (vigente) {
+                var sesion = sesionInicial();
+                if (sesion) {
                     estado.sesion = sesion;
-                    irSegunCaja();
+                    if (sesion.viaRelevo) mostrarAviso('Sigue vendiendo ' + sesion.nombre + ', que estaba operando en esta ventana.');
+                    return irSegunCaja();
                 } else {
                     irA('vistaLogin');
                     renderUsuarios();

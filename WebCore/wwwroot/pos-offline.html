@@ -26,9 +26,25 @@
         .tabla-carrito td, .tabla-carrito th { padding: 4px 6px; font-size: 0.85rem; vertical-align: middle; }
         .tabla-carrito td.text-end { white-space: nowrap; }
         .total { font-size: 1.8rem; font-weight: 700; }
-        .pagos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-        .pagos .btn { padding: 10px 6px; font-size: 0.9rem; }
-        .pagos .btn small { display: block; font-weight: 700; font-size: 1rem; }
+        .campo-activo { box-shadow: 0 0 0 3px rgba(13,110,253,.35); border-color: #0d6efd; }
+        #tarjetaPago:focus { outline: none; }
+        #tarjetaPago.activa { box-shadow: 0 0 0 3px rgba(13,110,253,.35); }
+        .pagos { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; align-items: stretch; }
+        .pagos .btn { padding: 8px 6px; font-size: 0.85rem; line-height: 1.25; transition: transform .12s; }
+        .pagos .btn .tecla { display: block; font-size: 1.1rem; font-weight: 700; }
+        .pagos .btn small { display: block; font-size: 0.8rem; }
+        /* Forma elegida: resaltada y mas grande; las demas se atenuan. */
+        .pagos .btn.elegida { background: #0d6efd; border-color: #0a58ca; color: #fff; font-size: 1.05rem; font-weight: 700; transform: scale(1.06); }
+        .pagos .btn.elegida .tecla { font-size: 1.5rem; }
+        .pagos.con-eleccion .btn:not(.elegida) { opacity: .55; }
+        .pagos .btn.no-disponible { border-style: dashed; color: #6c757d; cursor: not-allowed; }
+        .detalle-cobro { font-size: 1.1rem; min-height: 1.6em; }
+        .detalle-cobro .form-control, .detalle-cobro .form-select { display: inline-block; width: auto; min-width: 130px; vertical-align: middle; }
+        .tecla-ayuda { font-family: monospace; font-size: .78rem; border: 1px solid #adb5bd; border-radius: 4px; padding: 0 5px; background: #f8f9fa; color: #212529; }
+        .tabla-ventas td, .tabla-ventas th { padding: 4px 6px; font-size: 0.8rem; vertical-align: middle; }
+        .tabla-ventas tr.recien td { background: #d1e7dd; }
+        .estado-pendiente { background: #fff3cd; color: #664d03; border-radius: 4px; padding: 0 6px; }
+        .estado-subida { background: #d1e7dd; color: #0f5132; border-radius: 4px; padding: 0 6px; }
         .mensaje { min-height: 1.4em; }
         .capa { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; z-index: 20; }
         .capa[hidden] { display: none; }
@@ -98,15 +114,17 @@
 
         <!-- Venta. -->
         <section id="vistaVenta" hidden>
+            <!-- Flujo por teclado (igual que el POS normal): Codigo + Enter -> Cantidad (balanza o unidades) + Enter -> agrega y
+                 vuelve a Codigo. Un codigo escaneado o una etiqueta de balanza se agregan directo. Fin -> Cobrar con. -->
             <div class="tarjeta">
                 <form id="formCodigo" class="row g-2 align-items-end" autocomplete="off">
-                    <div class="col-6 col-md-2">
-                        <label for="inputCantidad" class="form-label mb-0">Cantidad</label>
-                        <input id="inputCantidad" type="text" inputmode="decimal" class="form-control" placeholder="balanza / 1">
-                    </div>
                     <div class="col-12 col-md-4">
-                        <label for="inputCodigo" class="form-label mb-0">Código (Enter)</label>
+                        <label for="inputCodigo" class="form-label mb-0">Código <span class="tecla-ayuda">Enter</span></label>
                         <input id="inputCodigo" type="text" class="form-control" autofocus>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label for="inputCantidad" class="form-label mb-0" id="labelCantidad">Cantidad</label>
+                        <input id="inputCantidad" type="text" inputmode="decimal" class="form-control" disabled>
                     </div>
                     <div class="col-auto">
                         <button type="button" id="btnBuscar" class="btn btn-outline-secondary">Buscar (F10)</button>
@@ -117,6 +135,7 @@
                     </div>
                     <div class="col-12 col-md small text-muted" id="textoBalanza"></div>
                 </form>
+                <div id="textoProducto" class="text-muted mt-1"></div>
                 <div id="mensajeVenta" class="mensaje text-danger mt-1"></div>
             </div>
 
@@ -128,24 +147,49 @@
                     </table>
                 </div>
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <span class="text-muted">Consumidor Final · sin descuentos</span>
+                    <span class="text-muted">Consumidor Final · sin descuentos
+                        <button type="button" id="btnVaciar" class="btn btn-sm btn-outline-danger ms-2" hidden>Vaciar venta</button>
+                    </span>
                     <span class="total" id="textoTotal">$ 0,00</span>
                 </div>
             </div>
 
-            <div class="tarjeta">
-                <div class="mb-1 text-muted">Cobrar con:</div>
+            <div class="tarjeta" id="tarjetaPago" tabindex="-1">
+                <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                    <span class="text-muted">Cobrar con</span>
+                    <span class="small text-muted"><span class="tecla-ayuda">Fin</span> para cobrar · <span class="tecla-ayuda">Esc</span> vuelve al código</span>
+                </div>
                 <div class="pagos" id="botonesPago"></div>
+                <!-- Detalle de la forma elegida: efectivo (paga con / vuelto), pago mixto o la confirmacion con Enter. -->
+                <form id="formCobro" class="detalle-cobro mt-3" autocomplete="off">
+                    <span id="textoCobro"></span>
+                    <span id="grupoPagaCon" hidden>
+                        · <label for="inputEfectivo" id="labelEfectivo">Paga con</label>
+                        <input id="inputEfectivo" type="text" inputmode="decimal" class="form-control form-control-sm">
+                    </span>
+                    <span id="grupoMixto" hidden>
+                        · <label for="selectOtraForma">resto con</label>
+                        <select id="selectOtraForma" class="form-select form-select-sm"></select>
+                    </span>
+                    <span id="textoVuelto" class="fw-bold"></span>
+                    <span id="ayudaRegistrar" hidden> · <span class="tecla-ayuda">Enter</span> registrar venta</span>
+                    <div id="mensajeCobro" class="mensaje text-danger small"></div>
+                </form>
             </div>
         </section>
 
-        <!-- Cola: lo que falta subir y lo rechazado. -->
+        <!-- Todas las ventas sin conexion hechas en esta PC (las subidas quedan unos dias), de la mas reciente a la mas antigua. -->
         <section id="vistaCola" class="tarjeta" hidden>
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <h6 class="mb-0">Ventas sin conexión en esta PC</h6>
+                <h6 class="mb-0">Ventas sin conexión en esta PC <small class="text-muted fw-normal">(más reciente primero)</small></h6>
                 <button type="button" id="btnRespaldo" class="btn btn-sm btn-outline-secondary">Descargar respaldo</button>
             </div>
-            <div id="listaCola" class="small"></div>
+            <div class="table-responsive">
+                <table class="table table-sm tabla-ventas mb-0">
+                    <thead><tr><th>Fecha</th><th>Vendedor</th><th>Operación</th><th class="text-end">Total</th><th>Estado</th></tr></thead>
+                    <tbody id="listaCola"></tbody>
+                </table>
+            </div>
         </section>
     </main>
 
@@ -158,27 +202,8 @@
         </div>
     </div>
 
-    <!-- Cobro en efectivo (paga con / vuelto) y pago mixto. -->
-    <div id="capaCobro" class="capa" hidden>
-        <div class="caja-modal" role="dialog" aria-labelledby="tituloCobro">
-            <div class="d-flex justify-content-between mb-2"><h6 id="tituloCobro" class="mb-0">Cobrar</h6><button type="button" class="btn-close" data-cerrar aria-label="Cerrar"></button></div>
-            <form id="formCobro" autocomplete="off">
-                <div class="mb-2">Total: <strong id="cobroTotal"></strong></div>
-                <div id="grupoMixto" class="mb-2" hidden>
-                    <label for="selectOtraForma" class="form-label mb-0">El resto con</label>
-                    <select id="selectOtraForma" class="form-select"></select>
-                </div>
-                <div class="mb-2">
-                    <label for="inputEfectivo" class="form-label mb-0" id="labelEfectivo">Paga con ($, vacío = justo)</label>
-                    <input id="inputEfectivo" type="text" inputmode="decimal" class="form-control">
-                </div>
-                <div class="mb-2" id="textoVuelto"></div>
-                <div id="mensajeCobro" class="mensaje text-danger"></div>
-                <button type="submit" class="btn btn-success">Registrar venta</button>
-            </form>
-        </div>
-    </div>
-
+    <!-- Copia local (sin CDN) para que el aviso de venta registrada ande sin internet. -->
+    <script src="../lib/sweetalert2/sweetalert2.all.min.js"></script>
     <script src="../Scripts/carnisys.balanza.js"></script>
     <script src="../Scripts/app/pos-offline-db.js"></script>
     <script src="../Scripts/app/pos-offline-red.js"></script>

@@ -6,7 +6,12 @@
  *    cada PosOffline:MinutosRefrescoCatalogo mientras haya una pantalla abierta;
  *  - sube la cola de operaciones hechas sin conexion (al abrir y cada vez que vuelve la red);
  *  - en el POS ademas muestra el indicador (#posOfflineEstado, dentro del panel de la balanza) y, si se corta la red, la
- *    banda con "Seguir vendiendo sin conexión" (no saca al cajero solo: el carrito queda en el borrador del POS).
+ *    banda con "Seguir vendiendo sin conexión" (no saca al cajero solo).
+ *  - deja en sessionStorage el RELEVO (quien opera en esta pestaña): la pagina sin conexion sigue con ese usuario sin
+ *    pedirlo (2026-11-27). Es de la pestaña: una ventana nueva o el navegador recien abierto lo vuelven a pedir.
+ *  - al pasar a sin conexion con una venta en curso, la lleva (pos-offline-traspaso.js) con su mismo clientId y limpia el
+ *    carrito del POS normal; si algo cambia (cliente, descuentos, Cta. Cte., productos sin precio guardado) pregunta antes.
+ *    window.PosOfflineOnline.pasarASinConexion() lo usa tambien forma-pago.js cuando Finalizar no llega al servidor.
  * Sin HTTPS valido (contexto no seguro) no hace nada: el navegador no permite trabajar sin conexion y no se guardan claves.
  */
 (function (window, document) {
@@ -57,6 +62,107 @@
 
     function irOffline() {
         window.location.href = Red.base() + 'Ventas/POS?modo=offline';
+    }
+
+    // ---------------------------------------------------------------- relevo del usuario
+
+    var CLAVE_RELEVO = 'carnisys-pos-offline-relevo';
+
+    // Quien opera: en el POS, el vendedor del POS (con la cuenta compartida de produccion es otro que el de la sesion);
+    // en el resto, el usuario de la sesion. data-login = "idUsuario|idSucursal|momento del login".
+    function escribirRelevo() {
+        var partes = login.split('|');
+        var idUsuario = Number(partes[0]) || 0;
+        var idSucursal = Number(partes[1]) || 0;
+        if (window.POSDraft && typeof window.POSDraft.snapshot === 'function') {
+            var snap = window.POSDraft.snapshot();
+            if (Number(snap.idUsuarioPOS) > 0) idUsuario = Number(snap.idUsuarioPOS);
+            if (Number(snap.idSucursalPOS) > 0) idSucursal = Number(snap.idSucursalPOS);
+        }
+        if (!(idUsuario > 0)) return;
+        try {
+            window.sessionStorage.setItem(CLAVE_RELEVO, JSON.stringify({ idUsuario: idUsuario, idSucursal: idSucursal, login: login, visto: Date.now() }));
+        } catch (e) {
+            console.warn('POS sin conexión: no se pudo guardar quién opera en esta pestaña', e);
+        }
+    }
+
+    // ---------------------------------------------------------------- venta en curso -> sin conexion
+
+    function lineasActivasPos() {
+        var lineas = (window.POSState && window.POSState.getLineas && window.POSState.getLineas()) || [];
+        return lineas.filter(function (l) { return !!l && !(l.anulado === true || l.anulado === 1 || l.anulado === '1' || l.anulado === 'true'); });
+    }
+
+    function dinero(n) {
+        return '$ ' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Deja el POS normal sin la venta (ya va a la pagina sin conexion) y sin el aviso de "venta en curso" al salir.
+    // Primero se vacian las lineas en memoria: si no, al irse de la pagina el POS vuelve a guardar el carrito (con un
+    // clientId NUEVO, porque clear() lo reinicia) y al volver se ofreceria como otra venta (visto en la prueba 2026-11-27).
+    function soltarVentaPos() {
+        window.PosNavegandoInternoPOS = true;
+        if (typeof window.desactivarAvisoSalidaPOS === 'function') window.desactivarAvisoSalidaPOS();
+        if (window.POSState && typeof window.POSState.setLineas === 'function') window.POSState.setLineas([]);
+        if (window.POSDraft && typeof window.POSDraft.clear === 'function') window.POSDraft.clear();
+    }
+
+    // Pregunta con SweetAlert (la del POS normal ya cargada); sin la libreria, el dialogo del navegador.
+    // Resuelve 'pasar' | 'cero' | 'cancelar'.
+    function preguntarTraspaso(conversion) {
+        var sinLineas = conversion.lineas.length === 0;
+        var titulo = sinLineas ? 'La venta no se puede pasar' : 'Antes de pasar la venta';
+        var puntos = conversion.avisos.slice();
+        if (!sinLineas) puntos.push('Total en efectivo sin conexión: ' + dinero(conversion.totalEfectivo) + '.');
+        if (!window.Swal) {
+            if (sinLineas) return Promise.resolve(window.confirm(titulo + '\n' + puntos.join('\n') + '\n¿Empezar de cero sin conexión?') ? 'cero' : 'cancelar');
+            return Promise.resolve(window.confirm(titulo + '\n' + puntos.join('\n') + '\n¿Pasarla igual?') ? 'pasar' : 'cancelar');
+        }
+        var lista = document.createElement('ul');
+        lista.style.textAlign = 'left';
+        puntos.forEach(function (p) { var li = document.createElement('li'); li.textContent = p; lista.appendChild(li); });
+        return window.Swal.fire({
+            icon: 'warning',
+            title: titulo,
+            html: lista,
+            showConfirmButton: !sinLineas,
+            confirmButtonText: 'Pasarla igual',
+            showDenyButton: true,
+            denyButtonText: 'Empezar de cero',
+            showCancelButton: true,
+            cancelButtonText: 'Cancelar'
+        }).then(function (r) { return r.isConfirmed ? 'pasar' : (r.isDenied ? 'cero' : 'cancelar'); });
+    }
+
+    // Pasa a la pagina sin conexion. Con una venta en curso en el POS, la lleva (mismo clientId: si en realidad ya se
+    // habia guardado, el servidor no la duplica al subirla). Si no hay datos sin conexion guardados, solo navega.
+    function pasarASinConexion() {
+        escribirRelevo();
+        var activas = lineasActivasPos();
+        if (!activas.length || !window.POSDraft || !window.PosOfflineTraspaso) { irOffline(); return Promise.resolve(); }
+        var snap = window.POSDraft.snapshot();
+        return Db.leer('catalogo').then(function (catalogo) {
+            if (!catalogo) { irOffline(); return; }
+            var conversion = window.PosOfflineTraspaso.convertir(snap, catalogo);
+            var decision = conversion.avisos.length || !conversion.lineas.length ? preguntarTraspaso(conversion) : Promise.resolve('pasar');
+            return decision.then(function (d) {
+                if (d === 'cancelar') return;
+                if (d === 'cero') { soltarVentaPos(); irOffline(); return; }
+                var traspaso = {
+                    clientId: conversion.clientId,
+                    idUsuario: Number(snap.idUsuarioPOS) || 0,
+                    idSucursal: Number(snap.idSucursalPOS) || 0,
+                    lineas: conversion.lineas,
+                    creado: Date.now()
+                };
+                // Primero queda guardada en la PC; recien despues se limpia el POS normal.
+                return Db.guardar('traspaso', traspaso).then(function () { soltarVentaPos(); irOffline(); });
+            });
+        }).catch(function (e) {
+            console.warn('POS sin conexión: no se pudo pasar la venta en curso', e);
+            if (window.Swal) window.Swal.fire({ icon: 'error', title: 'No se pudo pasar la venta', text: e.message });
+        });
     }
 
     function registrarServiceWorker() {
@@ -146,6 +252,7 @@
     }
 
     function ciclo() {
+        escribirRelevo();
         return subir().then(prepararSiToca).catch(function (e) {
             console.warn('POS sin conexión: no se pudo preparar la PC', e);
         });
@@ -168,8 +275,11 @@
         ubicarEnPanel();
         [indicador, avisoCorte].forEach(function (el) {
             var boton = el && el.querySelector('[data-ir-offline]');
-            if (boton) boton.addEventListener('click', irOffline);
+            if (boton) boton.addEventListener('click', pasarASinConexion);
         });
+        escribirRelevo();
+        // Las pantallas definen POSDraft (vendedor del POS) despues de este archivo: se vuelve a escribir al terminar de cargar.
+        window.addEventListener('load', escribirRelevo);
 
         registrarServiceWorker().catch(function (e) {
             setEstado('Sin conexión no disponible: ' + e.message + '.', 'pendiente');
@@ -185,6 +295,12 @@
         }
         window.addEventListener('online', function () { chequearRed().then(function (r) { if (r.online) ciclo(); }); });
     }
+
+    // Para forma-pago.js: "Seguir sin conexión con esta venta" cuando Finalizar no llega al servidor.
+    window.PosOfflineOnline = {
+        disponible: function () { return preparado; },
+        pasarASinConexion: pasarASinConexion
+    };
 
     iniciar();
 })(window, document);

@@ -178,6 +178,22 @@ namespace WebCore.Controllers
             }
         }
 
+        // Venta en curso del POS normal que se termino sin conexion (2026-11-27): llega con el clientId de su borrador. Se lo
+        // marca FINALIZADA (como hace FinalizarVenta) para que no figure como "venta sin guardar" y el POS normal no la vuelva
+        // a ofrecer. Mejor esfuerzo: si falla, la venta igual quedo bien; solo queda el borrador como interrumpido.
+        private void MarcarVentaEnCursoFinalizada(Guid clientId, int idVenta)
+        {
+            if (!WebCore.Helpers.PosBorradorSettings.Habilitado || idVenta <= 0) return;
+            try
+            {
+                CrearVentaBorradorN().MarcarFinalizada(clientId, idVenta);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("No se pudo marcar como finalizada la venta en curso de la venta sin conexión #" + idVenta + ": " + ex.Message);
+            }
+        }
+
         // Sube UNA venta hecha sin conexion. Respuestas:
         //  ok=true (ventaId, yaRegistrada, llegoTarde, sinCaja, pendienteFacturar, difPrecio, vendedorNoHabilitado).
         //  ok=false, rechazada=true (msg): no se puede grabar tal como esta; la PC la deja apartada para revisar.
@@ -206,7 +222,17 @@ namespace WebCore.Controllers
                 {
                     if (!string.Equals(existente.Tipo, Entidades.PosClaveUnica.TipoVenta, StringComparison.Ordinal))
                         return Json(new { ok = false, rechazada = true, msg = "El código de la venta ya se usó para otra operación." });
+                    MarcarVentaEnCursoFinalizada(request.ClientId, existente.IdRegistro);
                     return Json(RespuestaVentaOffline(existente, yaRegistrada: true));
+                }
+
+                // Venta traida del POS normal cuyo Finalizar en realidad llego (se perdio la respuesta): el borrador ya quedo
+                // FINALIZADA con esa venta. Cubre tambien las ventas online que no dejan clave unica (cobro de saldo).
+                if (WebCore.Helpers.PosBorradorSettings.Habilitado)
+                {
+                    int? ventaOnline = CrearVentaBorradorN().ObtenerIdVentaSiYaFinalizada(request.ClientId);
+                    if (ventaOnline.HasValue)
+                        return Json(new { ok = true, ventaId = ventaOnline.Value, yaRegistrada = true });
                 }
 
                 var vendedor = ResolverVendedorOffline(request.IdVendedor, user);
@@ -349,6 +375,7 @@ namespace WebCore.Controllers
                 }
 
                 clave.IdRegistro = resultado.IdVenta;
+                MarcarVentaEnCursoFinalizada(request.ClientId, resultado.IdVenta);
                 if (motivoVendedor != null)
                 {
                     AvisarVendedorNoHabilitado(Entidades.Notificacion.TipoVentaSinConexionVendedor, user.IdSucursal, resultado.IdVenta,

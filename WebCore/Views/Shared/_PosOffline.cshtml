@@ -30,7 +30,7 @@
             "/pos-offline.html", "/Scripts/app/pos-offline-db.js", "/Scripts/app/pos-offline-red.js",
             "/Scripts/app/pos-offline-buscar.js", "/Scripts/app/pos-offline-pin.js", "/Scripts/app/pos-offline-vigencia.js",
             "/Scripts/app/pos-offline-sync.js", "/Scripts/app/pos-offline-ticket.js", "/Scripts/app/pos-offline-app.js",
-            "/Scripts/carnisys.balanza.js", "/lib/bootstrap/dist/css/bootstrap.min.css", "/sw-pos.js"
+            "/Scripts/carnisys.balanza.js", "/lib/bootstrap/dist/css/bootstrap.min.css", "/lib/sweetalert2/sweetalert2.all.min.js", "/sw-pos.js"
         };
         string huellas = string.Join("|", archivos.Select(a => VersionArchivos.AddFileVersionToPath(Context.Request.PathBase, a)));
         versionOffline = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(huellas))).Substring(0, 12);
@@ -72,7 +72,7 @@
         <div id="posOfflineCorte" class="pos-offline-corte" role="alert" hidden>
             <strong>SIN CONEXIÓN</strong>
             <span data-causa></span>
-            <span>La venta en curso queda guardada en esta PC.</span>
+            <span>La venta en curso se puede seguir sin conexión.</span>
             <button type="button" class="btn btn-light" data-ir-offline hidden>Seguir vendiendo sin conexión</button>
         </div>
         <div id="posOfflineResultado" class="pos-offline-resultado" hidden></div>
@@ -85,6 +85,11 @@
     <script src="~/Scripts/app/pos-offline-red.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-offline-vigencia.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-offline-sync.js" asp-append-version="true"></script>
+    @if (esPos)
+    {
+        @* Pasar la venta en curso a la pagina sin conexion (2026-11-27). *@
+        <script src="~/Scripts/app/pos-offline-traspaso.js" asp-append-version="true"></script>
+    }
     <script src="~/Scripts/app/pos-offline-online.js" asp-append-version="true"></script>
 }
 else if (usuario != null && !WebCore.Helpers.PosOfflineSettings.Habilitado)

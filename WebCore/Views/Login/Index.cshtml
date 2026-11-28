@@ -220,6 +220,16 @@
     @* Ventana de una app instalada (POS, Expendio, Stock...): si el login llega sin destino, vuelve a esa app y no al dashboard (2026-11-21, ver
        docs/DECISIONS.md). Va antes de passkey.js por claridad: completa el campo oculto ReturnUrl que tambien usa el ingreso con huella. *@
     <script src="@Url.Content("~/Scripts/app/login-volver-app.js")" asp-append-version="true"></script>
+    @* POS sin conexion (2026-11-27): al llegar al login ya no opera nadie en esta pestaña. Se borra quien venia operando
+       (relevo) y la sesion sin conexion, asi la pagina sin conexion vuelve a pedir el usuario (ver pos-offline-app.js). *@
+    <script>
+        try {
+            sessionStorage.removeItem('carnisys-pos-offline-relevo');
+            sessionStorage.removeItem('carnisys-pos-offline-sesion');
+        } catch (e) {
+            console.warn('No se pudo limpiar el usuario del POS sin conexión de esta pestaña', e);
+        }
+    </script>
     @if (WebCore.Helpers.PasskeySettings.Habilitado)
     {
         <script src="@Url.Content("~/Scripts/app/passkey.js")" asp-append-version="true"></script>

@@ -1,8 +1,11 @@
 /*
  * POS sin conexion: almacenamiento en la PC (IndexedDB, base 'carnisys-pos-offline'). Lo usan el POS normal (para
  * preparar el modo offline y subir la cola) y la pagina sin conexion (pos-offline.html).
- *  - kv:   clave/valor. 'catalogo' (lo que devuelve Ventas/CatalogoOffline + 'bajado'), 'sesion' (quien entro con PIN),
- *          'cajas' (estado de caja por vendedor), 'intentosPin', 'ultimaSubida'.
+ *  - kv:   clave/valor. 'catalogo' (lo que devuelve Ventas/CatalogoOffline + 'bajado'), 'cajas' (estado de caja por
+ *          vendedor), 'intentosPin', 'ultimaSubida', 'carrito' (venta sin conexion a medio hacer, con su clientId),
+ *          'traspaso' (venta en curso traida del POS normal, la deja pos-offline-online.js), 'historial' (ventas sin
+ *          conexion de esta PC, tambien las ya subidas, para la lista de la pantalla). Quien vende NO se guarda aca: es de
+ *          la pestaña (sessionStorage, ver pos-offline-app.js).
  *  - cola: operaciones hechas sin conexion que faltan subir, por clientId. tipo 'caja' (apertura) o 'venta'.
  *          estado 'pendiente' o 'rechazada' (el servidor no la acepto tal cual: queda para revisar, nunca se borra sola).
  * Si IndexedDB no esta disponible (navegador privado, datos bloqueados) todas las operaciones rechazan con un Error:

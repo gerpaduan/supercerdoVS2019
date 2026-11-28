@@ -409,20 +409,23 @@ Si se corta internet (o el servidor no responde), el punto de venta sigue vendie
 - En el POS, panel derecho debajo de «Conexión balanza», se ve si la PC está lista y de cuándo son los precios. Se actualizan solos cada pocos minutos mientras haya una pantalla abierta.
 
 **Cuando se corta:**
-- Aparece una banda roja **SIN CONEXIÓN** con la causa probable. Tocá **Seguir vendiendo sin conexión** (la venta que estabas armando queda guardada). Si la PC se prende sin internet, abrir el POS (por su dirección o su ícono) ya muestra el modo sin conexión.
-- **Quién vende:** tocá tu nombre e ingresá tu **contraseña** (o tu PIN). Cinco errores bloquean a ese usuario 5 minutos en esa PC.
+- Aparece una banda roja **SIN CONEXIÓN** con la causa probable. Tocá **Seguir vendiendo sin conexión**. Si la PC se prende sin internet, abrir el POS (por su dirección o su ícono) ya muestra el modo sin conexión.
+- **La venta que estabas armando pasa con vos** (desde 2026-11-27): los productos, cantidades y pesos siguen en la pantalla sin conexión. Si tenía algo que sin conexión no existe (un cliente que no es Consumidor Final, descuentos, precios del cliente, Cta. Cte. o productos sin precio guardado en la PC) avisa antes con el total nuevo y elegís **Pasarla igual** o **Empezar de cero**. Si al tocar **Finalizar** el servidor no responde, el error trae el botón **Seguir sin conexión con esta venta**. Si en realidad esa venta ya se había guardado, al subirla no se duplica.
+- **Quién vende:** si estabas operando en esa misma ventana, **seguís vos** sin volver a ingresar. En una ventana nueva, con el navegador recién abierto o después de **Salir**, tocá tu nombre e ingresá tu **contraseña** (o tu PIN). Cinco errores bloquean a ese usuario 5 minutos en esa PC.
 - **Precios viejos:** si tienen más de un día aparece un aviso rojo arriba. Se puede vender igual.
 - **Caja:** si la PC sabe que tenés la caja abierta, se sigue con esa. Si no, **Abrir caja sin conexión** con el monto inicial; si ya tenías una abierta en el sistema, al subir se usa esa.
-- **Vender:** Código + Enter (o lector/etiqueta de balanza), **Buscar (F10)**, Cantidad a mano o con la balanza. Solo **Consumidor Final**, sin descuentos ni Cta. Cte. Cobrás con Efectivo, Débito, Crédito, QR, Transferencia o **Pago mixto**. Confirmá el cobro con el posnet o el celular antes de registrar.
-- Sale un ticket **X — VENTA SIN CONEXION** con número `OFF-…`. **No hay factura sin conexión**: las que la pedían quedan *para facturar* y se facturan desde Mis ventas.
-- Abajo se ven las operaciones que faltan subir. **Descargar respaldo** baja un archivo con todas.
+- **Vender con el teclado, igual que el POS normal:** Código + **Enter** pasa a Cantidad. Si es pesable y está la balanza, Cantidad toma el peso (se actualiza mientras pesás; con peso inestable no agrega); si es por unidad, arranca en 1. **Enter** agrega y vuelve a Código. Un código escaneado o una etiqueta de balanza se agregan directo. **Buscar (F10)** por nombre. Solo **Consumidor Final**, sin descuentos.
+- **Cobrar:** **Fin** lleva a «Cobrar con»: **1** Efectivo, **2** Débito, **3** Crédito, **4** Cta. Cte. (se ve pero no se puede usar), **5** QR, **6** Transferencia, **7** o **+** Pago mixto. La elegida queda resaltada. Efectivo pide «Paga con» y muestra el vuelto; pago mixto, la parte en efectivo y con qué va el resto. **Enter** registra la venta y **Esc** vuelve a Código. Confirmá el cobro con el posnet o el celular antes de registrar.
+- Al registrar aparece el aviso **Venta registrada** (se cierra con Enter) y sale un ticket **X — VENTA SIN CONEXION** con número `OFF-…`. **No hay factura sin conexión**: las que la pedían quedan *para facturar* y se facturan desde Mis ventas.
+- Abajo, **Ventas sin conexión en esta PC**: todas, de la más reciente a la más antigua, con su estado (*Pendiente de subir*, *Subida* o *Revisar*). Las ya subidas quedan 7 días. **Descargar respaldo** baja un archivo con las que faltan subir. **Vaciar venta** quita todos los productos cargados.
 
 **Si venció el permiso o la fecha de la PC está mal:** la pantalla no deja vender y lo explica. Con internet, iniciando sesión se reactiva. Las ventas pendientes **no se borran**.
 
 **Cuando vuelve la conexión:**
+- No te saca de la venta: terminá de cobrarla sin conexión (se sube a los pocos segundos). Con una venta a medio cargar, **Volver al POS normal** pide terminarla o vaciarla antes.
 - Tocá **Volver al POS normal** e iniciá sesión si te lo pide. Sube primero las aperturas de caja y después las ventas. **Las puede subir cualquier usuario de la sucursal**; cada venta queda a nombre de quien vendió, con su fecha y hora.
 - Si quien vendió ya no está habilitado (dado de baja, bloqueado o sin permiso), la venta **entra igual** y se avisa al administrador.
 - Si una venta llega con su caja ya cerrada, entra en esa caja marcada **llegó tarde**. Si el precio cobrado no es el de lista, queda marcada. Lo que no se puede grabar (por ejemplo, un producto que ya no existe, o ventas de más de 20 días) queda en la PC como **REVISAR**.
 - Al cerrar la caja se avisa cuántas ventas fueron sin conexión. Ver [Cajas abiertas](Cajas.CajasAbiertas.md).
 
-PENDIENTE: probado en una copia local, no en un corte de internet real ni en un celular; en Servidor SM y San Lorenzo no funciona hasta tener un certificado HTTPS válido. Mis ventas todavía no marca las ventas hechas sin conexión.
+PENDIENTE: probado en una copia local, no en un corte de internet real ni en un celular; en Servidor SM y San Lorenzo no funciona hasta tener un certificado HTTPS válido. Mis ventas todavía no marca las ventas hechas sin conexión. El paso de la venta en curso desde el POS normal (banda de corte y error de Finalizar) se probó de punta a punta en una copia local con el servidor detenido (2026-11-27).
