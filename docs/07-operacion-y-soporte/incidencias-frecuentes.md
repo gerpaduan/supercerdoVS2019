@@ -13,6 +13,11 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 ---
 
+## 2026-11-28 - POS sin conexión: venta que podía quedar duplicada (SQL Server) o sin lo agregado
+- **Síntoma:** tras perderse la respuesta de Finalizar, en SM/SL la venta podía quedar dos veces; en cualquier motor, agregar un producto sin conexión a esa venta traída lo perdía al subirla.
+- **Causa:** sin resguardo de ventas en curso la venta no llevaba identificador; la pantalla sin conexión conservaba el identificador aunque el carrito cambiara.
+- **Fix:** identificador local atado al carrito (`pos-borrador.js`) y se descarta al editar la venta traída (`pos-offline-app.js`).
+
 ## 2026-11-26 - Líneas de venta tarda minutos en rangos largos
 - **Síntoma**: la pantalla (y sus PDF/Excel) tarda minutos o parece colgada con meses de ventas.
 - **Causa**: `getAllVentas` con `cargarLineas` consultaba las líneas venta por venta.

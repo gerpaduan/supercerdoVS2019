@@ -1,11 +1,26 @@
 # Bitacora de cambios
 
+## 2026-11-28 - POS sin conexión: ticket sin leyendas, subtotal en vivo, balanza con * y Fin bloqueado
+
+- **Cambio:** ticket sin «VENTA SIN CONEXION» ni «Se carga al volver la conexion»; subtotal en vivo y total que lo suma; balanza activable con `*` o el recuadro; Fin no cobra con algo en Código (aviso rojo y verde); foco en Aceptar aun después de imprimir por el navegador. Ver `docs/DECISIONS.md` (2026-11-28 b).
+- **Archivos:** `wwwroot/pos-offline.html`, `wwwroot/Scripts/app/{pos-offline-app,pos-offline-ticket}.js`, `WebCore.Tests/js/pos-offline-ticket.test.js`; manual `Ventas.POS.md`, `ventas-y-pos.md`.
+- **Verificado:** en el navegador del panel con datos de prueba y balanza simulada (peso, `*`, subtotal, total, aviso rojo y verde, foco en Aceptar con una impresión simulada que se lleva el foco).
+- **Pendiente:** no desplegado; sin balanza ni impresora reales (el diálogo de impresión del navegador no se probó).
+
+## 2026-11-28 - POS sin conexión: sin ventas duplicadas en SQL Server ni productos perdidos
+
+- **Cambio:** la venta lleva identificador aunque el resguardo de ventas en curso esté apagado, y una venta traída que se edita sin conexión sube como venta nueva. Ver `docs/DECISIONS.md` (2026-11-28).
+- **Archivos:** `wwwroot/Scripts/app/{pos-borrador,pos-offline-app,forma-pago}.js`, `WebCore.Tests/js/pos-borrador-clave.test.js`; manual `Ventas.POS.md`, `ventas-y-pos.md`, `incidencias-frecuentes.md`.
+- **Verificado:** Node 232/232 (los nuevos fallan sin el cambio); en el navegador, la pantalla sin conexión conserva o descarta el identificador según se edite.
+- **Pendiente:** no desplegado (la VPS corre `208a5de8`, sin esto); sin probar una venta online real contra SQL Server con el identificador.
+
 ## 2026-11-27 - POS sin conexión: teclado del POS normal, usuario que sigue y venta en curso que pasa
 
 - **Cambio:** Código+Enter → Cantidad (balanza o 1) → Enter; Fin y 1-7 para cobrar (4 Cta. Cte. no usable, 7/+ mixto); aviso «Venta registrada»; lista de todas las ventas sin conexión; sigue el usuario que operaba en la pestaña; la venta en curso pasa con su clientId (y desde el error de Finalizar); no se vuelve al POS normal con una venta a medio cargar. Ver `docs/DECISIONS.md` (2026-11-27 (d)).
 - **Archivos:** `wwwroot/pos-offline.html`, `wwwroot/Scripts/app/pos-offline-{app,online,db,traspaso}.js`, `wwwroot/sw-pos.js`, `wwwroot/lib/sweetalert2/`, `wwwroot/Scripts/app/forma-pago.js`, `Views/Shared/_PosOffline.cshtml`, `Views/Login/Index.cshtml`, `Controllers/VentasController.PosOffline.cs`, `WebCore.Tests/js/pos-offline-traspaso.test.js`; manual `Ventas.POS.md`, `ventas-y-pos.md`.
 - **Prueba de punta a punta (copia local, servidor detenido):** error de Finalizar → «Seguir sin conexión con esta venta» y banda de corte → la venta pasó con su clientId, mismo usuario, caja abierta sin conexión; al volver subieron caja y venta, una sola venta y el borrador quedó FINALIZADA; reenviar el mismo clientId no duplica (por clave única y por borrador). Se encontró y corrigió que el POS normal volvía a guardar el carrito (con clientId nuevo) al irse de la página.
-- **Pendiente:** no desplegado; sin corte de internet real ni celular.
+- **Desplegado:** VPS luden 2026-11-28 (commit `208a5de8`).
+- **Pendiente:** sin corte de internet real ni celular; no publicado en SM ni San Lorenzo.
 
 ## 2026-11-27 - Líneas de venta: filtros de descuento/recargo y anulaciones
 

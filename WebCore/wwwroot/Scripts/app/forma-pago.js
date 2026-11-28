@@ -884,8 +884,9 @@ function finalizarVenta(data) {
         listaExpendios: window.POSState?.getListaExpendios?.() || [],
         lineasVenta: lineasPayload,
         posInstanceId: window.POSModo?.instanceId || '',
-        // Token del carrito (ventas en curso): hace la finalizacion idempotente y marca la venta en curso
-        // como FINALIZADA. null si la funcion esta apagada.
+        // Token del carrito: hace la finalizacion idempotente (clave unica del POS sin conexion y, si el resguardo de
+        // ventas en curso esta activo, marca esa venta como FINALIZADA). Con el resguardo apagado tambien viaja, y cambia
+        // si cambia el carrito (ver pos-borrador.js). null al modificar una venta o cobrar una ya hecha.
         clientId: window.POSBorrador?.getClientId?.() || null,
         // Segunda vuelta de "esta venta es de una caja ya cerrada": el usuario ya confirmo (caja-cerrada-confirm.js).
         confirmarCajaCerrada: !!data.confirmarCajaCerrada,

@@ -53,6 +53,27 @@
         .lista-busqueda button:hover, .lista-busqueda button:focus { background: #e9f2ff; }
         .estado-rechazada { color: #b02a37; }
         .aviso-precios { background: #b02a37; color: #fff; padding: 6px 12px; font-weight: 700; text-align: center; }
+        /* Balanza: se activa o desactiva con * o tocando el recuadro (como el POS normal). */
+        .balanza-estado { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; border: 1px solid #dee2e6; cursor: pointer; user-select: none; line-height: 1.25; }
+        .balanza-estado.on { background: #d1e7dd; border-color: #a3cfbb; color: #0f5132; }
+        .balanza-estado.off { background: #e9ecef; color: #495057; }
+        .balanza-estado svg { flex: 0 0 24px; }
+        .balanza-estado .detalle { font-size: .75rem; }
+        /* Subtotal del producto en pantalla: mas chico que el total, que ya lo incluye. */
+        .linea-subtotal { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+        .linea-subtotal b { font-size: 1.05rem; }
+        .total-nota { font-size: .75rem; color: #6c757d; text-align: right; min-height: 1.1em; }
+        .tabla-carrito tr.pendiente td { color: #0a58ca; font-style: italic; background: #f3f8ff; }
+        /* Fin con algo en Codigo: aviso rojo grande; resuelto, verde con "ahora si". */
+        .aviso-fin { display: flex; gap: 10px; align-items: center; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: .95rem; }
+        .aviso-fin[hidden] { display: none; }
+        .aviso-fin .ic { flex: 0 0 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; color: #fff; }
+        .aviso-fin.bloqueado { background: #f8d7da; border: 2px solid #b02a37; color: #58151c; animation: sacudir .35s; }
+        .aviso-fin.bloqueado .ic { background: #b02a37; }
+        .aviso-fin.listo { background: #d1e7dd; border: 2px solid #198754; color: #0a3622; }
+        .aviso-fin.listo .ic { background: #198754; }
+        .campo-bloqueo { border-color: #b02a37 !important; box-shadow: 0 0 0 3px rgba(176,42,55,.3) !important; }
+        @keyframes sacudir { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
         @media (max-width: 576px) { .total { font-size: 1.4rem; } }
     </style>
 </head>
@@ -117,6 +138,7 @@
             <!-- Flujo por teclado (igual que el POS normal): Codigo + Enter -> Cantidad (balanza o unidades) + Enter -> agrega y
                  vuelve a Codigo. Un codigo escaneado o una etiqueta de balanza se agregan directo. Fin -> Cobrar con. -->
             <div class="tarjeta">
+                <div id="avisoFin" class="aviso-fin" role="alert" hidden><span class="ic" id="avisoFinIcono">!</span><div id="avisoFinTexto"></div></div>
                 <form id="formCodigo" class="row g-2 align-items-end" autocomplete="off">
                     <div class="col-12 col-md-4">
                         <label for="inputCodigo" class="form-label mb-0">Código <span class="tecla-ayuda">Enter</span></label>
@@ -133,9 +155,17 @@
                         <input id="chkPrecioManual" type="checkbox" class="form-check-input">
                         <label for="chkPrecioManual" class="form-check-label">Precio manual (código genérico)</label>
                     </div>
-                    <div class="col-12 col-md small text-muted" id="textoBalanza"></div>
+                    <div class="col-12 col-md">
+                        <div id="balanzaEstado" class="balanza-estado off" role="button" tabindex="0" aria-pressed="false" title="Activar o desactivar la balanza (*)">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20h10"/><path d="M6 6l6-1 6 1"/><path d="M12 3v17"/><path d="M9 12l-3-6-3 6a3 3 0 0 0 6 0"/><path d="M21 12l-3-6-3 6a3 3 0 0 0 6 0"/></svg>
+                            <div><div id="balanzaTitulo" class="fw-semibold">Balanza</div><div id="balanzaDetalle" class="detalle"></div></div>
+                        </div>
+                    </div>
                 </form>
-                <div id="textoProducto" class="text-muted mt-1"></div>
+                <div class="linea-subtotal">
+                    <span id="textoProducto" class="text-muted"></span>
+                    <span>Subtotal <b id="textoSubtotal">$ 0,00</b></span>
+                </div>
                 <div id="mensajeVenta" class="mensaje text-danger mt-1"></div>
             </div>
 
@@ -150,7 +180,7 @@
                     <span class="text-muted">Consumidor Final · sin descuentos
                         <button type="button" id="btnVaciar" class="btn btn-sm btn-outline-danger ms-2" hidden>Vaciar venta</button>
                     </span>
-                    <span class="total" id="textoTotal">$ 0,00</span>
+                    <div><div class="total" id="textoTotal">$ 0,00</div><div class="total-nota" id="textoTotalNota"></div></div>
                 </div>
             </div>
 

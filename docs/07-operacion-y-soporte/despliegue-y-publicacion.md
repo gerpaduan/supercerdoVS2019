@@ -1196,7 +1196,16 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 5. Desinstalar (no hay desinstalador, PENDIENTE): salir desde el ícono de la bandeja, borrar `%LocalAppData%\CarniSys\BalanzaAgent` y la clave `Carnisys.Balanza.Agent` de `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - **PENDIENTE**: no se actualizó ninguna PC todavía (2026-11-20).
 
-## POS sin conexión -- orden de despliegue (2026-11-26; en VPS luden desplegado con el interruptor APAGADO; SM y SL sin desplegar)
+## Redeploy WebCore en VPS luden -- 2026-11-28 ("limpio", solo VPS, sin migraciones; commit `208a5de8`; imagen `carnisys-web:20261128-1029`; anterior `20261126-2013`, re-taggeada `prev-20261128`; tag local `pre-deploy-luden-20261128` = `b9e8fb74`, lo que estaba desplegado)
+- A pedido del usuario ("deployalo en el VPS"). Desde un `git worktree` limpio de `208a5de8` (rama sin pushear; los cambios sin commitear del árbol quedaron fuera). **SM y San Lorenzo no se tocaron.** Entran `953b0261` y `208a5de8` (POS sin conexión) y `25c49b93`, `5702f0b0` (Ventas y Líneas de venta, ya publicados en SM).
+- `WebCore.Tests` 439/439, JS 225/225, `Negocio.Tests` 880/881 (el que falla, `EliminarCompra_ConEgresoEnCeroPorCtaCte`, es anterior). `linux-x64 --self-contained false`, sin `App.config`/`WebCore.dll.config` (solo `AFIP.dll.config`); tgz SHA256 `f513ac6c0dda2cd5d6c4936b8821319ad35a3783cb46f933dfa5bfffbad8f1ab` (igual local/remoto).
+- **Orden ejecutado:** backup `/srv/carnisys/backups/carnisys-pre-deploy-20261128-1029.dump` (41 MB, 86 tablas con datos, chmod 600) → `docker build` → `docker compose up -d web`. Sin migraciones ni cambios de config (las claves nuevas `BusquedaPesada:*` tienen default).
+- **POS sin conexión: ACTIVO para todas las empresas desde este deploy** (el default pasó a habilitado, el config no tiene `PosOffline:*` y `posclaveunica` ya existe). Freno de emergencia: `PosOffline:Habilitado=false` en `/srv/carnisys/WebCore.dll.config` y reiniciar `web`.
+- **Verificado (externo):** `https://carnisys.com/Login` 200 (título «Ingresar»), `www` 301, `/Ventas/POS` sin sesión redirige a Login, `sw-pos.js`, `pos-offline.html`, `pos-offline-ping.txt`, `pos-offline-{app,online,traspaso}.js`, `forma-pago.js`, `lineas-agrupadas.js`, `aviso-busqueda-pesada.js` y SweetAlert local con el mismo hash que el publish; `web` healthy sin líneas `fail:`/`crit:`; los demás contenedores del host con el mismo id.
+- **NO probado:** login ni pantallas con sesión en la VPS (preparar una PC, vender sin conexión, Ventas/Líneas).
+- **Rollback:** `docker tag carnisys-web:prev-20261128 carnisys-web:latest` y `cd /srv/carnisys && docker compose up -d web`. La tabla `posclaveunica` puede quedar. En `prev-20261128` el POS sin conexión viene apagado: en cada PC ya preparada, el service worker se desregistra la próxima vez que se abra el POS; subir antes las ventas pendientes.
+
+## POS sin conexión -- orden de despliegue (2026-11-26; en VPS luden ACTIVO desde 2026-11-28; SM y SL sin desplegar)
 
 Ver `docs/DECISIONS.md` 2026-11-26 (e) y `docs/03-modulos/ventas-y-pos.md` «POS sin conexión». **Orden obligatorio: migración primero, código después, interruptor al final.**
 

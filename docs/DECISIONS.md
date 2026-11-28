@@ -1,3 +1,18 @@
+## 2026-11-28 (b) - POS sin conexión: ticket sin leyendas, subtotal en vivo, balanza con * y Fin bloqueado con algo en Código
+
+- **Pedido (con maqueta aprobada en el navegador):** quitar del ticket «VENTA SIN CONEXION» y «Se carga al volver la conexion» (al cliente no le interesan; el número `OFF-…` queda, decisión del usuario); subtotal en vivo más chico que el total y total que ya lo suma; balanza como el POS normal (pesable lee la balanza, unitario se escribe, `*` o el ícono la desactivan); no finalizar con algo en Código, con aviso rojo visible y verde «ahora sí podés finalizar» al resolverlo; foco en Aceptar del aviso de venta registrada.
+- **Balanza:** arranca activa en cada carga de la página (no se recuerda la elección). Con la balanza activa el campo de un pesable es de solo lectura (el valor siempre es la lectura vigente); si deja de responder pasa solo a carga a mano y se vacía. Descartado: el campo editable con la balanza activa (versión anterior, «escribir deja de seguir la balanza»): con `*` el modo queda explícito, igual que el POS normal.
+- **Foco:** el aviso se abre antes de imprimir y, cuando termina la impresión, el foco vuelve a Aceptar (la impresión por el navegador lo pasa al iframe del ticket; `porNavegador` ahora resuelve después de `print()`).
+- **Subtotal:** con el precio en efectivo, como el resto del carrito; el total por forma de pago se ve al cobrar.
+
+## 2026-11-28 - POS sin conexión: la venta lleva identificador aunque el resguardo de ventas en curso esté apagado
+
+- **Problema:** en SQL Server (`PosBorrador:Habilitado` apagado por defecto) `pos-borrador.js getClientId()` devolvía null: `FinalizarVenta` no grababa la clave en `PosClaveUnica` y, si se perdía la respuesta, la venta se podía cargar dos veces (reintento o «Seguir sin conexión con esta venta»).
+- **Qué:** con el resguardo apagado el carrito igual lleva identificador (solo en la venta nueva; no al modificar una venta ni al cobrar una ya hecha). Cambia si cambia el carrito (cliente, renglones, cantidad, precio de lista, bonificación, anulado o expendio; **no** el precio con recargo por forma de pago) y se olvida al vaciarlo o cobrar. Con el resguardo encendido (Postgres) no cambia nada.
+- **Pantalla sin conexión:** una venta traída del POS normal conserva su identificador solo mientras no se le agreguen ni quiten productos. Antes, si el servidor ya la había guardado y se le agregaba algo sin conexión, al subirla se respondía «ya registrada» y lo agregado se perdía sin aviso.
+- **Criterio:** ante la duda, un duplicado visible (se ve en Mis ventas y se anula) antes que una venta perdida sin aviso. Límite: si la respuesta se perdió **y** se cambió el carrito, quedan las dos ventas. Descartado: que el servidor compare los renglones de la venta ya grabada y la deje para revisar (más código en los dos motores); queda como mejora posible.
+- **Efecto en SM/SL:** cada venta online pasa a grabar su clave en la misma transacción (`agregarVentaConClave`), como ya hace la VPS.
+
 ## 2026-11-27 (d) - POS sin conexión: teclado igual al POS normal, usuario que sigue y venta en curso que pasa
 
 - **Pedido (con maqueta aprobada):** misma operación por teclado que el POS normal (Código+Enter → Cantidad con peso de balanza o 1 → Enter agrega; Fin → «Cobrar con» con 1-6 del POS y 7 o «+» para mixto; 4 = Cta. Cte. visible pero no usable, para no cambiar la costumbre); forma elegida resaltada y más grande; aviso «Venta registrada»; lista de todas las ventas sin conexión, la más reciente primero.

@@ -63,6 +63,10 @@
         seleccion: null,
         // Forma elegida en "Cobrar con" (objeto de FORMAS) o null.
         forma: null,
+        // Balanza: el cajero la desactiva con * o tocando el recuadro (carga a mano); arranca activa, como el POS normal.
+        balanzaActiva: true,
+        // Fin se freno porque habia algo en Codigo: al resolverlo se avisa "ahora si podes finalizar".
+        bloqueoFin: false,
         recien: null,
         causa: null,
         online: false,
@@ -469,12 +473,12 @@
             b.type = 'button';
             b.className = 'btn btn-sm btn-outline-danger';
             b.textContent = 'Quitar';
-            b.addEventListener('click', function () { estado.carrito.splice(i, 1); renderCarrito(); irACodigo(); });
+            b.addEventListener('click', function () { estado.carrito.splice(i, 1); cambioElCarrito(); renderCarrito(); irACodigo(); });
             tdQuitar.appendChild(b);
             tr.appendChild(tdQuitar);
             cuerpo.appendChild(tr);
         });
-        $('textoTotal').textContent = dinero(totalCon('Efectivo'));
+        actualizarMontos();
         mostrar('btnVaciar', estado.carrito.length > 0);
         if (estado.carrito.length === 0) estado.clientIdCarrito = null;
         renderBotonesPago();
@@ -539,12 +543,149 @@
 
     function balanzaLista() { return !!(window.CarnisysBalanza && window.CarnisysBalanza.estaDisponible()); }
 
+    // La cantidad de un pesable sale de la balanza solo si esta activa (no la desactivo el cajero) y responde.
+    function balanzaLeyendo() { return estado.balanzaActiva && balanzaLista(); }
+
     function pesoActual() {
         var l = balanzaLista() && window.CarnisysBalanza.lecturaVigente ? window.CarnisysBalanza.lecturaVigente() : null;
         return l && l.peso > 0 ? Number(l.peso) : 0;
     }
 
     function textoKg(n) { return Number(n).toLocaleString('es-AR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
+
+    function pintarBalanza() {
+        var caja = $('balanzaEstado');
+        var leyendo = balanzaLeyendo();
+        caja.className = 'balanza-estado ' + (leyendo ? 'on' : 'off');
+        caja.setAttribute('aria-pressed', String(estado.balanzaActiva));
+        var peso = leyendo ? pesoActual() : 0;
+        if (!estado.balanzaActiva) {
+            $('balanzaTitulo').textContent = 'Balanza desactivada';
+            $('balanzaDetalle').textContent = 'carga a mano · * o tocar: leer la balanza';
+        } else if (!leyendo) {
+            $('balanzaTitulo').textContent = 'Balanza no conectada';
+            $('balanzaDetalle').textContent = 'carga a mano';
+        } else {
+            $('balanzaTitulo').textContent = 'Balanza activa';
+            $('balanzaDetalle').textContent = (peso > 0 ? textoKg(peso) + ' kg' : 'sin peso') + ' · * o tocar: cargar a mano';
+        }
+    }
+
+    function esPesableEnPantalla() { return !!(estado.paso === 'cantidad' && estado.seleccion && estado.seleccion.resultado.pesable); }
+
+    // Prepara Cantidad para el producto en pantalla. Pesable con balanza: muestra el peso y no se escribe. Pesable sin
+    // balanza (desactivada o sin conexion): vacia para escribir los kg. Por unidad: siempre se escribe (arranca en 1).
+    function prepararCantidad(vaciar) {
+        var sel = estado.seleccion;
+        if (!sel) return;
+        var cant = $('inputCantidad');
+        var r = sel.resultado;
+        if (r.pesable) {
+            $('labelCantidad').textContent = 'Cantidad (kg)';
+            if (balanzaLeyendo()) {
+                var peso = pesoActual();
+                cant.value = peso > 0 ? textoKg(peso) : '';
+                cant.readOnly = true;
+                $('textoProducto').textContent = r.nombre + ' · ' + dinero(r.precioKg) + '/kg · toma el peso de la balanza; Enter agrega.';
+            } else {
+                if (vaciar || cant.readOnly) cant.value = '';
+                cant.readOnly = false;
+                $('textoProducto').textContent = r.nombre + ' · ' + dinero(r.precioKg) + '/kg · escribí los kg y Enter'
+                    + (estado.balanzaActiva ? ' (la balanza no responde).' : '.');
+            }
+        } else {
+            $('labelCantidad').textContent = 'Cantidad (unidades)';
+            cant.readOnly = false;
+            if (!cant.value) cant.value = '1';
+            $('textoProducto').textContent = r.nombre + ' · ' + dinero(r.precioKg) + ' · escribí la cantidad y Enter.';
+        }
+    }
+
+    // Cantidad que se agregaria con Enter: el peso de la balanza (pesable con balanza) o lo escrito.
+    function cantidadEnPantalla() {
+        if (!estado.seleccion) return 0;
+        if (estado.seleccion.resultado.pesable && balanzaLeyendo()) return pesoActual();
+        var n = numero($('inputCantidad').value);
+        return n > 0 ? n : 0;
+    }
+
+    // Subtotal del producto en pantalla (precio en efectivo, como el carrito).
+    function subtotalEnPantalla() {
+        var sel = estado.seleccion;
+        if (!sel) return 0;
+        var precio = precioLinea({ precioBase: sel.resultado.precioKg, origenPrecio: sel.resultado.origenPrecio }, 'Efectivo');
+        return redondear(precio * cantidadEnPantalla());
+    }
+
+    // Subtotal en vivo y total que ya lo suma (cuanto le saldria al cliente), con la fila del producto sin agregar.
+    function actualizarMontos() {
+        var sub = subtotalEnPantalla();
+        $('textoSubtotal').textContent = dinero(sub);
+        $('textoTotal').textContent = dinero(redondear(totalCon('Efectivo') + sub));
+        $('textoTotalNota').textContent = sub > 0 ? 'incluye ' + estado.seleccion.resultado.nombre + ' (todavía sin agregar)' : '';
+        var vieja = $('filaPendiente');
+        if (vieja) vieja.remove();
+        if (!(sub > 0)) return;
+        var r = estado.seleccion.resultado;
+        var tr = document.createElement('tr');
+        tr.id = 'filaPendiente';
+        tr.className = 'pendiente';
+        var cant = cantidadEnPantalla();
+        var precio = precioLinea({ precioBase: r.precioKg, origenPrecio: r.origenPrecio }, 'Efectivo');
+        [r.nombre + ' (sin agregar)', cant.toLocaleString('es-AR', { maximumFractionDigits: 3 }), dinero(precio), dinero(sub), ''].forEach(function (texto, j) {
+            var td = document.createElement('td');
+            td.textContent = texto;
+            if (j > 0) td.className = 'text-end';
+            tr.appendChild(td);
+        });
+        $('cuerpoCarrito').appendChild(tr);
+    }
+
+    // * o tocar el recuadro: activa o desactiva la balanza. Con un pesable en pantalla, Cantidad pasa al peso o queda vacia
+    // para escribir (igual que el POS normal: al desactivarla nunca queda un peso viejo para un Enter distraido).
+    function alternarBalanza() {
+        estado.balanzaActiva = !estado.balanzaActiva;
+        if (estado.balanzaActiva && !balanzaLista()) mensaje('mensajeVenta', 'No hay balanza conectada: seguís cargando a mano.');
+        else mensaje('mensajeVenta', '');
+        pintarBalanza();
+        if (esPesableEnPantalla()) {
+            prepararCantidad(true);
+            $('inputCantidad').focus();
+            $('inputCantidad').select();
+        } else if (estado.paso === 'codigo') {
+            $('inputCodigo').focus();
+        }
+        actualizarMontos();
+    }
+
+    // ---------------------------------------------------------------- aviso de Fin bloqueado
+
+    function mostrarAvisoFin(tipo, html) {
+        var a = $('avisoFin');
+        a.className = 'aviso-fin ' + tipo;
+        void a.offsetWidth; // reinicia la sacudida si se vuelve a bloquear
+        $('avisoFinIcono').textContent = tipo === 'listo' ? '✓' : '!';
+        $('avisoFinTexto').innerHTML = html;
+        a.hidden = false;
+        $('inputCodigo').classList.toggle('campo-bloqueo', tipo === 'bloqueado');
+    }
+
+    function ocultarAvisoFin() {
+        $('avisoFin').hidden = true;
+        $('inputCodigo').classList.remove('campo-bloqueo');
+        estado.bloqueoFin = false;
+    }
+
+    // Se resolvio lo que frenaba el cobro (se agrego el producto o se borro el codigo): el aviso pasa a verde.
+    function avisarQueYaSePuede(motivo) {
+        if (!estado.bloqueoFin) return;
+        estado.bloqueoFin = false;
+        mostrarAvisoFin('listo', '<b>' + escaparHtml(motivo) + '</b> Ahora sí podés finalizar la venta con <span class="tecla-ayuda">Fin</span>.');
+    }
+
+    function escaparHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
 
     // Vuelve al campo Codigo (paso inicial): suelta el producto en espera y la forma de pago elegida.
     function irACodigo() {
@@ -554,12 +695,13 @@
         var cant = $('inputCantidad');
         cant.value = '';
         cant.disabled = true;
+        cant.readOnly = false;
         cant.classList.remove('campo-activo');
-        delete cant.dataset.manual;
         $('labelCantidad').textContent = 'Cantidad';
         $('tarjetaPago').classList.remove('activa');
         limpiarCobro();
         renderBotonesPago();
+        actualizarMontos();
         $('inputCodigo').focus();
     }
 
@@ -592,30 +734,25 @@
         estado.seleccion = { resultado: r, codigo: codigo };
         var cant = $('inputCantidad');
         cant.disabled = false;
+        cant.value = '';
         cant.classList.add('campo-activo');
-        delete cant.dataset.manual;
-        if (r.pesable) {
-            $('labelCantidad').textContent = 'Cantidad (kg)';
-            var peso = pesoActual();
-            cant.value = peso > 0 ? textoKg(peso) : '';
-            $('textoProducto').textContent = r.nombre + ' · ' + dinero(r.precioKg) + '/kg · '
-                + (balanzaLista() ? 'toma el peso de la balanza; Enter agrega.' : 'escribí los kg y Enter (la balanza no responde).');
-        } else {
-            $('labelCantidad').textContent = 'Cantidad (unidades)';
-            cant.value = '1';
-            $('textoProducto').textContent = r.nombre + ' · ' + dinero(r.precioKg) + ' · escribí la cantidad y Enter.';
-        }
+        prepararCantidad(true);
+        actualizarMontos();
         cant.focus();
         cant.select();
     }
 
-    // La balanza actualiza Cantidad mientras se pesa, salvo que el cajero haya escrito un numero.
-    function alLeerPeso(lectura) {
-        $('textoBalanza').textContent = lectura && lectura.peso > 0 ? 'Balanza: ' + lectura.peso + ' kg' : '';
-        var cant = $('inputCantidad');
-        if (estado.paso !== 'cantidad' || !estado.seleccion || !estado.seleccion.resultado.pesable || cant.dataset.manual) return;
-        var peso = pesoActual();
-        cant.value = peso > 0 ? textoKg(peso) : '';
+    // Cada lectura (o cambio de estado) de la balanza: recuadro, Cantidad de un pesable y subtotal al dia. Si la balanza
+    // deja de responder con un pesable en pantalla, Cantidad pasa a escribirse a mano.
+    function alLeerPeso() {
+        pintarBalanza();
+        if (esPesableEnPantalla()) {
+            var cant = $('inputCantidad');
+            var estabaLeyendo = cant.readOnly;
+            prepararCantidad(false);
+            if (estabaLeyendo && !cant.readOnly) { cant.value = ''; cant.focus(); }
+        }
+        actualizarMontos();
     }
 
     // Enter en Cantidad. Pesable sin tocar el campo: se exige el peso estable de la balanza (como el POS normal); con un
@@ -626,9 +763,9 @@
         var cant = $('inputCantidad');
         var valor;
         var deBalanza = false;
-        if (sel.resultado.pesable && !cant.dataset.manual && balanzaLista()) {
+        if (sel.resultado.pesable && balanzaLeyendo()) {
             var v = window.CarnisysBalanza.validarParaAgregar();
-            if (!v.ok) { mensaje('mensajeVenta', v.mensaje + ' O escribí la cantidad a mano.'); cant.select(); return; }
+            if (!v.ok) { mensaje('mensajeVenta', v.mensaje + ' O apretá * para cargarla a mano.'); cant.select(); return; }
             valor = Number(v.lectura.peso);
             deBalanza = true;
         } else {
@@ -637,6 +774,11 @@
         if (!(valor > 0)) { mensaje('mensajeVenta', 'Cantidad inválida.'); cant.select(); return; }
         if (agregarLinea(sel.resultado, valor, deBalanza)) $('textoProducto').textContent = 'Agregado: ' + sel.resultado.nombre + '. Seguí con otro código o Fin para cobrar.';
     }
+
+    // Una venta traida del POS normal conserva su identificador mientras no se toque: si el servidor ya la habia guardado, al
+    // subirla no se duplica. Si se agrega o quita algo ya es otra venta y lleva uno nuevo; con el viejo el servidor la tomaria
+    // por la ya guardada y lo agregado se perderia sin aviso (2026-11-28).
+    function cambioElCarrito() { estado.clientIdCarrito = null; }
 
     function agregarLinea(r, cantidad, deBalanza) {
         if (estado.carrito.length >= (estado.config.maxLineas || 300)) { mensaje('mensajeVenta', 'La venta llegó al máximo de líneas.'); return false; }
@@ -648,11 +790,14 @@
             origenPrecio: r.origenPrecio,
             balanza: deBalanza
         });
+        cambioElCarrito();
         mensaje('mensajeVenta', '');
         $('inputCodigo').value = '';
         $('chkPrecioManual').checked = false;
+        estado.seleccion = null;
         renderCarrito();
         irACodigo();
+        avisarQueYaSePuede(r.nombre + ' agregado.');
         return true;
     }
 
@@ -699,7 +844,13 @@
     }
 
     function avisar(icono, titulo, texto) {
-        if (window.Swal) return conDialogo(window.Swal.fire({ icon: icono, title: titulo, text: texto, confirmButtonText: 'Aceptar', returnFocus: false }));
+        if (window.Swal) {
+            return conDialogo(window.Swal.fire({
+                icon: icono, title: titulo, text: texto, confirmButtonText: 'Aceptar', returnFocus: false,
+                // Foco en Aceptar: Enter lo cierra y se sigue vendiendo sin tocar el mouse.
+                focusConfirm: true, didOpen: enfocarAceptar
+            }));
+        }
         window.alert(titulo + (texto ? '\n' + texto : ''));
         return Promise.resolve();
     }
@@ -714,9 +865,32 @@
 
     function hayDialogo() { return estado.dialogo === true; }
 
+    // Devuelve el foco al boton Aceptar del aviso abierto (la impresion por el navegador se lo lleva al iframe del ticket).
+    function enfocarAceptar() {
+        if (!window.Swal || !window.Swal.isVisible()) return;
+        var boton = window.Swal.getConfirmButton();
+        if (!boton) return;
+        window.focus();
+        boton.focus();
+    }
+
     // Fin: pasa a "Cobrar con" (sin productos, avisa y queda en Codigo).
     function irAPago() {
+        // Con algo en Codigo (un producto leido sin agregar o un codigo a medio escribir) no se cobra: se perderia o quedaria
+        // afuera sin que el cajero lo note.
+        var codigoEscrito = $('inputCodigo').value.trim();
+        if (codigoEscrito) {
+            estado.bloqueoFin = true;
+            var queHay = estado.seleccion
+                ? '<b>' + escaparHtml(estado.seleccion.resultado.nombre) + '</b> está en pantalla sin agregar'
+                : 'El código <b>' + escaparHtml(codigoEscrito) + '</b> no se agregó';
+            mostrarAvisoFin('bloqueado', '<b>No se puede finalizar la venta.</b> ' + queHay
+                + '. Apretá <span class="tecla-ayuda">Enter</span> para agregarlo o <span class="tecla-ayuda">Esc</span> para borrarlo.');
+            if (estado.paso === 'cantidad') $('inputCantidad').focus(); else $('inputCodigo').select();
+            return;
+        }
         if (!estado.carrito.length) { mensaje('mensajeVenta', 'No hay productos para cobrar.'); $('inputCodigo').focus(); return; }
+        ocultarAvisoFin();
         estado.paso = 'pago';
         estado.seleccion = null;
         estado.forma = null;
@@ -759,6 +933,7 @@
     function elegirForma(f) {
         if (!estado.carrito.length) return;
         if (estado.paso !== 'pago') irAPago();
+        if (estado.paso !== 'pago') return;
         if (f.noDisponible) {
             mensaje('mensajeCobro', 'Cuenta corriente no está disponible sin conexión.');
             return;
@@ -879,11 +1054,6 @@
             renderCarrito();
             irACodigo();
             $('textoProducto').textContent = '';
-            // La venta ya esta a salvo: una falla de impresion no se informa como venta no guardada.
-            Ticket.imprimir({
-                clientId: clientId, fecha: ahora, formaPago: forma, efectivoMixto: esMixto ? efectivoMixto : 0,
-                lineas: lineas, total: total, pagaCon: pagaCon, vuelto: pagaCon > 0 ? pagaCon - total : 0
-            }, estado.catalogo.ticket).catch(function (e) { console.warn('POS sin conexión: no se pudo imprimir el ticket', e); });
             agregarHistorial(item, operacion).then(refrescarCola);
             var detalle = operacion + ' · ' + dinero(total) + (pagaCon > total ? ' · vuelto ' + dinero(pagaCon - total) : '')
                 + '. Se sube sola cuando vuelva la conexión.';
@@ -892,6 +1062,14 @@
                 // Si habia otra venta traida del POS normal esperando, se carga ahora.
                 cargarTraspaso().then(renderCarrito);
             });
+            // La venta ya esta a salvo: una falla de impresion no se informa como venta no guardada. Se imprime con el aviso
+            // ya abierto y, al terminar, el foco vuelve a Aceptar (la impresion por el navegador se lo lleva).
+            Ticket.imprimir({
+                clientId: clientId, fecha: ahora, formaPago: forma, efectivoMixto: esMixto ? efectivoMixto : 0,
+                lineas: lineas, total: total, pagaCon: pagaCon, vuelto: pagaCon > 0 ? pagaCon - total : 0
+            }, estado.catalogo.ticket)
+                .catch(function (e) { console.warn('POS sin conexión: no se pudo imprimir el ticket', e); })
+                .then(enfocarAceptar);
         }).catch(function (e) {
             // La venta NO quedo guardada: el carrito sigue en pantalla para reintentar.
             estado.registrando = false;
@@ -954,8 +1132,15 @@
     function teclas(e) {
         if (hayDialogo()) return;
         if (e.key === 'Escape') {
+            var buscando = !$('capaBuscar').hidden;
             mostrar('capaBuscar', false);
-            if (!$('vistaVenta').hidden) { e.preventDefault(); irACodigo(); }
+            if (!$('vistaVenta').hidden) {
+                e.preventDefault();
+                // Esc tambien borra lo que habia en Codigo (con la busqueda abierta solo la cierra).
+                if (!buscando) { $('inputCodigo').value = ''; mensaje('mensajeVenta', ''); }
+                irACodigo();
+                if (!buscando) avisarQueYaSePuede('Código borrado.');
+            }
             return;
         }
         if ($('vistaVenta').hidden) return;
@@ -963,6 +1148,8 @@
         if (!$('capaBuscar').hidden) return;
 
         var activo = document.activeElement || {};
+        // * activa o desactiva la balanza desde cualquier lado de la venta (salvo escribiendo un importe).
+        if (e.key === '*' && activo !== $('inputEfectivo')) { e.preventDefault(); alternarBalanza(); return; }
         if (e.key === 'End') {
             e.preventDefault();
             if (estado.paso === 'pago' && estado.forma) confirmarCobro();
@@ -1012,8 +1199,17 @@
             e.preventDefault();
             confirmarCantidad();
         });
-        // Escribir en Cantidad deja de seguir a la balanza.
-        $('inputCantidad').addEventListener('input', function () { $('inputCantidad').dataset.manual = '1'; });
+        // Subtotal y total en vivo mientras se escribe la cantidad.
+        $('inputCantidad').addEventListener('input', actualizarMontos);
+        // Codigo borrado a mano (Retroceso/Supr): Fin vuelve a estar habilitado; el aviso verde se va al empezar otro codigo.
+        $('inputCodigo').addEventListener('input', function () {
+            if (!$('inputCodigo').value.trim()) { avisarQueYaSePuede('Código borrado.'); return; }
+            if (!estado.bloqueoFin && !$('avisoFin').hidden) ocultarAvisoFin();
+        });
+        $('balanzaEstado').addEventListener('click', alternarBalanza);
+        $('balanzaEstado').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternarBalanza(); }
+        });
         $('btnBuscar').addEventListener('click', abrirBusqueda);
         $('btnVaciar').addEventListener('click', vaciarVenta);
         $('inputBuscar').addEventListener('input', renderBusqueda);
@@ -1041,8 +1237,9 @@
         enlazar();
         if (!Db || !window.indexedDB) { noPreparada('Este navegador no permite guardar datos para trabajar sin conexión.'); return; }
         Db.pedirPersistencia();
+        pintarBalanza();
         if (window.CarnisysBalanza) {
-            window.CarnisysBalanza.start({ onPeso: alLeerPeso });
+            window.CarnisysBalanza.start({ onPeso: alLeerPeso, onStatus: alLeerPeso });
             window.CarnisysBalanza.activar();
         }
         // Antes la sesion sin conexion quedaba 12 h en la PC (IndexedDB 'sesion'): ahora es de la pestaña. Se borra la vieja.

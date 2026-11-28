@@ -1,7 +1,8 @@
 /*
  * POS sin conexion: ticket de la venta armado en la PC (2026-11-26). Mismas lineas que el ticket X del servidor
- * (VentasController.ConstruirLineasTicketVenta, rama no facturada) mas la leyenda de venta sin conexion. Va al agente
- * de impresion local (127.0.0.1:18777, mismo endpoint que print-agent.js) y, si no esta, a la impresion del navegador.
+ * (VentasController.ConstruirLineasTicketVenta, rama no facturada). Desde 2026-11-28 sin las leyendas "VENTA SIN CONEXION"
+ * y "Se carga al volver la conexion" (al cliente no le interesan; pedido del usuario). Va al agente de impresion local
+ * (127.0.0.1:18777, mismo endpoint que print-agent.js) y, si no esta, a la impresion del navegador.
  * Numero del ticket: no hay idVenta hasta subirla, se imprime "OFF-" + los primeros 8 caracteres del clientId.
  */
 (function (root) {
@@ -53,7 +54,6 @@
         var r = [];
         r.push(DOBLE_ON + centrar('X', anchoDoble) + DOBLE_OFF);
         r.push(centrar('-No valido como Factura-', ancho));
-        r.push(centrar('VENTA SIN CONEXION', ancho));
         r.push('');
         encabezado = encabezado || {};
         if (!encabezado.ocultarEncabezado) {
@@ -80,8 +80,6 @@
             r.push(total('Pago', venta.pagaCon, ancho));
             r.push(total('Vuelto', venta.vuelto || 0, ancho));
         }
-        r.push('');
-        r.push(centrar('Se carga al volver la conexion', ancho));
         return r;
     }
 
@@ -108,7 +106,8 @@
             .then(function (r) { if (!r.ok) throw new Error('el agente no imprimió'); return true; });
     }
 
-    // Respaldo sin agente: ticket en HTML en un iframe oculto y el dialogo de impresion del navegador.
+    // Respaldo sin agente: ticket en HTML en un iframe oculto y el dialogo de impresion del navegador. Resuelve cuando se
+    // cierra el dialogo (print() bloquea hasta entonces): quien llama devuelve el foco a la pantalla, que el iframe se lleva.
     function porNavegador(lineasTicket, mm) {
         var texto = lineasTicket.map(function (l) { return l.replace(/[\x1B\x1D][\s\S]{2}/g, ''); }).join('\n');
         var escapar = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
@@ -120,12 +119,14 @@
         var iframe = document.createElement('iframe');
         iframe.id = 'iframeTicketOffline';
         iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
-        iframe.onload = function () {
-            try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch (e) { console.error('No se pudo imprimir el ticket sin conexión', e); }
-        };
-        iframe.srcdoc = html;
-        document.body.appendChild(iframe);
-        return Promise.resolve(true);
+        return new Promise(function (resolve) {
+            iframe.onload = function () {
+                try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch (e) { console.error('No se pudo imprimir el ticket sin conexión', e); }
+                resolve(true);
+            };
+            iframe.srcdoc = html;
+            document.body.appendChild(iframe);
+        });
     }
 
     // Ancho elegido en el POS normal (misma clave de localStorage que el post-venta).

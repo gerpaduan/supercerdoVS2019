@@ -113,8 +113,36 @@
     // Identidad del carrito
     // ------------------------------------------------------------------------------------------
 
+    // Sin resguardo en el servidor (SQL Server sin PosBorrador:Habilitado) el carrito igual lleva identificador
+    // (2026-11-28): con el, el servidor reconoce una venta que ya se guardo (se perdio la respuesta) y no la duplica, ni al
+    // reintentar ni al subirla desde sin conexion. Aca nadie avisa que el servidor ya cerro ese carrito, asi que si el
+    // carrito cambia, cambia el identificador: de lo contrario la venta distinta se tomaria por la ya guardada y se perderia.
+    var local = { clientId: null, huella: '' };
+
+    // Solo la venta nueva del POS: al modificar una venta o cobrar una ya hecha no hay carrito que identificar.
+    function modoLocal() {
+        return !habilitado && !window.esEdicionVenta && !(window.POSModo && window.POSModo.soloFormaPago);
+    }
+
+    // Lo que hace que sea "la misma venta": cliente y renglones. Sin el precio con recargo, que cambia al elegir la forma
+    // de pago (reintentar con otra forma es la misma venta). Vacio si no hay renglones.
+    function huellaCarrito() {
+        var lineas = (window.POSState && window.POSState.getLineas && window.POSState.getLineas()) || [];
+        var partes = lineas.filter(function (l) { return !!l; }).map(function (l) {
+            return [l.codigo, l.cant, l.precioOriginal, l.bonificacion || 0, l.anulado ? 1 : 0, l.idExpendio || 0].join('|');
+        });
+        return partes.length ? String($('#idPersona').val() || '') + '#' + partes.join(';') : '';
+    }
+
+    function idLocal() {
+        var huella = huellaCarrito();
+        if (!huella) { local.clientId = null; local.huella = ''; return null; }
+        if (!local.clientId || local.huella !== huella) { local.clientId = nuevoGuid(); local.huella = huella; }
+        return local.clientId;
+    }
+
     function getClientId() {
-        if (!habilitado) return null;
+        if (!habilitado) return modoLocal() ? idLocal() : null;
         if (!estado.clientId) estado.clientId = nuevoGuid();
         return estado.clientId;
     }
@@ -122,7 +150,11 @@
     // Retoma el clientId de un borrador local o recuperado: el servidor puede o no conocerlo, se resuelve en
     // el primer guardado.
     function adoptarClientId(clientId) {
-        if (!habilitado) return;
+        if (!habilitado) {
+            // El carrito ya esta cargado (POSDraft lo aplica antes de llamar aca): el identificador queda atado a el.
+            if (modoLocal()) { local.clientId = clientId || null; local.huella = clientId ? huellaCarrito() : ''; }
+            return;
+        }
         estado.clientId = clientId || nuevoGuid();
         estado.creadoEnServidor = false;
         estado.pendiente = true;
@@ -132,6 +164,8 @@
     function reiniciar() {
         clearTimeout(estado.timerGuardado);
         estado.clientId = null;
+        local.clientId = null;
+        local.huella = '';
         estado.creadoEnServidor = false;
         estado.pendiente = false;
         estado.reintentar = false;
