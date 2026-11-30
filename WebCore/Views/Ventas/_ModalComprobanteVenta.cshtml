@@ -110,9 +110,14 @@
    load inicial. IDs "#modalFacturaElectronica"/"#contenedorFacturaElectronica" NO se pueden
    renombrar (a diferencia del resto de este archivo) -- _FacturaElectronica.cshtml/
    factura-electronica.js los tienen hardcodeados en su propio CSS/JS, no son parametrizables.
-   Sin colision real: DetalleVenta/DetalleFactura y Ventas/POS son rutas distintas, nunca
-   coexisten en la misma pagina. *@
-<div class="modal fade" id="modalFacturaElectronica" tabindex="-1" role="dialog" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+   Corregido 2026-11-28 (ver docs/DECISIONS.md "Factura desde el detalle de venta en el POS"): antes se
+   asumia que DetalleVenta y POS nunca coexisten, pero F6 > Mis actividades > Detalle de venta embebe
+   este archivo dentro del POS. Con dos copias del shell, el POS y el detalle registraban sus handlers de
+   cierre sobre el mismo modal ("Venta completada" + "Acciones sobre este comprobante" a la vez). Si la
+   pagina host ya es dueña del modal de factura (window.VentasFacturaModal, solo lo define el POS), esta
+   copia se quita del DOM y factura-electronica.js no se vuelve a inyectar: detalle-venta-comprobante.js
+   abre la factura por window.VentasFacturaModal.abrir con origen "detalle". *@
+<div class="modal fade" id="modalFacturaElectronica" data-fe-shell-detalle="true" tabindex="-1" role="dialog" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content" id="contenedorFacturaElectronica">
             <!-- se inyecta por ajax -->
@@ -146,6 +151,15 @@
         }
 
         function cargarScriptsComprobante() {
+            // Embebido en el POS: el modal de factura y factura-electronica.js son del POS. Se quita esta copia del
+            // shell (si quedara, $('#modalFacturaElectronica') de cada script podria tomar una u otra) y no se reinyecta el script.
+            if (window.VentasFacturaModal && typeof window.VentasFacturaModal.abrir === 'function') {
+                Array.prototype.slice.call(document.querySelectorAll('[data-fe-shell-detalle]')).forEach(function (el) {
+                    el.parentNode.removeChild(el);
+                });
+                return;
+            }
+
             window.AppUrls = window.AppUrls || {
                 ventasImprimir: '@Url.Action("ImprimirTicket", "Ventas")',
                 ventasSugerenciaTitular: '@Url.Action("SugerenciaTitular", "Ventas")',

@@ -4096,7 +4096,8 @@ else
             // al cerrar el modal de factura por cualquier via (facturada, cerrada sin facturar, o
             // cancelada sin forzar), siempre se reabre #modalPostVentaBasico (el clasico abre un
             // modal aparte con CAE/WhatsApp tras facturar con exito, que no existe aca) -- el
-            // usuario igual puede imprimir/emailear el comprobante desde ahi.
+            // usuario igual puede imprimir/emailear el comprobante desde ahi. Excepcion (2026-11-28): abierta desde el
+            // detalle de venta (F6 > Mis actividades), no se reabre el post-venta (ver facturaContextoPOS).
             window.AppUrls = window.AppUrls || {
                 ventasImprimir: '@Url.Action("ImprimirTicket", "Ventas")',
                 ventasSugerenciaTitular: '@Url.Action("SugerenciaTitular", "Ventas")',
@@ -4119,12 +4120,38 @@ else
 
             var facturaOkPOS = false;
 
+            // Desde donde se abrio la factura (2026-11-28, ver docs/DECISIONS.md "Factura desde el detalle de venta en el
+            // POS"). null = flujo de cobro (boton "Facturar" del post-venta o apertura automatica por forma de pago): al
+            // cerrar se vuelve a "Venta completada". { origen: "detalle", alCerrar } = F6 > Mis actividades > Detalle de
+            // venta > Factura / Imprimir: es una venta consultada, no recien cobrada, asi que "Venta completada" no aplica
+            // y al cerrar se le devuelve el control al detalle (alCerrar({ facturada })).
+            var facturaContextoPOS = null;
+
+            // Cierre de la factura abierta desde el detalle: el detalle decide que mostrar (sus acciones o el detalle
+            // recargado). Si se emitio o actualizo una factura, el resultado se muestra en un aviso: el modal
+            // "Venta completada", que es donde lo muestra el flujo de cobro, no se abre en este caso.
+            function cerrarFacturaDesdeDetallePOS(contexto, facturada) {
+                var resultado = window.__pvbFacturaResultado;
+                window.__pvbFacturaResultado = null;
+                if (resultado && window.Swal) {
+                    Swal.fire({ icon: 'success', title: resultado.titulo, text: resultado.detalle || '' });
+                }
+                if (typeof contexto.alCerrar === 'function') {
+                    contexto.alCerrar({ facturada: facturada === true });
+                }
+            }
+
             // Punto de entrada unico (boton "Facturar" del post-venta, apertura automatica por forma de pago y detalle de
             // venta): primero consulta si hay que SUGERIR facturar con otro titular (cliente RI y titular de la sucursal
             // monotributo) y recien despues abre el modal, con el titular elegido o con el de la sucursal (titulares
             // fiscales, 2026-10-09). Sin el helper (script no cargado todavia) se abre directo, como siempre.
-            function abrirFacturaVentaModal(ventaId) {
+            // opciones.origen === "detalle" (con opciones.alCerrar) marca la apertura desde el detalle de venta; cualquier
+            // otra llamada vuelve al flujo de cobro.
+            function abrirFacturaVentaModal(ventaId, opciones) {
                 if (!ventaId) return;
+                facturaContextoPOS = (opciones && opciones.origen === 'detalle')
+                    ? { origen: 'detalle', alCerrar: opciones.alCerrar }
+                    : null;
                 if (window.FacturaElectronica && typeof window.FacturaElectronica.sugerirTitular === 'function') {
                     window.FacturaElectronica.sugerirTitular(ventaId, function (idTitular) {
                         abrirFacturaVentaModalDirecto(ventaId, idTitular);
@@ -4169,6 +4196,7 @@ else
 
             function abrirFacturaSinVentaModal() {
                 facturaOkPOS = false;
+                facturaContextoPOS = null;
 
                 $.get(window.AppUrls.ventasNuevaFacturaSinVenta)
                     .done(function (html) {
@@ -4193,11 +4221,31 @@ else
             // se reabria el modal por el handler de hidden.bs.modal de abajo, que no sabia nada del resultado.
             $(document).on('venta:facturada venta:cerradaSinFacturar factura:actualizada', function (e, resp) {
                 facturaOkPOS = true;
+                if (facturaContextoPOS && facturaContextoPOS.origen === 'detalle') {
+                    var contexto = facturaContextoPOS;
+                    facturaContextoPOS = null;
+                    cerrarFacturaDesdeDetallePOS(contexto, true);
+                    return;
+                }
                 var ventaId = (resp && (resp.ventaId || resp.idVenta)) || $('#feIdVenta').val();
                 window.mostrarModalPostVenta(ventaId);
             });
 
             $('#modalFacturaElectronica').on('hidden.bs.modal', function () {
+                // Abierta desde el detalle de venta: nunca "Venta completada". Este handler corre ANTES que el evento de
+                // resultado (factura-electronica.js lo dispara en un hidden.bs.modal registrado despues, en el mismo
+                // cierre), asi que se espera un tick: si el evento llego, ya consumio el contexto y no queda nada que hacer;
+                // si no llego, se cerro sin facturar (Cancelar / X) y se vuelve a las acciones del detalle.
+                if (facturaContextoPOS && facturaContextoPOS.origen === 'detalle') {
+                    var contextoDetalle = facturaContextoPOS;
+                    setTimeout(function () {
+                        if (facturaContextoPOS !== contextoDetalle) return;
+                        facturaContextoPOS = null;
+                        cerrarFacturaDesdeDetallePOS(contextoDetalle, false);
+                    }, 0);
+                    return;
+                }
+
                 // Bug real (2026-10-12): al registrar una factura NUEVA este handler corria antes que el evento
                 // 'venta:facturada' (factura-electronica.js lo dispara tambien en hidden.bs.modal, pero registrado
                 // despues): mostraba el modal CON el aviso "Factura registrada" (y lo consumia) y enseguida el evento

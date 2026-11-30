@@ -266,6 +266,32 @@
                 });
         }
 
+        // Embebido en el POS (F6 > Mis actividades > Detalle de venta), 2026-11-28 -- ver docs/DECISIONS.md "Factura
+        // desde el detalle de venta en el POS". El modal de factura es del POS (window.VentasFacturaModal; la copia de
+        // _ModalComprobanteVenta se quita del DOM). No se registran los handlers de abajo: estaban sobre el mismo modal
+        // que los del POS y al cerrar aparecian a la vez "Acciones sobre este comprobante" y "Venta completada"; y al
+        // facturar, el location.reload() disparaba el aviso de salida del POS. Al cerrar la factura el POS llama a
+        // alCerrar: sin facturar se vuelve a las acciones; facturada, se recarga el detalle en el mismo modal
+        // (badge "Factura asociada" al dia) sin recargar la pagina.
+        var facturaModalHost = window.VentasFacturaModal;
+        if (facturaModalHost && typeof facturaModalHost.abrir === 'function') {
+            $('#btnCvFactura').on('click', function () {
+                $('#modalComprobanteVenta').modal('hide');
+                facturaModalHost.abrir(ventaId, {
+                    origen: 'detalle',
+                    alCerrar: function (resultado) {
+                        if (resultado && resultado.facturada
+                            && window.POSVentas && typeof window.POSVentas.abrirDetalle === 'function') {
+                            window.POSVentas.abrirDetalle(ventaId);
+                            return;
+                        }
+                        $('#modalComprobanteVenta').modal('show');
+                    }
+                });
+            });
+            return;
+        }
+
         $('#btnCvFactura').on('click', function () {
             $('#modalComprobanteVenta').modal('hide');
             abrirFacturaVentaModal();

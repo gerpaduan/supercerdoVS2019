@@ -13,6 +13,11 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 ---
 
+## 2026-11-28 - POS: factura desde F6 > detalle de venta cortada y «Venta completada» al cerrarla
+- **Síntoma:** F6 > detalle > Factura / Imprimir > Factura electrónica: el modal se corta sin scroll; al cerrarlo aparecen «Acciones sobre este comprobante» y «Venta completada»; «Nueva venta» pide «¿Volver a cargar el sitio?».
+- **Causa:** el detalle embebido agregaba una segunda copia del modal de factura (el ajuste de alturas caía en la copia vacía) y sus handlers de cierre chocaban con los del cobro del POS.
+- **Fix:** una sola copia (la del POS) y origen «detalle» en `VentasFacturaModal.abrir` (`POS.cshtml`, `_ModalComprobanteVenta.cshtml`, `detalle-venta-comprobante.js`). Ver `docs/DECISIONS.md` (2026-11-28 c).
+
 ## 2026-11-28 - POS sin conexión: venta que podía quedar duplicada (SQL Server) o sin lo agregado
 - **Síntoma:** tras perderse la respuesta de Finalizar, en SM/SL la venta podía quedar dos veces; en cualquier motor, agregar un producto sin conexión a esa venta traída lo perdía al subirla.
 - **Causa:** sin resguardo de ventas en curso la venta no llevaba identificador; la pantalla sin conexión conservaba el identificador aunque el carrito cambiara.

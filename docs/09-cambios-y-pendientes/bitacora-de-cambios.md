@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-11-28 - POS: factura desde el detalle de venta de F6 (scroll y sin «Venta completada»)
+
+- **Cambio:** desde F6 > detalle de venta, la factura electrónica entra en pantalla con scroll; al cancelarla se vuelve a «Acciones sobre este comprobante» y, al facturar, se recarga el detalle sin recargar el POS. Nunca aparece «Venta completada». Ver `docs/DECISIONS.md` (2026-11-28 c).
+- **Archivos:** `Views/Ventas/POS.cshtml`, `Views/Ventas/_ModalComprobanteVenta.cshtml`, `wwwroot/Scripts/app/detalle-venta-comprobante.js`; manual `Ventas.POS.md`, `incidencias-frecuentes.md`.
+- **Verificado:** en el POS local a 1524x686 con una caja de prueba (ya borrada). HEAD reproduce el corte y los dos modales; con el cambio: una sola copia del modal, cuerpo con scroll (457 de 682 px), Cancelar → solo «Acciones», facturada simulada (eventos de factura-electronica.js, sin llamar a AFIP) → aviso + detalle recargado sin recarga de página. El cobro normal sigue volviendo a «Venta completada» y la pantalla DetalleVenta sigue igual.
+- **Pendiente:** no desplegado; sin emitir una factura real desde el detalle (solo simulada).
+
 ## 2026-11-28 - POS sin conexión: ticket sin leyendas, subtotal en vivo, balanza con * y Fin bloqueado
 
 - **Cambio:** ticket sin «VENTA SIN CONEXION» ni «Se carga al volver la conexion»; subtotal en vivo y total que lo suma; balanza activable con `*` o el recuadro; Fin no cobra con algo en Código (aviso rojo y verde); foco en Aceptar aun después de imprimir por el navegador. Ver `docs/DECISIONS.md` (2026-11-28 b).
