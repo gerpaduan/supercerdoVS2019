@@ -111,7 +111,7 @@
     // Pregunta con SweetAlert (la del POS normal ya cargada); sin la libreria, el dialogo del navegador.
     // Resuelve 'pasar' | 'cero' | 'cancelar'.
     function preguntarTraspaso(conversion) {
-        var sinLineas = conversion.lineas.length === 0;
+        var sinLineas = conversion.cantActivas === 0;
         var titulo = sinLineas ? 'La venta no se puede pasar' : 'Antes de pasar la venta';
         var puntos = conversion.avisos.slice();
         if (!sinLineas) puntos.push('Total en efectivo sin conexión: ' + dinero(conversion.totalEfectivo) + '.');
@@ -145,7 +145,7 @@
         return Db.leer('catalogo').then(function (catalogo) {
             if (!catalogo) { irOffline(); return; }
             var conversion = window.PosOfflineTraspaso.convertir(snap, catalogo);
-            var decision = conversion.avisos.length || !conversion.lineas.length ? preguntarTraspaso(conversion) : Promise.resolve('pasar');
+            var decision = conversion.avisos.length || !conversion.cantActivas ? preguntarTraspaso(conversion) : Promise.resolve('pasar');
             return decision.then(function (d) {
                 if (d === 'cancelar') return;
                 if (d === 'cero') { soltarVentaPos(); irOffline(); return; }
@@ -154,6 +154,7 @@
                     idUsuario: Number(snap.idUsuarioPOS) || 0,
                     idSucursal: Number(snap.idSucursalPOS) || 0,
                     lineas: conversion.lineas,
+                    observaciones: conversion.observaciones || '',
                     creado: Date.now()
                 };
                 // Primero queda guardada en la PC; recien despues se limpia el POS normal.
@@ -166,7 +167,20 @@
     }
 
     function registrarServiceWorker() {
-        return navigator.serviceWorker.register(datos.getAttribute('data-sw-url'), { scope: datos.getAttribute('data-sw-scope') });
+        return navigator.serviceWorker.register(datos.getAttribute('data-sw-url'), { scope: datos.getAttribute('data-sw-scope') })
+            .then(function (registro) { return quitarRegistrosViejos(registro).then(function () { return registro; }); });
+    }
+
+    // Hasta 2026-11-30 el service worker se registraba con scope Ventas/POS. Al pasar a toda la app, ese registro viejo se
+    // da de baja: si no, dos service workers (el viejo y el nuevo) se disputarian el POS.
+    function quitarRegistrosViejos(nuevo) {
+        return navigator.serviceWorker.getRegistrations().then(function (registros) {
+            registros.forEach(function (r) {
+                var worker = r.active || r.waiting || r.installing;
+                var esDelPos = worker && String(worker.scriptURL || '').indexOf('sw-pos.js') >= 0;
+                if (esDelPos && r.scope !== nuevo.scope) r.unregister();
+            });
+        }).catch(function (e) { console.warn('POS sin conexión: no se pudo quitar el registro viejo del service worker', e); });
     }
 
     function mostrarPreparacion(catalogo) {

@@ -89,6 +89,84 @@ namespace NegocioTests
             Assert.NotNull(Negocio.VentaOffline.Validar(cero, Limites(), Ahora));
         }
 
+        // ---------- Lineas anuladas, venta cancelada y comentario (2026-12-01) ----------
+
+        [Fact]
+        public void Validar_LineaAnuladaSinVinculo_SeAcepta()
+        {
+            var pedido = PedidoValido();
+            pedido.Lineas.Add(new Negocio.VentaOffline.LineaPedido { Codigo = 102, CantKg = 1m, PrecioKg = 500m, Estado = 1, IndexAnulado = -1 });
+            Assert.Null(Negocio.VentaOffline.Validar(pedido, Limites(), Ahora));
+        }
+
+        [Fact]
+        public void Validar_VentaCanceladaConTodoAnulado_SeAcepta()
+        {
+            var pedido = PedidoValido();
+            pedido.Lineas[0].Estado = 1;
+            Assert.Null(Negocio.VentaOffline.Validar(pedido, Limites(), Ahora));
+            Assert.Equal(0m, Negocio.VentaOffline.TotalCobrado(pedido.Lineas));
+        }
+
+        [Theory]
+        [InlineData(2)]
+        [InlineData(-1)]
+        public void Validar_EstadoDeLineaInvalido_SeRechaza(int estado)
+        {
+            var pedido = PedidoValido();
+            pedido.Lineas[0].Estado = estado;
+            Assert.Contains("estado de línea", Negocio.VentaOffline.Validar(pedido, Limites(), Ahora));
+        }
+
+        [Fact]
+        public void Validar_LineaConVinculoDeAnulacionDelNavegador_SeRechaza()
+        {
+            // La linea en negativo la arma el servidor: un navegador que manda el vinculo ya hecho no se acepta.
+            var pedido = PedidoValido();
+            pedido.Lineas[0].Estado = 1;
+            pedido.Lineas[0].IndexAnulado = 3;
+            Assert.Contains("vínculo", Negocio.VentaOffline.Validar(pedido, Limites(), Ahora));
+        }
+
+        [Fact]
+        public void TotalCobrado_NoSumaLasAnuladas()
+        {
+            var lineas = new List<Negocio.VentaOffline.LineaPedido>
+            {
+                new Negocio.VentaOffline.LineaPedido { Codigo = 1, CantKg = 2m, PrecioKg = 1000m },
+                new Negocio.VentaOffline.LineaPedido { Codigo = 2, CantKg = 1m, PrecioKg = 500m, Estado = 1 },
+                null
+            };
+            Assert.Equal(2000m, Negocio.VentaOffline.TotalCobrado(lineas));
+            Assert.Equal(0m, Negocio.VentaOffline.TotalCobrado(null));
+        }
+
+        [Fact]
+        public void QuedaPendienteDeFacturar_VentaEnCero_NuncaQuedaParaFacturar()
+        {
+            var automaticas = new[] { "Efectivo", "Debito" };
+            Assert.True(Negocio.VentaOffline.QuedaPendienteDeFacturar("Efectivo", automaticas, true, 2000m));
+            Assert.False(Negocio.VentaOffline.QuedaPendienteDeFacturar("Efectivo", automaticas, true, 0m));
+            Assert.False(Negocio.VentaOffline.QuedaPendienteDeFacturar("Qr", automaticas, true, 2000m));
+        }
+
+        [Theory]
+        [InlineData(null, "")]
+        [InlineData("   ", "")]
+        [InlineData("  retira a las 18  ", "retira a las 18")]
+        [InlineData("linea1\r\nlinea2", "linea1\nlinea2")]
+        public void NormalizarObservaciones_RecortaYUnificaSaltos(string entrada, string esperado)
+        {
+            Assert.Equal(esperado, Negocio.VentaOffline.NormalizarObservaciones(entrada));
+        }
+
+        [Fact]
+        public void NormalizarObservaciones_TopeDelPosNormal()
+        {
+            Assert.Equal(Negocio.VentaOffline.MaxObservaciones, Negocio.VentaOffline.NormalizarObservaciones(new string('x', 300)).Length);
+            Assert.Equal(200, Negocio.VentaOffline.MaxObservaciones);
+        }
+
         [Fact]
         public void Validar_FechaDentroDeLaToleranciaDelRelojDeLaPC_SeAcepta()
         {

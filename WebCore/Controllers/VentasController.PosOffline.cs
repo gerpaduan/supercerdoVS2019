@@ -253,7 +253,9 @@ namespace WebCore.Controllers
                             Codigo = l.Codigo,
                             CantKg = l.CantKg,
                             PrecioKg = l.PrecioKg,
-                            Bonificacion = l.Bonificacion
+                            Bonificacion = l.Bonificacion,
+                            Estado = l.Estado,
+                            IndexAnulado = l.IndexAnulado
                         })
                         .ToList()
                 };
@@ -302,10 +304,12 @@ namespace WebCore.Controllers
                     .Select(l => new Negocio.VentaOffline.LineaPedido { Codigo = l.Codigo, PrecioKg = l.PrecioKg });
                 string diferencias = Negocio.VentaOffline.DetalleDiferenciasPrecio(lineasCatalogo, preciosAceptables);
 
+                // Una venta cancelada (todo anulado, total 0) nunca queda para facturar.
                 bool pendienteFacturar = Negocio.VentaOffline.QuedaPendienteDeFacturar(
                     request.FormaPago,
                     FormasPagoFacturaAutomatica.Parse(_param.GetString(Entidades.ParamKeys.FormasPagoFacturaAutomatica, "")),
-                    EmpresaTieneCertificadoFacturaElectronica(user));
+                    EmpresaTieneCertificadoFacturaElectronica(user),
+                    Negocio.VentaOffline.TotalCobrado(pedido.Lineas));
 
                 // Vendedor dado de baja, bloqueado o sin permiso: la venta entra igual (ya se cobro), marcada y con aviso.
                 string? motivoVendedor = Negocio.VentaOffline.MotivoRevisarVendedor(
@@ -321,7 +325,7 @@ namespace WebCore.Controllers
                     Vendedor = vendedor,
                     FechaVenta = request.FechaLocal,
                     TipoComprobante = Convert.ToChar(Entidades.Venta.tipoComprobanteEnum.X.ToString()),
-                    Observaciones = request.Observaciones ?? "",
+                    Observaciones = Negocio.VentaOffline.NormalizarObservaciones(request.Observaciones),
                     FormaPago = formaPago,
                     EnCtaCte = false,
                     PagoMixtoEfectivo = request.EsPagoMixto ? (float)request.Efectivo : 0f,

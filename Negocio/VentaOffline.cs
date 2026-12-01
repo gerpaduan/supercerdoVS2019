@@ -25,6 +25,13 @@ namespace Negocio
         // Causas de corte que informa el POS (ver pos-offline-red.js). Otra cosa se guarda como null.
         public static readonly IReadOnlyCollection<string> CausasCorteValidas = new[] { "sinred", "sininternet", "servidor" };
 
+        // Estados de linea (mismos valores que Entidades.LineaVenta.estados).
+        public const int EstadoLineaNormal = 0;
+        public const int EstadoLineaAnulada = 1;
+
+        // Tope del comentario de la venta: el mismo del POS normal (pos-comment.js, MAX_LENGTH).
+        public const int MaxObservaciones = 200;
+
         // Diferencia de precio por kg (en pesos) a partir de la cual se marca difprecio. Un centavo cubre el redondeo
         // de float entre el navegador y el servidor.
         public const decimal ToleranciaDiferenciaPrecio = 0.01m;
@@ -36,6 +43,11 @@ namespace Negocio
             public decimal CantKg { get; set; }
             public decimal PrecioKg { get; set; }
             public decimal Bonificacion { get; set; }
+
+            // 0 = linea comun, 1 = linea ANULADA con "Quitar" o "Cancelar venta" (2026-12-01). Para las anuladas el POS manda
+            // indexAnulado -1 y el servidor agrega la linea en negativo que las compensa (CompletarAnulacionesVenta).
+            public int Estado { get; set; }
+            public int IndexAnulado { get; set; } = -1;
         }
 
         // Datos minimos de la venta offline para validarla.
@@ -100,6 +112,11 @@ namespace Negocio
                 if (linea.PrecioKg < 0) return "El producto " + linea.Codigo + " tiene precio negativo.";
                 // Sin conexion no hay descuentos (decision del usuario 2026-11-17).
                 if (linea.Bonificacion != 0) return "Sin conexión no se pueden aplicar descuentos (producto " + linea.Codigo + ").";
+                // Anuladas: solo estado 0 o 1, y sin vinculo (la linea en negativo la arma el servidor, no el navegador).
+                if (linea.Estado != EstadoLineaNormal && linea.Estado != EstadoLineaAnulada)
+                    return "El producto " + linea.Codigo + " tiene un estado de línea inválido.";
+                if (linea.IndexAnulado != -1)
+                    return "El producto " + linea.Codigo + " trae un vínculo de anulación que no corresponde.";
             }
 
             if (pedido.EsPagoMixto && pedido.EfectivoMixto < 0)
@@ -135,6 +152,30 @@ namespace Negocio
             if (!empresaFactura || string.IsNullOrWhiteSpace(formaPago) || formasFacturaAutomatica == null)
                 return false;
             return formasFacturaAutomatica.Any(f => string.Equals(f, formaPago, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Lo que se cobra de verdad: las lineas anuladas no suman (la linea en negativo que agrega el servidor las compensa).
+        public static decimal TotalCobrado(IEnumerable<LineaPedido> lineas)
+        {
+            if (lineas == null) return 0m;
+            return lineas.Where(l => l != null && l.Estado != EstadoLineaAnulada).Sum(l => l.PrecioKg * l.CantKg);
+        }
+
+        // Igual que la anterior, pero una venta cancelada (total 0, todo anulado) nunca queda para facturar: no hay nada que
+        // facturar aunque su forma de pago (Efectivo) tenga factura automatica.
+        public static bool QuedaPendienteDeFacturar(string formaPago, IEnumerable<string> formasFacturaAutomatica, bool empresaFactura, decimal totalCobrado)
+        {
+            if (totalCobrado == 0m) return false;
+            return QuedaPendienteDeFacturar(formaPago, formasFacturaAutomatica, empresaFactura);
+        }
+
+        // Comentario de la venta que llega del navegador (texto libre): sin espacios de los costados, saltos de linea
+        // unificados y con el tope del POS normal. Nunca null.
+        public static string NormalizarObservaciones(string texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto)) return "";
+            string limpio = texto.Replace("\r\n", "\n").Trim();
+            return limpio.Length > MaxObservaciones ? limpio.Substring(0, MaxObservaciones).TrimEnd() : limpio;
         }
 
         // Precio cobrado vs precios vigentes del servidor. Devuelve el detalle de las diferencias (vacio si no hay). No

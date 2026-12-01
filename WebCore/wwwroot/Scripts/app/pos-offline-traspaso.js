@@ -57,13 +57,33 @@
         var conPrecioCliente = false;
         var totalAntes = 0;
 
-        var activas = ((snapshot && snapshot.lineas) || []).filter(function (l) { return !!l && !esVerdadero(l.anulado); });
-        activas.forEach(function (l) {
+        // Las lineas anuladas del POS normal tambien pasan (como anuladas): asi queda el registro de que el operador las
+        // cargo y anulo (2026-12-01). No cuentan para el total, los descuentos ni los avisos de lo omitido.
+        var todas = ((snapshot && snapshot.lineas) || []).filter(function (l) { return !!l; });
+        todas.forEach(function (l) {
             var cant = aNumero(l.cant);
-            var subtotal = aNumero(l.subtotal);
-            if (isFinite(subtotal)) totalAntes += subtotal;
+            var anulada = esVerdadero(l.anulado);
             var nombre = l.producto || l.descripcion || String(l.codigo || '');
             var producto = productoPorCodigo(catalogo, l.codigo);
+            if (anulada) {
+                if (!producto || !(cant > 0)) return;
+                var precioAnulada = Number(producto.precioKg);
+                if (!(precioAnulada > 0)) precioAnulada = aNumero(l.precioOriginal);
+                if (!(precioAnulada > 0)) precioAnulada = aNumero(l.precio);
+                if (!(precioAnulada > 0)) return;
+                lineas.push({
+                    codigo: producto.codigo,
+                    nombre: producto.nombre || nombre,
+                    cantKg: Math.round(cant * 1000) / 1000,
+                    precioBase: precioAnulada,
+                    origenPrecio: 'catalogo',
+                    balanza: esVerdadero(l.balanza),
+                    anulado: true
+                });
+                return;
+            }
+            var subtotal = aNumero(l.subtotal);
+            if (isFinite(subtotal)) totalAntes += subtotal;
             if (!producto || !(cant > 0)) { omitidas.push(nombre); return; }
 
             if (Math.abs(aNumero(l.bonificacion) || 0) > 0.0001) conDescuento = true;
@@ -115,13 +135,17 @@
         }
 
         var fEfectivo = factor(catalogo, 'Efectivo');
-        var totalEfectivo = redondear(lineas.reduce(function (s, l) {
+        var totalEfectivo = redondear(lineas.filter(function (l) { return !l.anulado; }).reduce(function (s, l) {
             var precio = l.origenPrecio === 'catalogo' ? redondear(l.precioBase * fEfectivo) : l.precioBase;
             return s + precio * l.cantKg;
         }, 0));
 
         return {
             lineas: lineas,
+            // Lineas que se cobran (sin las anuladas): con 0 no hay venta que pasar, solo el registro de lo anulado.
+            cantActivas: lineas.filter(function (l) { return !l.anulado; }).length,
+            // Comentario de la venta (tope del POS normal: 200).
+            observaciones: String((snapshot && snapshot.observaciones) || '').trim().substring(0, 200),
             avisos: avisos,
             totalAntes: redondear(totalAntes),
             totalEfectivo: totalEfectivo,

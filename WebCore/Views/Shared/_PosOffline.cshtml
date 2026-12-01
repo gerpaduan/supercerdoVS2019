@@ -1,5 +1,7 @@
 @*
     POS sin conexion (2026-11-27), incluido por _Layout y _LayoutPOS en toda pantalla con sesion iniciada.
+    Desde 2026-12-01 el service worker se registra con scope de TODA la app (<base>/) para que la app CarniSys abra el POS
+    sin conexion cuando no hay internet (ver sw-pos.js); el registro viejo (scope Ventas/POS) lo quita pos-offline-online.js.
     - Disponible (freno de emergencia sin accionar y tabla posclaveunica en la base): registra sw-pos.js, prepara la PC
       (catalogo y usuarios; renueva su vigencia) y sube lo pendiente (Scripts/app/pos-offline-online.js). En Ventas/POS
       ademas muestra el indicador y el aviso de corte.
@@ -29,7 +31,7 @@
         {
             "/pos-offline.html", "/Scripts/app/pos-offline-db.js", "/Scripts/app/pos-offline-red.js",
             "/Scripts/app/pos-offline-buscar.js", "/Scripts/app/pos-offline-pin.js", "/Scripts/app/pos-offline-vigencia.js",
-            "/Scripts/app/pos-offline-sync.js", "/Scripts/app/pos-offline-ticket.js", "/Scripts/app/pos-offline-app.js",
+            "/Scripts/app/pos-offline-sync.js", "/Scripts/app/pos-offline-ticket.js", "/Scripts/app/pos-offline-carrito.js", "/Scripts/app/pos-offline-app.js",
             "/Scripts/carnisys.balanza.js", "/lib/bootstrap/dist/css/bootstrap.min.css", "/lib/sweetalert2/sweetalert2.all.min.js", "/sw-pos.js"
         };
         string huellas = string.Join("|", archivos.Select(a => VersionArchivos.AddFileVersionToPath(Context.Request.PathBase, a)));
@@ -43,7 +45,7 @@
          data-login="@claveLogin"
          data-pos-instance="@(ViewBag.PosInstanceId as string ?? "")"
          data-sw-url="@(baseApp)sw-pos.js?v=@versionOffline"
-         data-sw-scope="@(baseApp)Ventas/POS"></div>
+         data-sw-scope="@baseApp"></div>
     if (esPos)
     {
         <style>

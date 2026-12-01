@@ -9,6 +9,9 @@
  * Quien vende: si en esta pestaña venia operando un usuario con sesion (relevo que deja pos-offline-online.js en
  * sessionStorage), sigue ese mismo; en una pestaña nueva, con el navegador recien abierto o despues de "Salir" se pide.
  * La venta en curso del POS normal llega como 'traspaso' (ver pos-offline-traspaso.js) y conserva su clientId.
+ * 2026-12-01: "Quitar" deja la linea anulada y tachada (no la borra) y viaja en la venta para que quede el registro
+ * (pos-offline-carrito.js); "Cancelar venta" anula todo y guarda la venta en cero; comentario de la venta (F3, 200
+ * caracteres como el POS normal); al volver la conexion, vuelve solo al POS normal si no hay nada en curso (cuenta de 5 s).
  * Nada de esto toca el servidor mientras no hay conexion. Detalle: docs/03-modulos/ventas-y-pos.md "POS sin conexion".
  */
 (function (window, document) {
@@ -21,10 +24,19 @@
     var Sync = window.PosOfflineSync;
     var Ticket = window.PosOfflineTicket;
     var Vig = window.PosOfflineVigencia;
+    var Carrito = window.PosOfflineCarrito;
 
     // Sesion offline: vence a las 12 h, igual que la cookie del servidor.
     var HORAS_SESION = 12;
-    var SEGUNDOS_CHEQUEO_RED = 20;
+    // Cada cuanto se prueba si volvio la conexion (el ping es un archivo estatico chico).
+    var SEGUNDOS_CHEQUEO_RED = 10;
+    // Vuelta automatica al POS normal: cuenta regresiva y ventana en la que no se repite (si el POS normal tarda y cae
+    // de nuevo aca, no se arma un ciclo). La marca va en sessionStorage de la pestaña.
+    var SEGUNDOS_CUENTA_VUELTA = 5;
+    var VENTANA_VUELTA_MS = 60000;
+    var CLAVE_VUELTA = 'carnisys-pos-offline-vuelta';
+    // Tope del comentario de la venta (el mismo del POS normal, pos-comment.js).
+    var MAX_COMENTARIO = 200;
     // Con mas usuarios que esto aparece el buscador.
     var USUARIOS_PARA_BUSCADOR = 8;
     // Dias restantes a partir de los cuales se avisa que el permiso esta por vencer.
@@ -57,6 +69,8 @@
         carrito: [],
         // clientId del carrito en curso: el de la venta traida del POS normal, o null (se crea al registrar).
         clientIdCarrito: null,
+        // Comentario de la venta en curso (se guarda junto con el carrito).
+        observaciones: '',
         // Paso del teclado: 'codigo' | 'cantidad' | 'pago'.
         paso: 'codigo',
         // Producto leido que espera la cantidad: { resultado, codigo }.
@@ -172,9 +186,12 @@
         return linea.origenPrecio === 'catalogo' ? redondear(linea.precioBase * factor(forma)) : linea.precioBase;
     }
 
+    // Total de lo que se cobra: las lineas anuladas no suman.
     function totalCon(forma) {
-        return redondear(estado.carrito.reduce(function (s, l) { return s + precioLinea(l, forma) * l.cantKg; }, 0));
+        return Carrito.total(estado.carrito, function (l) { return precioLinea(l, forma); });
     }
+
+    function hayLineasActivas() { return Carrito.activas(estado.carrito).length > 0; }
 
     // ---------------------------------------------------------------- franja y vistas
 
@@ -245,7 +262,8 @@
             lista = (Array.isArray(lista) ? lista : []).filter(function (h) { return h && h.fecha >= limite; });
             lista.push({
                 clientId: item.clientId, tipo: item.tipo, fecha: item.orden || Date.now(), fechaTexto: item.fechaTexto,
-                vendedor: item.nombreVendedor || '', operacion: operacion, total: item.tipo === 'caja' ? item.pedido.cajaInicio : item.total
+                vendedor: item.nombreVendedor || '', operacion: operacion, total: item.tipo === 'caja' ? item.pedido.cajaInicio : item.total,
+                observaciones: (item.pedido && item.pedido.observaciones) || ''
             });
             return Db.guardar('historial', lista.slice(-MAX_HISTORIAL));
         }).catch(function (e) { console.warn('POS sin conexión: no se pudo guardar el historial', e); });
@@ -254,9 +272,14 @@
     function filaHistorial(h, estadoCola) {
         var tr = document.createElement('tr');
         if (estado.recien && h.clientId === estado.recien) tr.className = 'recien';
-        [h.fechaTexto, h.vendedor, h.operacion].forEach(function (t) {
+        [h.fechaTexto, h.vendedor, h.operacion].forEach(function (t, j) {
             var td = document.createElement('td');
             td.textContent = t || '';
+            // Con comentario: marca en la operacion y el texto al pasar el mouse.
+            if (j === 2 && h.observaciones) {
+                td.textContent = (t || '') + ' 💬';
+                td.title = 'Comentario: ' + h.observaciones;
+            }
             tr.appendChild(td);
         });
         var tdTotal = document.createElement('td');
@@ -372,6 +395,7 @@
         estado.sesion = null;
         estado.carrito = [];
         estado.clientIdCarrito = null;
+        estado.observaciones = '';
         borrarSesion(true);
         irA('vistaLogin');
         renderUsuarios();
@@ -402,7 +426,9 @@
             }
             estado.carrito = Array.isArray(t.lineas) ? t.lineas : [];
             estado.clientIdCarrito = t.clientId || null;
+            estado.observaciones = String(t.observaciones || '').substring(0, MAX_COMENTARIO);
             return Db.borrar('traspaso').then(function () {
+                pintarComentario();
                 guardarCarrito();
                 mostrarAviso('Se trajo la venta en curso del POS normal. Revisá los productos antes de cobrar.');
             });
@@ -461,6 +487,8 @@
         cuerpo.innerHTML = '';
         estado.carrito.forEach(function (l, i) {
             var tr = document.createElement('tr');
+            // Anulada con "Quitar": queda tachada, sin sumar y sin boton (no se puede deshacer, como en el POS normal).
+            if (l.anulado) tr.className = 'fila-anulada';
             var precio = precioLinea(l, 'Efectivo');
             [l.nombre, l.cantKg.toLocaleString('es-AR', { maximumFractionDigits: 3 }), dinero(precio), dinero(precio * l.cantKg)].forEach(function (texto, j) {
                 var td = document.createElement('td');
@@ -469,27 +497,106 @@
                 tr.appendChild(td);
             });
             var tdQuitar = document.createElement('td');
-            var b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'btn btn-sm btn-outline-danger';
-            b.textContent = 'Quitar';
-            b.addEventListener('click', function () { estado.carrito.splice(i, 1); cambioElCarrito(); renderCarrito(); irACodigo(); });
-            tdQuitar.appendChild(b);
+            if (l.anulado) {
+                tdQuitar.className = 'sin-tachar text-muted';
+                tdQuitar.textContent = 'Anulada';
+            } else {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'btn btn-sm btn-outline-danger';
+                b.textContent = 'Quitar';
+                b.addEventListener('click', function () { quitarLinea(i); });
+                tdQuitar.appendChild(b);
+            }
             tr.appendChild(tdQuitar);
             cuerpo.appendChild(tr);
         });
+        $('contadorAnuladas').textContent = Carrito.textoAnuladas(estado.carrito);
         actualizarMontos();
         mostrar('btnVaciar', estado.carrito.length > 0);
         if (estado.carrito.length === 0) estado.clientIdCarrito = null;
         renderBotonesPago();
+        pintarComentario();
         guardarCarrito();
+    }
+
+    // "Quitar": pregunta como el POS normal (Enter = Si, N = No) y deja la linea ANULADA en vez de borrarla, asi queda el
+    // registro de que el operador la cargo y la anulo. El servidor genera la linea en negativo que la compensa.
+    function quitarLinea(indice) {
+        var linea = estado.carrito[indice];
+        if (!linea || linea.anulado) return;
+        confirmar('¿Eliminar el producto?', linea.nombre, 'Sí', { cancelar: 'No', atajoNo: true }).then(function (si) {
+            if (!si) { irACodigo(); return; }
+            linea.anulado = true;
+            cambioElCarrito();
+            renderCarrito();
+            irACodigo();
+            evaluarVueltaSola();
+        });
+    }
+
+    // "Cancelar venta": anula TODAS las lineas y guarda la venta en cero (queda el registro de lo cargado y anulado). Distinto
+    // del POS normal solo en que alla se descarta; igual que alla, sale en Efectivo, sin pago mixto y sin ticket.
+    function cancelarVenta() {
+        if (!estado.carrito.length || estado.registrando) return;
+        confirmar('¿Cancelar la venta?', 'Se guarda con todos los productos anulados y total ' + dinero(0) + '.', 'Sí, cancelar', { cancelar: 'No', atajoNo: true }).then(function (si) {
+            if (!si) { irACodigo(); return; }
+            estado.carrito = Carrito.anularTodas(estado.carrito);
+            // Cambio el contenido: si era una venta traida del POS normal ya guardada alla, esta lleva otro identificador.
+            cambioElCarrito();
+            renderCarrito();
+            registrarVenta('Efectivo', false, 0, 0, { cancelada: true });
+        });
+    }
+
+    // ---------------------------------------------------------------- comentario de la venta (F3)
+
+    function normalizarComentario(texto) {
+        return String(texto == null ? '' : texto).replace(/\r\n/g, '\n').substring(0, MAX_COMENTARIO);
+    }
+
+    // Boton marcado (con un "1") y renglon debajo de la tabla cuando la venta tiene comentario.
+    function pintarComentario() {
+        var hay = estado.observaciones.trim().length > 0;
+        $('btnComentario').classList.toggle('con-texto', hay);
+        $('btnComentario').title = hay ? 'Editar el comentario de la venta' : 'Agregar comentario a la venta';
+        var renglon = $('lineaComentario');
+        renglon.hidden = !hay;
+        renglon.textContent = hay ? 'Comentario: ' + estado.observaciones.trim() : '';
+    }
+
+    function comentarioAbierto() { return !$('capaComentario').hidden; }
+
+    function abrirComentario() {
+        if (hayDialogo() || $('vistaVenta').hidden) return;
+        $('txtComentario').value = estado.observaciones;
+        $('contadorComentario').textContent = String($('txtComentario').value.length);
+        mostrar('capaComentario', true);
+        var t = $('txtComentario');
+        t.focus();
+        t.selectionStart = t.selectionEnd = t.value.length;
+    }
+
+    // Cierra el cuadro y devuelve el foco a donde estaba el cajero (sin soltar el paso en que iba).
+    function cerrarComentario() {
+        mostrar('capaComentario', false);
+        if (estado.paso === 'pago') $('tarjetaPago').focus();
+        else if (estado.paso === 'cantidad' && !$('inputCantidad').disabled) $('inputCantidad').focus();
+        else $('inputCodigo').focus();
+    }
+
+    function guardarComentario() {
+        estado.observaciones = normalizarComentario($('txtComentario').value);
+        pintarComentario();
+        guardarCarrito();
+        cerrarComentario();
     }
 
     // El carrito en curso se guarda en la PC en cada cambio: un corte de luz o una recarga no lo pierde (mismo criterio
     // que el borrador del POS normal). Se recupera solo para el mismo vendedor, con su clientId (venta traida del POS normal).
     function guardarCarrito() {
         if (!estado.sesion) return;
-        Db.guardar('carrito', { idVendedor: estado.sesion.idUsuario, lineas: estado.carrito, clientId: estado.clientIdCarrito })
+        Db.guardar('carrito', { idVendedor: estado.sesion.idUsuario, lineas: estado.carrito, clientId: estado.clientIdCarrito, observaciones: estado.observaciones })
             .catch(function (e) { console.warn('No se pudo guardar el carrito sin conexión', e); });
     }
 
@@ -498,26 +605,15 @@
             var propio = c && estado.sesion && c.idVendedor === estado.sesion.idUsuario && Array.isArray(c.lineas);
             estado.carrito = propio ? c.lineas : [];
             estado.clientIdCarrito = propio && c.lineas.length ? (c.clientId || null) : null;
-        }).catch(function () { estado.carrito = []; estado.clientIdCarrito = null; });
-    }
-
-    function vaciarVenta() {
-        if (!estado.carrito.length) return;
-        confirmar('¿Vaciar la venta?', 'Se quitan todos los productos cargados.', 'Vaciar').then(function (si) {
-            if (!si) { irACodigo(); return; }
-            estado.carrito = [];
-            estado.clientIdCarrito = null;
-            renderCarrito();
-            irACodigo();
-            cargarTraspaso().then(function () { renderCarrito(); });
-        });
+            estado.observaciones = propio && c.lineas.length ? normalizarComentario(c.observaciones) : '';
+        }).catch(function () { estado.carrito = []; estado.clientIdCarrito = null; estado.observaciones = ''; });
     }
 
     // "Cobrar con": un boton por forma con su tecla y el total con esa forma. La elegida queda resaltada y mas grande.
     function renderBotonesPago() {
         var cont = $('botonesPago');
         cont.innerHTML = '';
-        var hay = estado.carrito.length > 0;
+        var hay = hayLineasActivas();
         cont.classList.toggle('con-eleccion', !!estado.forma);
         FORMAS.forEach(function (f) {
             var b = document.createElement('button');
@@ -855,10 +951,21 @@
         return Promise.resolve();
     }
 
-    function confirmar(titulo, texto, boton) {
+    // opciones: { cancelar: texto del boton de rechazo, atajoNo: la tecla N lo aprieta (como el "Eliminar el producto" del POS normal) }.
+    function confirmar(titulo, texto, boton, opciones) {
+        opciones = opciones || {};
         if (window.Swal) {
-            return conDialogo(window.Swal.fire({ icon: 'question', title: titulo, text: texto, showCancelButton: true, confirmButtonText: boton, cancelButtonText: 'Cancelar', returnFocus: false }))
-                .then(function (r) { return r.isConfirmed; });
+            var teclaNo = function (e) {
+                if (String(e.key).toLowerCase() !== 'n') return;
+                e.preventDefault();
+                window.Swal.clickCancel();
+            };
+            return conDialogo(window.Swal.fire({
+                icon: 'question', title: titulo, text: texto, showCancelButton: true, confirmButtonText: boton,
+                cancelButtonText: opciones.cancelar || 'Cancelar', returnFocus: false,
+                didOpen: function () { if (opciones.atajoNo) document.addEventListener('keydown', teclaNo, true); },
+                willClose: function () { document.removeEventListener('keydown', teclaNo, true); }
+            })).then(function (r) { return r.isConfirmed; });
         }
         return Promise.resolve(window.confirm(titulo + '\n' + texto));
     }
@@ -889,7 +996,13 @@
             if (estado.paso === 'cantidad') $('inputCantidad').focus(); else $('inputCodigo').select();
             return;
         }
-        if (!estado.carrito.length) { mensaje('mensajeVenta', 'No hay productos para cobrar.'); $('inputCodigo').focus(); return; }
+        if (!hayLineasActivas()) {
+            mensaje('mensajeVenta', estado.carrito.length
+                ? 'Todos los productos están anulados: no hay nada para cobrar. Usá «Cancelar venta» para guardarla en cero.'
+                : 'No hay productos para cobrar.');
+            $('inputCodigo').focus();
+            return;
+        }
         ocultarAvisoFin();
         estado.paso = 'pago';
         estado.seleccion = null;
@@ -931,7 +1044,7 @@
     // Elige la forma (tecla o clic). Efectivo pide "paga con" (vacio = justo); mixto, la parte en efectivo y con que va el
     // resto; las demas solo esperan Enter para registrar. Cta. Cte. no se puede usar sin conexion.
     function elegirForma(f) {
-        if (!estado.carrito.length) return;
+        if (!hayLineasActivas()) return;
         if (estado.paso !== 'pago') irAPago();
         if (estado.paso !== 'pago') return;
         if (f.noDisponible) {
@@ -998,29 +1111,31 @@
 
     // Arma la venta, la deja en la cola (lo primero: si algo falla despues, la venta ya esta a salvo), avisa e imprime.
     // Una venta traida del POS normal conserva su clientId: si en realidad ya se habia guardado, el servidor no la duplica.
-    function registrarVenta(forma, esMixto, efectivoMixto, pagaCon) {
+    // opciones.cancelada: "Cancelar venta" (todas las lineas anuladas, total 0, sin ticket).
+    // La venta lleva TODAS las lineas del carrito: las anuladas con estado 1, para que el servidor deje el registro.
+    function registrarVenta(forma, esMixto, efectivoMixto, pagaCon, opciones) {
         // Un segundo Enter mientras se guarda no registra otra venta igual.
         if (estado.registrando) return;
         // El carrito no se pierde si el permiso vencio con la venta armada.
         if (!revisarVigencia()) return;
+        var cancelada = !!(opciones && opciones.cancelada);
+        var precioDeLinea = function (l) { return precioLinea(l, forma); };
+        var lineasPedido = Carrito.armarLineasPedido(estado.carrito, precioDeLinea);
+        var total = totalCon(forma);
+        // Control: una venta cancelada tiene que sumar cero; si no, no se guarda (nunca una venta cobrada por error).
+        if (cancelada && (total !== 0 || Carrito.totalDePedido(lineasPedido) !== 0)) {
+            mensaje('mensajeVenta', 'No se pudo cancelar la venta: quedaron productos sin anular.');
+            return;
+        }
         estado.registrando = true;
         var ahora = new Date();
         var clientId = estado.clientIdCarrito || uuid();
-        var lineas = estado.carrito.map(function (l) {
-            return {
-                codigo: l.codigo,
-                nombre: l.nombre,
-                cantKg: l.cantKg,
-                precioKg: precioLinea(l, forma),
-                bonificacion: 0,
-                balanza: l.balanza,
-                estado: 0,
-                indexAnulado: -1,
-                origenPrecio: l.origenPrecio
-            };
+        // Lo que se imprime en el ticket: solo lo que se cobra.
+        var lineas = Carrito.activas(estado.carrito).map(function (l) {
+            return { nombre: l.nombre, cantKg: l.cantKg, precioKg: precioLinea(l, forma) };
         });
-        var total = totalCon(forma);
-        var operacion = esMixto ? 'Mixto (efectivo y ' + textoForma(forma) + ')' : textoForma(forma);
+        var cantAnuladas = Carrito.anuladas(estado.carrito).length;
+        var operacion = cancelada ? 'Venta cancelada' : (esMixto ? 'Mixto (efectivo y ' + textoForma(forma) + ')' : textoForma(forma));
         var item = {
             clientId: clientId,
             tipo: 'venta',
@@ -1038,30 +1153,34 @@
                 formaPago: forma,
                 esPagoMixto: esMixto,
                 efectivo: esMixto ? efectivoMixto : 0,
-                observaciones: '',
+                observaciones: normalizarComentario(estado.observaciones).trim(),
                 causaCorte: estado.causa,
                 versionCatalogo: estado.catalogo.version,
-                lineas: lineas.map(function (l) {
-                    return { codigo: l.codigo, cantKg: l.cantKg, precioKg: l.precioKg, bonificacion: 0, balanza: l.balanza, estado: 0, indexAnulado: -1, origenPrecio: l.origenPrecio };
-                })
+                lineas: lineasPedido
             }
         };
         Db.encolar(item).then(function () {
             estado.registrando = false;
             estado.carrito = [];
             estado.clientIdCarrito = null;
+            estado.observaciones = '';
             estado.recien = clientId;
             renderCarrito();
             irACodigo();
             $('textoProducto').textContent = '';
             agregarHistorial(item, operacion).then(refrescarCola);
-            var detalle = operacion + ' · ' + dinero(total) + (pagaCon > total ? ' · vuelto ' + dinero(pagaCon - total) : '')
-                + '. Se sube sola cuando vuelva la conexión.';
-            avisar('success', 'Venta registrada', detalle).then(function () {
+            var detalle = cancelada
+                ? cantAnuladas + (cantAnuladas === 1 ? ' producto anulado' : ' productos anulados') + ' · total ' + dinero(0) + '. Se sube sola cuando vuelva la conexión.'
+                : operacion + ' · ' + dinero(total) + (pagaCon > total ? ' · vuelto ' + dinero(pagaCon - total) : '')
+                    + (cantAnuladas ? ' · ' + cantAnuladas + (cantAnuladas === 1 ? ' línea anulada' : ' líneas anuladas') : '')
+                    + '. Se sube sola cuando vuelva la conexión.';
+            avisar('success', cancelada ? 'Venta cancelada registrada' : 'Venta registrada', detalle).then(function () {
                 irACodigo();
                 // Si habia otra venta traida del POS normal esperando, se carga ahora.
-                cargarTraspaso().then(renderCarrito);
+                cargarTraspaso().then(function () { renderCarrito(); evaluarVueltaSola(); });
             });
+            // La venta cancelada no imprime ticket (no hay nada que cobrar).
+            if (cancelada) return;
             // La venta ya esta a salvo: una falla de impresion no se informa como venta no guardada. Se imprime con el aviso
             // ya abierto y, al terminar, el foco vuelve a Aceptar (la impresion por el navegador se lo lleva).
             Ticket.imprimir({
@@ -1084,10 +1203,97 @@
         return Red.chequear({ segundosTimeout: estado.config.segundosTimeoutPing, urlChequeoInternet: estado.config.urlChequeoInternet })
             .then(function (r) {
                 estado.online = r.online;
-                if (!r.online) estado.causa = r.causa;
+                if (!r.online) {
+                    estado.causa = r.causa;
+                    // Se corto de nuevo: la proxima vez que vuelva, arranca otra cuenta.
+                    estado.vueltaCancelada = false;
+                    cancelarCuentaVuelta();
+                }
                 actualizarFranja();
-                if (r.online) return subirEnSegundoPlano();
+                if (r.online) return subirEnSegundoPlano().then(evaluarVueltaSola);
             });
+    }
+
+    // ---------------------------------------------------------------- vuelta automatica al POS normal
+
+    // Marca (sessionStorage de la pestaña) de la ultima vez que volvio sola: evita el ciclo si el POS normal tarda en cargar.
+    function ultimaVueltaSola() {
+        try { return Number(window.sessionStorage.getItem(CLAVE_VUELTA)) || 0; }
+        catch (e) { console.warn('POS sin conexión: no se pudo leer la marca de vuelta automática', e); return 0; }
+    }
+
+    function marcarVueltaSola() {
+        try { window.sessionStorage.setItem(CLAVE_VUELTA, String(Date.now())); }
+        catch (e) { console.warn('POS sin conexión: no se pudo guardar la marca de vuelta automática', e); }
+    }
+
+    // Hay algo escrito o un cuadro abierto: no se lo saca de la pantalla.
+    function hayAlgoEscrito() {
+        // Buscar y Comentario conservan su texto al cerrarse: solo cuentan mientras su cuadro esta abierto (abajo).
+        var campos = ['inputCodigo', 'inputCantidad', 'inputPin', 'inputEfectivo', 'inputCajaInicio'];
+        var conTexto = campos.some(function (id) { var el = $(id); return !!el && !el.disabled && String(el.value || '').trim() !== ''; });
+        return conTexto || !$('capaBuscar').hidden || comentarioAbierto();
+    }
+
+    function contextoVuelta() {
+        return {
+            online: estado.online,
+            ventaEnCurso: estado.carrito.length > 0,
+            dialogo: hayDialogo() || estado.registrando === true,
+            escribiendo: hayAlgoEscrito(),
+            ultimaVueltaMs: ultimaVueltaSola(),
+            ahoraMs: Date.now(),
+            ventanaMs: VENTANA_VUELTA_MS
+        };
+    }
+
+    function cancelarCuentaVuelta() {
+        if (estado.cuentaVuelta) { window.clearInterval(estado.cuentaVuelta); estado.cuentaVuelta = null; }
+        mostrar('textoVuelta', false);
+        mostrar('btnQuedarme', false);
+    }
+
+    function pintarCuentaVuelta(restan) {
+        var t = $('textoVuelta');
+        t.textContent = 'Volviendo al POS normal en ' + restan + ' s…';
+        mostrar('textoVuelta', true);
+        mostrar('btnQuedarme', true);
+    }
+
+    // "Quedarme" o cualquier tecla/clic: se cancela la cuenta y no vuelve a empezar hasta el proximo corte.
+    function quedarse() {
+        estado.vueltaCancelada = true;
+        cancelarCuentaVuelta();
+        $('textoCausa').textContent = 'Podés volver al POS normal cuando quieras: las ventas se suben solas.';
+    }
+
+    function irAlPosNormal() {
+        marcarVueltaSola();
+        window.location.href = Red.base() + 'Ventas/POS';
+    }
+
+    // Con conexion y sin nada en curso, cuenta 5 s y vuelve al POS normal. Se llama al volver la conexion, al cerrar el
+    // aviso de venta registrada y al quitar productos. Con una venta en curso explica que vuelve sola al terminarla.
+    function evaluarVueltaSola() {
+        if (!estado.online || estado.cuentaVuelta || estado.vueltaCancelada) return;
+        var ctx = contextoVuelta();
+        if (!Red.puedeVolverSolo(ctx)) {
+            if (ctx.ventaEnCurso) {
+                $('textoCausa').textContent = 'Podés volver al POS normal: las ventas se suben solas. Cuando termines o canceles la venta, volvés solo.';
+            }
+            return;
+        }
+        var restan = SEGUNDOS_CUENTA_VUELTA;
+        pintarCuentaVuelta(restan);
+        estado.cuentaVuelta = window.setInterval(function () {
+            // Si en el medio apareció una venta, un aviso o algo escrito, se frena y se vuelve a evaluar despues.
+            var c = contextoVuelta();
+            c.ultimaVueltaMs = 0;
+            if (!c.online || c.ventaEnCurso || c.dialogo || c.escribiendo) { cancelarCuentaVuelta(); return; }
+            restan--;
+            if (restan <= 0) { cancelarCuentaVuelta(); irAlPosNormal(); return; }
+            pintarCuentaVuelta(restan);
+        }, 1000);
     }
 
     // Con conexion, intenta subir la cola sin sacar al cajero de la venta. Si falta la sesion, lo indica.
@@ -1130,8 +1336,12 @@
     // Atajos globales de la venta (mismos que el POS normal). Codigo y Cantidad manejan su propio Enter; con un aviso de
     // SweetAlert abierto, el teclado es de el (Enter/Esc lo cierran).
     function teclas(e) {
+        // Cualquier tecla durante la cuenta de vuelta automatica la cancela (el cajero esta usando la pantalla).
+        if (estado.cuentaVuelta) quedarse();
         if (hayDialogo()) return;
         if (e.key === 'Escape') {
+            // El cuadro del comentario se cierra solo (con Esc no se guarda lo escrito).
+            if (comentarioAbierto()) { e.preventDefault(); cerrarComentario(); return; }
             var buscando = !$('capaBuscar').hidden;
             mostrar('capaBuscar', false);
             if (!$('vistaVenta').hidden) {
@@ -1144,6 +1354,9 @@
             return;
         }
         if ($('vistaVenta').hidden) return;
+        // Con el cuadro del comentario abierto, el teclado es de el (Ctrl+Enter guarda: lo maneja el propio campo).
+        if (comentarioAbierto()) return;
+        if (e.key === 'F3') { e.preventDefault(); abrirComentario(); return; }
         if (e.key === 'F10') { e.preventDefault(); abrirBusqueda(); return; }
         if (!$('capaBuscar').hidden) return;
 
@@ -1211,7 +1424,19 @@
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternarBalanza(); }
         });
         $('btnBuscar').addEventListener('click', abrirBusqueda);
-        $('btnVaciar').addEventListener('click', vaciarVenta);
+        $('btnVaciar').addEventListener('click', cancelarVenta);
+        $('btnComentario').addEventListener('click', abrirComentario);
+        $('btnGuardarComentario').addEventListener('click', guardarComentario);
+        $('btnBorrarComentario').addEventListener('click', function () {
+            $('txtComentario').value = '';
+            $('contadorComentario').textContent = '0';
+            $('txtComentario').focus();
+        });
+        $('txtComentario').addEventListener('input', function () { $('contadorComentario').textContent = String($('txtComentario').value.length); });
+        $('txtComentario').addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); guardarComentario(); }
+        });
+        $('btnQuedarme').addEventListener('click', quedarse);
         $('inputBuscar').addEventListener('input', renderBusqueda);
         $('formCobro').addEventListener('submit', confirmarCobro);
         $('inputEfectivo').addEventListener('input', actualizarCobro);

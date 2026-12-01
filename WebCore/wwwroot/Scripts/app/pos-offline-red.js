@@ -67,5 +67,21 @@
         return TEXTOS_CAUSA[causa] || 'Sin conexión con el servidor.';
     }
 
-    root.PosOfflineRed = { base: base, chequear: chequear, textoCausa: textoCausa, conTimeout: conTimeout };
+    // Vuelta automatica al POS normal (2026-12-01): cuando vuelve la conexion, la pagina sin conexion vuelve sola si no
+    // molesta a nadie. ctx: { online, ventaEnCurso (cualquier linea, aunque este anulada), dialogo (aviso abierto),
+    // escribiendo (algun campo con texto o un cuadro abierto), ultimaVueltaMs (cuando volvio sola la ultima vez, 0 si
+    // nunca), ahoraMs, ventanaMs }. Dentro de la ventana no repite: si el POS normal tarda en cargar y cae otra vez aca,
+    // no se arma un ciclo; queda el boton "Volver al POS normal".
+    function puedeVolverSolo(ctx) {
+        if (!ctx || !ctx.online) return false;
+        if (ctx.ventaEnCurso || ctx.dialogo || ctx.escribiendo) return false;
+        var ultima = Number(ctx.ultimaVueltaMs) || 0;
+        var ventana = Number(ctx.ventanaMs) || 0;
+        if (ultima > 0 && Number(ctx.ahoraMs) - ultima < ventana) return false;
+        return true;
+    }
+
+    var api = { base: base, chequear: chequear, textoCausa: textoCausa, conTimeout: conTimeout, puedeVolverSolo: puedeVolverSolo };
+    root.PosOfflineRed = api;
+    if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

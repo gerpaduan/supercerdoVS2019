@@ -1,25 +1,36 @@
 # Bitacora de cambios
 
+## 2026-12-01 - POS sin conexión: comentario, líneas anuladas, cancelar venta, vuelta automática y entrada desde la app CarniSys
+
+- **Cambio:** botón «Comentario (F3)» (200 caracteres); «Quitar» deja la línea tachada y la venta lleva su anulación; «Vaciar venta» pasa a «Cancelar venta» y guarda la venta con todo anulado y total 0; al volver internet, vuelve sola al POS normal tras 5 s (con «Quedarme»); la app CarniSys instalada abre el POS sin conexión si no hay internet. Ver `docs/DECISIONS.md` (2026-12-01).
+- **Archivos:** `wwwroot/pos-offline.html`, `wwwroot/Scripts/app/pos-offline-{app,carrito,red,online,traspaso}.js`, `wwwroot/sw-pos.js`, `Views/Shared/_PosOffline.cshtml`, `Controllers/VentasController.PosOffline.cs`, `Negocio/VentaOffline.cs`; manual `Ventas.POS.md`, `ventas-y-pos.md`.
+- **Verificado:** copia local con Postgres y usuario de prueba (borrado): venta con anulación (línea en negativo enlazada), venta cancelada (total 0), traspaso con comentario y anulada, cuenta regresiva y entrada desde `Home/Index?source=pwa` con el servidor detenido. Tests: Node 253/253, WebCore 439/439, Negocio 892/893 (fallo anterior).
+- **Verificado también** en SQL Server local (grabación de venta con anulación, comentario de 200 y venta cancelada de total 0; sin duplicar al reenviar).
+- **Pendiente:** no desplegado; sin balanza ni impresora reales, ni en SM/SL (SQL Server 2008). El service worker solo corre con HTTPS válido (no en SM/SL por IP).
+
 ## 2026-11-28 - POS: factura desde el detalle de venta de F6 (scroll y sin «Venta completada»)
 
 - **Cambio:** desde F6 > detalle de venta, la factura electrónica entra en pantalla con scroll; al cancelarla se vuelve a «Acciones sobre este comprobante» y, al facturar, se recarga el detalle sin recargar el POS. Nunca aparece «Venta completada». Ver `docs/DECISIONS.md` (2026-11-28 c).
 - **Archivos:** `Views/Ventas/POS.cshtml`, `Views/Ventas/_ModalComprobanteVenta.cshtml`, `wwwroot/Scripts/app/detalle-venta-comprobante.js`; manual `Ventas.POS.md`, `incidencias-frecuentes.md`.
 - **Verificado:** en el POS local a 1524x686 con una caja de prueba (ya borrada). HEAD reproduce el corte y los dos modales; con el cambio: una sola copia del modal, cuerpo con scroll (457 de 682 px), Cancelar → solo «Acciones», facturada simulada (eventos de factura-electronica.js, sin llamar a AFIP) → aviso + detalle recargado sin recarga de página. El cobro normal sigue volviendo a «Venta completada» y la pantalla DetalleVenta sigue igual.
-- **Pendiente:** no desplegado; sin emitir una factura real desde el detalle (solo simulada).
+- **Desplegado:** Servidor SM 2026-12-01 (`f1a2a3e3`); VPS luden y San Lorenzo pendientes.
+- **Pendiente:** sin emitir una factura real desde el detalle (solo simulada).
 
 ## 2026-11-28 - POS sin conexión: ticket sin leyendas, subtotal en vivo, balanza con * y Fin bloqueado
 
 - **Cambio:** ticket sin «VENTA SIN CONEXION» ni «Se carga al volver la conexion»; subtotal en vivo y total que lo suma; balanza activable con `*` o el recuadro; Fin no cobra con algo en Código (aviso rojo y verde); foco en Aceptar aun después de imprimir por el navegador. Ver `docs/DECISIONS.md` (2026-11-28 b).
 - **Archivos:** `wwwroot/pos-offline.html`, `wwwroot/Scripts/app/{pos-offline-app,pos-offline-ticket}.js`, `WebCore.Tests/js/pos-offline-ticket.test.js`; manual `Ventas.POS.md`, `ventas-y-pos.md`.
 - **Verificado:** en el navegador del panel con datos de prueba y balanza simulada (peso, `*`, subtotal, total, aviso rojo y verde, foco en Aceptar con una impresión simulada que se lleva el foco).
-- **Pendiente:** no desplegado; sin balanza ni impresora reales (el diálogo de impresión del navegador no se probó).
+- **Desplegado:** Servidor SM 2026-12-01 (`37cf1882`); VPS luden y San Lorenzo pendientes.
+- **Pendiente:** sin balanza ni impresora reales (el diálogo de impresión del navegador no se probó).
 
 ## 2026-11-28 - POS sin conexión: sin ventas duplicadas en SQL Server ni productos perdidos
 
 - **Cambio:** la venta lleva identificador aunque el resguardo de ventas en curso esté apagado, y una venta traída que se edita sin conexión sube como venta nueva. Ver `docs/DECISIONS.md` (2026-11-28).
 - **Archivos:** `wwwroot/Scripts/app/{pos-borrador,pos-offline-app,forma-pago}.js`, `WebCore.Tests/js/pos-borrador-clave.test.js`; manual `Ventas.POS.md`, `ventas-y-pos.md`, `incidencias-frecuentes.md`.
 - **Verificado:** Node 232/232 (los nuevos fallan sin el cambio); en el navegador, la pantalla sin conexión conserva o descarta el identificador según se edite.
-- **Pendiente:** no desplegado (la VPS corre `208a5de8`, sin esto); sin probar una venta online real contra SQL Server con el identificador.
+- **Probado después** con una venta online real contra `SuperCerdo` local (SQL Server): una sola venta tras reenviar el mismo pedido. **Desplegado:** Servidor SM 2026-12-01.
+- **Pendiente:** la VPS corre `208a5de8`, sin esto; San Lorenzo sin desplegar.
 
 ## 2026-11-27 - POS sin conexión: teclado del POS normal, usuario que sigue y venta en curso que pasa
 

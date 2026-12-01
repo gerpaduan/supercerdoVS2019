@@ -74,6 +74,19 @@
         .aviso-fin.listo .ic { background: #198754; }
         .campo-bloqueo { border-color: #b02a37 !important; box-shadow: 0 0 0 3px rgba(176,42,55,.3) !important; }
         @keyframes sacudir { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+        /* Linea anulada con "Quitar": queda a la vista, tachada y sin sumar (mismo criterio que el POS normal). */
+        .tabla-carrito tr.fila-anulada td { text-decoration: line-through; opacity: .6; color: #6c757d; }
+        .tabla-carrito tr.fila-anulada td.sin-tachar { text-decoration: none; font-style: italic; }
+        .contador-anuladas { font-size: .8rem; color: #b02a37; min-height: 1.1em; }
+        /* Comentario de la venta: boton con aviso de que hay texto y renglon debajo de la tabla. */
+        #btnComentario.con-texto { background: #cff4fc; border-color: #9eeaf9; color: #055160; }
+        #btnComentario .marca { display: none; background: #0dcaf0; color: #000; border-radius: 8px; font-size: .7rem; padding: 0 5px; margin-left: 4px; }
+        #btnComentario.con-texto .marca { display: inline-block; }
+        .linea-comentario { font-size: .8rem; color: #055160; background: #cff4fc; border-radius: 6px; padding: 3px 8px; max-width: 60%; white-space: pre-wrap; word-break: break-word; }
+        .linea-comentario[hidden] { display: none; }
+        .contador-comentario { font-size: .8rem; color: #6c757d; }
+        /* Vuelta automatica al POS normal: cuenta regresiva en la franja. */
+        .franja .vuelta { font-weight: 700; }
         @media (max-width: 576px) { .total { font-size: 1.4rem; } }
     </style>
 </head>
@@ -83,6 +96,9 @@
         <span id="textoCausa">Comprobando la conexión…</span>
         <span id="textoPendientes"></span>
         <span id="textoCatalogo"></span>
+        <!-- Cuenta regresiva de la vuelta automatica al POS normal (cuando vuelve la conexion). -->
+        <span id="textoVuelta" class="vuelta" hidden></span>
+        <button type="button" id="btnQuedarme" class="btn btn-outline-light" hidden>Quedarme</button>
         <div class="derecha">
             <span id="textoVendedor"></span>
             <button type="button" id="btnProbar" class="btn btn-light">Probar conexión</button>
@@ -151,6 +167,9 @@
                     <div class="col-auto">
                         <button type="button" id="btnBuscar" class="btn btn-outline-secondary">Buscar (F10)</button>
                     </div>
+                    <div class="col-auto">
+                        <button type="button" id="btnComentario" class="btn btn-outline-secondary" title="Agregar comentario a la venta">Comentario (F3)<span class="marca" aria-hidden="true">1</span></button>
+                    </div>
                     <div class="col-auto form-check ms-2">
                         <input id="chkPrecioManual" type="checkbox" class="form-check-input">
                         <label for="chkPrecioManual" class="form-check-label">Precio manual (código genérico)</label>
@@ -170,6 +189,7 @@
             </div>
 
             <div class="tarjeta">
+                <div id="contadorAnuladas" class="contador-anuladas text-end"></div>
                 <div class="table-responsive">
                     <table class="table table-sm tabla-carrito mb-2">
                         <thead><tr><th>Producto</th><th class="text-end">Cantidad</th><th class="text-end">Precio</th><th class="text-end">Importe</th><th></th></tr></thead>
@@ -178,8 +198,9 @@
                 </div>
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <span class="text-muted">Consumidor Final · sin descuentos
-                        <button type="button" id="btnVaciar" class="btn btn-sm btn-outline-danger ms-2" hidden>Vaciar venta</button>
+                        <button type="button" id="btnVaciar" class="btn btn-sm btn-outline-danger ms-2" hidden title="Anula todos los productos y guarda la venta en cero">Cancelar venta</button>
                     </span>
+                    <span id="lineaComentario" class="linea-comentario" hidden></span>
                     <div><div class="total" id="textoTotal">$ 0,00</div><div class="total-nota" id="textoTotalNota"></div></div>
                 </div>
             </div>
@@ -232,6 +253,22 @@
         </div>
     </div>
 
+    <!-- Comentario de la venta (F3): mismo tope (200) y mismos gestos que el POS normal. -->
+    <div id="capaComentario" class="capa" hidden>
+        <div class="caja-modal" role="dialog" aria-labelledby="tituloComentario" style="max-width: 460px">
+            <h6 id="tituloComentario" class="mb-2">Comentario de la venta</h6>
+            <textarea id="txtComentario" class="form-control" rows="3" maxlength="200" placeholder="Ej.: retira a las 18"></textarea>
+            <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+                <span class="contador-comentario"><span id="contadorComentario">0</span> / 200</span>
+                <span class="contador-comentario"><span class="tecla-ayuda">Ctrl</span>+<span class="tecla-ayuda">Enter</span> guarda · <span class="tecla-ayuda">Esc</span> cierra</span>
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-2">
+                <button type="button" id="btnBorrarComentario" class="btn btn-outline-secondary btn-sm">Borrar</button>
+                <button type="button" id="btnGuardarComentario" class="btn btn-primary btn-sm">Guardar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Copia local (sin CDN) para que el aviso de venta registrada ande sin internet. -->
     <script src="../lib/sweetalert2/sweetalert2.all.min.js"></script>
     <script src="../Scripts/carnisys.balanza.js"></script>
@@ -242,6 +279,7 @@
     <script src="../Scripts/app/pos-offline-vigencia.js"></script>
     <script src="../Scripts/app/pos-offline-sync.js"></script>
     <script src="../Scripts/app/pos-offline-ticket.js"></script>
+    <script src="../Scripts/app/pos-offline-carrito.js"></script>
     <script src="../Scripts/app/pos-offline-app.js"></script>
 </body>
 </html>

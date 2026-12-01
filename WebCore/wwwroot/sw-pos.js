@@ -1,13 +1,17 @@
 /*
  * Service worker del POS sin conexion (2026-11-26, ver docs/DECISIONS.md "POS sin conexion"). Lo registra cualquier
- * pantalla con sesion (Views/Shared/_PosOffline.cshtml), con scope <base>/Ventas/POS: no controla /Login ni ninguna
- * otra pantalla. Es otro archivo que sw.js (ese es el "kill switch" del service worker viejo del Web clasico y no se
- * reutiliza, DECISIONS 2026-10-13).
+ * pantalla con sesion (Views/Shared/_PosOffline.cshtml). Es otro archivo que sw.js (ese es el "kill switch" del service
+ * worker viejo del Web clasico y no se reutiliza, DECISIONS 2026-10-13).
+ * Scope: hasta 2026-11-30 era <base>/Ventas/POS; desde 2026-12-01 es toda la app (<base>/), pero SOLO para poder llevar
+ * al POS sin conexion cuando se abre la app CarniSys sin internet (ver "Entrada a la app"). Nada nuevo se guarda en cache.
  *
  * Que hace:
  *  - Al instalarse guarda en una cache versionada (?v= del registro) la pagina estatica pos-offline.html y sus archivos.
  *  - Entrada al POS (navegacion a <base>/Ventas/POS...): RED PRIMERO. Si la red falla, se pasa del tiempo o el proxy
  *    responde 502/503/504, devuelve pos-offline.html desde la cache. Con ?modo=offline la devuelve directo.
+ *  - Entrada a la app (navegacion a <base>, <base>Home... o <base>Login...): red primero con el mismo criterio de corte;
+ *    si falla, REDIRIGE al POS sin conexion (no sirve el HTML en esa URL: sus rutas relativas son las de Ventas/).
+ *    Es lo que hace que la app CarniSys instalada abra el POS sin conexion cuando no hay internet.
  *  - Archivos de la pagina offline: red primero, cache si falla.
  *  - Todo lo demas (pedidos del POS, imagenes, otras pantallas): no lo toca, va a la red como siempre.
  *  - Freno de emergencia (PosOffline:Habilitado=false): las pantallas lo desregistran (ver _PosOffline.cshtml).
@@ -19,6 +23,9 @@ var PREFIJO_CACHE = 'pos-offline-';
 var CACHE = PREFIJO_CACHE + VERSION;
 var BASE = new URL('./', self.location.href).pathname;
 var TIMEOUT_NAVEGACION_MS = 8000;
+// Inicio y Login pueden tardar mas que el POS (dashboard): solo un corte largo manda al POS sin conexion; la falta de red
+// (fetch rechazado) y el 502/503/504 lo mandan enseguida.
+var TIMEOUT_ENTRADA_APP_MS = 15000;
 var ESTADOS_PROXY_CAIDO = [502, 503, 504];
 
 var PAGINA_OFFLINE = BASE + 'pos-offline.html';
@@ -31,6 +38,7 @@ var ARCHIVOS = [
     'Scripts/app/pos-offline-vigencia.js',
     'Scripts/app/pos-offline-sync.js',
     'Scripts/app/pos-offline-ticket.js',
+    'Scripts/app/pos-offline-carrito.js',
     'Scripts/app/pos-offline-app.js',
     'Scripts/carnisys.balanza.js',
     'lib/bootstrap/dist/css/bootstrap.min.css',
@@ -69,6 +77,21 @@ function paginaOffline() {
     });
 }
 
+// Entrada a la app (donde cae la app CarniSys instalada, start_url Home/Index): la raiz, Home y Login, con o sin accion.
+// Se separa y se prueba aparte (WebCore.Tests/js/sw-pos.test.js). Otras pantallas (Stock, Compras...) NO entran.
+function esEntradaApp(pathname, base) {
+    var p = String(pathname || '').toLowerCase();
+    var b = String(base || '/').toLowerCase();
+    if (p === b || p + '/' === b) return true;
+    if (p.indexOf(b) !== 0) return false;
+    return /^(home|login)(\/|$)/.test(p.substring(b.length));
+}
+
+// Redireccion al POS sin conexion (la pagina sin conexion ya sabe si la PC esta preparada o no).
+function irAlPosSinConexion() {
+    return Response.redirect(new URL(BASE + 'Ventas/POS?modo=offline', self.location.origin).href, 302);
+}
+
 function conTimeout(promesa, ms) {
     return new Promise(function (resolve, reject) {
         var t = setTimeout(function () { reject(new Error('timeout')); }, ms);
@@ -92,6 +115,16 @@ self.addEventListener('fetch', function (event) {
             conTimeout(fetch(req), TIMEOUT_NAVEGACION_MS)
                 .then(function (resp) { return ESTADOS_PROXY_CAIDO.indexOf(resp.status) >= 0 ? paginaOffline() : resp; })
                 .catch(function () { return paginaOffline(); })
+        );
+        return;
+    }
+
+    // Entrada a la app sin internet: al POS sin conexion. Con el servidor sano pasa tal cual (sin cache, sin tocar nada).
+    if (req.mode === 'navigate' && esEntradaApp(url.pathname, BASE)) {
+        event.respondWith(
+            conTimeout(fetch(req), TIMEOUT_ENTRADA_APP_MS)
+                .then(function (resp) { return ESTADOS_PROXY_CAIDO.indexOf(resp.status) >= 0 ? irAlPosSinConexion() : resp; })
+                .catch(function () { return irAlPosSinConexion(); })
         );
         return;
     }
