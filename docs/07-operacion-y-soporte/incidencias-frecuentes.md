@@ -23,6 +23,11 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - **Causa:** sin resguardo de ventas en curso la venta no llevaba identificador; la pantalla sin conexión conservaba el identificador aunque el carrito cambiara.
 - **Fix:** identificador local atado al carrito (`pos-borrador.js`) y se descarta al editar la venta traída (`pos-offline-app.js`).
 
+## 2026-11-27 - POS sin conexión en SQL Server: «esta PC todavía no está preparada» en todas las PC
+- **Síntoma**: en SM el indicador queda en «Sin conexión: esta PC todavía no está preparada», con cualquier usuario.
+- **Causa**: `Ventas/CatalogoOffline` falla porque falta `FormatosCodigoBarras` (el script 20260901 solo apunta a `CarniSys`). Reproducido en `SuperCerdo` local; en SM la tabla faltaba; creada el 2026-11-27 y la PC de oficina quedó preparada.
+- **Fix**: `Datos/DB-Procedures/20261127-Create_FormatosCodigoBarras_SuperCerdo.sql` (sin republicar ni reiniciar). Para ver el error de otra causa: con sesión, abrir `/Ventas/CatalogoOffline` y leer `error` (si responde `ok: true` trae huellas de claves: no copiarlo).
+
 ## 2026-11-26 - Líneas de venta tarda minutos en rangos largos
 - **Síntoma**: la pantalla (y sus PDF/Excel) tarda minutos o parece colgada con meses de ventas.
 - **Causa**: `getAllVentas` con `cargarLineas` consultaba las líneas venta por venta.
