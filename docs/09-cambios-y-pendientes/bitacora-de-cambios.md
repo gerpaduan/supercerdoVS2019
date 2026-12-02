@@ -12,7 +12,8 @@
 - **Archivos:** `wwwroot/pos-offline.html`, `wwwroot/Scripts/app/pos-offline-{app,carrito,red,online,traspaso}.js`, `wwwroot/sw-pos.js`, `Views/Shared/_PosOffline.cshtml`, `Controllers/VentasController.PosOffline.cs`, `Negocio/VentaOffline.cs`; manual `Ventas.POS.md`, `ventas-y-pos.md`.
 - **Verificado:** copia local con Postgres y usuario de prueba (borrado): venta con anulación (línea en negativo enlazada), venta cancelada (total 0), traspaso con comentario y anulada, cuenta regresiva y entrada desde `Home/Index?source=pwa` con el servidor detenido. Tests: Node 253/253, WebCore 439/439, Negocio 892/893 (fallo anterior).
 - **Verificado también** en SQL Server local (grabación de venta con anulación, comentario de 200 y venta cancelada de total 0; sin duplicar al reenviar).
-- **Pendiente:** no desplegado; sin balanza ni impresora reales, ni en SM/SL (SQL Server 2008). El service worker solo corre con HTTPS válido (no en SM/SL por IP).
+- **Desplegado:** VPS luden 2026-12-01 (`1363db6b`, imagen `20261201-1900`) y Servidor SM 2026-12-01 (`1363db6b`, paquete `WebCore-sm-20261201.zip`); San Lorenzo pendiente.
+- **Pendiente:** sin balanza ni impresora reales, ni en SM/SL (SQL Server 2008). El service worker solo corre con HTTPS válido (no en SM/SL por IP).
 
 ## 2026-11-28 - POS: factura desde el detalle de venta de F6 (scroll y sin «Venta completada»)
 

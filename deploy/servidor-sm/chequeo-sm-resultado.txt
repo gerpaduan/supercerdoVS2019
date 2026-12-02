@@ -1,0 +1,105 @@
+﻿Se cambió el contexto de la base de datos a 'SuperCerdo'.
+1 Motor|INFO|SQL Server 10.0.1600.22 | base SuperCerdo | compatibilidad 100
+2 Sin conexion|FALTA|Tabla PosClaveUnica: correr 20261126-Create_PosClaveUnica_Alter_agregarVenta.sql
+2 Sin conexion|APLICAR|agregarVenta es el esperado: se puede correr el script 20261126
+3 Lineas de venta|OK|obtenerLineasVenta coincide con la consulta nueva por lotes
+4 Columnas|OK|Estan todas las tablas y columnas de la referencia
+5 Procedimientos|OK|Estan todos los procedimientos de la referencia
+6 Parametros de SP|OK|Los procedimientos tienen todos los parametros de la referencia
+7 Version de SP|OK|Los procedimientos modificados estan en su version nueva
+9 Datos|OK|Permiso 9003 cuentas reservadas (20261110-Update_Formularios_CtasCtesReservadas.sql)
+9 Datos|OK|Parametro ocultarEncabezadoTicketNoFiscal (20261019-Insert_Parametro_OcultarEncabezadoTicketNoFiscal.sql)
+10 Usuarios|INFO|Activos: 11 | con clave cifrada: 10 | con PIN: 0
+10 Usuarios|AVISO|Silvia: sin clave cifrada ni PIN; tiene que iniciar sesion con internet antes de poder entrar sin conexion
+11 Permisos|OK|Ventas no tiene permisos usuario por usuario (el acceso es por rol): la tabla nueva queda cubierta
+11 Permisos|INFO|Usuario de base IIS APPPOOL\SuperCerdoWeb: db_ddladmin
+11 Permisos|INFO|Usuario de base IIS APPPOOL\SuperCerdoWeb: db_datareader
+11 Permisos|INFO|Usuario de base IIS APPPOOL\SuperCerdoWeb: db_datawriter
+11 Permisos|INFO|Usuario de base IIS APPPOOL\Web: db_datareader
+11 Permisos|INFO|Usuario de base IIS APPPOOL\Web: db_datawriter
+11 Permisos|INFO|Usuario de base supercerdo: (sin rol)
+obtenerLineasVenta|
+-- =============================================
+-- Author:  Name
+-- Create date: 
+-- Description: 
+-- =============================================
+CREATE PROCEDURE [dbo].[obtenerLineasVenta] 
+ -- Add the parameters for the stored procedure here
+ @idVenta int
+AS
+BEGIN
+ -- SET NOCOUNT ON added to prevent extra result sets from
+ -- interfering with SELECT statements.
+ SET NOCOUNT ON;
+ 
+ 
+ 
+ SELECT     dbo.LineaVenta.idLineaVenta, dbo.LineaVenta.idVenta, dbo.LineaVenta.idCorte, dbo.Corte.codigo, 
+ dbo.Corte.corte, dbo.LineaVenta.cantKg, dbo.LineaVenta.kgsAjusteTarj, dbo.LineaVenta.porcKgsAjusteTarj, 
+ dbo.LineaVenta.idAlicuotaIva, dbo.LineaVenta.alicuotaIva,dbo.LineaVenta.precioKg, dbo.LineaVenta.cantKg * dbo.LineaVenta.precioKg AS totalS, dbo.LineaVenta.bonificacion, dbo.LineaVenta.pesoBalanza, 
+                'estado' = 
+     CASE
+       WHEN dbo.LineaVenta.idAnulado=0 THEN ''
+       ELSE 'Anulado'
+     END,
+     dbo.LineaVenta.idLineaVentaAnulado
+               
+ FROM         dbo.LineaVenta INNER JOIN
+                      dbo.Corte ON dbo.LineaVenta.idCorte = dbo.Corte.idCorte
+    WHERE LineaVenta.idVenta=@idVenta
+    order by dbo.Corte.codigo
+ 
+ --   -- Insert statements for procedure here
+ --SELECT     dbo.LineaVenta.idVenta, dbo.LineaVenta.idCorte, dbo.Corte.codigo, dbo.Corte.corte, dbo.LineaVenta.cantKg, dbo.LineaVenta.precioKg, 
+ --                     dbo.LineaVenta.cantKg * dbo.LineaVenta.precioKg AS totalS, dbo.LineaVenta.idAnulado AS estado
+ --FROM         dbo.LineaVenta INNER JOIN
+ --                     dbo.Corte ON dbo.LineaVenta.idCorte = dbo.Corte.idCorte
+ --   WHERE LineaVenta.idVenta=@idVenta
+END
+
+
+agregarVenta|
+-- =============================================
+-- Author:  <Author,,Name>
+-- Create date: <Create Date,,>
+-- Description: <Description,,>
+-- =============================================
+CREATE PROCEDURE [dbo].[agregarVenta] 
+ -- Add the parameters for the stored procedure here
+ @idVenta int = 0,
+ @idVendedor int = null,
+ @idVentaUltima int = null,
+ @fechaVenta datetime,
+ @turno nvarchar(50),
+ @tipoVenta nvarchar(50) = null,
+ @diaFestivo nvarchar(50) = null,
+ @observaciones nvarchar(200),
+ @idPersona int,
+ @idSucursal int,
+ @nroRemito nvarchar(50),
+ @enCtaCte tinyint = 0,
+ @formaPago nvarchar(50),
+ @tipoComprobante char = null,
+ @cuit nvarchar(50) = null,
+ @email nvarchar(50) = null,
+ @acumRedondeoKgs float = 0,
+ @acumRedondeoImporte float = 0,
+ @comisionTarjeta float = 0,
+ @pagoMixtoEfectivo float = 0
+AS
+BEGIN
+ -- SET NOCOUNT ON added to prevent extra result sets from
+ -- interfering with SELECT statements.
+ SET NOCOUNT ON;
+ 
+ set @diaFestivo = (select Feriados.feriado from Feriados where @fechaVenta between Feriados.desde and Feriados.hasta)
+            
+ insert into Ventas (idVendedor, fechaVenta,idSucursal,turno,diaFestivo,observaciones,idPersona,nroRemito,estado, enCtaCte, formaPago, tipoComprobante, cuit, email, acumRedondeoKgs, acumRedondeoImporte, comisionTarjeta, pagoMixtoEfectivo, creado)
+ values (@idVendedor, @fechaVenta,@idSucursal,@turno,@diaFestivo,@observaciones,@idPersona,@nroRemito,'', @enCtaCte, @formaPago, @tipoComprobante, @cuit, @email, @acumRedondeoKgs, @acumRedondeoImporte, @comisionTarjeta, @pagoMixtoEfectivo, SYSDATETIME())
+
+ select top 1 Ventas.idVenta from Ventas where Ventas.idSucursal = @idSucursal order by Ventas.idVenta desc
+ 
+END
+
+
