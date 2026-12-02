@@ -66,5 +66,15 @@ namespace WebCore.Helpers
             if (session == null) return Array.Empty<int>();
             return Negocio.FormulaSecretaElevaciones.CortesVigentes(session.GetString(ClaveSession) ?? "", DateTime.UtcNow);
         }
+
+        // Regla de Carga (edicion completa) para un registro YA guardado: un ingreso rapido guarda TODOS los ingredientes de la formula
+        // como lineas, y Carga solo saca de su lista los marcados "Auto"; los demas aparecerian como lineas manuales y delatarian la formula
+        // (el listado de Elaborados oculta toda la formula de un ingreso rapido). Con formula secreta y sin elevacion vigente, entonces,
+        // Carga no debe abrirse: se manda a Ingreso rapido, que si respeta el secreto. Ocultar las lineas en Carga no sirve: al guardar
+        // se perderian. Con elevacion vigente (alguien con permiso ya vio la formula) se abre normal. Ver docs/DECISIONS.md 2026-12-02.
+        public static bool CargaDebeRedirigirAIngresoRapido(bool esIngresoRapido, bool formulaSecreta, bool tieneElevacion)
+        {
+            return esIngresoRapido && formulaSecreta && !tieneElevacion;
+        }
     }
 }

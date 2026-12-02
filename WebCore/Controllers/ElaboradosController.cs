@@ -460,6 +460,21 @@ namespace WebCore.Controllers
                     && WebCore.Helpers.ElevacionRegistroHelper.AplicaElevacion(user, idUsuarioCreador, embutido.FechaEmbutido))
                     ViewBag.UrlModificarConClave = Url.Action("Carga", "Elaborados", new { id, idUsuarioCreador, conClave = true });
 
+                // Formula secreta + ingreso rapido sin elevacion: Carga mostraria como lineas manuales los ingredientes de la formula
+                // (el listado de Elaborados los oculta todos). Se manda a Ingreso rapido, que si respeta el secreto; va despues de los
+                // chequeos de permiso para no cambiar el mensaje de quien no puede ver el registro. Ver docs/DECISIONS.md 2026-12-02.
+                int idCorteDelRegistro = embutido.Corte != null ? embutido.Corte.IdCorte : 0;
+                if (WebCore.Helpers.FormulaSecretaHelper.CargaDebeRedirigirAIngresoRapido(
+                        embutido.Corte != null && embutido.Corte.IngresoRapidoEmbutido,
+                        idCorteDelRegistro > 0 && _oCorteN.esFormulaSecreta(idCorteDelRegistro),
+                        WebCore.Helpers.FormulaSecretaHelper.TieneElevacion(HttpContext.Session, idCorteDelRegistro)))
+                {
+                    TempData["AlertType"] = "warning";
+                    TempData["AlertTitle"] = "Fórmula secreta";
+                    TempData["AlertMsg"] = "La fórmula de este elaborado es secreta: se abrió en Ingreso rápido. Para modificar el elaborado desde la edición completa, primero usá «Ver fórmula».";
+                    return RedirectToAction("EditarIngresoRapido", "Elaborados", new { id, idUsuarioCreador, posInstanceId });
+                }
+
                 idCreadorPermiso = idCreador;
                 model = CrearViewModelEdicion(embutido, user);
                 // Formula secreta: CrearViewModelEdicion ya excluyo de Lineas los ingredientes automaticos
