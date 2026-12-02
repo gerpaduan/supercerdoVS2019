@@ -507,7 +507,8 @@
             $elaboradoPromedio.val(producto.promedio || 0);
 
             if (producto.ingresoRapido === true) {
-                $elaboradoWarning.removeClass('d-none').text('Este producto sugiere ingreso rapido en WinForms. En Web igual podes cargarlo desde esta pantalla.');
+                // Elaborado de ingreso rapido elegido en Carga: la pantalla lo deja cargar con ingredientes a mano.
+                $elaboradoWarning.removeClass('d-none').text('Este elaborado es de ingreso rápido (en Ingreso rápido se carga solo la cantidad y los ingredientes salen de la fórmula). Desde esta pantalla igual podés cargarlo con los ingredientes a mano.');
             } else {
                 $elaboradoWarning.addClass('d-none').text('');
             }

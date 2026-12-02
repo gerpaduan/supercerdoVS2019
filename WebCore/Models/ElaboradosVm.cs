@@ -180,6 +180,9 @@ namespace WebCore.Models
         public bool PuedeHabilitarEdicion { get; set; }
         public bool EsDesarme { get; set; }
         public bool PuedeAnular { get; set; }
+        // Ofrece abrir este registro en "Modificar elaborado" (Carga) para cambiar el codigo o los ingredientes.
+        // Lo calcula EditarIngresoRapido: no anulado, no desarme, permiso IngresoEmbutido y formula no oculta.
+        public bool PuedeModificarElaboradoCompleto { get; set; }
         public int IdSucursal { get; set; }
         public DateTime FechaEmbutido { get; set; }
         public string UsuarioNombre { get; set; }

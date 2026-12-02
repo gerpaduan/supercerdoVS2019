@@ -14,6 +14,19 @@
     bool borradorGenericoHabilitado = WebCore.Helpers.BorradorGenericoSettings.Habilitado;
     var modalBorradoresData = new ViewDataDictionary(ViewData);
     modalBorradoresData["TituloBorradoresGenerico"] = "Elaborados sin guardar";
+
+    // Enlace a "Modificar elaborado" (Carga) para este mismo registro; conserva la persona elegida (cuenta de produccion) y la pestana del POS.
+    string urlModificarCompleto = "";
+    if (Model.PuedeModificarElaboradoCompleto)
+    {
+        int idUsuarioCreadorLink = ViewBag.IdUsuarioCreadorPreseleccionado is int idPreseleccionado ? idPreseleccionado : 0;
+        urlModificarCompleto = Url.Action("Carga", "Elaborados", new
+        {
+            id = Model.IdEmbutido,
+            idUsuarioCreador = idUsuarioCreadorLink,
+            posInstanceId = ViewBag.PosInstanceId as string ?? ""
+        });
+    }
 }
 
 <div class="container-fluid px-2 px-md-3 elaborados-page elaborados-compacto" data-elaborados-page="ingreso-rapido-edicion">
@@ -84,6 +97,16 @@
                                     <i class="fas fa-key mr-1"></i> Modificar con mi clave
                                 </a>
                             }
+                            @if (Model.PuedeModificarElaboradoCompleto)
+                            {
+                                @* Abre Carga ("Modificar elaborado") para cambiar el codigo o los ingredientes. Antes se muestra una advertencia
+                                   (elaborados-rapido.js, .js-modificar-elaborado-completo): ahi la formula se calcula con TODOS los ingredientes cargados. *@
+                                <a class="btn btn-outline-warning btn-sm js-modificar-elaborado-completo" href="@urlModificarCompleto"
+                                   data-sin-foco tabindex="-1" data-edit-readonly-ignore="true"
+                                   title="Abre Modificar elaborado para cambiar el código del elaborado o sus ingredientes">
+                                    <i class="fas fa-pen-to-square mr-1"></i> Modificar elaborado
+                                </a>
+                            }
                             <button type="button"
                                     class="btn btn-primary btn-sm"
                                     id="btnHabilitarEdicionIngresoRapido" data-sin-foco tabindex="-1"
@@ -95,6 +118,16 @@
                     </div>
                     <div class="ela-franja ela-franja-edicion" role="note">
                         <span class="ela-franja-texto"><i class="fas fa-pen" aria-hidden="true"></i> <b>Editando</b> &mdash; al guardar se anula el registro actual y se crea uno nuevo con los datos actualizados.</span>
+                        @if (Model.PuedeModificarElaboradoCompleto)
+                        {
+                            <span class="ela-franja-acciones">
+                                <a class="btn btn-outline-warning btn-sm js-modificar-elaborado-completo" href="@urlModificarCompleto"
+                                   data-sin-foco tabindex="-1"
+                                   title="Abre Modificar elaborado para cambiar el código del elaborado o sus ingredientes">
+                                    <i class="fas fa-pen-to-square mr-1"></i> Modificar elaborado
+                                </a>
+                            </span>
+                        }
                     </div>
                 }
 

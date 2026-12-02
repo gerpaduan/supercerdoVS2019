@@ -867,6 +867,53 @@
             syncCantidadReadonly();
         });
 
+        // "Modificar elaborado": abre este registro en Carga para cambiar el codigo del elaborado o sus ingredientes.
+        // ADVERTENCIA OBLIGATORIA antes de seguir (pedido 2026-12-02). Hechos verificados en pantalla: Carga calcula la formula SOLO a partir
+        // de los ingredientes MANUALES de su lista; los ingredientes "Auto" no se listan (se recalculan solos al guardar), asi que un ingreso
+        // rapido de formula toda Auto se abre con la lista vacia (0 kg) y no se puede guardar hasta cargar un manual. Al cambiar el codigo,
+        // la formula del producto nuevo se calcula sobre lo que haya en la lista y los ingredientes cargados del elaborado anterior NO se
+        // borran solos: el usuario debe eliminarlos a mano, o el elaborado queda mal. (docs/DECISIONS.md 2026-12-02, opcion 1.)
+        // El foco arranca en "Cancelar" y no se cierra con un clic afuera: hay que elegir.
+        $(document).on('click', '.js-modificar-elaborado-completo', function (e) {
+            var url = $(this).attr('href');
+            if (!url) return;
+            e.preventDefault();
+
+            var irACarga = function () { window.location.href = url; };
+
+            if (window.Swal && typeof window.Swal.fire === 'function') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Atención: la lista de ingredientes puede venir vacía',
+                    html: '<div style="text-align:left">'
+                        + '<p>En <b>Modificar elaborado</b> la fórmula se calcula <b>solo a partir de los ingredientes manuales que aparecen en la lista</b>. '
+                        + 'Los ingredientes <i>Auto</i> de la fórmula no se muestran: se recalculan solos al guardar.</p>'
+                        + '<p>En un ingreso rápido la lista puede venir <b>vacía (0 kg)</b> aunque el registro tenga kilos. '
+                        + 'Para guardar tenés que <b>cargar a mano los ingredientes base</b>.</p>'
+                        + '<p class="text-danger"><b>Si cambiás el código del elaborado:</b> la fórmula del producto nuevo se calcula sobre lo que haya en esa lista, '
+                        + 'y los ingredientes cargados del elaborado anterior <b>no se borran solos</b>. '
+                        + '<b>Eliminá a mano</b> los que no correspondan antes de guardar, o el elaborado puede quedar muy mal.</p>'
+                        + '<p class="mb-0">Al guardar se anula este registro y se crea uno nuevo.</p>'
+                        + '</div>',
+                    showCancelButton: true,
+                    confirmButtonText: 'Entiendo, continuar',
+                    cancelButtonText: 'Cancelar',
+                    focusCancel: true,
+                    allowOutsideClick: false,
+                    allowEscapeKey: true,
+                    // Modo seguro de swal-single-confirm.js: foco en «Cancelar» con borde visible, flechas para cambiar de botón y Enter solo activa el
+                    // botón que tiene el foco. Sin esto el envoltorio global deja el foco en «Entiendo, continuar» y Enter confirma: un Enter distraído
+                    // saltearía la advertencia.
+                    customClass: { popup: 'swal-salir-seguro' }
+                }).then(function (result) {
+                    if (result.isConfirmed) irACarga();
+                });
+            } else if (window.confirm('ATENCIÓN: en Modificar elaborado la fórmula se calcula solo a partir de los ingredientes manuales de la lista; los Auto no se muestran y la lista puede venir vacía (hay que cargar la base a mano). '
+                + 'Si cambiás el código, los ingredientes cargados del elaborado anterior NO se borran solos: eliminá a mano los que no correspondan antes de guardar o el elaborado puede quedar muy mal. ¿Continuar?')) {
+                irACarga();
+            }
+        });
+
         $('#btnAnularIngresoRapido').on('click', function () {
             if (!config.puedeAnular) return;
 

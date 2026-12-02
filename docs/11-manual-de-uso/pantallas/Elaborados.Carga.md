@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 2
 permiso: Elaborado.IngresoEmbutido (editar) / Elaborado.VerEmbutidos (solo ver un registro existente)
-revisada: 2026-11-26
+revisada: 2026-12-02
 ---
 ## Para qué sirve
 Registrar un elaborado cargando **a mano los ingredientes** (con su peso). Los ingredientes de la fórmula marcados como *Auto* se agregan solos al guardar, calculados como porcentaje de lo cargado a mano.
@@ -16,6 +16,15 @@ Si el elaborado elegido tiene una fórmula [secreta](ayuda:concepto/formula-secr
 - **Guardar funciona igual**: cargás tus ingredientes manuales y el sistema agrega los automáticos al guardar.
 - **Ver fórmula** abre el selector de usuarios (el mismo de Cerrar Caja): se elige de la lista una persona (solo aparecen quienes tienen permiso sobre fórmulas) y se escribe su contraseña (se pide siempre). Si valida se ven receta, ingredientes y totales, con un botón **Ocultar**. Se vuelve a ocultar sola a los 5 minutos, con **Ocultar** o al salir de la pantalla.
 - Los borradores de esta pantalla no guardan la fórmula de un producto secreto; al recuperarlos se vuelve a pedir.
+
+## Registro de un elaborado de ingreso rápido (2026-12-02)
+Un registro cuyo producto es de **ingreso rápido** normalmente se abre en [Ingreso rápido](ayuda:pantalla/Elaborados.EditarIngresoRapido), donde el producto no se puede cambiar. Desde allí, el botón **Modificar elaborado** lo abre en esta pantalla para **corregir el código** (o los ingredientes).
+- **Modo vista:** franja celeste *«Este registro es de un elaborado de ingreso rápido»* con el botón **Volver al ingreso rápido**.
+- **Modo edición:** franja roja de **advertencia**: la fórmula se calcula **solo a partir de los ingredientes manuales de la lista**; los *Auto* no se muestran y se recalculan solos. **La lista puede venir vacía** aunque el registro tenga kilos: hay que cargar la base a mano para poder guardar. **Al cambiar el código, la fórmula nueva se calcula sobre lo que haya en la lista y los ingredientes anteriores no se borran solos: hay que eliminar a mano los que no correspondan antes de guardar**, o el elaborado puede quedar muy mal.
+- Al guardar se anula el registro actual y se crea uno nuevo, como siempre en esta pantalla.
+- Al elegir en esta pantalla un producto de ingreso rápido, el aviso celeste de arriba lo indica (antes decía «sugiere ingreso rapido en WinForms»); igual se carga con los ingredientes a mano.
+- **Ojo (verificado 2026-12-02):** esta pantalla **no lista los ingredientes *Auto*** de la fórmula: los recalcula a partir de los **manuales**. Un registro de ingreso rápido de un producto con fórmula toda *Auto* se abre con **0 ingredientes** (los kilos no aparecen) y no se puede guardar hasta cargar al menos un ingrediente manual. Al cambiar el código se recarga la fórmula del producto nuevo y se calcula sobre los manuales que haya.
+- Verificado en la pantalla real (copia local): aviso en modo vista y en modo edición, **Volver al ingreso rápido**, cambio de código 8 → 4 con un ingrediente manual de 10 kg y guardado (original **Anulado**, nuevo creado con la fórmula de Chorizo). PENDIENTE: fórmula secreta y la cuenta de producción.
 
 ## Código de ingrediente sin agregar
 Si escribiste (o escaneaste) un código de ingrediente y no lo agregaste a la tabla (Enter o botón +), **no se puede guardar**: aparece el aviso *"El campo Código tiene un valor sin agregar..."*. Agregá el ingrediente o borrá el código y volvé a guardar.

@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-02 - Elaborado de ingreso rápido: «Modificar elaborado» para corregir el código
+
+- **Cambio:** en `EditarIngresoRapido` botón **Modificar elaborado** que abre la edición completa (`Carga`) del mismo registro, con una advertencia obligatoria: allí la fórmula se calcula con todos los ingredientes cargados y, si se cambia el código, los del elaborado anterior no se borran solos. En `Carga`, franja con **Volver al ingreso rápido**. Ver `docs/DECISIONS.md` (2026-12-02).
+- **Archivos:** `Controllers/ElaboradosController.cs` (`EditarIngresoRapido`), `Models/ElaboradosVm.cs`, `Views/Elaborados/EditarIngresoRapido.cshtml`, `Views/Elaborados/Carga.cshtml`, `wwwroot/Scripts/app/elaborados-rapido.js`, `elaborados-carga.js`; manual `Elaborados.EditarIngresoRapido.md` y `Elaborados.Carga.md`.
+- **Verificado:** compila; WebCore.Tests 442/442. Probado en la pantalla real con usuario de prueba (ya borrado, con todas sus huellas): botón, advertencia (corregido: foco en Cancelar y Enter no confirma), ida a Carga, cambio de código 8 → 4 y guardado (original anulado, nuevo creado). **Hallazgo:** Carga no lista los ingredientes *Auto*; un ingreso rápido de fórmula toda *Auto* se abre con 0 líneas y no se puede guardar sin cargar un manual. Decisión del usuario: se deja así y **se reescribió la advertencia** (cuadro previo y franja roja de Carga) para decir eso (ver `docs/DECISIONS.md` 2026-12-02). El texto nuevo se validó con `node --check` y compilando; no se volvió a mirar en pantalla. PENDIENTE: fórmula secreta y cuenta de producción; sin desplegar.
+
 ## 2026-12-01 - POS sin conexión: comentario, líneas anuladas, cancelar venta, vuelta automática y entrada desde la app CarniSys
 
 - **Cambio:** botón «Comentario (F3)» (200 caracteres); «Quitar» deja la línea tachada y la venta lleva su anulación; «Vaciar venta» pasa a «Cancelar venta» y guarda la venta con todo anulado y total 0; al volver internet, vuelve sola al POS normal tras 5 s (con «Quedarme»); la app CarniSys instalada abre el POS sin conexión si no hay internet. Ver `docs/DECISIONS.md` (2026-12-01).

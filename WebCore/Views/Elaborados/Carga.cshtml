@@ -102,6 +102,37 @@
                         <i class="fas fa-pen mr-1" aria-hidden="true"></i> <b>Editando</b> &mdash; al guardar se anula primero el registro actual y luego se crea uno nuevo con los datos actualizados.
                     </div>
                 }
+                @if (Model.EsEdicion && !esAnulado && Model.IngresoRapidoSugerido)
+                {
+                    @* Registro de un elaborado de ingreso rapido abierto en la edicion completa (pedido 2026-12-02). Se ve en modo vista (aviso
+                       simple + volver) y en modo edicion (advertencia fuerte: la formula se calcula con TODAS las lineas cargadas). Las clases
+                       ela-solo-vista / ela-solo-edicion las resuelve _Styles.cshtml segun .edit-readonly-active. *@
+                    int idUsuarioCreadorVolver = ViewBag.IdUsuarioCreadorPreseleccionado is int idPreseleccionadoVolver ? idPreseleccionadoVolver : 0;
+                    string urlVolverIngresoRapido = Url.Action("EditarIngresoRapido", "Elaborados", new
+                    {
+                        id = Model.IdEmbutido,
+                        idUsuarioCreador = idUsuarioCreadorVolver,
+                        posInstanceId = ViewBag.PosInstanceId as string ?? ""
+                    });
+                    <div class="alert alert-info ela-solo-vista" role="note" id="avisoIngresoRapidoVista">
+                        <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>
+                        Este registro es de un elaborado de <b>ingreso rápido</b>.
+                        <a class="btn btn-outline-secondary btn-sm ml-2" href="@urlVolverIngresoRapido">
+                            <i class="fas fa-arrow-left mr-1"></i> Volver al ingreso rápido
+                        </a>
+                    </div>
+                    <div class="alert alert-danger ela-solo-edicion" role="alert" id="avisoIngresoRapidoEdicion">
+                        <i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i>
+                        <b>Atención:</b> este registro es de un elaborado de <b>ingreso rápido</b>. La fórmula se calcula <b>solo a partir de los ingredientes
+                        manuales de la lista de abajo</b>; los ingredientes <i>Auto</i> no se muestran y se recalculan solos. <b>La lista puede venir vacía</b>
+                        aunque el registro tenga kilos: hay que cargar la base a mano para poder guardar.
+                        Si cambiás el código del elaborado, la fórmula nueva se calcula sobre lo que haya en la lista y
+                        <b>los ingredientes anteriores no se borran solos: eliminá a mano los que no correspondan</b> antes de guardar, o el elaborado puede quedar muy mal.
+                        <a class="btn btn-outline-secondary btn-sm ml-2" href="@urlVolverIngresoRapido">
+                            <i class="fas fa-arrow-left mr-1"></i> Volver al ingreso rápido
+                        </a>
+                    </div>
+                }
                 @if (Model.EsEdicion && esAnulado)
                 {
                     <div class="alert alert-secondary" role="alert">

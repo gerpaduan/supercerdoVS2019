@@ -339,6 +339,17 @@ namespace WebCore.Controllers
                 if (operadorResuelto != null)
                     modelEdicion.UsuarioNombre = operadorResuelto.Nombre;
 
+                // "Modificar elaborado": abre este registro en Carga (cambiar el codigo del elaborado o sus ingredientes).
+                // Carga exige IngresoEmbutido (no IngresoEmbutidoRapido), asi que el boton solo se ofrece si ese permiso
+                // alcanza -- si no, llevaria a un rechazo. Tampoco en un desarme (Carga no lo contempla), en uno anulado,
+                // ni con formula secreta oculta: Carga mostraria como lineas manuales los ingredientes de la formula.
+                bool permisoCarga = _oUsuarioN.tienePermiso(user, Entidades.Permisos.Elaborado.IngresoEmbutido, embutido.FechaEmbutido, idCreador)
+                    || (elevado != null && _oUsuarioN.tienePermiso(elevado, Entidades.Permisos.Elaborado.IngresoEmbutido, embutido.FechaEmbutido, idCreador))
+                    || PropiaDeLaCajaDesdePos(posInstanceId, "elaborado", id, idUsuarioCreador);
+                modelEdicion.PuedeModificarElaboradoCompleto = puedeModificar && permisoCarga
+                    && !modelEdicion.EsDesarme && !modelEdicion.FormulaOculta
+                    && !string.Equals(modelEdicion.Estado ?? "", "Anulado", StringComparison.OrdinalIgnoreCase);
+
                 ViewBag.Title = modelEdicion.EsDesarme ? "Desarme de elaborado" : "Ingreso rápido";
                 ViewBag.Sucursales = _oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
                 ViewBag.EsUsuarioProduccion = user.EsUsuarioProduccion;
