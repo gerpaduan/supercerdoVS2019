@@ -1,5 +1,10 @@
 # Bitacora de cambios
 
+## 2026-12-02 (c) - Deploy en Servidor SM: «Modificar elaborado» y arreglo de fórmula secreta en Carga
+
+- **Desplegado:** Servidor SM el 2026-12-02 (`cc8cbe2d`, paquete `WebCore-sm-20261202.zip`), publicado por el usuario desde fuera del local. Entran `0e65e6f7` («Modificar elaborado» en ingreso rápido) y `cc8cbe2d` (Carga con fórmula secreta). VPS luden y San Lorenzo sin tocar. Detalle y verificación en `docs/07-operacion-y-soporte/despliegue-y-publicacion.md` (2026-12-02).
+- **Verificado:** desde afuera, `/Login` 200 y los estáticos que cambiaron con el mismo hash que el paquete. **Pendiente:** probar con login real en SM (no se hizo).
+
 ## 2026-12-02 (b) - Carga ya no muestra la fórmula secreta de un ingreso rápido
 
 - **Problema (encontrado al probar «Modificar elaborado»):** `Carga/<id>` abierto por URL directa, sin «Ver fórmula», mostraba en la lista el ingrediente manual de la fórmula secreta de un ingreso rápido. Era anterior a «Modificar elaborado».
