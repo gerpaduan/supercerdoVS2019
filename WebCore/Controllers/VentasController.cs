@@ -194,10 +194,10 @@ namespace WebCore.Controllers
         // editable (antes: solo con PuedeOperarSinCajaYEditarFecha, Admin o Venta.UltimaVenta).
         // Ahora CUALQUIER usuario puede intentar editar la fecha de la venta en curso desde el
         // chip -- acotado por esta ventana de dias, mismo parametro ya usado para los filtros de
-        // Stock (StockController.cs, Entidades.ParamKeys.DiasLimitFechaDesde). No reemplaza ni
-        // toca PuedeEditarFechaVenta (permiso Venta.NuevaVenta con fecha, usado por ModificarVenta
-        // para autorizar el backdating de una venta YA GUARDADA) -- es una regla distinta, de
-        // negocio, preexistente; esta ventana se suma como techo adicional, no la reemplaza.
+        // Stock (StockController.cs, Entidades.ParamKeys.DiasLimitFechaDesde). Desde el 2026-12-03
+        // (ver docs/DECISIONS.md "Fecha al modificar una venta") rige SOLO para la venta nueva
+        // (FinalizarVenta): al modificar una venta ya guardada el limite es el permiso
+        // (PuedeEditarFechaVentaOAutorizada), sin esta ventana ni el piso de la caja.
         // Item 5b (2026-09-12, ver docs/DECISIONS.md): "pisoCaja" es la fecha de apertura de la
         // caja REAL del vendedor (si tiene una abierta) -- primera validacion, mas precisa que la
         // ventana de dias. La ventana de dias sigue aplicando ADEMAS (no se reemplaza): se toma
@@ -831,6 +831,74 @@ namespace WebCore.Controllers
             var autorizante = AutorizanteVigente(posInstanceId, Negocio.AutorizacionesProvisoriasPos.AccionModificarVenta, venta.IdVenta);
             return autorizante != null && (autorizante.Admin
                 || _oUsuarioN.tienePermiso(autorizante, Entidades.Permisos.Venta.UltimaVenta, fecha, autorizante.Id));
+        }
+
+        // Fecha mas antigua a la que el POS en modo edicion deja llevar la venta (2026-12-03, ver docs/DECISIONS.md "Fecha al
+        // modificar una venta"). Espeja PuedeEditarFechaVentaOAutorizada para validar en el navegador lo mismo que despues
+        // valida ModificarVenta: null = sin limite hacia atras (admin, o autorizado por un admin); si no, hoy menos los dias
+        // editar de "POS - Ultimas Ventas" del operador o, si el operador no lo tiene, del usuario que lo autorizo. Si
+        // ninguno alcanza, la fecha original de la venta (no la puede llevar mas atras). Solo UX: el control real es el del
+        // servidor.
+        private DateTime? FechaMinimaEdicionVenta(Entidades.Venta venta, Entidades.Usuario operador, string posInstanceId)
+        {
+            if (operador != null && operador.Admin) return null;
+
+            int vendedorId = venta.Vendedor != null ? venta.Vendedor.Id : -1;
+            DateTime? minima = Negocio.FechaVentaModificada.FechaMinimaPorPermiso(
+                operador, Entidades.Permisos.Venta.UltimaVenta, vendedorId, DateTime.Today);
+            if (minima.HasValue) return minima;
+
+            var autorizante = AutorizanteVigente(posInstanceId, Negocio.AutorizacionesProvisoriasPos.AccionModificarVenta, venta.IdVenta);
+            if (autorizante != null)
+            {
+                if (autorizante.Admin) return null;
+                minima = Negocio.FechaVentaModificada.FechaMinimaPorPermiso(
+                    autorizante, Entidades.Permisos.Venta.UltimaVenta, autorizante.Id, DateTime.Today);
+                if (minima.HasValue) return minima;
+            }
+
+            // Al minuto: el campo del POS no maneja segundos y, con los segundos de la base, la fecha original misma
+            // quedaria por debajo del piso.
+            var original = venta.FechaVenta;
+            return new DateTime(original.Year, original.Month, original.Day, original.Hour, original.Minute, 0);
+        }
+
+        // Aviso en la caja ABIERTA del vendedor de la venta cuando el cambio de fecha la saca de esa caja (fecha nueva anterior
+        // a la apertura) o la mete (2026-12-03, ver docs/DECISIONS.md "Fecha al modificar una venta"): la venta pertenece a la
+        // caja por rango de fechas, asi que el total de ventas de la caja cambia y el encargado tiene que saberlo. Lo hace
+        // cualquiera (admin incluido). Las cajas YA CERRADAS tienen su aviso aparte (CajaCerradaServicio). Solo Postgres (en
+        // SQL Server SoportaAuditoriaCierre = false y no queda registro). Se llama despues de guardar, fuera de la transaccion
+        // de la venta: si falla solo se loguea, la venta ya quedo guardada.
+        private void RegistrarCambioFechaEnCajaAbierta(Entidades.Venta venta, int idDueno, int idSucursal, DateTime fechaOriginal,
+            Entidades.Usuario operador, double importeAnterior, double importeNuevo)
+        {
+            if (!_oCierreN.SoportaAuditoriaCierre || idDueno <= 0 || idSucursal <= 0) return;
+
+            try
+            {
+                var cajaAbierta = _oCierreN.CajaAbiertaDelVendedor(idSucursal, new Entidades.Usuario { Id = idDueno });
+                if (cajaAbierta == null || !cajaAbierta.FechaHoraInicio.HasValue) return;
+                if (!Negocio.FechaVentaModificada.CambiaDeCajaAbierta(cajaAbierta.FechaHoraInicio, fechaOriginal, venta.FechaVenta)) return;
+
+                _oCierreN.registrarAuditoriaCierre(new Entidades.AuditoriaCierreCaja
+                {
+                    IdCierreCaja = cajaAbierta.Id,
+                    Tipo = Entidades.AuditoriaCierreCaja.TipoCambioFecha,
+                    Origen = Entidades.AuditoriaCierreCaja.OrigenVenta,
+                    IdOrigen = venta.IdVenta,
+                    Accion = Entidades.AuditoriaCierreCaja.AccionModificacion,
+                    IdUsuario = operador?.Id ?? 0,
+                    Usuario = operador?.Nombre,
+                    ImporteAnterior = importeAnterior,
+                    ImporteNuevo = importeNuevo,
+                    Detalle = Negocio.FechaVentaModificada.DetalleCambioFecha(fechaOriginal, venta.FechaVenta, cajaAbierta.FechaHoraInicio.Value)
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("No se pudo registrar el cambio de fecha de la venta " + venta.IdVenta +
+                    " en la caja abierta del vendedor " + idDueno + ": " + ex.Message);
+            }
         }
 
         // Autoriza una accion del POS con el usuario y la clave de OTRO usuario que tenga el permiso. La accion vale hasta
@@ -3940,6 +4008,11 @@ namespace WebCore.Controllers
                 // sin caja propia abierta) -- en ese caso no hay piso de caja, solo la ventana de dias.
                 ViewBag.CajaAperturaFecha = cierreEditar?.FechaHoraInicio?.ToString("yyyy-MM-ddTHH:mm:ss");
                 ViewBag.DiasLimitFechaVentaPOS = _param.GetInt(Entidades.ParamKeys.DiasLimitFechaDesde, 0);
+                // En modo edicion la fecha la acota el permiso, no la ventana de dias ni la caja (2026-12-03, ver
+                // FechaMinimaEdicionVenta): vacio = sin limite hacia atras (admin).
+                ViewBag.FechaMinimaEdicionVentaPOS = soloFormaPago
+                    ? ""
+                    : FechaMinimaEdicionVenta(ventaEditar, operador, posInstanceIdNormalizado)?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "";
                 ViewBag.SucursalNombre = user.Sucursal?.SucursalNombre ?? "";
                 ViewBag.IdSucursalPOS = user.IdSucursal;
                 ViewBag.IdUsuarioPOS = user.Id;
@@ -4610,19 +4683,23 @@ namespace WebCore.Controllers
                 venta.EnCtaCte = request.FormaPago == Entidades.Venta.formaPagoEnum.CtaCte.ToString();
                 venta.PagoMixtoEfectivo = request.EsPagoMixto ? request.Efectivo : 0;
 
-                if (!soloFormaPago && request.FechaVenta.HasValue && request.FechaVenta.Value != venta.FechaVenta)
+                // Cambio de fecha (2026-12-03, ver docs/DECISIONS.md "Fecha al modificar una venta"): el limite es solo el
+                // permiso. Admin (o autorizado por un admin): cualquier fecha hasta ahora. Usuario con "POS - Ultimas
+                // Ventas": hasta los dias editar de su permiso (PuedeEditarFechaVentaOAutorizada -> tienePermiso con la
+                // fecha NUEVA), aunque quede antes de la apertura de su caja; ese caso deja un aviso en la caja (mas abajo).
+                // Ya no rigen el parametro diasLimitFechaDesde ni el piso de la caja abierta (FechaVentaDentroDeVentanaPermitida
+                // sigue solo para la venta nueva, en FinalizarVenta). Se compara a nivel de minuto (CambioFecha): el POS
+                // manda la fecha sin fracciones de segundo y la base las guarda, asi que guardar sin tocarla no es un cambio.
+                bool cambioFechaVenta = !soloFormaPago && request.FechaVenta.HasValue
+                    && Negocio.CambioCajaCerrada.CambioFecha(venta.FechaVenta, request.FechaVenta.Value);
+                if (cambioFechaVenta)
                 {
+                    if (request.FechaVenta.Value > DateTime.Now)
+                        return Json(new { ok = false, msg = "La fecha de la venta no puede ser posterior a la fecha y hora actual." });
+
                     if (!PuedeEditarFechaVentaOAutorizada(venta, request.FechaVenta.Value, operador, request.PosInstanceId))
                         return Json(RechazoConAutorizacion("No tiene permisos para modificar la venta con la fecha seleccionada.",
                             Negocio.AutorizacionesProvisoriasPos.AccionModificarVenta, venta.IdVenta));
-
-                    // Item 5 (2026-09-11, ver docs/DECISIONS.md): techo adicional de la ventana de
-                    // dias del chip de fecha del POS -- se suma AL LADO de PuedeEditarFechaVenta
-                    // (regla de negocio distinta y preexistente), no la reemplaza. Item 5b
-                    // (2026-09-12): se le suma tambien el piso de la caja real (cierreActual), si
-                    // hay una abierta.
-                    if (!FechaVentaDentroDeVentanaPermitida(request.FechaVenta.Value, cierreActual?.FechaHoraInicio))
-                        return Json(new { ok = false, msg = "La fecha seleccionada está fuera del rango permitido." });
 
                     venta.FechaVenta = request.FechaVenta.Value;
                 }
@@ -4686,6 +4763,11 @@ namespace WebCore.Controllers
                     cajasCerradasVenta, operador.Id, operador.Nombre,
                     importeVentaOriginal, importeVentaNuevo, formaPagoOriginal, venta.FormaPago,
                     soloFormaPago ? "Cambio de forma de pago desde el detalle de la venta." : "Venta modificada desde el POS.");
+
+                // Si el cambio de fecha saco la venta de la caja abierta de su vendedor (o la metio), aviso en esa caja.
+                if (cambioFechaVenta)
+                    RegistrarCambioFechaEnCajaAbierta(venta, duenoVentaOriginal, sucursalVentaOriginal, fechaVentaOriginal,
+                        operador, importeVentaOriginal, importeVentaNuevo);
 
                 // Guardada la venta, termina la autorizacion provisoria de otro usuario para modificarla (2026-11-03).
                 if (!soloFormaPago)

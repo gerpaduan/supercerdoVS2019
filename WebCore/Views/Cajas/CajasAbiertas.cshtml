@@ -544,8 +544,9 @@
                 <div id="avisoConteoCambio" class="alert alert-warning d-none py-2 mb-2" role="alert"></div>
 
                 @* Aviso al encargado: despues de cerrar esta caja se modificaron datos (ventas, compras, pagos, egresos) o se
-                   la reabrio (2026-10-06, ver docs/DECISIONS.md "Cambios en cajas cerradas y reapertura"). Lo llena
-                   renderCambiosPosteriores con data.cambiosPosteriores de ObtenerDatosCierre (solo Postgres). *@
+                   la reabrio (2026-10-06, ver docs/DECISIONS.md "Cambios en cajas cerradas y reapertura"), o a una venta
+                   se le cambio la fecha y salio de esta caja o entro en ella (2026-12-03, "Fecha al modificar una venta").
+                   Lo llena renderCambiosPosteriores con data.cambiosPosteriores de ObtenerDatosCierre (solo Postgres). *@
                 <div id="avisoCambiosCaja" class="alert alert-danger d-none py-2 mb-2" role="alert">
                     <div id="avisoCambiosCajaResumen"></div>
                     <a href="#" id="btnVerCambiosCaja" class="small">ver detalle</a>
@@ -1423,6 +1424,12 @@
                 return texto + "reabrió la caja" + (motivo ? " (motivo: " + motivo + ")" : "");
             }
 
+            // Cambio de fecha de una venta que la saco de esta caja o la metio (2026-12-03, ver docs/DECISIONS.md "Fecha al
+            // modificar una venta"). El detalle ya trae las dos fechas y si sale o entra.
+            if (c.tipo === "CAMBIO_FECHA") {
+                return texto + "cambió la fecha de la venta" + (c.idOrigen ? " #" + c.idOrigen : "") + (c.detalle ? ": " + c.detalle : "");
+            }
+
             const nombre = (NOMBRES_ORIGEN_CAMBIO[c.origen] || [c.origen || "registro"])[0];
             // Articulo segun el genero del registro: la venta / la compra, el pago/cobro / el egreso de caja.
             const femenino = c.origen === "VENTA" || c.origen === "COMPRA";
@@ -1444,11 +1451,14 @@
             const cambios = (data && data.soportaAuditoriaCierre && data.cambiosPosteriores) ? data.cambiosPosteriores : [];
             if (!cambios.length) return;
 
-            // Resumen: cuantos registros de cada tipo se tocaron (REAPERTURA aparte).
+            // Resumen: cuantos registros de cada tipo se tocaron (REAPERTURA y CAMBIO_FECHA aparte: no son cambios
+            // posteriores al cierre, el cambio de fecha se registra con la caja todavia abierta).
             const cuenta = {};
             let reaperturas = 0;
+            let cambiosFecha = 0;
             cambios.forEach(function (c) {
                 if (c.tipo === "REAPERTURA") { reaperturas++; return; }
+                if (c.tipo === "CAMBIO_FECHA") { cambiosFecha++; return; }
                 cuenta[c.origen] = (cuenta[c.origen] || 0) + 1;
             });
             const piezas = Object.keys(cuenta).map(function (origen) {
@@ -1464,6 +1474,12 @@
             }
             if (reaperturas) {
                 $resumen.append($("<div>").addClass("small").text("Esta caja fue reabierta " + reaperturas + " vez/veces."));
+            }
+            if (cambiosFecha) {
+                // Cuenta registros, no ventas: la misma venta puede salir y volver a entrar (dos cambios).
+                $resumen.append($("<div>").text(cambiosFecha === 1
+                    ? "A una venta se le cambió la fecha y salió de esta caja o entró en ella: el total de ventas ya lo refleja."
+                    : "Hubo " + cambiosFecha + " cambios de fecha de ventas que salieron de esta caja o entraron en ella: el total de ventas ya lo refleja."));
             }
 
             const $detalle = $("#avisoCambiosCajaDetalle");

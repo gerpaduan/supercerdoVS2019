@@ -6,7 +6,7 @@ modulo: Mi empresa
 orden: 2
 alias: Parametros.Guardar
 permiso: Admin de la empresa (para modificar)
-revisada: 2026-11-10
+revisada: 2026-12-03
 ---
 ## Para qué sirve
 Ver y cambiar los **valores que ajustan cómo funciona el sistema para tu empresa**. Cada parámetro muestra un **título**, una **explicación** de qué cambia, su **unidad** (pesos, días) y, en letra chica, su **nombre técnico**. Están agrupados según la pantalla donde tienen efecto. Cualquier usuario que entre los ve en lectura; solo un administrador puede modificarlos.
@@ -27,7 +27,7 @@ Ver y cambiar los **valores que ajustan cómo funciona el sistema para tu empres
 
 **Fechas y listados**
 - **Tiempo de envío de un movimiento** (`minutosEnvioMovimiento`, en minutos): al guardar un movimiento nuevo entre sucursales, su fecha queda en la hora actual más estos minutos (la llegada estimada). Sin cargar = 0 (la fecha es la hora en que se guarda); máximo 1440. En cada movimiento se puede ajustar. Ver [Movimientos](ayuda:pantalla/Movimientos.Editar).
-- **Días hacia atrás por defecto** (`diasLimitFechaDesde`, en días): desde qué fecha arrancan los listados de Stock, Elaborados y Movimientos (ej. 7 = la última semana), y hasta cuántos días atrás se puede llevar la fecha de una venta en el POS.
+- **Días hacia atrás por defecto** (`diasLimitFechaDesde`, en días): desde qué fecha arrancan los listados de Stock, Elaborados y Movimientos (ej. 7 = la última semana), y hasta cuántos días atrás se puede llevar la fecha de una venta **nueva** en el POS. Desde el 2026-12-03 no limita **modificar** una venta ya guardada: ahí rige el permiso del usuario (ver [Punto de venta](ayuda:pantalla/Ventas.POS)).
 
 ## Reglas
 - Un usuario que no es administrador y llega a guardar recibe *«solo un administrador puede modificar los parámetros de la empresa»* y no se cambia nada.

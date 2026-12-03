@@ -5,7 +5,7 @@ rol: admin
 modulo: Caja
 orden: 2
 permiso: Caja.CerrarCaja (cerrar cajas y ver el historial; sin el permiso se pide usuario y clave de quien lo tiene, valen 5 minutos) / Caja.CierresDeCaja (modificar un cierre ya hecho)
-revisada: 2026-11-27
+revisada: 2026-12-03
 ---
 ## Para qué sirve
 Ver las **cajas que están abiertas** (una por cajero), **cerrarlas** y consultar el **historial de cierres**. Quien cierra la caja es el encargado: confirma el efectivo que entrega el cajero y el sistema calcula la diferencia.
@@ -55,6 +55,15 @@ Ver las **cajas que están abiertas** (una por cajero), **cerrarlas** y consulta
 - En el **Historial** la columna **Avisos** muestra **Modificada (N)** en rojo (al pasar el mouse se ve la última vez) y **Reabierta (N)** si la caja se reabrió.
 - Al tocar **Modificar** en ese cierre aparece, arriba, el aviso con el resumen (por ejemplo "2 ventas, 1 pago") y **ver detalle**: quién lo hizo, cuándo y cómo cambió (monto o forma de pago antes → después).
 - Quien hace el cambio ve antes una advertencia (*"Esta caja ya fue cerrada… el cierre va a quedar inconsistente"*) y tiene que confirmar. Si el cambio no toca montos (por ejemplo solo observaciones) se guarda igual y queda registrado.
+
+## Venta con la fecha cambiada (aviso en la caja abierta)
+Desde el 2026-12-03, al modificar una venta desde el POS se le puede cambiar la fecha a antes de que se abriera la caja (el administrador sin límite; un usuario con *POS - Ultimas Ventas*, hasta sus **Días editar**). Una venta cuenta en la caja donde cae su fecha, así que esa venta **sale** de la caja abierta (o **entra**, si se la trae a una fecha posterior a la apertura).
+- Al abrir **Cerrar Caja** de esa caja aparece, arriba (en el mismo recuadro rojo de los avisos), **«A una venta se le cambió la fecha y salió de esta caja o entró en ella: el total de ventas ya lo refleja.»** (con más de uno: «Hubo N cambios de fecha de ventas…»; cuenta cambios, no ventas: la misma venta puede salir y volver).
+- En **ver detalle**, una línea por cambio: cuándo, quién (el administrador también), la venta y las dos fechas, por ejemplo *«03/12/2026 10:20 – Juan: cambió la fecha de la venta #123: fecha 03/12/2026 09:40 → 25/11/2026 18:00, sale de esta caja (abierta el 03/12/2026 08:00)»*.
+- No cuenta como **Modificada (N)** en el Historial: se registró con la caja abierta, no después de cerrarla.
+- Si el cambio deja la venta dentro de la misma caja, no hay aviso. Si la lleva a una caja **ya cerrada**, esa caja muestra su aviso de siempre.
+- **Solo en las empresas con base Postgres (VPS):** en Servidor SM y San Lorenzo (SQL Server) este aviso no se registra.
+- Probado en la pantalla el 2026-12-03 (copia local): una venta llevada al 01/11 y vuelta a hoy dejó los dos avisos («sale» y «entra») en el modal **Cerrar Caja**, con el total de ventas correcto; guardar la venta sin cambiar la fecha no dejó aviso.
 
 ## El cajero modificó egresos (advertencia al cerrar)
 Desde el 2026-11-10 el cajero puede modificar sus propios egresos de caja desde el POS (**Mis actividades**). Para que el encargado lo controle:

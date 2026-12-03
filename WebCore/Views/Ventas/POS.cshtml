@@ -96,6 +96,10 @@
     // sin caja, ver PuedeOperarSinCajaYEditarFecha + item 7) -- en ese caso, sin piso de caja,
     // solo rige la ventana de dias existente (diasLimitFechaVentaPOS).
     string cajaAperturaFechaPOS = ViewBag.CajaAperturaFecha as string ?? "";
+    // Modificar una venta (2026-12-03, ver docs/DECISIONS.md "Fecha al modificar una venta"): fecha mas antigua que permite
+    // el permiso del operador (VentasController.FechaMinimaEdicionVenta). Vacio = sin limite hacia atras (admin). En este
+    // modo no rigen ni la ventana de dias ni la apertura de la caja.
+    string fechaMinimaEdicionVentaPOS = ViewBag.FechaMinimaEdicionVentaPOS as string ?? "";
     bool advertenciaCajaCerrada = ViewBag.AdvertenciaCajaCerrada != null && (bool)ViewBag.AdvertenciaCajaCerrada;
     // Usuario de produccion (Batch 5, 2026-09-06, ver docs/DECISIONS.md): con requiereOperadorPOS
     // el controller devuelve Model=null (igual que !cajaAbierta) -- se necesita distinguir los 2
@@ -4499,6 +4503,11 @@ else
                 var meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
                 var diasLimitFechaVentaPOS = @diasLimitFechaVentaPOS;
                 var cajaAperturaFechaPOS = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(cajaAperturaFechaPOS));
+                // Modificar una venta (2026-12-03, ver docs/DECISIONS.md "Fecha al modificar una venta"): el chip muestra la
+                // fecha DE LA VENTA (no el reloj) y la fecha se valida contra el permiso (fechaMinimaEdicionVentaPOS, vacio =
+                // sin limite hacia atras), no contra la ventana de dias ni la apertura de la caja.
+                var esEdicionVentaPOS = @(esEdicionVenta ? "true" : "false");
+                var fechaMinimaEdicionVentaPOS = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(fechaMinimaEdicionVentaPOS));
 
                 function pad2(n) { return String(n).padStart(2, "0"); }
 
@@ -4507,17 +4516,23 @@ else
                         + "T" + pad2(fecha.getHours()) + ":" + pad2(fecha.getMinutes());
                 }
 
+                // Venta nueva: el chip es un reloj (fecha y hora actuales, se refresca cada minuto). Modificando una venta:
+                // muestra la fecha de la venta, la del campo editable (la que se va a guardar).
                 function actualizarFechaHora() {
-                    var ahora = new Date();
-                    var texto = dias[ahora.getDay()] + " " + ahora.getDate() + " de " + meses[ahora.getMonth()]
-                        + ", " + ahora.getFullYear() + ". " + pad2(ahora.getHours()) + ":" + pad2(ahora.getMinutes());
+                    var fecha = new Date();
+                    if (esEdicionVentaPOS) {
+                        var fechaVenta = new Date($("#fechaVentaEditable").val());
+                        if (!isNaN(fechaVenta.getTime())) fecha = fechaVenta;
+                    }
+                    var texto = dias[fecha.getDay()] + " " + fecha.getDate() + " de " + meses[fecha.getMonth()]
+                        + ", " + fecha.getFullYear() + ". " + pad2(fecha.getHours()) + ":" + pad2(fecha.getMinutes());
 
                     var span = document.getElementById("fechaHoraPOS");
                     if (span) span.innerText = texto;
                 }
 
                 actualizarFechaHora();
-                setInterval(actualizarFechaHora, 60000);
+                if (!esEdicionVentaPOS) setInterval(actualizarFechaHora, 60000);
 
                 // Item 5 (2026-09-11, ver docs/DECISIONS.md "fecha del POS: click-to-reveal +
                 // ventana de dias"): click (o Enter/Espacio con teclado) en el chip revela el
@@ -4528,6 +4543,11 @@ else
                 var $editable = $("#fechaVentaEditable");
 
                 function revelarFechaEditable() {
+                    // Modificando una venta, el selector del navegador ya marca el rango permitido (min por permiso, max ahora).
+                    if (esEdicionVentaPOS) {
+                        if (fechaMinimaEdicionVentaPOS) $editable.attr("min", fechaMinimaEdicionVentaPOS.slice(0, 16));
+                        $editable.attr("max", formatDatetimeLocal(new Date()));
+                    }
                     $chipWrap.addClass("d-none");
                     $editableWrap.removeClass("d-none");
                     $editable.trigger("focus");
@@ -4545,7 +4565,48 @@ else
                 // revierte a la fecha/hora actual real. El servidor vuelve a validar lo mismo
                 // (VentasController.FechaVentaDentroDeVentanaPermitida) -- esto es solo UX, no el
                 // unico control, no se puede bypassear editando el DOM a mano.
-                if ($editable.length) {
+                // Modificando una venta (2026-12-03) la validacion es otra: ver el bloque de abajo.
+                if ($editable.length && esEdicionVentaPOS) {
+                    // Ultima fecha valida: al cargar, la de la venta tal como la puso el servidor (#fechaVenta con segundos,
+                    // #fechaVentaEditable al minuto). Fuera de rango se vuelve a ella, nunca a "ahora": eso movia la venta a hoy.
+                    var ultimaFechaVentaValida = $("#fechaVenta").val();
+                    var ultimaFechaEditableValida = $editable.val();
+
+                    function fechaEdicionValida(fecha) {
+                        if (isNaN(fecha.getTime()) || fecha > new Date()) return false;
+                        return !fechaMinimaEdicionVentaPOS || fecha >= new Date(fechaMinimaEdicionVentaPOS);
+                    }
+
+                    function mensajeRangoEdicion() {
+                        if (!fechaMinimaEdicionVentaPOS) return "La fecha de la venta no puede ser posterior a la fecha y hora actual.";
+                        var minima = new Date(fechaMinimaEdicionVentaPOS);
+                        return "Tu permiso deja cambiar la fecha de la venta desde el " + pad2(minima.getDate()) + "/"
+                            + pad2(minima.getMonth() + 1) + "/" + minima.getFullYear() + " hasta la fecha y hora actual.";
+                    }
+
+                    // Mientras se escribe solo se sincroniza lo valido: escribir el año digito a digito pasa por fechas fuera
+                    // de rango. El aviso y la vuelta a la ultima fecha valida quedan para cuando el campo pierde el foco.
+                    $editable.on("change input", function () {
+                        var value = $(this).val();
+                        var valida = !!value && fechaEdicionValida(new Date(value));
+                        $(this).toggleClass("is-invalid", !valida);
+                        if (!valida) return;
+
+                        ultimaFechaEditableValida = value;
+                        ultimaFechaVentaValida = value;
+                        $("#fechaVenta").val(value);
+                        actualizarFechaHora();
+                    });
+
+                    $editable.on("blur", function () {
+                        if (!$(this).hasClass("is-invalid")) return;
+
+                        $(this).val(ultimaFechaEditableValida).removeClass("is-invalid");
+                        $("#fechaVenta").val(ultimaFechaVentaValida);
+                        actualizarFechaHora();
+                        Swal.fire({ icon: "warning", title: "Fecha fuera de rango", text: mensajeRangoEdicion() });
+                    });
+                } else if ($editable.length) {
                     $editable.on("change input", function () {
                         var value = $(this).val();
                         if (!value) return;
