@@ -1241,6 +1241,23 @@ html.dark-mode #tablaLineasCompra tbody tr.compra-fila-sel > td {
     animation: compra-fila-cambiada-destello 2.5s ease-out 1;
 }
 
+/* Fila recien agregada (2026-12-03, igual a linea-fila-nueva de linea-editor.css en Elaborados/Movimientos): un solo pulso verde suave de
+   1,4 s y una franja a la izquierda, para ver cual fue la ultima carga aunque se cargue rapido. La clase se pone solo en el repintado que
+   sigue al alta (state.filasNuevas en compras.js); al cargar la pagina, restaurar un borrador, ordenar o corregir una linea no destella. */
+@keyframes compra-fila-nueva-destello {
+    0% { background-color: transparent; }
+    15% { background-color: rgba(40, 167, 69, .26); }
+    100% { background-color: transparent; }
+}
+
+#tablaLineasCompra tbody tr.compra-fila-nueva > td {
+    animation: compra-fila-nueva-destello 1.4s ease-out 1;
+}
+
+#tablaLineasCompra tbody tr.compra-fila-nueva > td:first-child {
+    box-shadow: inset 4px 0 0 #28a745;
+}
+
 /* La fila del panel no es una linea: sin el resaltado al pasar el mouse ni el cursor de seleccion. */
 #tablaLineasCompra tbody tr.compra-fila-editor,
 #tablaLineasCompra tbody tr.compra-fila-editor:hover > td {

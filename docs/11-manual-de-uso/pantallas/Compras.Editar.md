@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 2
 permiso: Compra.NuevaCompra (alta) y Compra.ModificarCompra (modificar y eliminar); a los usuarios de producción les pide elegir el operador de Compras antes de entrar
-revisada: 2026-11-20
+revisada: 2026-12-03
 alias: Compras.NuevaCompra, Compras.ModificarCompra
 ---
 ## Para qué sirve
@@ -23,6 +23,7 @@ Pensado para ver más campos y más líneas sin bajar con la rueda. Es igual en 
 - **Lista de líneas:** una sola línea por producto (el código va al lado del nombre; si el nombre no entra se corta con «…»), con letra de 12,9 px (el código en gris, un punto menos). Entran **13 productos a la vista** con una ventana de 685 px de alto o más (745 px o más si la cabecera ocupa dos renglones; en una de 630 px, 10); con más productos la lista tiene su propio scroll con el encabezado fijo, así que el resto de la pantalla no se mueve y los botones de abajo no se esconden. Columnas: #, Detalle, Cantidad, Precio, **Total**, **P. venta** y **Margen**. Estas dos últimas **no forman parte de la compra** (actualizan el precio de venta del producto): van después del Total, con fondo violeta tenue y una línea punteada que las separa.
 - **Números en formato argentino:** punto para los miles y coma para los decimales (1.234,50) en el total de la compra, el total de cantidad, el subtotal, el precio actual del producto y todas las columnas de la lista. Los campos que se escriben no cambian: el Precio ya pone los puntos mientras escribís; Cantidad, Desc./Recargo, IVA y Margen se escriben como siempre. Lo que se guarda es lo mismo de antes.
 - **Fila resaltada y orden:** al pasar el mouse por una fila se pinta de azul tenue. Se ordena tocando los encabezados **#**, **Detalle**, **Código** (los dos enlaces del encabezado Detalle) y **Cantidad**; otro toque invierte el orden y una flecha ↑/↓ marca la columna. Arranca en **# descendente** (lo último cargado arriba). Las medias reses se ordenan como «Media», sin código. El número **#** es el de carga y no cambia al ordenar; quitar una línea quita la correcta y el orden en que se guarda es siempre el de carga.
+- **Destello al agregar (desde 2026-12-03):** al agregar un producto o una media (a mano o con el escáner de código de barras), su fila **destella en verde** (un solo pulso suave y una franja verde a la izquierda, 1,4 segundos) para ver cuál fue la última carga. Si la lista es larga y la fila queda fuera de pantalla, se acerca a la vista (en el celular no se desplaza, para no mover la pantalla con el teclado abierto). Solo destella al **agregar**: al abrir la compra, recuperar un borrador u ordenar no destella nada; al corregir una línea sigue el destello verde largo de siempre. Mismo efecto que en la carga de elaborados. Verificado en el navegador el 2026-12-03 (alta de producto a mano: la fila nueva queda con el pulso y la franja, la anterior no, y ordenar no destella). **PENDIENTE:** probarlo con el escáner y con medias reses (usan el mismo código de alta, pero no se probaron).
 - **A la derecha** de la lista: total de la compra (grande), items y cantidad, cantidad de medias reses y observaciones.
 - **Botones de abajo** (Guardar / Modificar / Eliminar / Cancelar) quedan siempre a la vista.
 - En el modal del POS la lista de líneas se ve como en la pantalla completa (antes mostraba, repetidos, los textos pensados para el celular).

@@ -117,6 +117,9 @@
             editor: null,
             // Indices (reales) de las lineas recien cambiadas: renderLineas les pone .compra-fila-cambiada una vez y lo limpia.
             filasCambiadas: null,
+            // Indices (reales) de las lineas recien agregadas (alta manual o por escaner): renderLineas les pone .compra-fila-nueva
+            // (pulso verde + franja, ver compras-editar.css) una vez y lo limpia. Mismo criterio que Elaborados/Movimientos (2026-12-03).
+            filasNuevas: null,
             saving: false,
             personaTimer: null,
             productoTimer: null,
@@ -601,6 +604,7 @@
             var clases = [];
             if (state.editor && state.editor.index === index) clases.push('compra-fila-sel');
             if (state.filasCambiadas && state.filasCambiadas.indexOf(index) >= 0) clases.push('compra-fila-cambiada');
+            if (state.filasNuevas && state.filasNuevas.indexOf(index) >= 0) clases.push('compra-fila-nueva');
             return '<tr data-index="' + index + '"' + (clases.length ? ' class="' + clases.join(' ') + '"' : '') + '>';
         };
         var numeroCard = function (numeroLinea) {
@@ -654,6 +658,18 @@
 
         $tbody.html(html);
         state.filasCambiadas = null;
+        // La marca de alta se consume en este repintado: ordenar, recuperar un borrador o repintar por otro motivo no destella nada.
+        var hayFilaNueva = !!(state.filasNuevas && state.filasNuevas.length);
+        state.filasNuevas = null;
+        // Si la fila nueva quedo fuera de pantalla (lista larga) se acerca lo justo para que se vea el destello. En celular no
+        // (mismo criterio que Elaborados, 2026-11-25): con el teclado abierto la pagina saltaba, y el foco vuelve al campo de carga.
+        if (hayFilaNueva && !(window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches)) {
+            var filaNueva = $tbody.find('tr.compra-fila-nueva')[0];
+            // setTimeout 0: deja que el foco vuelva antes al campo de carga, para que no pise este scroll.
+            if (filaNueva && typeof filaNueva.scrollIntoView === 'function') {
+                window.setTimeout(function () { filaNueva.scrollIntoView({ block: 'nearest' }); }, 0);
+            }
+        }
         if (state.editor) prepararEditorLinea($form);
         recalculate($form);
     }
@@ -1297,6 +1313,7 @@
         }
 
         state.lineas.push(linea);
+        state.filasNuevas = [state.lineas.length - 1];
         renderLineas($form);
         rebuildHiddenInputs($form);
         // El pitido de exito (abajo) reemplaza al alert de "Agregado correctamente" -- ya no se
@@ -1634,6 +1651,7 @@
         }
 
         state.lineas.push(linea);
+        state.filasNuevas = [state.lineas.length - 1];
         renderLineas($form);
         rebuildHiddenInputs($form);
         // El pitido de exito (abajo) reemplaza al alert de "Agregado correctamente" -- ya no se
