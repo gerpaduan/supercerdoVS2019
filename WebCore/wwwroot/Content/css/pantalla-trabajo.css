@@ -1517,3 +1517,14 @@ html.dark-mode .pt-solo-lectura .pt-lectura-barra {
     background: #1e293b;
     color: #cbd5e1;
 }
+
+/* ---- 11. Modo ver en celular: sin el chip «Solo lectura» (pedido 2026-12-04) ----
+   En < 768 px la barra de arriba (Volver, Imprimir, Modificar, borradores, pantalla completa) queda en UNA linea. En modo ver el chip se sumaba y la
+   barra pasaba a dos renglones; el chip no hace falta porque la franja «Estas viendo este registro. Para cambiarlo, presiona Modificar» ya lo dice
+   y el boton Modificar esta en la misma barra. Solo celular: desde 768 px el chip sigue como siempre (en la ventana independiente de escritorio el
+   ancho se evalua como de escritorio, ver ventana-angosta.js, asi que tampoco cambia). */
+@media (max-width: 767.98px) {
+    body.app-shell .pt-solo-lectura .pt-lectura-chip {
+        display: none;
+    }
+}

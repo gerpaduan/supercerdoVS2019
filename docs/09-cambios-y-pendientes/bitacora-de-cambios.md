@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-04 - Celular: barra de arriba en una línea también en modo ver
+
+- **Cambio:** en < 768 px, al ver un Elaborado, Movimiento o Stock guardado el chip «Solo lectura» no se muestra (la franja «Estás viendo este registro» ya lo dice) y la barra queda en una línea; en Movimientos, Imprimir queda solo con el icono. Tablet y escritorio sin cambios.
+- **Archivos:** `WebCore/wwwroot/Content/css/pantalla-trabajo.css`, `WebCore/Views/Movimientos/Editar.cshtml`; manuales de las tres pantallas; `docs/DECISIONS.md` (2026-12-04).
+- **Verificado** (navegador integrado, usuario de prueba ya borrado): a 375 px la barra mide 28 px en modo ver y en edición (Elaborado guardado, Movimiento guardado con Imprimir, Pesaje guardado); a 900 px el chip y el texto de Imprimir siguen igual. Sin errores de JS.
+- **Pendiente:** verlo en tu Chrome real.
+
 ## 2026-12-04 - Menú lateral: «Punto de Venta» recupera data-pos-unico y data-pos-usuario
 
 - **Cambio:** en `_Layout.cshtml` el enlace «Punto de Venta» tenía `data-pos-unicodata-pos-usuario` (dos atributos pegados desde el 2026-11-25); ahora `data-ventana-siempre data-pos-unico data-pos-usuario`, como corresponde a la lógica de un solo POS por usuario y sucursal.

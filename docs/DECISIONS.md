@@ -1,3 +1,11 @@
+## 2026-12-04 - Celular: la barra de arriba también queda en una línea en modo ver (sin el chip «Solo lectura»)
+
+- **Hallazgo (prueba con registros guardados):** al abrir un Elaborado, Movimiento o Stock guardado (modo ver), `pantalla-trabajo.js` (sección 7) suma a la barra el chip «Solo lectura» y el botón Modificar, y la barra pasaba a dos renglones (63-69 px).
+- **Decisión:** en `pantalla-trabajo.css` (sección 11, nueva) el chip se oculta solo en < 768 px (`body.app-shell .pt-solo-lectura .pt-lectura-chip { display: none }`): lo dice igual la franja «Estás viendo este registro», y Modificar sigue en la barra. Como el CSS es compartido, vale para Elaborados, Movimientos y Stock. En Movimientos/Editar, `#btnImprimirMovimiento` queda solo con el icono en celular (`font-size: 0`, `title` y `aria-label` nuevos): con Volver, Imprimir, Modificar, borradores y pantalla completa no entra en una línea con el texto.
+- **Alternativa descartada:** achicar el chip a un icono (seguiría sumando ancho sin aportar información que la franja no dé).
+- **Medido (375 px):** barra de 28 px en modo ver y en edición en las tres pantallas (Pesaje guardado, Elaborado guardado y Movimiento guardado con Imprimir); a 900 px el chip y el texto de Imprimir siguen como antes.
+- **Archivos:** `WebCore/wwwroot/Content/css/pantalla-trabajo.css`, `WebCore/Views/Movimientos/Editar.cshtml`; manuales de las tres pantallas.
+
 ## 2026-12-04 - Menú en el pie en celular (barra de 4 accesos fijos + «Más»)
 
 - **Pedido:** en celular el menú lateral obligaba a mostrarlo y ocultarlo a cada rato; pasarlo al pie de la pantalla, solo en responsive (maqueta aprobada antes de codificar, barra blanca).
