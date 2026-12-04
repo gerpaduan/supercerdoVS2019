@@ -711,30 +711,6 @@
         return !!(window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches);
     }
 
-    // Celular (<768 px, pedido 2026-11-25): resumen "N · X" en la cabecera de Agregar producto y franja con la ULTIMA linea cargada (orden de carga,
-    // no el de la pantalla), asi se verifica lo agregado aunque el teclado del telefono tape la tabla. Se llama desde recalculate(), que corre en todos
-    // los repintados. En escritorio los elementos existen pero estan ocultos (d-md-none). Usa .text(): el nombre no se interpreta como HTML.
-    function actualizarUltimaLineaCelular($form, totalKg) {
-        var state = getState($form);
-        var cantidad = state.lineas.length;
-        $form.find('#lblResumenStockCel').text(cantidad ? (cantidad + ' · ' + formatNumber(totalKg, 3)) : '');
-
-        var $franja = $form.find('#ultimoProductoStock');
-        if (!$franja.length) return;
-        if (!cantidad) {
-            $franja.addClass('d-none');
-            return;
-        }
-        var ultima = state.lineas[cantidad - 1];
-        // Mismas lineas que el lapiz de la tabla: "No contado" y las de un pesaje vinculado no se corrigen desde aca.
-        var bloqueada = !!ultima.noContado || ultima.idPesajeVinculado > 0;
-        $form.find('#txtUltimoProductoStock').text('#' + cantidad + ' · ' + (ultima.codigo || '') + ' ' + (ultima.producto || ''));
-        $form.find('#cantUltimoProductoStock').text(formatNumber(ultima.cantKgs, 3));
-        $form.find('#btnEditarUltimoStock').prop('disabled', bloqueada)
-            .attr('title', bloqueada ? (ultima.noContado ? 'Línea «No contado»: no se corrige desde acá' : 'Línea de un pesaje vinculado: no se corrige desde acá') : 'Corregir la cantidad de este producto');
-        $franja.removeClass('d-none');
-    }
-
     function recalculate($form) {
         var state = getState($form);
         var totalKg = 0;
@@ -745,7 +721,6 @@
 
         $form.find('#totalItems').text(state.lineas.length);
         $form.find('#totalKg').text(formatNumber(totalKg, 3));
-        actualizarUltimaLineaCelular($form, totalKg);
 
         // En «Solo productos» no hay Kgs.Medias: no se autocompleta con el total de las lineas.
         if (state.config.esPesaje && !esSoloProductos($form)) {
@@ -1081,7 +1056,9 @@
         state.filasCambiadas = [];
 
         $tbody.html(html);
-        // En celular no se acerca la fila nueva con scroll (2026-11-25): con el teclado abierto la pagina saltaba; lo ultimo se ve en la franja.
+        // En celular no se acerca la fila nueva con scroll (2026-11-25): con el teclado abierto la pagina saltaba hacia la lista y el foco que vuelve
+        // a Codigo la subia de nuevo. La lista queda justo debajo del cuadro de carga y arranca con "ultimos primero", asi que la fila nueva se ve sin
+        // mover la pagina. El destello sigue.
         if (filasNuevas.length && window.LineaEditor && !esCelular()) window.LineaEditor.mostrarFilaNueva($tbody);
         recalculate($form);
         rebuildHiddenInputs($form);
@@ -3451,15 +3428,35 @@
             abrirEditorLinea(parseInt($(this).attr('data-index'), 10));
         });
 
-        // Lapiz de la franja del ultimo producto: si la busqueda de la lista lo estuviera ocultando se limpia el filtro, para ver el panel.
-        $form.on('click.stock', '.js-edit-ultima-stock', function () {
-            if (!state.lineas.length) return;
-            if (state.searchText) {
-                state.searchText = '';
-                $form.find('#filtroLineasStock').val('');
-            }
-            abrirEditorLinea(state.lineas.length - 1);
-        });
+        // Celular (<768 px, pedido 2026-12-04): para que el cuadro "Agregar producto" ocupe lo minimo las etiquetas Codigo / Producto / Cantidad se
+        // ocultan por CSS (quedan para lectores de pantalla) y su texto pasa a placeholder. Solo se pone en celular y solo si el campo no trae uno
+        // propio; se saca al cruzar a tablet/escritorio (rotar el telefono, cambiar el ancho de la ventana) para no duplicar la etiqueta visible. En
+        // escritorio >= 1200 px los placeholders los pone pantalla-trabajo.js por su cuenta (no se tocan: llevan otra marca).
+        var PLACEHOLDERS_CELULAR = { txtCodigoProducto: 'Código', txtProductoNombre: 'Producto', txtCantKgs: 'Cantidad' };
+        var mqPlaceholdersCelular = window.matchMedia ? window.matchMedia('(max-width: 767.98px)') : null;
+
+        function syncPlaceholdersCelular() {
+            var esCelularAhora = !!(mqPlaceholdersCelular && mqPlaceholdersCelular.matches);
+            $.each(PLACEHOLDERS_CELULAR, function (id, texto) {
+                var campo = document.getElementById(id);
+                if (!campo) return;
+                if (esCelularAhora) {
+                    if (!campo.getAttribute('placeholder')) {
+                        campo.setAttribute('placeholder', texto);
+                        campo.setAttribute('data-ph-celular', '1');
+                    }
+                } else if (campo.getAttribute('data-ph-celular')) {
+                    campo.removeAttribute('placeholder');
+                    campo.removeAttribute('data-ph-celular');
+                }
+            });
+        }
+
+        syncPlaceholdersCelular();
+        if (mqPlaceholdersCelular) {
+            if (mqPlaceholdersCelular.addEventListener) mqPlaceholdersCelular.addEventListener('change', syncPlaceholdersCelular);
+            else if (mqPlaceholdersCelular.addListener) mqPlaceholdersCelular.addListener(syncPlaceholdersCelular);
+        }
 
         window.LineaEditor.enlazar({
             onAplicar: function () { aplicarEditorLinea($form); },

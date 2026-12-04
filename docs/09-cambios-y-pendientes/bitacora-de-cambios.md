@@ -7,6 +7,48 @@
 - **Verificado** (navegador integrado a 375 × 812 y 1366 × 768, usuario de prueba ya borrado): barra de 48 px, contenido a todo el ancho, hoja «Más» hasta la barra con Stock desplegado en el lugar, cierre con Cerrar / afuera / Escape, barra oculta al tocar un campo, botonera de Productos sobre la barra, modo oscuro, modo ventana sin barra; escritorio igual (incluido modo íconos). Build sin errores y 450/450 tests de WebCore.
 - **Pendiente:** probarlo en un celular real (deslizar la hoja, teclado de Android/iOS, iPhone con gesto de inicio).
 
+## 2026-12-04 - Stock/Editar en celular: barra en una línea, sin franja del último agregado y cuadro más bajo
+
+- **Cambio:** en < 768 px la barra de arriba de Nuevo Stock queda en un renglón (Volver, borradores solo icono y número, Pantalla completa); se quitan el resumen «N · total» y la franja del último producto agregado; las etiquetas Código / Producto / Cantidad pasan a texto de fondo; la grilla del cuadro es proporcional; en el Resumen, Acción y Usuario ya no se pisan. Tablet y escritorio sin cambios.
+- **Archivos:** `WebCore/Views/Stock/Editar.cshtml`, `WebCore/wwwroot/Scripts/app/stock.js`; manual `Stock.Editar.md`; `docs/DECISIONS.md` (2026-12-04).
+- **Verificado** (navegador integrado, usuario de prueba ya borrado): a 375 px la barra pasó de 75 a 28 px y el cuadro de 152 a 106 px; Código ↵ → Cantidad ↵ agrega y vuelve a Código sin desplazar la página; Pesaje y Cierre con sus iconos extra caben sin desborde; a 900 y 1366 px nada cambia. Sin errores de JS.
+- **Pendiente:** verlo en tu Chrome real; no se miraron un Pesaje ya guardado ni el modo ver; el cartel «Solo productos» de un Pesaje se sale por el borde derecho en celular (ya pasaba, no se tocó).
+
+## 2026-12-04 - Elaborados/Carga en celular: pestañas en un renglón deslizable
+
+- **Cambio:** en < 768 px las seis pestañas de Elaborados (antes apiladas, ~170 px) van en un solo renglón que se desliza hacia los costados (~40 px), con la pestaña actual centrada. Solo en Nuevo Elaborado; tablet y escritorio sin cambios.
+- **Archivos:** `WebCore/Views/Elaborados/Carga.cshtml`; manual `Elaborados.Carga.md`; `docs/DECISIONS.md` (2026-12-04).
+- **Verificado** (navegador integrado, usuario de prueba ya borrado): a 375 px la tarjeta mide 39 px, la pestaña activa queda centrada y se llega a la última sin desborde de la página; a 900 y 1366 px nada cambia. Sin errores de JS.
+- **Pendiente:** probar el deslizamiento con el dedo en tu Android; el resto de las pantallas de Elaborados conservan las pestañas apiladas (no se pidieron).
+
+## 2026-12-04 - Elaborados/Carga en celular: Volver, «Elaborados sin guardar» y Pantalla completa en una línea
+
+- **Cambio:** en < 768 px la barra de arriba de Nuevo Elaborado queda en un solo renglón: Volver a la izquierda y, a la derecha, el botón de borradores (solo icono y número) y Pantalla completa. Tablet y escritorio sin cambios.
+- **Archivos:** `WebCore/Views/Elaborados/Carga.cshtml`; manual `Elaborados.Carga.md`; `docs/DECISIONS.md` (2026-12-04).
+- **Verificado** (navegador integrado, usuario de prueba ya borrado): a 375 px la barra mide 28 px en una línea y la página vacía pasó de 1498 a 1434 px; a 900 y 1366 px el botón conserva texto y medidas. Sin errores de JS.
+- **Pendiente:** verlo en tu Chrome real; no se miró un elaborado **anulado** (suma el cartel «Anulado» a la barra) ni la edición de uno guardado.
+
+## 2026-12-04 - Movimientos/Editar en celular: Volver, «Movimientos sin guardar» y Pantalla completa en una línea
+
+- **Cambio:** en < 768 px la barra de arriba queda en un solo renglón: Volver a la izquierda y, a la derecha, el botón de borradores (solo icono y número) y Pantalla completa. Tablet y escritorio sin cambios.
+- **Archivos:** `WebCore/Views/Movimientos/Editar.cshtml`; manual `Movimientos.Editar.md`; `docs/DECISIONS.md` (2026-12-04).
+- **Verificado** (navegador integrado, usuario de prueba ya borrado): a 375 px la barra mide 28 px de alto en una línea con y sin menú lateral; a 900 y 1366 px el botón de borradores conserva texto y medidas. Sin errores de JS.
+- **Pendiente:** verlo en tu Chrome real; la edición de un movimiento existente (con el botón Imprimir) no se miró en pantalla; Elaborados/Carga y Stock tienen la misma barra y no se tocaron.
+
+## 2026-12-04 - Movimientos/Editar en celular: Ver acumulados en la misma fila, sin franja del último agregado y cuadro más bajo
+
+- **Cambio:** en < 768 px, «Agregar producto» y el icono de acumulados quedan en una sola fila; se quitan el resumen «N · X kg» y la franja del último producto agregado; las etiquetas Código / Producto / Cant.Un. / Kgs. pasan a texto de fondo de los campos y se achican los espacios; la grilla del cuadro pasa a columnas proporcionales. Escritorio y tablet sin cambios.
+- **Archivos:** `WebCore/Views/Movimientos/Editar.cshtml`, `WebCore/wwwroot/Scripts/app/movimientos.js`; manual `Movimientos.Editar.md`; `docs/DECISIONS.md` (2026-12-04).
+- **Verificado** (navegador integrado, usuario de prueba ya borrado): a 375 px el cuadro mide 102 px y el título y el icono comparten fila; con y sin menú lateral los cuatro campos caben; Código ↵ → Cant.Un. ↵ → Kgs. ↵ agrega y vuelve a Código; con unidades y kilos que no coinciden el aviso y «Permitir ingreso» quedan bien ubicados; a 900 px los textos de fondo se retiran y vuelven las etiquetas; a 1366 px las medidas son las de antes. Sin errores de JS.
+- **Pendiente:** verlo en tu Chrome real y en modo oscuro.
+
+## 2026-12-04 - Elaborados/Carga en celular: Ver acumulados en la misma fila, sin franja del último agregado y cuadro más bajo
+
+- **Cambio:** en < 768 px, «Ingredientes manuales» y el botón de acumulados quedan en una sola fila (el botón saltaba abajo); se quitan el resumen «N · X kg» y la franja del último ingrediente agregado; las etiquetas Código / Ingrediente / Cantidad (kg) pasan a texto de fondo de los campos y se achican los espacios. Escritorio y tablet sin cambios.
+- **Archivos:** `WebCore/Views/Elaborados/Carga.cshtml`, `WebCore/wwwroot/Scripts/app/elaborados-carga.js`; manual `Elaborados.Carga.md`; `docs/DECISIONS.md` (2026-12-04).
+- **Verificado** (navegador integrado, usuario de prueba ya borrado): a 375 px el cuadro de Ingredientes mide 102 px (antes ~205 con la franja) y el título y el icono de acumulados comparten fila; Código ↵ → Cantidad ↵ agrega y vuelve a Código; el aviso «cantidad mayor a cero» devuelve el cursor a Cantidad; a 900 px los placeholders se retiran y las etiquetas vuelven; a 1366 px las medidas son las de antes. Sin errores de JS.
+- **Pendiente:** verlo en tu Chrome real y en modo oscuro; Movimientos/Editar conserva su franja y su resumen (no se pidió quitarlos).
+
 ## 2026-12-03 - POS: fecha al modificar una venta (chip con la fecha de la venta, límite por permiso y aviso en la caja)
 
 - **Cambio:** al modificar una venta el chip muestra la fecha de la venta (antes la hora actual); el admin puede llevarla a cualquier fecha hasta ahora y un usuario con *POS - Ultimas Ventas* hasta sus días editar, aunque quede antes de la apertura de su caja (antes regían para todos el parámetro `diasLimitFechaDesde` y la apertura de la caja). Fuera de rango vuelve a la última fecha válida con aviso (antes volvía a "ahora" y la venta quedaba con fecha de hoy). Si el cambio saca la venta de la caja abierta de su vendedor (o la mete), queda un aviso `CAMBIO_FECHA` en esa caja, visible en Cajas Abiertas (solo Postgres). Venta nueva sin cambios.

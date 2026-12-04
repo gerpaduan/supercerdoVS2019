@@ -50,7 +50,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 ml-auto pt-barra-grupo-der">
         @if (borradorGenericoHabilitado)
         {
-            <button type="button" class="btn btn-sm btn-outline-secondary mb-2" id="btnVerBorradoresElaborados" title="Elaborados sin guardar">
+            <button type="button" class="btn btn-sm btn-outline-secondary mb-2" id="btnVerBorradoresElaborados" title="Elaborados sin guardar" aria-label="Elaborados sin guardar">
                 <i class="fas fa-history mr-1"></i> Elaborados sin guardar
                 <span id="badgeBorradoresGenerico" class="badge badge-warning d-none ml-1">0</span>
             </button>
@@ -249,8 +249,6 @@
                         <div class="border rounded p-3 mb-3 elaborados-section-box elaborados-box-ingredientes">
                             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
                                 <h6 class="font-weight-bold text-uppercase text-muted mb-0 elaborados-section-title">Ingredientes manuales</h6>
-                                @* Solo celular: cantidad de ingredientes y kilos (en escritorio ya van en la cabecera «2 Ingredientes»). Lo llena renderLineas(). *@
-                                <span id="lblResumenIngredientesCel" class="d-md-none ela-resumen-cel"></span>
                                 <div class="d-flex flex-wrap align-items-center gap-3">
                                     @* Balanza (2026-11-13): icono verde (activada) / gris (desactivada) con «Balanza» en chiquito; mismo checkbox
                                        (#chkBalanzaIngrediente, elaborados-carga.js). La tecla * la activa o desactiva y el cursor va a Cantidad. *@
@@ -327,18 +325,6 @@
                                                 </button>
                                             </div>
                                         </div>
-                                    </div>
-
-                                    @* Ultimo ingrediente agregado (solo celular, pedido 2026-11-25): con el teclado del telefono abierto la tabla queda tapada;
-                                       esta franja deja a mano lo ultimo cargado para verificarlo y, si hace falta, corregir sus kilos con el lapiz. La arma
-                                       renderLineas() (elaborados-carga.js) desde la ultima linea en orden de carga. Sin name: no entra al form ni al guard de salida. *@
-                                    <div id="ultimoIngredienteCarga" class="ela-ultimo-agregado d-md-none d-none" role="status" aria-live="polite">
-                                        <i class="fas fa-check-circle ela-ultimo-ico" aria-hidden="true"></i>
-                                        <span class="ela-ultimo-texto" id="txtUltimoIngredienteCarga" title="Último ingrediente agregado"></span>
-                                        <b class="ela-ultimo-kg" id="kgUltimoIngredienteCarga"></b>
-                                        <button type="button" class="btn btn-sm btn-outline-primary js-edit-ultima" id="btnEditarUltimoIngrediente" data-sin-foco title="Corregir los kilos de este ingrediente" aria-label="Corregir los kilos del último ingrediente">
-                                            <i class="fas fa-pen" aria-hidden="true"></i>
-                                        </button>
                                     </div>
                                 </div>
 
@@ -606,6 +592,37 @@
        ancho que sobra y el "+" queda cuadrado del alto de los inputs. Con el teclado numerico en pantalla abierto el apilado
        de numeric-keypad.css no se toca. En tablet/desktop las columnas (col-md-4 / col-lg-2) siguen igual. */
     @@media (max-width: 767.98px) {
+        /* Pestanas de Elaborados en UN solo renglon deslizable (pedido 2026-12-04): antes eran seis pildoras apiladas (~170 px). Se desliza con el
+           dedo, sin barra visible; la que queda cortada en el borde avisa que hay mas. Mismos valores que filtros-celular.css (listados), que
+           no se carga en esta pantalla. El partial _Tabs lo comparten otras pantallas: por eso esto va acotado a .elaborados-page de Carga. */
+        body.app-shell .elaborados-page .elaborados-tabs-card { margin-bottom: .45rem !important; }
+        body.app-shell .elaborados-page .elaborados-tabs-card > .card-body { padding: .35rem !important; }
+        body.app-shell .elaborados-page .elaborados-tabs-nav {
+            flex-wrap: nowrap !important;
+            gap: .3rem;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+        body.app-shell .elaborados-page .elaborados-tabs-nav::-webkit-scrollbar { display: none; }
+        body.app-shell .elaborados-page .elaborados-tabs-nav .nav-link { flex: 0 0 auto; white-space: nowrap; padding: .3rem .65rem; font-size: .82rem; }
+
+        /* Barra de botones de arriba en UNA sola linea (pedido 2026-12-04, igual que Movimientos): Volver a la izquierda y, a la derecha,
+           "Elaborados sin guardar" (solo el icono y el numero de borradores; el nombre queda de tooltip y para lectores de pantalla) y
+           Pantalla completa. Antes Volver quedaba solo y el boton de borradores, con su texto, bajaba a otro renglon. Los margenes
+           inferiores (mb-2 de cada boton, mb-3 de la barra) se sacan: la barra los reemplaza por uno solo. El grupo de la derecha no se
+           parte; si en un celular muy angosto (o con el cartel "Anulado") no entra todo, la barra pasa a dos renglones antes que desbordar. */
+        body.app-shell .elaborados-page .elaborados-barra-botones { gap: .4rem; margin-bottom: .5rem !important; }
+        body.app-shell .elaborados-page .elaborados-barra-botones .btn,
+        body.app-shell .elaborados-page .elaborados-barra-botones .badge { margin-bottom: 0 !important; }
+        body.app-shell .elaborados-page .elaborados-barra-botones .btn { min-height: 2rem; padding: .25rem .65rem; font-size: .85rem; }
+        body.app-shell .elaborados-page .elaborados-barra-botones .badge { padding: .35rem .6rem !important; font-size: .75rem; }
+        body.app-shell .elaborados-page .pt-barra-grupo-der { flex-wrap: nowrap; gap: .4rem !important; }
+        body.app-shell .elaborados-page #btnVerBorradoresElaborados { font-size: 0 !important; }
+        body.app-shell .elaborados-page #btnVerBorradoresElaborados > i { font-size: .9rem; margin: 0 !important; }
+        body.app-shell .elaborados-page #btnVerBorradoresElaborados .badge { font-size: .7rem; margin-left: .35rem !important; padding: .2rem .4rem !important; }
+
         .elaborados-page .ingrediente-col-cantidad { flex: 1 1 0; width: auto; min-width: 0; }
         .elaborados-page .ingrediente-col-accion { flex: 0 0 auto; width: auto; }
         .elaborados-page #btnAgregarIngrediente { width: 2.6rem; padding-left: 0; padding-right: 0; }
@@ -676,43 +693,41 @@
         .elaborados-page .elaborados-box-ingredientes .ingrediente-col-accion { grid-column: 3; grid-row: 3; }
         .elaborados-page #btnAgregarIngrediente { width: 100%; }
 
-        /* Cabecera de Ingredientes: titulo mas chico y, a su lado, la cantidad de ingredientes y los kilos; a la derecha, Ver acumulados. */
-        .elaborados-page .elaborados-box-ingredientes > .d-flex { margin-bottom: .35rem !important; }
-        .elaborados-page .elaborados-box-ingredientes .elaborados-section-title { font-size: .72rem; }
-        .elaborados-page .ela-resumen-cel {
-            margin: 0 auto 0 .5rem;
+        /* Cabecera de Ingredientes en UNA sola fila (pedido 2026-12-04): el titulo a la izquierda y Ver acumulados a la derecha. Antes el boton
+           saltaba al renglon de abajo porque el titulo, el interruptor de Balanza (oculto en celular pero con su margen) y el boton no entraban
+           juntos. Sin flex-wrap, sin el contenedor vacio de la balanza y con el titulo que se recorta con puntos suspensivos si hiciera falta. */
+        .elaborados-page .elaborados-box-ingredientes > .d-flex { flex-wrap: nowrap; gap: .4rem; margin-bottom: .3rem !important; }
+        .elaborados-page .elaborados-box-ingredientes > .d-flex > .d-flex { flex: 0 0 auto; flex-wrap: nowrap; gap: .4rem !important; }
+        .elaborados-page .elaborados-box-ingredientes .pt-balanza-toggle { display: none; }
+        .elaborados-page .elaborados-box-ingredientes .elaborados-section-title {
             font-size: .72rem;
-            font-weight: 600;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
             white-space: nowrap;
-            color: var(--ui-text-muted, #6c757d);
         }
+
+        /* Cuadro de Ingredientes lo mas bajo posible: las etiquetas (Codigo, Ingrediente, Cantidad) se ocultan a la vista (siguen para lectores
+           de pantalla) y su texto pasa a placeholder (syncPlaceholdersCelular en elaborados-carga.js); espacios minimos entre renglones. */
+        .elaborados-page .elaborados-box-ingredientes .numeric-keypad-toggle-fields .form-group > label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        .elaborados-page .elaborados-box-ingredientes { padding: .4rem .5rem !important; }
+        .elaborados-page .elaborados-box-ingredientes .numeric-keypad-toggle-fields .form-group { margin-bottom: .25rem; }
+        .elaborados-page .elaborados-box-ingredientes .ingrediente-col-cantidad .form-group,
+        .elaborados-page .elaborados-box-ingredientes .ingrediente-col-accion .form-group { margin-bottom: 0; }
 
         /* Ver acumulados: solo el icono (el nombre queda como tooltip y para lectores de pantalla). */
         .elaborados-page #btnVerAcumuladosElaborado { font-size: 0 !important; padding: .25rem .55rem; }
         .elaborados-page #btnVerAcumuladosElaborado > i { font-size: .9rem; margin: 0 !important; }
-
-        /* Ultimo ingrediente agregado (lo llena renderLineas). Sin borde redondeado: lleva un acento solo a la izquierda. */
-        .elaborados-page .ela-ultimo-agregado {
-            display: flex;
-            align-items: center;
-            gap: .4rem;
-            margin-top: .1rem;
-            padding: .3rem .45rem;
-            border-left: 3px solid #198754;
-            border-radius: 0;
-            background: #e9f6ee;
-            color: #14532d;
-            font-size: .8rem;
-        }
-        .elaborados-page .ela-ultimo-ico { flex: 0 0 auto; color: #198754; }
-        .elaborados-page .ela-ultimo-texto { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .elaborados-page .ela-ultimo-kg { flex: 0 0 auto; white-space: nowrap; }
-        .elaborados-page .ela-ultimo-agregado .js-edit-ultima { flex: 0 0 auto; padding: .15rem .45rem; line-height: 1.2; }
-        html.dark-mode .elaborados-page .ela-ultimo-agregado { background: #12301f; color: #bff0cf; border-left-color: #3fb868; }
-        html.dark-mode .elaborados-page .ela-ultimo-ico { color: #3fb868; }
-        /* Modo vista y anulado: se ve el dato pero no el lapiz (igual que el tacho de la tabla). */
-        form.edit-readonly-active .js-edit-ultima,
-        form.ela-anulado .js-edit-ultima { display: none !important; }
     }
 </style>
 
@@ -840,6 +855,20 @@
         {
             @:window.CapturaRespaldo && window.CapturaRespaldo.iniciarUI();
         }
+    </script>
+    <script>
+        // Celular: las pestanas de Elaborados van en un renglon deslizable; se centra la activa para que no quede cortada en el borde. Si el
+        // renglon no desborda (tablet, escritorio) no hace nada. Se repite al terminar de cargar la pagina porque las fuentes pueden cambiar los anchos.
+        (function () {
+            function centrarPestanaActiva() {
+                var nav = document.querySelector('.elaborados-tabs-nav');
+                var activa = nav && nav.querySelector('.nav-link.active');
+                if (!nav || !activa || nav.scrollWidth <= nav.clientWidth) return;
+                nav.scrollLeft += activa.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - activa.offsetWidth) / 2;
+            }
+            centrarPestanaActiva();
+            window.addEventListener('load', centrarPestanaActiva);
+        })();
     </script>
     <script src="@Url.Content("~/Scripts/app/edit-readonly.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/edit-page-guard.js")" asp-append-version="true"></script>

@@ -5,7 +5,7 @@ rol: usuario
 modulo: Stock
 orden: 2
 permiso: Stock.AddOrEditStock para guardar (PENDIENTE: en WebCore el chequeo de abrir la pantalla está omitido, ver TODO en StockController)
-revisada: 2026-11-26
+revisada: 2026-12-04
 alias: Stock.Nuevo
 ---
 ## Para qué sirve
@@ -156,9 +156,11 @@ El botón con el icono ↗ (arriba a la derecha, antes de *Pantalla completa*; s
 - El selector de orden y la **lupa de búsqueda** **siguen activos en el modo ver** (cuando los campos y la tabla están bloqueados): solo cambian cómo se ven las líneas.
 - **Botones:** en un **Pesaje**, **Vincular compra** y **Vincular pesajes** van uno al lado del otro. En **Agregar producto**, **Ver acumulados**, **Ver Porc(%)** y **Productos no cargados** (los que corresponden a la acción elegida) son iconos a la derecha del título (desde 2026-11-25).
 - **Pantalla más baja (desde 2026-11-25):** **Sucursal** y **Acción** van en un renglón (el botón de cambiar la acción es solo el icono) y la **Fecha** debajo. En **Agregar producto**, **Código** y **Producto** van juntos y debajo **Cantidad** y **+**.
-- Junto al título se ve la cantidad de ítems y el total. Debajo aparece en verde el **último producto agregado**, con un lápiz para corregir su cantidad (apagado si es una línea «No contado» o de un pesaje vinculado; en modo ver no aparece).
+- **Barra de arriba en una sola línea (2026-12-04):** **Volver** a la izquierda y, a la derecha, **Stock sin guardar** y **Pantalla completa**, en el mismo renglón; en un **Pesaje** el estado del ajuste va también ahí. El botón de borradores queda **solo con el icono del reloj y el número** de borradores (el nombre aparece al mantener apoyado el dedo). Si en un celular muy angosto no entra todo, la barra pasa a dos renglones en vez de desbordar.
+- **Cuadro «Agregar producto» más bajo (2026-12-04):** las etiquetas **Código**, **Producto** y **Cantidad** pasan a ser el **texto de fondo** de cada campo (se ven mientras el campo está vacío y siguen disponibles para lectores de pantalla) y las columnas son proporcionales al ancho. El cuadro mide unos **105 px de alto** (antes ~150 px).
+- **Lo último agregado se ve en la lista (2026-12-04):** el resumen «N · total» junto al título y la franja verde con el último producto agregado (2026-11-25) se **quitaron** para ahorrar altura. La lista queda justo debajo del cuadro y arranca con **lo último cargado arriba**: el producto recién agregado se ve ahí (su fila destella en verde) y se corrige con el lápiz de la fila. Al agregar, la página **no se desplaza**.
 - El **Enter** del teclado del teléfono en **Código** busca el producto y en **Cantidad** agrega la línea. Si la balanza no está conectada, en el celular no se muestra el aviso.
-- El resumen de abajo muestra **Total items** y **Total cantidad** lado a lado.
+- El resumen de abajo muestra **Total items** y **Total cantidad** lado a lado; **Acción** y **Usuario** van en una línea y, si no caben juntos, el **Usuario** pasa a la línea de abajo (antes se pisaban, 2026-12-04).
 
 ## Signo de las cantidades según la acción
 Al **cambiar la acción** (botón **Cambiar** junto a la acción) las cantidades **ya cargadas** se ajustan solas, y el sistema avisa con un mensaje verde sobre la tabla cuántas líneas cambiaron:

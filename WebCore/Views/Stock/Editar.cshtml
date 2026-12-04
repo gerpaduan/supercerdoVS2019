@@ -66,14 +66,14 @@
         @Html.Partial("~/Views/Shared/_QuienOpera.cshtml", Model.UsuarioNombre)
         @* Derecha (2026-11-11): estado del ajuste, «Stock sin guardar» y pantalla completa, juntos en el extremo derecho (como en Elaborados/Carga
            y Movimientos/Editar). Antes «Stock sin guardar» iba pegado a Volver. *@
-        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 ml-auto">
+        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 ml-auto stock-barra-grupo-der">
             <span id="stockEstadoAjusteBadge"
                   class="badge badge-pill @(string.Equals(Model.Estado, "Actualizado", StringComparison.OrdinalIgnoreCase) ? "badge-success" : "badge-warning") px-3 py-2 @(!esPesaje || string.IsNullOrWhiteSpace(Model.Estado) ? "d-none" : "")">
                 Ajuste: <span id="stockEstadoAjusteTexto">@Model.Estado</span>
             </span>
             @if (borradorGenericoHabilitado)
             {
-                <button type="button" class="btn btn-outline-secondary" id="btnVerBorradoresStock" title="Stock sin guardar">
+                <button type="button" class="btn btn-outline-secondary" id="btnVerBorradoresStock" title="Stock sin guardar" aria-label="Stock sin guardar">
                     <i class="fas fa-history mr-1"></i> Stock sin guardar
                     <span id="badgeBorradoresGenerico" class="badge badge-warning d-none ml-1">0</span>
                 </button>
@@ -339,8 +339,6 @@
                         <div class="border rounded p-3 mb-3 stock-section-box">
                             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
                                 <h6 class="font-weight-bold text-uppercase text-muted mb-0 stock-section-title">Agregar producto</h6>
-                                @* Solo celular: cantidad de items y total (en escritorio el Resumen esta a la derecha). Lo llena actualizarUltimaLineaCelular. *@
-                                <span id="lblResumenStockCel" class="d-md-none stock-resumen-cel"></span>
                                 @* stock-acciones-agregar: en celular (<768px) pasa a una grilla debajo del titulo (switch Balanza a lo ancho y
                                    los botones visibles repartidos en partes iguales); en desktop no cambia. *@
                                 <div class="d-flex flex-wrap align-items-center gap-3 stock-acciones-agregar">
@@ -439,17 +437,6 @@
                                                 </button>
                                             </div>
                                         </div>
-                                    </div>
-
-                                    @* Ultimo producto agregado (solo celular, mismo criterio que Movimientos/Editar, 2026-11-25): con el teclado abierto la tabla queda
-                                       tapada. La arma actualizarUltimaLineaCelular (stock.js). Sin name: no entra al form ni al guard de salida. *@
-                                    <div id="ultimoProductoStock" class="stock-ultimo-agregado d-md-none d-none" role="status" aria-live="polite">
-                                        <i class="fas fa-check-circle stock-ultimo-ico" aria-hidden="true"></i>
-                                        <span class="stock-ultimo-texto" id="txtUltimoProductoStock" title="Último producto agregado"></span>
-                                        <b class="stock-ultimo-cant" id="cantUltimoProductoStock"></b>
-                                        <button type="button" class="btn btn-sm btn-outline-primary js-edit-ultima-stock" id="btnEditarUltimoStock" data-sin-foco title="Corregir la cantidad de este producto" aria-label="Corregir la cantidad del último producto">
-                                            <i class="fas fa-pen" aria-hidden="true"></i>
-                                        </button>
                                     </div>
                                 </div>
 
@@ -995,7 +982,6 @@
         .stock-page .stock-section-box > .d-flex { margin-bottom: .35rem !important; flex-wrap: nowrap !important; gap: .3rem; }
         /* El titulo cede ancho (2026-11-26): en un cierre hay un icono mas (Unificar pesajes) y se salia del cuadro. */
         .stock-page .stock-section-box .stock-section-title { font-size: .72rem; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-        .stock-page .stock-resumen-cel { margin: 0 auto 0 .3rem; font-size: .72rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--ui-text-muted, #6c757d); }
         .stock-page .stock-acciones-agregar { flex-wrap: nowrap !important; gap: .3rem !important; }
         .stock-page .stock-acciones-agregar .pt-balanza-toggle { margin: 0 !important; }
         .stock-page .stock-acciones-agregar > .btn { font-size: 0 !important; padding: .25rem .55rem; }
@@ -1004,29 +990,49 @@
 
         .stock-page .stock-section-box .numeric-keypad-toggle-fields > .row {
             display: grid;
-            grid-template-columns: 7.2rem minmax(0, 1fr) 2.7rem;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) 2.7rem; /* 4 partes iguales + el "+": Codigo = 2, Producto = 2 + el "+"; Cantidad = 4 y el "+" en la ultima. Proporcional al ancho (con o sin menu lateral) */
             gap: 0 .4rem;
             margin: 0;
             align-items: end;
         }
         .stock-page .stock-section-box .numeric-keypad-toggle-fields > .row > [class*="col-"] { flex: none; width: auto; max-width: none; min-width: 0; padding: 0; }
-        .stock-page .stock-col-codigo { grid-column: 1; grid-row: 1; }
-        .stock-page .stock-col-producto { grid-column: 2 / 4; grid-row: 1; }
-        .stock-page .stock-col-cantidad { grid-column: 1 / 3; grid-row: 2; }
-        .stock-page .stock-col-agregar { grid-column: 3; grid-row: 2; }
+        .stock-page .stock-col-codigo { grid-column: 1 / 3; grid-row: 1; }
+        .stock-page .stock-col-producto { grid-column: 3 / 6; grid-row: 1; }
+        .stock-page .stock-col-cantidad { grid-column: 1 / 5; grid-row: 2; }
+        .stock-page .stock-col-agregar { grid-column: 5; grid-row: 2; }
         .stock-page .stock-col-codigo input { min-width: 0 !important; }
+        .stock-page .stock-col-agregar .btn { width: 100%; }
 
-        .stock-page .stock-ultimo-agregado {
-            display: flex; align-items: center; gap: .4rem; margin-top: .1rem; padding: .3rem .45rem;
-            border-left: 3px solid #198754; border-radius: 0; background: #e9f6ee; color: #14532d; font-size: .8rem;
+        /* Cuadro Agregar producto lo mas bajo posible (pedido 2026-12-04, igual que Movimientos y Elaborados): las etiquetas (Codigo, Producto,
+           Cantidad) se ocultan a la vista (siguen para lectores de pantalla) y su texto pasa a placeholder (syncPlaceholdersCelular en stock.js);
+           sin margen en el ultimo renglon y relleno minimo. */
+        .stock-page .stock-section-box .numeric-keypad-toggle-fields .form-group > label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
         }
-        .stock-page .stock-ultimo-ico { flex: 0 0 auto; color: #198754; }
-        .stock-page .stock-ultimo-texto { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .stock-page .stock-ultimo-cant { flex: 0 0 auto; white-space: nowrap; }
-        .stock-page .stock-ultimo-agregado .js-edit-ultima-stock { flex: 0 0 auto; padding: .15rem .45rem; line-height: 1.2; }
-        html.dark-mode .stock-page .stock-ultimo-agregado { background: #12301f; color: #bff0cf; border-left-color: #3fb868; }
-        html.dark-mode .stock-page .stock-ultimo-ico { color: #3fb868; }
-        form.edit-readonly-active .js-edit-ultima-stock { display: none !important; }
+        .stock-page .stock-section-box { padding: .4rem .5rem !important; }
+        .stock-page .stock-section-box .numeric-keypad-toggle-fields .form-group { margin-bottom: .25rem; }
+        .stock-page .stock-col-cantidad .form-group,
+        .stock-page .stock-col-agregar .form-group { margin-bottom: 0; }
+
+        /* Barra de botones de arriba en UNA sola linea (pedido 2026-12-04, igual que Movimientos y Elaborados): Volver a la izquierda y, a la
+           derecha, el estado del ajuste (solo en un pesaje), "Stock sin guardar" (solo el icono y el numero de borradores; el nombre queda
+           de tooltip y para lectores de pantalla) y Pantalla completa. El grupo de la derecha no se parte; si en un celular muy angosto (o en
+           un pesaje, que suma el estado) no entra todo, la barra pasa a dos renglones antes que desbordar. */
+        body.app-shell .stock-page .stock-barra-botones { gap: .4rem; margin-bottom: .5rem !important; }
+        body.app-shell .stock-page .stock-barra-botones .btn { min-height: 2rem; padding: .25rem .65rem; font-size: .85rem; }
+        body.app-shell .stock-page .stock-barra-grupo-der { flex-wrap: nowrap; gap: .4rem !important; }
+        body.app-shell .stock-page #stockEstadoAjusteBadge { padding: .35rem .6rem !important; font-size: .72rem; margin: 0; }
+        body.app-shell .stock-page #btnVerBorradoresStock { font-size: 0 !important; }
+        body.app-shell .stock-page #btnVerBorradoresStock > i { font-size: .9rem; margin: 0 !important; }
+        body.app-shell .stock-page #btnVerBorradoresStock .badge { font-size: .7rem; margin-left: .35rem !important; }
 
         /* Resumen de abajo: dos cifras en una tira y Accion / Usuario en una linea; sin titulo ni separador. */
         .stock-page .stock-summary-card > .card-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem .4rem; padding: .4rem .6rem; }
@@ -1036,7 +1042,7 @@
             flex-direction: column; align-items: center; font-size: .68rem; line-height: 1.15; color: var(--ui-text-muted, #6c757d);
         }
         .stock-page .stock-summary-card .card-body > .d-flex.justify-content-between:not(.stock-resumen-pie) strong { font-size: .95rem; color: var(--ui-text, #1f2937); }
-        .stock-page .stock-summary-card .stock-resumen-pie { grid-column: 1 / -1; flex-wrap: nowrap !important; gap: .4rem; }
+        .stock-page .stock-summary-card .stock-resumen-pie { grid-column: 1 / -1; flex-wrap: wrap !important; gap: .2rem .4rem; }
         .stock-page .stock-summary-card .stock-resumen-pie > span { margin-top: 0 !important; min-width: 0; }
         .stock-page .stock-summary-card .stock-resumen-pie > span:first-child { white-space: nowrap; font-size: .72rem; }
         .stock-page .stock-summary-card .stock-resumen-pie label { font-size: .72rem; }

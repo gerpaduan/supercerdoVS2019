@@ -54,7 +54,7 @@
             </button>
             @if (borradorGenericoHabilitado)
             {
-                <button type="button" class="btn btn-outline-secondary" id="btnVerBorradoresMovimientos" title="Movimientos sin guardar">
+                <button type="button" class="btn btn-outline-secondary" id="btnVerBorradoresMovimientos" title="Movimientos sin guardar" aria-label="Movimientos sin guardar">
                     <i class="fas fa-history mr-1"></i> Movimientos sin guardar
                     <span id="badgeBorradoresGenerico" class="badge badge-warning d-none ml-1">0</span>
                 </button>
@@ -155,8 +155,6 @@
                         <div class="border rounded p-3 mb-3 movimiento-section-box mov-box-agregar">
                             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
                                 <h6 class="font-weight-bold text-uppercase text-muted mb-0 movimiento-section-title">Agregar producto</h6>
-                                @* Solo celular: cantidad de productos y kilos (en escritorio el Resumen esta a la derecha). Lo llena renderLines(). *@
-                                <span id="lblResumenMovimientoCel" class="d-md-none mov-resumen-cel"></span>
                                 <div class="d-flex flex-wrap align-items-center gap-3">
                                     @* Balanza (2026-11-12): el interruptor pasa a un icono de balanza con la palabra «Balanza» en chiquito: verde = activada, gris =
                                        desactivada. Sigue siendo el MISMO checkbox (#chkBalanzaLinea, movimientos.js lo lee y lo cambia igual); el label lo dibuja como
@@ -262,18 +260,6 @@
                                                 </button>
                                             </div>
                                         </div>
-                                    </div>
-
-                                    @* Ultimo producto agregado (solo celular, pedido 2026-11-25): con el teclado del telefono abierto la tabla queda tapada; esta franja
-                                       deja a mano lo ultimo cargado para verificarlo y, si hace falta, corregir sus cantidades con el lapiz. La arma renderLines()
-                                       (movimientos.js) desde la ultima linea en orden de carga. Sin name: no entra al form ni al guard de salida. *@
-                                    <div id="ultimoProductoMovimiento" class="mov-ultimo-agregado d-md-none d-none" role="status" aria-live="polite">
-                                        <i class="fas fa-check-circle mov-ultimo-ico" aria-hidden="true"></i>
-                                        <span class="mov-ultimo-texto" id="txtUltimoProductoMovimiento" title="Último producto agregado"></span>
-                                        <b class="mov-ultimo-cant" id="cantUltimoProductoMovimiento"></b>
-                                        <button type="button" class="btn btn-sm btn-outline-primary js-edit-ultima-mov" id="btnEditarUltimoProducto" data-sin-foco title="Corregir las cantidades de este producto" aria-label="Corregir las cantidades del último producto">
-                                            <i class="fas fa-pen" aria-hidden="true"></i>
-                                        </button>
                                     </div>
                                 </div>
 
@@ -728,6 +714,17 @@
        cambian) y solo < 768 px: tablet y escritorio quedan como estaban. Cada hijo de la grilla lleva fila y columna explicitas para que
        el aviso de validacion (que anclarAvisoResponsive mueve junto al Codigo) no desarme el orden. */
     @@media (max-width: 767.98px) {
+        /* Barra de botones de arriba en UNA sola linea (pedido 2026-12-04): Volver a la izquierda y, a la derecha, "Movimientos sin guardar"
+           (solo el icono y el numero de borradores; el nombre queda de tooltip y para lectores de pantalla) y Pantalla completa. Antes el
+           boton de borradores, con su texto, bajaba a un segundo renglon. El grupo de la derecha no se parte; en una edicion (que suma
+           Imprimir) y con poco ancho la barra todavia puede pasar a dos renglones antes que desbordar. */
+        body.app-shell .movimiento-page .mov-barra-botones { gap: .4rem; margin-bottom: .5rem !important; }
+        body.app-shell .movimiento-page .mov-barra-botones .btn { min-height: 2rem; padding: .25rem .65rem; font-size: .85rem; }
+        body.app-shell .movimiento-page .mov-barra-grupo-der { flex-wrap: nowrap; gap: .4rem; }
+        body.app-shell .movimiento-page #btnVerBorradoresMovimientos { font-size: 0 !important; }
+        body.app-shell .movimiento-page #btnVerBorradoresMovimientos > i { font-size: .9rem; margin: 0 !important; }
+        body.app-shell .movimiento-page #btnVerBorradoresMovimientos .badge { font-size: .7rem; margin-left: .35rem !important; }
+
         .movimiento-page .mov-fila-datos > .mov-col-sucursal { flex: 0 0 50%; max-width: 50%; }
         .movimiento-page .mov-fila-datos .form-group { margin-bottom: .3rem; }
         .movimiento-page .mov-fila-datos label { font-size: .72rem; margin-bottom: .1rem; }
@@ -743,7 +740,7 @@
 
         .movimiento-page .mov-box-agregar .numeric-keypad-toggle-fields > .row {
             display: grid;
-            grid-template-columns: 7.2rem minmax(0, 1fr) 2.7rem;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) 2.7rem; /* 4 partes iguales + el "+": Codigo = 2 partes, Producto = 2 partes + el "+"; Cant.Un. = 2, Kgs. = 2. Proporcional al ancho (con o sin menu lateral) */
             gap: 0 .4rem;
             margin: 0;
             align-items: end;
@@ -757,8 +754,8 @@
             padding: 0;
         }
 
-        .movimiento-page .mov-box-agregar .movimiento-col-codigo { grid-column: 1; grid-row: 1; }
-        .movimiento-page .mov-box-agregar .movimiento-col-producto { grid-column: 2 / 4; grid-row: 1; }
+        .movimiento-page .mov-box-agregar .movimiento-col-codigo { grid-column: 1 / 3; grid-row: 1; }
+        .movimiento-page .mov-box-agregar .movimiento-col-producto { grid-column: 3 / 6; grid-row: 1; }
 
         .movimiento-page .mov-box-agregar .numeric-keypad-toggle-fields > .row > #movimientoWarning {
             grid-column: 1 / -1;
@@ -766,46 +763,45 @@
             margin: 0 0 .3rem !important;
         }
 
-        .movimiento-page .mov-box-agregar .movimiento-producto-row .movimiento-col-cantun { grid-column: 1; grid-row: 3; }
-        .movimiento-page .mov-box-agregar .movimiento-producto-row .movimiento-col-kgs { grid-column: 2; grid-row: 3; }
-        .movimiento-page .mov-box-agregar .movimiento-producto-row > .movimiento-col-accion { grid-column: 3; grid-row: 3; }
+        .movimiento-page .mov-box-agregar .movimiento-producto-row .movimiento-col-cantun { grid-column: 1 / 3; grid-row: 3; }
+        .movimiento-page .mov-box-agregar .movimiento-producto-row .movimiento-col-kgs { grid-column: 3 / 5; grid-row: 3; }
+        .movimiento-page .mov-box-agregar .movimiento-producto-row > .movimiento-col-accion { grid-column: 5; grid-row: 3; }
         .movimiento-page .movimiento-btn-add { width: 100%; }
 
-        /* Cabecera de Agregar producto: titulo mas chico, cantidad y kilos a su lado y, a la derecha, Ver acumulados solo con el icono. */
-        .movimiento-page .mov-box-agregar > .d-flex { margin-bottom: .35rem !important; }
-        .movimiento-page .mov-box-agregar .movimiento-section-title { font-size: .72rem; }
-        .movimiento-page .mov-resumen-cel {
-            margin: 0 auto 0 .5rem;
+        /* Cabecera de Agregar producto en UNA sola fila (pedido 2026-12-04): el titulo a la izquierda y Ver acumulados (solo el icono) a la
+           derecha. Sin flex-wrap, sin el contenedor vacio de la balanza (oculta en celular pero con su margen) y con el titulo recortable. */
+        .movimiento-page .mov-box-agregar > .d-flex { flex-wrap: nowrap; gap: .4rem; margin-bottom: .3rem !important; }
+        .movimiento-page .mov-box-agregar > .d-flex > .d-flex { flex: 0 0 auto; flex-wrap: nowrap; gap: .4rem !important; }
+        .movimiento-page .mov-box-agregar .mov-balanza-toggle { display: none; }
+        .movimiento-page .mov-box-agregar .movimiento-section-title {
             font-size: .72rem;
-            font-weight: 600;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
             white-space: nowrap;
-            color: var(--ui-text-muted, #6c757d);
         }
+
+        /* Cuadro lo mas bajo posible: las etiquetas (Codigo, Producto, Cant.Un., Kgs.) se ocultan a la vista (siguen para lectores de pantalla)
+           y su texto pasa a placeholder (syncPlaceholdersCelular en movimientos.js); espacios minimos entre renglones. */
+        .movimiento-page .mov-box-agregar .numeric-keypad-toggle-fields .form-group > label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        .movimiento-page .mov-box-agregar { padding: .4rem .5rem !important; }
+        .movimiento-page .mov-box-agregar .numeric-keypad-toggle-fields .form-group { margin-bottom: .25rem; }
+        .movimiento-page .mov-box-agregar .movimiento-producto-row .movimiento-col-cantun .form-group,
+        .movimiento-page .mov-box-agregar .movimiento-producto-row .movimiento-col-kgs .form-group,
+        .movimiento-page .mov-box-agregar .movimiento-producto-row .movimiento-col-accion .form-group { margin-bottom: 0; }
 
         .movimiento-page #btnVerAcumulados { font-size: 0 !important; padding: .25rem .55rem; }
         .movimiento-page #btnVerAcumulados > i { font-size: .9rem; margin: 0 !important; }
-
-        /* Ultimo producto agregado (lo llena renderLines). Sin borde redondeado: lleva un acento solo a la izquierda. */
-        .movimiento-page .mov-ultimo-agregado {
-            display: flex;
-            align-items: center;
-            gap: .4rem;
-            margin-top: .1rem;
-            padding: .3rem .45rem;
-            border-left: 3px solid #198754;
-            border-radius: 0;
-            background: #e9f6ee;
-            color: #14532d;
-            font-size: .8rem;
-        }
-        .movimiento-page .mov-ultimo-ico { flex: 0 0 auto; color: #198754; }
-        .movimiento-page .mov-ultimo-texto { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .movimiento-page .mov-ultimo-cant { flex: 0 0 auto; white-space: nowrap; }
-        .movimiento-page .mov-ultimo-agregado .js-edit-ultima-mov { flex: 0 0 auto; padding: .15rem .45rem; line-height: 1.2; }
-        html.dark-mode .movimiento-page .mov-ultimo-agregado { background: #12301f; color: #bff0cf; border-left-color: #3fb868; }
-        html.dark-mode .movimiento-page .mov-ultimo-ico { color: #3fb868; }
-        /* Modo vista: se ve el dato pero no el lapiz (igual que el de la tabla, linea-editor.css). */
-        form.edit-readonly-active .js-edit-ultima-mov { display: none !important; }
 
         /* Resumen de abajo: tres cifras en una tira (rotulo chico arriba, valor abajo) y el usuario en una linea; sin titulo ni separador. */
         .movimiento-page .movimiento-summary-card > .card-body {
