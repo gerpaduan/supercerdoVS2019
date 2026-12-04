@@ -621,7 +621,7 @@
             </li>
             <li class="nav-item">
                 <a class="nav-link @(controller == "Ventas" && action == "POS" ? "active" : "")" href="@Url.Action("POS", "Ventas")" data-app="Ventas"
-                   data-ventana-siempre data-pos-unicodata-pos-usuario="@usuarioActual.Id" data-pos-sucursal="@usuarioActual.IdSucursal">
+                   data-ventana-siempre data-pos-unico data-pos-usuario="@usuarioActual.Id" data-pos-sucursal="@usuarioActual.IdSucursal">
                     <i class="fas fa-fw fa-store"></i>
                     <span>Punto de Venta</span>
                 </a>

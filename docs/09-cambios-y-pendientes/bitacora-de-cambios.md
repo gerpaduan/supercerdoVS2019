@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-04 - Menú lateral: «Punto de Venta» recupera data-pos-unico y data-pos-usuario
+
+- **Cambio:** en `_Layout.cshtml` el enlace «Punto de Venta» tenía `data-pos-unicodata-pos-usuario` (dos atributos pegados desde el 2026-11-25); ahora `data-ventana-siempre data-pos-unico data-pos-usuario`, como corresponde a la lógica de un solo POS por usuario y sucursal.
+- **Archivos:** `WebCore/Views/Shared/_Layout.cshtml`; `docs/07-operacion-y-soporte/incidencias-frecuentes.md`.
+- **Verificado** (navegador integrado, usuario de prueba ya borrado): el enlace renderiza los cinco atributos `data-` esperados; «Abrir punto de expendio» y el menú del pie siguen sin `data-pos-unico`, como se diseñaron.
+- **Pendiente:** probar con dos ventanas del POS que el clic del menú traiga al frente la existente.
+
 ## 2026-12-04 - Menú en el pie en celular
 
 - **Cambio:** en < 768 px el menú lateral ya no ocupa una franja a la izquierda: abajo hay una barra blanca con POS, Ventas, Cierre de caja, Existencias y «Más» (abre el menú completo como hoja desde abajo, mismo orden, submenús y permisos). La barra se esconde con el teclado abierto; las botoneras fijas de Productos, Usuarios y Qué pedir quedan arriba de ella. Se retiran en celular el botón hamburguesa, el gesto de deslizar y *Pantalla dividida*. Tablet y escritorio sin cambios.

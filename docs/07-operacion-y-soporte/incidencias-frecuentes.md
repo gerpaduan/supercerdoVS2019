@@ -13,6 +13,13 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 ---
 
+## 2026-12-04 - Menú lateral: «Punto de Venta» perdía data-pos-unico y data-pos-usuario
+
+- **Sintoma**: el ítem «Punto de Venta» del menú lateral se renderizaba con `data-pos-unicodata-pos-usuario` (un solo atributo inexistente): sin `data-pos-unico` el clic no pasaba por la lógica de «un solo POS por usuario y sucursal» (`pos-ventana-unica.js`, `menu-ventana-independiente.js`) y sin `data-pos-usuario` esa lógica no tenía el usuario del enlace.
+- **Causa**: al sumar `data-ventana-siempre` a ese enlace (commit 545274d1, 2026-11-25) se pegaron dos atributos sin espacio. El mismo cambio sobre «Abrir punto de expendio» y el menú del pie quedó bien (esos enlaces no llevan `data-pos-unico`).
+- **Verificaciones**: en el navegador, `document.querySelector('#accordionSidebar a[href="/Ventas/POS"]').getAttributeNames()` debe listar `data-app`, `data-ventana-siempre`, `data-pos-unico`, `data-pos-usuario` y `data-pos-sucursal`.
+- **Resolucion**: separados con un espacio en `WebCore/Views/Shared/_Layout.cshtml` (verificado el HTML renderizado). PENDIENTE: probar con dos ventanas del POS abiertas que el clic del menú traiga al frente la existente (`window.open` no se prueba en el navegador integrado).
+
 ## 2026-11-28 - POS: factura desde F6 > detalle de venta cortada y «Venta completada» al cerrarla
 - **Síntoma:** F6 > detalle > Factura / Imprimir > Factura electrónica: el modal se corta sin scroll; al cerrarlo aparecen «Acciones sobre este comprobante» y «Venta completada»; «Nueva venta» pide «¿Volver a cargar el sitio?».
 - **Causa:** el detalle embebido agregaba una segunda copia del modal de factura (el ajuste de alturas caía en la copia vacía) y sus handlers de cierre chocaban con los del cobro del POS.
