@@ -1,0 +1,242 @@
+/* Menu en el pie para celular (2026-12-04, docs/DECISIONS.md "Menu en el pie en celular").
+   Debajo de 768 px el menu lateral deja de ser una franja fija a la izquierda: abajo queda una barra con 4 accesos fijos (POS, Ventas,
+   Cierre de caja, Existencias) y «Mas», que abre el MISMO menu lateral (#accordionSidebar, mismo orden, submenus y permisos) como hoja desde abajo.
+   Desde 768 px nada de esto aplica. Lo maneja Scripts/app/menu-pie.js; el marcado esta en Views/Shared/_Layout.cshtml.
+
+   --menu-pie-alto: alto que ocupa la barra. Lo usan las pantallas con botones fijos/pegados abajo para quedar ARRIBA de la barra
+   (bottom: var(--menu-pie-alto, 0px)). Vale 0 en escritorio, en las ventanas independientes (html.modo-ventana) y con el teclado abierto. */
+
+/* La barra y el velo no existen fuera del celular. */
+.menu-pie,
+.menu-pie-velo {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    /* 3.45rem (~48 px con la letra base de 14 px) = icono + un renglon de texto (pedido del usuario: textos de un solo renglon para que la barra ocupe menos alto); env() suma la franja del gesto de inicio del iPhone cuando el navegador la informa. */
+    html:not(.modo-ventana) {
+        --menu-pie-alto: calc(3.45rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Teclado abierto: la barra se esconde para no comerle lugar a la pantalla (clase puesta por menu-pie.js). */
+    html.menu-pie-teclado {
+        --menu-pie-alto: 0px;
+    }
+
+    /* El contenido termina arriba de la barra: sin esto el pie de pagina y las ultimas filas quedarian tapados. */
+    body.app-shell #content-wrapper {
+        padding-bottom: var(--menu-pie-alto, 0px);
+    }
+
+    /* ---------- barra ---------- */
+    html:not(.modo-ventana):not(.menu-pie-teclado) .menu-pie {
+        display: grid;
+    }
+
+    .menu-pie {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        /* Por encima del contenido y de las barras fijas de las pantallas (Bootstrap fixed = 1030), por debajo de modales (1050+) y SweetAlert. */
+        z-index: 1036;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        height: var(--menu-pie-alto);
+        padding: .3rem .15rem env(safe-area-inset-bottom, 0px);
+        background: var(--ui-surface, #fff);
+        border-top: 1px solid var(--ui-border, #d7dce3);
+        box-shadow: 0 -4px 14px rgba(15, 23, 42, .06);
+    }
+
+    /* ".menu-pie .menu-pie-item" y no solo la clase: el CSS aislado del layout (_Layout.cshtml.css, a[b-...]) pinta los enlaces de azul y le ganaba. */
+    .menu-pie .menu-pie-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: .2rem;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ui-text-muted, #7a838d);
+        font: inherit;
+        font-size: .75rem;
+        font-weight: 700;
+        line-height: 1.1;
+        text-align: center;
+        white-space: nowrap;
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .menu-pie .menu-pie-item:hover,
+    .menu-pie .menu-pie-item:focus {
+        color: var(--ui-primary, #2d5b8f);
+        text-decoration: none;
+    }
+
+    .menu-pie-item:focus-visible {
+        outline: 2px solid var(--ui-primary, #2d5b8f);
+        outline-offset: -2px;
+        border-radius: .5rem;
+    }
+
+    /* Pastilla del icono: 46x26 px, como la maqueta aprobada. */
+    .menu-pie-icono {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.9rem;
+        height: 1.65rem;
+        border-radius: .85rem;
+        font-size: 1.1rem;
+    }
+
+    .menu-pie .menu-pie-item.active,
+    html.menu-pie-abierto .menu-pie-mas {
+        color: var(--ui-primary, #2d5b8f);
+    }
+
+    .menu-pie-item.active .menu-pie-icono,
+    html.menu-pie-abierto .menu-pie-mas .menu-pie-icono {
+        background: var(--ui-primary-soft, rgba(45, 91, 143, .12));
+    }
+
+    /* «Mas» cambia a «Cerrar» con la hoja abierta (los dos textos/iconos estan en el marcado; se muestra uno u otro). */
+    .menu-pie-mas .menu-pie-cerrar,
+    html.menu-pie-abierto .menu-pie-mas .menu-pie-abrir {
+        display: none;
+    }
+
+    html.menu-pie-abierto .menu-pie-mas .menu-pie-cerrar {
+        display: inline;
+    }
+
+    html.menu-pie-abierto .menu-pie-mas .menu-pie-icono.menu-pie-cerrar {
+        display: flex;
+    }
+
+    /* ---------- hoja «Mas»: el menu lateral de siempre, abierto desde abajo ---------- */
+    body.app-shell #accordionSidebar {
+        display: none;
+    }
+
+    .menu-pie-velo {
+        position: fixed;
+        inset: 0;
+        z-index: 1034;
+        background: rgba(15, 23, 42, .45);
+    }
+
+    html.menu-pie-abierto .menu-pie-velo {
+        display: block;
+    }
+
+    /* La pagina de atras no se mueve mientras la hoja esta abierta. */
+    html.menu-pie-abierto,
+    html.menu-pie-abierto body {
+        overflow: hidden;
+    }
+
+    html.menu-pie-abierto body.app-shell #accordionSidebar {
+        display: flex;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 4.5rem;
+        bottom: var(--menu-pie-alto, 0px);
+        z-index: 1035;
+        width: auto;
+        height: auto;
+        min-height: 0;
+        /* .sidebar trae align-self: flex-start (_Layout.cshtml) y Chrome lo aplica tambien a una caja fija: la achicaba al alto de su contenido
+           en vez de estirarla de top a bottom (hueco entre la hoja y la barra). */
+        align-self: stretch;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-radius: 1.1rem 1.1rem 0 0;
+        padding-bottom: .5rem;
+    }
+
+    /* Agarradera arriba de la hoja (indica que se puede deslizar hacia abajo para cerrar). */
+    html.menu-pie-abierto body.app-shell #accordionSidebar::before {
+        content: "";
+        flex-shrink: 0;
+        display: block;
+        width: 2.6rem;
+        height: .25rem;
+        margin: .5rem auto 0;
+        border-radius: .15rem;
+        background: rgba(255, 255, 255, .4);
+    }
+
+    /* Items con icono + texto en una linea (igual que el menu expandido de escritorio), en vez de la columna de iconos angosta. */
+    html.menu-pie-abierto #accordionSidebar .sidebar-brand {
+        height: 3.25rem;
+        justify-content: flex-start !important;
+        padding: 0 1rem;
+    }
+
+    html.menu-pie-abierto #accordionSidebar .sidebar-brand-text {
+        display: inline;
+        margin-left: .25rem !important;
+    }
+
+    html.menu-pie-abierto #accordionSidebar .sidebar-brand-mark,
+    html.menu-pie-abierto #accordionSidebar .sidebar-brand-mark svg {
+        width: 1.9rem;
+        height: 1.9rem;
+    }
+
+    html.menu-pie-abierto #accordionSidebar .nav-item .nav-link {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        width: auto;
+        margin: 0 .5rem;
+        padding: .6rem .75rem;
+        text-align: left;
+    }
+
+    html.menu-pie-abierto #accordionSidebar .nav-item .nav-link span {
+        display: inline;
+        margin: 0;
+        font-size: .88rem;
+    }
+
+    html.menu-pie-abierto #accordionSidebar .nav-link[data-bs-toggle="collapse"] .fa-chevron-down {
+        display: inline-block;
+        margin-left: auto;
+        font-size: .7rem;
+        transition: transform .2s ease;
+    }
+
+    html.menu-pie-abierto #accordionSidebar .nav-link[data-bs-toggle="collapse"][aria-expanded="true"] .fa-chevron-down {
+        transform: rotate(180deg);
+    }
+
+    /* Submenus desplegados debajo de su item (acordeon), no flotando al costado como en la franja de iconos. */
+    html.menu-pie-abierto #accordionSidebar .collapse,
+    html.menu-pie-abierto #accordionSidebar .collapsing {
+        margin: 0 1rem 0 2.75rem;
+    }
+
+    html.menu-pie-abierto #accordionSidebar .collapse-inner {
+        position: static;
+        min-width: 0;
+        box-shadow: none;
+        padding: .25rem 0;
+    }
+
+    html.menu-pie-abierto #accordionSidebar .collapse-item {
+        white-space: normal;
+        padding: .45rem .85rem;
+    }
+
+    html.menu-pie-abierto #accordionSidebar hr.sidebar-divider {
+        margin: .25rem 1rem .5rem;
+    }
+}

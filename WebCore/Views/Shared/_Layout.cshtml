@@ -150,6 +150,8 @@
         html.modo-ventana #accordionSidebar,
         html.modo-ventana .topbar,
         html.modo-ventana footer.sticky-footer,
+        html.modo-ventana .menu-pie,
+        html.modo-ventana .menu-pie-velo,
         html.modo-ventana .pt-btn-ventana { display: none !important; }
     </style>
 
@@ -180,6 +182,8 @@
     <link rel="stylesheet" href="~/Content/css/tabla-compacta.css" asp-append-version="true" />
     @* Bloque compacto de datos del registro (Movimientos/Stock/Elaborados Editar): _DatosRegistroCompacto.cshtml. *@
     <link rel="stylesheet" href="~/Content/css/datos-registro.css" asp-append-version="true" />
+    @* Menu en el pie en celular (barra de 4 accesos + «Más» con el menu lateral como hoja): menu-pie.css / menu-pie.js. *@
+    <link rel="stylesheet" href="~/Content/css/menu-pie.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/WebCore.styles.css" asp-append-version="true" />
 
@@ -409,23 +413,10 @@
             display: none;
         }
 
-        /* Bug real (2026-09-11): abajo de 768px el sidebar es SIEMPRE visible (franja de solo
-           iconos, mobile-first por diseño) -- ".toggled" hasta ahora solo tenia efecto visual
-           dentro del @@media (min-width:768px) de mas abajo (modo iconos en desktop). El gesto de
-           swipe (mas abajo en @@section Scripts) prende/apaga esa misma clase via el boton
-           existente (#sidebarToggle) pero sin esta regla no pasaba nada en mobile: la clase
-           cambiaba, nada reaccionaba. Reusa el mismo toggle/clase/localStorage en vez de sumar un
-           mecanismo aparte -- en mobile ahora significa "ocultar del todo" (no "modo iconos" como
-           en desktop), el layout flex de #wrapper ya hace que #content-wrapper ocupe el espacio
-           liberado sin ajustes extra. */
-        @@media (max-width: 767.98px) {
-            .sidebar.toggled {
-                width: 0;
-                min-width: 0;
-                overflow: hidden;
-                border: 0;
-            }
-        }
+        /* Abajo de 768px (2026-12-04) el sidebar ya no se muestra como franja de iconos: queda oculto y se abre como hoja
+           desde «Más» de la barra del pie (Content/css/menu-pie.css). Se quito la regla ".sidebar.toggled" de celular
+           (antes "ocultar del todo", manejada por el boton hamburguesa y el gesto de deslizar, ambos retirados);
+           ".toggled" sigue valiendo solo en escritorio (modo iconos). */
 
         /* Desde 768px: sidebar expandido con texto, salvo modo iconos manual (.toggled). */
         @@media (min-width: 768px) {
@@ -605,7 +596,8 @@
             </li>
 
             @* Pantalla dividida (2026-11-20, docs/DECISIONS.md): varios modulos lado a lado. Visible para todos: cada panel respeta los permisos de su pantalla. *@
-            <li class="nav-item">
+            @* d-none d-md-block: en celular no se ofrece (no hay ancho para dividir la pantalla). *@
+            <li class="nav-item d-none d-md-block">
                 @* Estando ya en la pantalla dividida el item queda inhabilitado (aria-disabled + sin clic, pantalla-dividida.js): navegar a si mismo la recargaba. *@
                 @{ var yaEnDividida = controller == "PantallaDividida"; }   @* un atributo con valor null no se escribe *@
                 <a class="nav-link @(yaEnDividida ? "active" : "")" href="@Url.Action("Index", "PantallaDividida")"
@@ -845,13 +837,7 @@
             <div id="content">
                 <nav class="navbar navbar-expand navbar-light topbar mb-4 static-top shadow">
                     <div class="container-fluid">
-                        @* Boton hamburguesa del topbar, solo visible en mobile (d-md-none) -- port de
-                           Web/Views/Shared/_LayoutBase.cshtml #sidebarToggleTop. En mobile #sidebarToggle
-                           (dentro del sidebar) queda con d-none y ademas inalcanzable una vez oculto el
-                           menu: sin este boton no habia forma de reabrirlo salvo el gesto de swipe. *@
-                        <button id="sidebarToggleTop" class="btn btn-link d-md-none rounded-circle mr-3" title="Mostrar/ocultar menú" aria-label="Mostrar/ocultar menú">
-                            <i class="fas fa-bars"></i>
-                        </button>
+                        @* El boton hamburguesa de celular (#sidebarToggleTop) se quito el 2026-12-04: el menu se abre desde «Más» de la barra del pie. *@
                         <span class="navbar-text h5 mb-0 fw-bold text-dark page-section-title">@ViewData["Title"]</span>
 
                         <ul class="navbar-nav ml-auto">
@@ -1030,6 +1016,43 @@
         </div>
     </div>
 
+    @* Menu en el pie, solo celular (2026-12-04, docs/DECISIONS.md "Menu en el pie en celular"): 4 accesos fijos elegidos por el usuario
+       (POS, Ventas, Cierre de caja, Existencias; textos de un renglon a pedido del usuario, para que la barra ocupe menos alto) + «Más»,
+       que abre el menu lateral de arriba (#accordionSidebar: mismo orden, submenus y permisos) como hoja desde abajo. Estilos en
+       Content/css/menu-pie.css, comportamiento en Scripts/app/menu-pie.js. Los 4 destinos los ve todo usuario, igual que en el menu lateral.
+       Punto de venta: mismos href/data-app/data-ventana-siempre que el item del menu lateral (en celular no hay mouse, asi que navega en la misma pestaña). *@
+    <div class="menu-pie-velo" id="menuPieVelo" aria-hidden="true"></div>
+    <nav class="menu-pie" aria-label="Accesos rápidos">
+        <a class="menu-pie-item @(controller == "Ventas" && action == "POS" ? "active" : "")" href="@Url.Action("POS", "Ventas")" data-app="Ventas" data-ventana-siempre
+           aria-current="@(controller == "Ventas" && action == "POS" ? "page" : null)">
+            <span class="menu-pie-icono"><i class="fas fa-store" aria-hidden="true"></i></span>
+            <span>POS</span>
+        </a>
+        <a class="menu-pie-item @(controller == "Ventas" && action != "POS" ? "active" : "")" href="@Url.Action("Index", "Ventas")"
+           aria-current="@(controller == "Ventas" && action != "POS" ? "page" : null)">
+            <span class="menu-pie-icono"><i class="fas fa-cash-register" aria-hidden="true"></i></span>
+            <span>Ventas</span>
+        </a>
+        <a class="menu-pie-item @(controller == "Cajas" && action == "CajasAbiertas" ? "active" : "")" href="@Url.Action("CajasAbiertas", "Cajas")"
+           aria-current="@(controller == "Cajas" && action == "CajasAbiertas" ? "page" : null)">
+            <span class="menu-pie-icono"><i class="fas fa-file-invoice-dollar" aria-hidden="true"></i></span>
+            <span>Cierre de caja</span>
+        </a>
+        @* Existencia por sucursales: mismos href/data-app/data-app-url que el item del submenu Stock del menu lateral. *@
+        <a class="menu-pie-item @(controller == "Stock" && action == "ExistenciaPorSucursales" ? "active" : "")" href="@Url.Action("ExistenciaPorSucursales", "Stock")"
+           data-app="Existencia" data-app-url="@Url.Content("~/Existencia")" title="Existencia por sucursales"
+           aria-current="@(controller == "Stock" && action == "ExistenciaPorSucursales" ? "page" : null)">
+            <span class="menu-pie-icono"><i class="fas fa-warehouse" aria-hidden="true"></i></span>
+            <span>Existencias</span>
+        </a>
+        <button type="button" class="menu-pie-item menu-pie-mas" id="menuPieMas" aria-controls="accordionSidebar" aria-expanded="false">
+            <span class="menu-pie-icono menu-pie-abrir"><i class="fas fa-bars" aria-hidden="true"></i></span>
+            <span class="menu-pie-icono menu-pie-cerrar"><i class="fas fa-times" aria-hidden="true"></i></span>
+            <span class="menu-pie-abrir">Más</span>
+            <span class="menu-pie-cerrar">Cerrar</span>
+        </button>
+    </nav>
+
     @* Gap real preexistente encontrado el 2026-09-04 portando F3 del POS (ver
        docs/10-migracion-aspnet-core/PLAN-POS-UI.md): calculadora-billetes.js ya estaba cargado
        mas abajo, pero le faltaba este modal -- el boton "Calcular efectivo" de
@@ -1076,6 +1099,7 @@
     <script src="~/Scripts/app/pos-ventana-unica.js" asp-append-version="true"></script>
     @* Clic derecho en el menu lateral: «Abrir ventana de la app» / «Instalar la app» / «Abrir en ventana independiente» (2026-11-20). *@
     <script src="~/Scripts/app/menu-ventana-independiente.js" asp-append-version="true"></script>
+    <script src="~/Scripts/app/menu-pie.js" asp-append-version="true"></script>
     @if (esAdmin && WebCore.Helpers.PosBorradorSettings.Habilitado)
     {
         @* Modal global de detalle de advertencias (lo abre la campana y /Actividades) + token antiforgery
@@ -1247,16 +1271,14 @@
 
     @* Toggle a modo iconos del sidebar (2026-09-04, adaptado 2026-09-05 a los nombres de clase
        reales del clasico -- ".sidebar"/".toggled"/"#sidebarToggle") -- vanilla JS, no depende del
-       orden de carga de jQuery. 2026-09-11: se suma #sidebarToggleTop (boton hamburguesa en el
-       topbar, solo visible en mobile via d-md-none -- #sidebarToggle vive DENTRO del sidebar con
-       d-none d-md-inline, invisible en mobile y ademas inalcanzable una vez oculto el sidebar; sin
-       este boton en el topbar no habia forma de reabrir el menu en el celular salvo el swipe).
-       Ambos botones llaman a la misma funcion, ninguno reimplementa logica propia. *@
+       orden de carga de jQuery. Solo escritorio: en celular (2026-12-04) el menu se abre como hoja desde
+       «Más» de la barra del pie (menu-pie.js) y se retiraron el boton hamburguesa #sidebarToggleTop y el
+       gesto de deslizar que usaban este mismo toggle. *@
     <script>
         (function () {
             var STORAGE_KEY = "carnisys-sidebar-collapsed";
             var sidebar = document.querySelector(".sidebar");
-            var toggleBtns = [document.getElementById("sidebarToggle"), document.getElementById("sidebarToggleTop")]
+            var toggleBtns = [document.getElementById("sidebarToggle")]
                 .filter(function (b) { return !!b; });
             if (!sidebar || toggleBtns.length === 0) return;
 
@@ -1293,97 +1315,6 @@
                 btn.addEventListener("click", toggleSidebar);
             });
 
-            // Expuesto para el gesto de swipe de mas abajo -- evita depender de "clickear" un
-            // boton que puede estar oculto (d-none) segun el ancho de pantalla.
-            window.__toggleSidebarCarniSys = toggleSidebar;
-        })();
-    </script>
-
-    @* Gesto de swipe para mostrar/ocultar el menu lateral, solo en mobile -- port de
-       Web/Views/Shared/_LayoutBase.cshtml (lineas 888-938), adaptado. Llama directo a la funcion
-       de toggle de arriba (window.__toggleSidebarCarniSys) en vez de clickear un boton -- en
-       mobile #sidebarToggle esta con d-none, un click sintetico ahi no dispara nada.
-       2026-09-11: fix real -- el navegador (Chrome/Safari mobile) interpreta un swipe que arranca
-       cerca del borde izquierdo como gesto nativo de "volver atras" (por eso el swipe derecha
-       terminaba en Login: volvia al historial). touchmove ya no es passive: en cuanto el gesto se
-       confirma horizontal (no un scroll vertical) y cumple nuestras condiciones, se llama
-       preventDefault() para que el navegador ceda el gesto -- nunca se llama en gestos
-       verticales, asi que el scroll normal de la pagina no se ve afectado. *@
-    <script>
-        (function () {
-            var mqMobile = window.matchMedia("(max-width: 767.98px)");
-            var EDGE_ZONE_PX = 24;          // franja desde el borde izquierdo que "abre" el menu
-            var SWIPE_THRESHOLD_PX = 45;    // distancia horizontal minima para contar como swipe
-            var MAX_VERTICAL_DRIFT_PX = 60; // si el dedo se desvia mucho en vertical, no es swipe (es scroll)
-            var COMMIT_PX = 10;             // distancia minima para "decidir" que el gesto es horizontal
-
-            var sidebar = document.querySelector(".sidebar");
-            if (!sidebar) return;
-
-            var touchStartX = null;
-            var touchStartY = null;
-            var startedOnSidebar = false;
-            var startedOnEdge = false;
-            var comprometido = false; // ya decidimos que es nuestro swipe -- preventDefault en curso
-
-            document.addEventListener("touchstart", function (e) {
-                comprometido = false;
-                if (!mqMobile.matches) { touchStartX = null; return; }
-                if (!e.touches || e.touches.length !== 1) { touchStartX = null; return; }
-                var touch = e.touches[0];
-                touchStartX = touch.clientX;
-                touchStartY = touch.clientY;
-                startedOnSidebar = !!(e.target && e.target.closest && e.target.closest(".sidebar"));
-                startedOnEdge = touch.clientX <= EDGE_ZONE_PX;
-            }, { passive: true });
-
-            document.addEventListener("touchmove", function (e) {
-                if (!mqMobile.matches || touchStartX === null) return;
-                if (!e.touches || e.touches.length !== 1) return;
-
-                var oculto = sidebar.classList.contains("toggled");
-                var candidato = (startedOnSidebar && !oculto) || (startedOnEdge && oculto);
-                if (!candidato) return;
-
-                var touch = e.touches[0];
-                var dx = touch.clientX - touchStartX;
-                var dy = touch.clientY - touchStartY;
-
-                if (!comprometido) {
-                    if (Math.abs(dy) > MAX_VERTICAL_DRIFT_PX) return; // es scroll vertical, no tocar
-                    if (Math.abs(dx) < COMMIT_PX) return; // todavia no se sabe la direccion
-                    comprometido = true;
-                }
-
-                // Nuestro swipe horizontal confirmado: frenamos el gesto nativo de "volver atras"
-                // del navegador antes de que se dispare.
-                e.preventDefault();
-            }, { passive: false });
-
-            document.addEventListener("touchend", function (e) {
-                if (!mqMobile.matches || touchStartX === null) return;
-                var touch = e.changedTouches && e.changedTouches[0];
-                var startX = touchStartX, startY = touchStartY;
-                touchStartX = null;
-                touchStartY = null;
-                if (!touch) return;
-
-                var dx = touch.clientX - startX;
-                var dy = touch.clientY - startY;
-                if (Math.abs(dy) > MAX_VERTICAL_DRIFT_PX) return;
-
-                var oculto = sidebar.classList.contains("toggled");
-                var toggle = window.__toggleSidebarCarniSys;
-                if (!toggle) return;
-
-                if (dx <= -SWIPE_THRESHOLD_PX && startedOnSidebar && !oculto) {
-                    // swipe hacia la izquierda empezando sobre el menu: ocultarlo
-                    toggle();
-                } else if (dx >= SWIPE_THRESHOLD_PX && startedOnEdge && oculto) {
-                    // swipe hacia la derecha empezando cerca del borde izquierdo: mostrarlo
-                    toggle();
-                }
-            }, { passive: true });
         })();
     </script>
 
@@ -1472,8 +1403,10 @@
             var GAP_PX = 12; // separacion visual entre el sidebar/trigger y el flyout (antes ".75rem")
             var Z_INDEX_FLYOUT = 1090; // por encima de topbar, tooltips y popovers de Bootstrap (max 1080)
 
+            // Solo escritorio en modo iconos. En celular (2026-12-04) el menu se abre como hoja desde la barra del pie y los
+            // submenus se despliegan debajo de su item (menu-pie.css), como en el menu expandido de escritorio.
             function enModoFlyout() {
-                return !mqDesktop.matches || sidebar.classList.contains("toggled");
+                return mqDesktop.matches && sidebar.classList.contains("toggled");
             }
 
             var abiertos = []; // { collapseEl, inner, padreOriginal, hermanoSiguienteOriginal }

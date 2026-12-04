@@ -3069,7 +3069,8 @@
 
 .barra-acciones-fija {
     position: fixed;
-    bottom: 0;
+    /* arriba de la barra del pie en celular (--menu-pie-alto, menu-pie.css; 0 en escritorio) */
+    bottom: var(--menu-pie-alto, 0px);
     z-index: 1030;
 
     /* ?? ya NO ancho completo */

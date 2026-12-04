@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-04 - Menú en el pie en celular
+
+- **Cambio:** en < 768 px el menú lateral ya no ocupa una franja a la izquierda: abajo hay una barra blanca con POS, Ventas, Cierre de caja, Existencias y «Más» (abre el menú completo como hoja desde abajo, mismo orden, submenús y permisos). La barra se esconde con el teclado abierto; las botoneras fijas de Productos, Usuarios y Qué pedir quedan arriba de ella. Se retiran en celular el botón hamburguesa, el gesto de deslizar y *Pantalla dividida*. Tablet y escritorio sin cambios.
+- **Archivos:** `WebCore/Views/Shared/_Layout.cshtml`, `WebCore/wwwroot/Content/css/menu-pie.css`, `WebCore/wwwroot/Scripts/app/menu-pie.js`, `WebCore/Views/Productos/AddOrEdit.cshtml`, `WebCore/wwwroot/Content/css/usuarios.css`, `WebCore/wwwroot/Content/css/reposicion.css`; manual `conceptos/menu-en-el-pie-celular.md`; `docs/DECISIONS.md` (2026-12-04).
+- **Verificado** (navegador integrado a 375 × 812 y 1366 × 768, usuario de prueba ya borrado): barra de 48 px, contenido a todo el ancho, hoja «Más» hasta la barra con Stock desplegado en el lugar, cierre con Cerrar / afuera / Escape, barra oculta al tocar un campo, botonera de Productos sobre la barra, modo oscuro, modo ventana sin barra; escritorio igual (incluido modo íconos). Build sin errores y 450/450 tests de WebCore.
+- **Pendiente:** probarlo en un celular real (deslizar la hoja, teclado de Android/iOS, iPhone con gesto de inicio).
+
 ## 2026-12-03 - POS: fecha al modificar una venta (chip con la fecha de la venta, límite por permiso y aviso en la caja)
 
 - **Cambio:** al modificar una venta el chip muestra la fecha de la venta (antes la hora actual); el admin puede llevarla a cualquier fecha hasta ahora y un usuario con *POS - Ultimas Ventas* hasta sus días editar, aunque quede antes de la apertura de su caja (antes regían para todos el parámetro `diasLimitFechaDesde` y la apertura de la caja). Fuera de rango vuelve a la última fecha válida con aviso (antes volvía a "ahora" y la venta quedaba con fecha de hoy). Si el cambio saca la venta de la caja abierta de su vendedor (o la mete), queda un aviso `CAMBIO_FECHA` en esa caja, visible en Cajas Abiertas (solo Postgres). Venta nueva sin cambios.

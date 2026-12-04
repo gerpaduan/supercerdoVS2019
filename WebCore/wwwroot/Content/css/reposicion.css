@@ -95,6 +95,7 @@
 .reposicion-page .tabla-reposicion .col-check { width: 2rem; text-align: center; }
 .reposicion-page .reposicion-punto-input { width: 5.5rem; display: inline-block; text-align: right; font-weight: 700; padding: .15rem .35rem !important; min-height: 1.9rem !important; }
 .reposicion-page .reposicion-fila-no-cargable { color: var(--ui-text-soft, #5f6772); }
-.reposicion-barra-guardar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between;
+/* bottom: arriba de la barra del pie en celular (--menu-pie-alto, menu-pie.css; 0 en escritorio). */
+.reposicion-barra-guardar { position: sticky; bottom: var(--menu-pie-alto, 0px); z-index: 5; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between;
     background: var(--ui-surface, #fff); color: var(--ui-text, #1f2937); border: 1px solid var(--ui-border, #d7dce3); border-radius: .6rem; padding: .55rem .85rem; }
 @media print { .reposicion-barra-guardar { display: none !important; } }
