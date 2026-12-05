@@ -87,7 +87,24 @@ GO
 DECLARE @off int = (SELECT CAST(valor AS int) FROM fusion.Param WHERE clave = 'OFFSET');
 DECLARE @modo varchar(10) = (SELECT valor FROM fusion.Param WHERE clave = 'MODO');
 
--- Personas: las decisiones de la fusion del 17/9 (_MergeMapPersonas: CUIT, nombre exacto y 7 manuales) se respetan;
+-- Personas con planilla (fusion.DecisionPersona, la carga fusionar.ps1 -DecisionesPersonas): manda solo la decision
+-- del usuario, persona por persona (decision del 2026-12-05). fusionar.ps1 ya valido la planilla; aca se revalida.
+IF EXISTS (SELECT 1 FROM fusion.DecisionPersona)
+BEGIN
+    IF @modo = 'replica' BEGIN RAISERROR('El modo replica reproduce el 17/9: no admite planilla de personas', 16, 1); RETURN; END
+    IF EXISTS (SELECT 1 FROM [$(SL)].dbo.Personas p WHERE NOT EXISTS (SELECT 1 FROM fusion.DecisionPersona d WHERE d.idSL = p.idPersona))
+       OR EXISTS (SELECT 1 FROM fusion.DecisionPersona d WHERE NOT EXISTS (SELECT 1 FROM [$(SL)].dbo.Personas p WHERE p.idPersona = d.idSL))
+       OR EXISTS (SELECT 1 FROM fusion.DecisionPersona d WHERE d.idSM IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.Personas s WHERE s.idPersona = d.idSM))
+    BEGIN RAISERROR('La planilla de personas no coincide con las bases (persona de SL sin decision, de mas, o id de SM inexistente)', 16, 1); RETURN; END
+    INSERT INTO fusion.Map (espacio, idSL, idFinal, motivo, inserta)
+    SELECT 'persona', d.idSL, COALESCE(d.idSM, d.idSL + @off),
+           CASE WHEN d.idSM IS NULL THEN 'NUEVA_USUARIO' ELSE 'DECISION_USUARIO' END,
+           CASE WHEN d.idSM IS NULL THEN 1 ELSE 0 END
+    FROM fusion.DecisionPersona d;
+END
+ELSE
+BEGIN
+-- Personas sin planilla: las decisiones de la fusion del 17/9 (_MergeMapPersonas: CUIT, nombre exacto y 7 manuales) se respetan;
 -- las personas de SL creadas despues se unen por CUIT (solo digitos, unico en SM), si no por razon social exacta
 -- (unica en SM), si no entran nuevas con ID + OFFSET.
 INSERT INTO fusion.Map (espacio, idSL, idFinal, motivo, inserta)
@@ -114,6 +131,7 @@ OUTER APPLY (SELECT MIN(s.idPersona) idPersona FROM smp s WHERE LEN(n.cuitNorm) 
              HAVING COUNT(*) = 1) c
 OUTER APPLY (SELECT MIN(s.idPersona) idPersona FROM smp s WHERE s.nombre = UPPER(LTRIM(RTRIM(n.razonSocial)))
              HAVING COUNT(*) = 1) nm;
+END
 
 -- Productos: decisiones del 17/9 (_MergeMapCorte) + productos nuevos de SL unidos por codigo exacto (unico en SM).
 INSERT INTO fusion.Map (espacio, idSL, idFinal, motivo, inserta)
@@ -358,6 +376,76 @@ BEGIN
     FETCH NEXT FROM cur INTO @t;
 END
 CLOSE cur; DEALLOCATE cur;
+GO
+
+------------------------------------------------------------------------------------------------
+-- 6b) Personas unidas (solo modo corregido, decision del 2026-12-05): queda la ficha de SM, pero
+--     - los campos vacios en SM se completan con el de la persona de SL unida (la modificada mas recientemente que lo tenga);
+--     - ctaCte y ctaCteReservada quedan en 1 si cualquiera de las dos lo tenia (si no, el saldo traido de SL quedaria en una
+--       persona sin cuenta corriente visible; y "reservada" es lo mas restrictivo).
+--     La razon social y la bonificacion de SM no se tocan. Cada cambio queda en fusion.PersonaCompletada.
+------------------------------------------------------------------------------------------------
+IF (SELECT valor FROM fusion.Param WHERE clave = 'MODO') = 'corregido'
+BEGIN
+    DECLARE @campo sysname, @vacio nvarchar(400), @sql nvarchar(max), @esVacio nvarchar(400);
+    -- columnas de Personas presentes en las dos bases (SL puede venir sin alguna columna nueva)
+    DECLARE @colsSL TABLE (nombre sysname PRIMARY KEY);
+    INSERT INTO @colsSL SELECT c.name FROM [$(SL)].sys.columns c JOIN [$(SL)].sys.tables t ON t.object_id = c.object_id
+    WHERE t.name = 'Personas' AND t.schema_id = 1;
+    DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
+        SELECT c.campo, c.vacio FROM (VALUES
+            ('cuit', NULL), ('telefono', NULL), ('domicilio', NULL), ('ciudad', NULL), ('email', NULL), ('identificacion', NULL),
+            ('idIva', N'0')    -- idIva 0 no existe en Iva: es "sin dato", igual que NULL
+        ) c(campo, vacio)
+        WHERE COL_LENGTH('dbo.Personas', c.campo) IS NOT NULL AND EXISTS (SELECT 1 FROM @colsSL s WHERE s.nombre = c.campo);
+    OPEN cur; FETCH NEXT FROM cur INTO @campo, @vacio;
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        -- "vacio" = NULL, solo espacios o el valor @vacio
+        SET @esVacio = N'NULLIF(NULLIF(LTRIM(RTRIM(CAST({c} AS nvarchar(400)))), N''''), N''' + ISNULL(@vacio, N'') + N''') IS NULL';
+        SET @sql = N';WITH src AS (
+            SELECT m.idFinal, s.idPersona idSL, s.' + QUOTENAME(@campo) + N' valor,
+                   ROW_NUMBER() OVER (PARTITION BY m.idFinal ORDER BY ISNULL(s.modificado, s.creado) DESC, s.idPersona DESC) rn
+            FROM fusion.Map m JOIN [$(SL)].dbo.Personas s ON s.idPersona = m.idSL
+            WHERE m.espacio = ''persona'' AND m.inserta = 0 AND NOT (' + REPLACE(@esVacio, N'{c}', N's.' + QUOTENAME(@campo)) + N'))
+        UPDATE p SET ' + QUOTENAME(@campo) + N' = src.valor
+        OUTPUT inserted.idPersona, ''' + @campo + N''', CAST(deleted.' + QUOTENAME(@campo) + N' AS nvarchar(400)),
+               CAST(inserted.' + QUOTENAME(@campo) + N' AS nvarchar(400)), src.idSL
+        INTO fusion.PersonaCompletada (idPersona, campo, valorAnterior, valorNuevo, idSL)
+        FROM dbo.Personas p JOIN src ON src.idFinal = p.idPersona AND src.rn = 1
+        WHERE ' + REPLACE(@esVacio, N'{c}', N'p.' + QUOTENAME(@campo)) + N';';
+        EXEC (@sql);
+        FETCH NEXT FROM cur INTO @campo, @vacio;
+    END
+    CLOSE cur; DEALLOCATE cur;
+
+    -- ctaCte / ctaCteReservada: 1 si cualquiera de las personas unidas lo tenia
+    DECLARE @bandera sysname;
+    DECLARE cur2 CURSOR LOCAL FAST_FORWARD FOR
+        SELECT b FROM (VALUES ('ctaCte'), ('ctaCteReservada')) x(b)
+        WHERE COL_LENGTH('dbo.Personas', x.b) IS NOT NULL AND EXISTS (SELECT 1 FROM @colsSL s WHERE s.nombre = x.b);
+    OPEN cur2; FETCH NEXT FROM cur2 INTO @bandera;
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        -- src = una persona de SL unida que tenia la bandera (para dejar constancia de donde salio)
+        SET @sql = N'UPDATE p SET ' + QUOTENAME(@bandera) + N' = 1
+        OUTPUT inserted.idPersona, ''' + @bandera + N''', CAST(deleted.' + QUOTENAME(@bandera) + N' AS nvarchar(400)), N''1'', src.idSL
+        INTO fusion.PersonaCompletada (idPersona, campo, valorAnterior, valorNuevo, idSL)
+        FROM dbo.Personas p
+        CROSS APPLY (SELECT TOP 1 m.idSL FROM fusion.Map m JOIN [$(SL)].dbo.Personas s ON s.idPersona = m.idSL
+                     WHERE m.espacio = ''persona'' AND m.inserta = 0 AND m.idFinal = p.idPersona AND s.' + QUOTENAME(@bandera) + N' = 1
+                     ORDER BY m.idSL) src
+        WHERE ISNULL(p.' + QUOTENAME(@bandera) + N', 0) = 0;';
+        EXEC (@sql);
+        FETCH NEXT FROM cur2 INTO @bandera;
+    END
+    CLOSE cur2; DEALLOCATE cur2;
+
+    INSERT INTO fusion.Log (paso, tabla, filas, detalle)
+    SELECT 'completar fichas', 'Personas', COUNT(*), STUFF((SELECT ', ' + x.campo + '=' + CAST(COUNT(*) AS varchar)
+           FROM fusion.PersonaCompletada x GROUP BY x.campo FOR XML PATH('')), 1, 2, '')
+    FROM fusion.PersonaCompletada;
+END
 GO
 
 ------------------------------------------------------------------------------------------------

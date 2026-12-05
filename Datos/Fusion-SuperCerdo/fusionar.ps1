@@ -11,6 +11,8 @@ param(
     [ValidateSet('corregido', 'replica')] [string] $Modo = 'corregido',
     [string] $Instancia = '.\SQLEXPRESS',
     [string] $LogDir = (Join-Path $PSScriptRoot 'logs'),
+    # Planilla de candidatos-personas.ps1 con la columna DECISION completa: reemplaza a la union automatica de personas.
+    [string] $DecisionesPersonas,
     [switch] $SinVerificar
 )
 $ErrorActionPreference = 'Stop'
@@ -32,6 +34,60 @@ function Invoke-Sql([string] $Archivo, [string] $Consulta, [string] $Base = 'mas
 # Guardas: no pisar nunca un origen ni la fusion vieja.
 if ($Dst -in @($SmDb, $SlDb, $MapDb)) { throw "-Dst no puede ser una base de origen" }
 
+# Lista de IDs de una consulta (una columna) contra la instancia local.
+function Get-Ids([string] $Consulta) {
+    $salida = & sqlcmd -S $Instancia -E -C -b -h -1 -W -Q "SET NOCOUNT ON; $Consulta"
+    if ($LASTEXITCODE -ne 0) { throw "sqlcmd fallo leyendo IDs: $salida" }
+    return @($salida | Where-Object { $_ -match '^\d+$' } | ForEach-Object { [int]$_ })
+}
+
+# Planilla de personas: se valida completa ANTES de tocar ninguna base. Valores de DECISION:
+#   OK     = acepta idSM_sugerido (si no hay sugerida, la persona entra nueva)
+#   NUEVA  = la persona de SL entra como persona nueva
+#   numero = idPersona de SM con la que se une
+$decisiones = @()
+if ($DecisionesPersonas) {
+    if ($Modo -ne 'corregido') { throw "-DecisionesPersonas solo vale en modo corregido (replica reproduce el 17/9)" }
+    if (-not (Test-Path $DecisionesPersonas)) { throw "No existe la planilla $DecisionesPersonas" }
+    # Excel en espanol guarda con ";"; si alguien la guardo con "," tambien se acepta
+    $encabezado = Get-Content $DecisionesPersonas -TotalCount 1
+    $sep = if ($encabezado -match ';') { ';' } else { ',' }
+    $filas = @(Import-Csv $DecisionesPersonas -Delimiter $sep)
+    foreach ($col in 'idSL', 'DECISION', 'idSM_sugerido') {
+        if (-not ($filas[0].PSObject.Properties.Name -contains $col)) { throw "La planilla no tiene la columna $col" }
+    }
+    $idsSL = Get-Ids "SELECT idPersona FROM [$SlDb].dbo.Personas"
+    $idsSM = @{}; foreach ($i in (Get-Ids "SELECT idPersona FROM [$SmDb].dbo.Personas")) { $idsSM[$i] = $true }
+    $problemas = New-Object System.Collections.Generic.List[string]
+    $vistas = @{}
+    foreach ($f in $filas) {
+        $idTxt = ([string]$f.idSL).Trim()
+        if ($idTxt -notmatch '^\d+$') { $problemas.Add("fila con idSL invalido: '$idTxt'"); continue }
+        $id = [int]$idTxt
+        if ($vistas.ContainsKey($id)) { $problemas.Add("idSL $id repetido"); continue }
+        $vistas[$id] = $true
+        $valor = ([string]$f.DECISION).Trim().ToUpperInvariant()
+        $sug = ([string]$f.idSM_sugerido).Trim()
+        $idSM = $null
+        # (no usar switch: un "continue" adentro de un switch no salta a la siguiente fila del foreach)
+        if ($valor -eq '') { $problemas.Add("idSL $id ($($f.nombreSL)): DECISION vacia"); continue }
+        elseif ($valor -eq 'OK') { if ($sug -match '^\d+$') { $idSM = [int]$sug } }
+        elseif ($valor -eq 'NUEVA') { }
+        elseif ($valor -match '^\d+$') { $idSM = [int]$valor }
+        else { $problemas.Add("idSL $id ($($f.nombreSL)): DECISION '$valor' no es OK, NUEVA ni un id de SM"); continue }
+        if ($null -ne $idSM -and -not $idsSM.ContainsKey($idSM)) { $problemas.Add("idSL $id ($($f.nombreSL)): el id de SM $idSM no existe en $SmDb") }
+        $decisiones += [pscustomobject]@{ idSL = $id; idSM = $idSM; valor = $valor }
+    }
+    foreach ($i in $idsSL) { if (-not $vistas.ContainsKey($i)) { $problemas.Add("idSL $i esta en $SlDb y no en la planilla") } }
+    foreach ($i in $vistas.Keys) { if ($i -notin $idsSL) { $problemas.Add("idSL $i esta en la planilla y no en $SlDb") } }
+    if ($problemas.Count -gt 0) {
+        $problemas | Select-Object -First 40 | ForEach-Object { Write-Host "  - $_" -ForegroundColor Yellow }
+        throw "La planilla tiene $($problemas.Count) problema(s); no se toco ninguna base."
+    }
+    $unidas = @($decisiones | Where-Object { $null -ne $_.idSM }).Count
+    Write-Host "Planilla OK: $($decisiones.Count) personas de SL, $unidas se unen con SM y $($decisiones.Count - $unidas) entran nuevas." -ForegroundColor Green
+}
+
 # Memoria: con poca RAM libre SQL Server Express ya dejo bases en RECOVERY_PENDING (error 701).
 $libreMb = [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024)
 if ($libreMb -lt 700) { Write-Warning "Solo $libreMb MB de RAM libre: cerrar programas antes de seguir puede evitar el error 701 de SQL Server." }
@@ -51,6 +107,15 @@ Remove-Item $bak -Force
 
 Write-Host "== 2/4 reglas (modo $Modo)" -ForegroundColor Cyan
 Invoke-Sql -Archivo '01-reglas.sql'
+if ($decisiones.Count -gt 0) {
+    # la planilla ya se valido arriba: solo enteros y textos fijos, sin datos del usuario en el SQL
+    $valores = @($decisiones | ForEach-Object { "($($_.idSL), $(if ($null -eq $_.idSM) { 'NULL' } else { $_.idSM }), N'$($_.valor)')" })
+    for ($i = 0; $i -lt $valores.Count; $i += 500) {
+        $lote = $valores[$i..([Math]::Min($i + 499, $valores.Count - 1))] -join ', '
+        Invoke-Sql -Base $Dst -Consulta "SET NOCOUNT ON; INSERT INTO fusion.DecisionPersona (idSL, idSM, valorPlanilla) VALUES $lote"
+    }
+    Invoke-Sql -Base $Dst -Consulta "SET NOCOUNT ON; INSERT INTO fusion.Log (paso, filas, detalle) SELECT 'planilla personas', COUNT(*), N'$((Split-Path $DecisionesPersonas -Leaf).Replace("'", "''"))' FROM fusion.DecisionPersona"
+}
 Write-Host "== 3/4 fusion" -ForegroundColor Cyan
 Invoke-Sql -Archivo '02-fusion.sql'
 Invoke-Sql -Base $Dst -Consulta "SET NOCOUNT ON; SELECT paso, tabla, filas, LEFT(detalle, 300) detalle FROM fusion.Log ORDER BY id"

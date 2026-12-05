@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<!--
+  Asistente para decidir, una por una, con que persona de San Martin (SM) se une cada persona de San Lorenzo (SL)
+  antes de la fusion de SuperCerdo. Plantilla SIN datos: candidatos-personas.ps1 reemplaza el marcador de DATOS con
+  las personas y guarda la copia con datos en C:\backups (tiene datos personales: nunca al repo ni a internet).
+  Funciona sin servidor (abrir el .html con doble clic). Las decisiones se guardan en el navegador (localStorage) y
+  "Descargar planilla" genera el CSV que lee fusionar.ps1 -DecisionesPersonas (DECISION = id de SM o NUEVA).
+  Uso: docs/07-operacion-y-soporte/despliegue-y-publicacion.md "Unificar SuperCerdo SM + SL".
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Unir personas SL → SM</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; color: #1f2933; background: #f3f5f7; }
+  header { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid #d9dee3; padding: 10px 18px;
+           display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; }
+  .progreso { flex: 1; min-width: 220px; }
+  .barra { height: 8px; background: #e4e8ec; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .barra > div { height: 100%; background: #2f855a; width: 0; }
+  button, select, input { font: inherit; }
+  button { border: 1px solid #b8c1ca; background: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button:hover { background: #eef2f5; }
+  button.primario { background: #2b6cb0; border-color: #2b6cb0; color: #fff; }
+  button.primario:hover { background: #245a93; }
+  button.unir { background: #2f855a; border-color: #2f855a; color: #fff; width: 100%; }
+  button.unir:hover { background: #276749; }
+  button.nueva { background: #fff7e6; border-color: #d69e2e; }
+  button:disabled { opacity: .45; cursor: default; }
+  main { padding: 14px 18px 40px; max-width: 1500px; margin: 0 auto; }
+  .tarjeta { background: #fff; border: 1px solid #d9dee3; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .cabecera { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .cabecera h2 { margin: 0; font-size: 20px; }
+  .etiqueta { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #e2e8f0; }
+  .g1 { background: #c6f6d5; } .g2 { background: #bee3f8; } .g3 { background: #fefcbf; } .g4 { background: #fed7d7; }
+  .estado { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #f7fafc; border: 1px dashed #cbd5e0; }
+  .estado.decidida { background: #f0fff4; border: 1px solid #9ae6b4; }
+  .estado.nueva { background: #fffaf0; border: 1px solid #f6ad55; }
+  table.comparar { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  table.comparar th, table.comparar td { border: 1px solid #e2e8f0; padding: 6px 8px; vertical-align: top; word-wrap: break-word; }
+  table.comparar thead th { background: #f7fafc; text-align: left; font-weight: 600; }
+  table.comparar th.campo { width: 120px; background: #f7fafc; color: #4a5568; font-weight: 600; }
+  table.comparar td.sl, table.comparar th.sl { background: #ebf4ff; }
+  td.igual { background: #c6f6d5 !important; }
+  td.distinto { background: #fff5f5; }
+  .puntaje { font-size: 12px; color: #4a5568; }
+  .nombre-cand { font-size: 15px; font-weight: 600; }
+  mark { background: #9ae6b4; padding: 0 2px; border-radius: 3px; }
+  .elegida { outline: 3px solid #2f855a; outline-offset: -3px; }
+  .acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  .buscador input { width: 100%; padding: 7px 10px; border: 1px solid #b8c1ca; border-radius: 6px; }
+  .resultados { margin-top: 8px; max-height: 260px; overflow: auto; }
+  .resultados div { display: flex; gap: 10px; align-items: center; padding: 4px 6px; border-bottom: 1px solid #edf2f7; }
+  .resultados div span { flex: 1; }
+  .ayuda { color: #4a5568; font-size: 12px; }
+  .aviso { color: #9c4221; font-size: 13px; margin-top: 6px; }
+  kbd { border: 1px solid #b8c1ca; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; font-size: 11px; background: #fff; }
+  table.resumen { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.resumen td, table.resumen th { border-bottom: 1px solid #e2e8f0; padding: 4px 6px; text-align: left; }
+  table.resumen tr:hover { background: #f7fafc; cursor: pointer; }
+  .oculto { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Unir personas San Lorenzo → San Martín</h1>
+  <div class="progreso">
+    <span id="txtProgreso"></span>
+    <div class="barra"><div id="barra"></div></div>
+  </div>
+  <label>Mostrar <select id="filtro">
+    <option value="">todas</option>
+    <option value="pend">solo pendientes</option>
+    <option value="1">1 unidas el 17/9</option>
+    <option value="2">2 coincidencia fuerte</option>
+    <option value="3">3 dudosas</option>
+    <option value="4">4 sin candidato</option>
+  </select></label>
+  <button id="btnResumen">Ver todas las decisiones</button>
+  <button id="btnRetomar" title="Cargar las decisiones de una planilla descargada antes">Retomar desde planilla</button>
+  <input type="file" id="archivoRetomar" accept=".csv" class="oculto">
+  <button id="btnDescargar" class="primario">Descargar planilla</button>
+  <div id="avisoGuardado" class="aviso oculto" style="flex-basis:100%">Este navegador no deja guardar el progreso: descargá la planilla antes de cerrar y retomala después con «Retomar desde planilla».</div>
+</header>
+
+<main>
+  <div id="vistaPersona">
+    <div class="tarjeta">
+      <div class="cabecera">
+        <span id="posicion" class="ayuda"></span>
+        <h2 id="nombreSL"></h2>
+        <span id="grupo" class="etiqueta"></span>
+        <span id="dec179" class="ayuda"></span>
+      </div>
+      <div id="estado" class="estado"></div>
+      <div class="acciones">
+        <button id="btnAnterior">← Anterior</button>
+        <button id="btnSiguiente">Siguiente →</button>
+        <button id="btnPendiente">Ir a la siguiente pendiente</button>
+        <button id="btnNueva" class="nueva">Ninguna: dejarla como persona nueva <kbd>N</kbd></button>
+        <button id="btnDeshacer">Borrar esta decisión</button>
+        <span class="ayuda">Teclas: <kbd>1</kbd>…<kbd>5</kbd> unir con esa candidata · <kbd>N</kbd> nueva · <kbd>←</kbd> <kbd>→</kbd> moverse · <kbd>/</kbd> buscar</span>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <table class="comparar" id="tabla"></table>
+      <p class="ayuda">En verde, los datos iguales a los de San Lorenzo (CUIT y teléfono se comparan solo por los dígitos; en el nombre se marcan las palabras en común).</p>
+    </div>
+
+    <div class="tarjeta buscador">
+      <strong>¿No está entre las candidatas? Buscá otra persona de San Martín</strong>
+      <input id="buscar" placeholder="Nombre, CUIT, teléfono o id…" autocomplete="off">
+      <div id="resultados" class="resultados"></div>
+    </div>
+  </div>
+
+  <div id="vistaResumen" class="tarjeta oculto">
+    <div class="acciones" style="margin-top:0">
+      <button id="btnVolver">← Volver al asistente</button>
+      <span class="ayuda">Clic en una fila para ir a esa persona.</span>
+    </div>
+    <table class="resumen" id="tablaResumen"></table>
+  </div>
+</main>
+
+<script>
+'use strict';
+// Datos generados por candidatos-personas.ps1 (no editar a mano).
+const DATOS = /*__DATOS__*/null;
+
+// ---------- estado ----------
+const CLAVE = 'asistente-personas:' + (DATOS ? DATOS.planilla : 'sin-datos');
+const smPorId = new Map();
+// decisiones: idSL -> id de SM (numero) o 'NUEVA'
+let decisiones = {};
+let indice = 0;          // posicion dentro de la lista filtrada
+let lista = [];          // personas de SL visibles con el filtro actual
+
+// El progreso se guarda en el navegador. Si no se puede (navegador sin almacenamiento local), se avisa:
+// en ese caso hay que descargar la planilla antes de cerrar y retomarla con "Retomar desde planilla".
+let sinAlmacenamiento = false;
+function guardar() {
+  if (sinAlmacenamiento) return;
+  try { localStorage.setItem(CLAVE, JSON.stringify({ decisiones, idActual: actual() && actual().id })); }
+  catch (e) { avisarSinAlmacenamiento(e); }
+}
+function cargar() {
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE) || '{}');
+    decisiones = g.decisiones || {};
+    return g.idActual;
+  } catch (e) { avisarSinAlmacenamiento(e); return null; }
+}
+function avisarSinAlmacenamiento(e) {
+  sinAlmacenamiento = true;
+  console.error('Sin almacenamiento local: el progreso no se guarda', e);
+  $('avisoGuardado').classList.remove('oculto');
+}
+
+// ---------- utilidades ----------
+const $ = id => document.getElementById(id);
+const digitos = s => (s || '').replace(/\D/g, '');
+const VACIAS = new Set(['S', 'A', 'SA', 'SRL', 'SAS', 'SH', 'SC', 'SOC', 'SOCIEDAD', 'DE', 'DEL', 'LA', 'LAS', 'LOS', 'EL', 'Y', 'E']);
+// mismas reglas que SimilitudPersonas.Palabras de candidatos-personas.ps1
+function palabras(s) {
+  return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    .replace(/[^A-Z0-9Ñ]+/g, ' ').split(' ').filter(p => p && !VACIAS.has(p));
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const pesos = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
+function grupoNum(p) { return p.grupo.charAt(0); }
+function actual() { return lista[indice]; }
+function textoDecision(d) {
+  if (d === undefined) return null;
+  if (d === 'NUEVA') return 'entra como persona nueva';
+  const s = smPorId.get(d);
+  return 'se une con ' + d + ' · ' + (s ? s.nombre : '(no existe)');
+}
+// cuantas personas de SL ya se unieron con esta de SM (sin contar la actual)
+function usadaPorOtras(idSM, idSL) {
+  return DATOS.sl.filter(p => p.id !== idSL && decisiones[p.id] === idSM).map(p => p.nombre || ('id ' + p.id));
+}
+
+// nombre con las palabras en comun resaltadas
+function nombreResaltado(nombre, comunes) {
+  return esc(nombre || '(sin nombre)').replace(/[^\s]+/g, w => {
+    const n = palabras(w.replace(/&[a-z]+;/g, ' '));
+    return n.length && n.every(x => comunes.has(x)) ? '<mark>' + w + '</mark>' : w;
+  });
+}
+
+// ---------- pantalla de una persona ----------
+const FILAS = [
+  ['Nombre', p => p.nombre],
+  ['CUIT', p => p.cuit, (a, b) => digitos(a).length >= 8 && digitos(a) === digitos(b)],
+  ['Teléfono', p => p.tel, (a, b) => digitos(a).length >= 6 && digitos(a).slice(-8) === digitos(b).slice(-8)],
+  ['Domicilio', p => p.dom, (a, b) => a && palabras(a).join(' ') === palabras(b).join(' ')],
+  ['Tipo', p => p.tipo, (a, b) => a && a.toUpperCase() === (b || '').toUpperCase()],
+  ['Cuenta corriente', p => (p.ctaCte ? 'sí' : 'no') + (p.movCtaCte ? ' · ' + p.movCtaCte + ' mov.' : '')],
+  ['Saldo cta. cte.', p => p.movCtaCte ? pesos.format(p.saldo) : '—'],
+  ['Ventas', p => p.ventas ? p.ventas + ' · última ' + p.ultVenta : '—'],
+  ['Compras', p => p.compras ? p.compras + ' · última ' + p.ultCompra : '—'],
+  ['Pagos', p => p.pagos || '—'],
+];
+
+function mostrar() {
+  const p = actual();
+  if (!p) { $('nombreSL').textContent = 'No hay personas con este filtro'; $('tabla').innerHTML = ''; return; }
+  $('posicion').textContent = (indice + 1) + ' de ' + lista.length;
+  $('nombreSL').textContent = (p.nombre || '(sin nombre)') + ' · SL ' + p.id;
+  const g = grupoNum(p);
+  $('grupo').textContent = p.grupo.slice(2).toLowerCase();
+  $('grupo').className = 'etiqueta g' + g;
+  $('dec179').textContent = p.dec179 ? 'Fusión del 17/9: ' + p.dec179.replace('SIN_MATCH_OFFSET', 'quedó como nueva').replace(/ -> 1\d{6}$/, '') : 'No existía el 17/9';
+
+  // estado de la decision
+  const d = decisiones[p.id];
+  const est = $('estado');
+  est.className = 'estado' + (d === undefined ? '' : d === 'NUEVA' ? ' nueva' : ' decidida');
+  est.innerHTML = d === undefined ? 'Pendiente: elegí con quién se une o dejala como nueva.'
+    : '<strong>Decidido:</strong> ' + esc(textoDecision(d));
+  if (d !== undefined && d !== 'NUEVA') {
+    const otras = usadaPorOtras(d, p.id);
+    if (otras.length) est.innerHTML += '<div class="aviso">Esa persona de SM también recibe: ' + esc(otras.join(', ')) + '</div>';
+  }
+
+  // tabla comparativa: SL + candidatas (+ la elegida por busqueda si no esta entre las candidatas)
+  const cands = p.cands.map(c => ({ ...c, s: smPorId.get(c.id) })).filter(c => c.s);
+  if (typeof d === 'number' && !cands.some(c => c.id === d) && smPorId.has(d)) cands.push({ id: d, p: null, motivo: 'elegida por búsqueda', s: smPorId.get(d) });
+  const palabrasSL = new Set(palabras(p.nombre));
+  let h = '<thead><tr><th class="campo"></th><th class="sl">San Lorenzo (id ' + p.id + ')</th>';
+  cands.forEach((c, i) => {
+    const elegida = d === c.id ? ' elegida' : '';
+    const ya = usadaPorOtras(c.id, p.id);
+    h += '<th class="' + elegida + '">' +
+      '<button class="unir" data-sm="' + c.id + '">' + (d === c.id ? '✓ Elegida' : 'Unir con esta') + (i < 5 ? ' <kbd>' + (i + 1) + '</kbd>' : '') + '</button>' +
+      '<div class="puntaje">SM id ' + c.id + (c.p !== null ? ' · parecido ' + c.p + '/100' : '') + (c.motivo ? ' · ' + esc(c.motivo) : '') +
+      (p.sug === c.id ? ' · <strong>sugerida</strong>' : '') + '</div>' +
+      (ya.length ? '<div class="aviso">Ya recibe a: ' + esc(ya.join(', ')) + '</div>' : '') + '</th>';
+  });
+  if (!cands.length) h += '<th>Sin candidatas parecidas: buscá abajo o dejala como nueva.</th>';
+  h += '</tr></thead><tbody>';
+  FILAS.forEach(([titulo, valor, igual]) => {
+    const vSL = valor(p);
+    h += '<tr><th class="campo">' + titulo + '</th><td class="sl">' + (titulo === 'Nombre' ? '<span class="nombre-cand">' + esc(vSL || '(sin nombre)') + '</span>' : esc(vSL || '—')) + '</td>';
+    cands.forEach(c => {
+      const v = valor(c.s);
+      let clase = '';
+      if (igual && vSL && v) clase = igual(vSL, v) ? 'igual' : (titulo === 'CUIT' && digitos(vSL).length >= 8 && digitos(v).length >= 8 ? 'distinto' : '');
+      if (titulo === 'Nombre') {
+        const comunes = new Set(palabras(v).filter(x => palabrasSL.has(x)));
+        h += '<td class="' + (palabras(v).join(' ') === palabras(vSL).join(' ') && palabrasSL.size ? 'igual' : '') + '"><span class="nombre-cand">' + nombreResaltado(v, comunes) + '</span></td>';
+      } else h += '<td class="' + clase + '">' + esc(v || '—') + '</td>';
+    });
+    if (!cands.length) h += '<td></td>';
+    h += '</tr>';
+  });
+  $('tabla').innerHTML = h + '</tbody>';
+  $('tabla').querySelectorAll('button.unir').forEach(b => b.onclick = () => decidir(Number(b.dataset.sm)));
+
+  $('btnAnterior').disabled = indice === 0;
+  $('btnSiguiente').disabled = indice >= lista.length - 1;
+  $('btnDeshacer').disabled = d === undefined;
+  $('buscar').value = ''; $('resultados').innerHTML = '';
+  actualizarProgreso();
+  guardar();
+}
+
+function actualizarProgreso() {
+  const total = DATOS.sl.length;
+  const hechas = DATOS.sl.filter(p => decisiones[p.id] !== undefined).length;
+  $('txtProgreso').textContent = hechas + ' de ' + total + ' decididas' + (hechas === total ? ' · ¡listo! Descargá la planilla' : '');
+  $('barra').style.width = (100 * hechas / total) + '%';
+}
+
+// ---------- acciones ----------
+function decidir(valor) {
+  const p = actual(); if (!p) return;
+  decisiones[p.id] = valor;
+  guardar();
+  // pasa sola a la siguiente pendiente (si no quedan, se queda mostrando la decision)
+  if (!irAPendiente()) mostrar();
+}
+function irAPendiente() {
+  for (let k = 1; k <= lista.length; k++) {
+    const j = (indice + k) % lista.length;
+    if (decisiones[lista[j].id] === undefined) { indice = j; mostrar(); return true; }
+  }
+  return false;
+}
+function aplicarFiltro(idMantener) {
+  const f = $('filtro').value;
+  lista = DATOS.sl.filter(p => !f || (f === 'pend' ? decisiones[p.id] === undefined : grupoNum(p) === f));
+  const j = lista.findIndex(p => p.id === idMantener);
+  indice = j >= 0 ? j : 0;
+  mostrar();
+}
+
+// busqueda de cualquier persona de SM
+$('buscar').addEventListener('input', () => {
+  const q = $('buscar').value.trim();
+  const qp = palabras(q), qd = digitos(q);
+  if (!q) { $('resultados').innerHTML = ''; return; }
+  const encontrados = DATOS.sm.filter(s =>
+    (qd.length >= 3 && (String(s.id) === qd || digitos(s.cuit).includes(qd) || digitos(s.tel).includes(qd))) ||
+    (qp.length && qp.every(x => palabras(s.nombre).some(y => y.startsWith(x))))).slice(0, 40);
+  $('resultados').innerHTML = encontrados.length ? encontrados.map(s =>
+    '<div><span><strong>' + s.id + '</strong> · ' + esc(s.nombre) + ' <span class="ayuda">' + esc([s.cuit, s.tel, s.tipo].filter(Boolean).join(' · ')) +
+    ' · ' + s.ventas + ' ventas</span></span><button class="unir" style="width:auto" data-sm="' + s.id + '">Unir</button></div>').join('')
+    : '<div class="ayuda">Sin resultados.</div>';
+  $('resultados').querySelectorAll('button').forEach(b => b.onclick = () => decidir(Number(b.dataset.sm)));
+});
+
+$('btnNueva').onclick = () => decidir('NUEVA');
+$('btnDeshacer').onclick = () => { delete decisiones[actual().id]; guardar(); mostrar(); };
+$('btnAnterior').onclick = () => { if (indice > 0) { indice--; mostrar(); } };
+$('btnSiguiente').onclick = () => { if (indice < lista.length - 1) { indice++; mostrar(); } };
+$('btnPendiente').onclick = () => { if (!irAPendiente()) alert('No quedan pendientes con este filtro.'); };
+$('filtro').onchange = () => aplicarFiltro(actual() && actual().id);
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || !$('vistaResumen').classList.contains('oculto')) return;
+  if (e.key === 'ArrowLeft') $('btnAnterior').click();
+  else if (e.key === 'ArrowRight') $('btnSiguiente').click();
+  else if (e.key === 'n' || e.key === 'N') decidir('NUEVA');
+  else if (e.key === '/') { e.preventDefault(); $('buscar').focus(); }
+  else if (/^[1-5]$/.test(e.key)) {
+    const b = $('tabla').querySelectorAll('button.unir')[Number(e.key) - 1];
+    if (b) b.click();
+  }
+});
+
+// ---------- resumen ----------
+$('btnResumen').onclick = () => {
+  let h = '<thead><tr><th>Grupo</th><th>SL</th><th>Nombre en San Lorenzo</th><th>Decisión</th></tr></thead><tbody>';
+  DATOS.sl.forEach(p => {
+    const d = decisiones[p.id];
+    h += '<tr data-id="' + p.id + '"><td><span class="etiqueta g' + grupoNum(p) + '">' + grupoNum(p) + '</span></td><td>' + p.id + '</td><td>' + esc(p.nombre || '(sin nombre)') +
+      '</td><td>' + (d === undefined ? '<em>pendiente</em>' : esc(textoDecision(d))) + '</td></tr>';
+  });
+  $('tablaResumen').innerHTML = h + '</tbody>';
+  $('tablaResumen').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => {
+    $('filtro').value = ''; volver(); aplicarFiltro(Number(tr.dataset.id));
+  });
+  $('vistaPersona').classList.add('oculto'); $('vistaResumen').classList.remove('oculto');
+};
+function volver() { $('vistaResumen').classList.add('oculto'); $('vistaPersona').classList.remove('oculto'); }
+$('btnVolver').onclick = volver;
+
+// ---------- descarga del CSV para fusionar.ps1 ----------
+$('btnDescargar').onclick = () => {
+  const pend = DATOS.sl.filter(p => decisiones[p.id] === undefined).length;
+  if (pend && !confirm('Quedan ' + pend + ' personas sin decidir: la fusión no va a correr hasta que estén todas.\n¿Descargar igual para seguir después?')) return;
+  const campo = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const filas = [['grupo', 'DECISION', 'idSL', 'nombreSL', 'idSM_sugerido', 'nombreSM_elegido', 'decision17_9'].join(';')];
+  DATOS.sl.forEach(p => {
+    const d = decisiones[p.id];
+    const elegido = typeof d === 'number' && smPorId.get(d) ? smPorId.get(d).nombre : '';
+    filas.push([p.grupo, d === undefined ? '' : d, p.id, p.nombre, p.sug ?? '', elegido, p.dec179].map(campo).join(';'));
+  });
+  // BOM para que Excel lo abra con acentos; ";" como la planilla original
+  const blob = new Blob(['\ufeff' + filas.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = DATOS.planilla.replace(/\.csv$/i, '') + '-decidida.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// ---------- retomar desde una planilla descargada (o la CSV completada a mano) ----------
+// Lee idSL y DECISION (OK = la sugerida de esa fila; NUEVA; o un id de SM). Lo que no reconoce lo informa y lo deja pendiente.
+function leerCsv(texto) {
+  const filas = []; let fila = [], campo = '', comillas = false;
+  texto = texto.replace(/^﻿/, '');
+  const sep = (texto.split(/\r?\n/)[0].match(/;/g) || []).length ? ';' : ',';
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) {
+      if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+      else if (c === '"') comillas = false;
+      else campo += c;
+    } else if (c === '"') comillas = true;
+    else if (c === sep) { fila.push(campo); campo = ''; }
+    else if (c === '\n') { fila.push(campo.replace(/\r$/, '')); filas.push(fila); fila = []; campo = ''; }
+    else campo += c;
+  }
+  if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+  return filas;
+}
+$('btnRetomar').onclick = () => $('archivoRetomar').click();
+$('archivoRetomar').onchange = async () => {
+  const archivo = $('archivoRetomar').files[0]; if (!archivo) return;
+  const filas = leerCsv(await archivo.text());
+  const enc = filas[0] || [];
+  const iSL = enc.indexOf('idSL'), iDec = enc.indexOf('DECISION'), iSug = enc.indexOf('idSM_sugerido');
+  if (iSL < 0 || iDec < 0) { alert('La planilla no tiene las columnas idSL y DECISION.'); return; }
+  const idsSL = new Set(DATOS.sl.map(p => p.id));
+  let cargadas = 0; const raras = [];
+  filas.slice(1).forEach(f => {
+    const id = Number((f[iSL] || '').trim()); const v = (f[iDec] || '').trim().toUpperCase();
+    if (!idsSL.has(id) || !v) return;
+    const sug = iSug >= 0 ? (f[iSug] || '').trim() : '';
+    if (v === 'NUEVA' || (v === 'OK' && !/^\d+$/.test(sug))) { decisiones[id] = 'NUEVA'; cargadas++; }
+    else if (v === 'OK' && smPorId.has(Number(sug))) { decisiones[id] = Number(sug); cargadas++; }
+    else if (/^\d+$/.test(v) && smPorId.has(Number(v))) { decisiones[id] = Number(v); cargadas++; }
+    else raras.push('SL ' + id + ': "' + v + '"');
+  });
+  $('archivoRetomar').value = '';
+  guardar(); aplicarFiltro(actual() && actual().id);
+  alert(cargadas + ' decisiones cargadas.' + (raras.length ? '\nNo reconocidas (quedan pendientes): ' + raras.slice(0, 10).join(', ') : ''));
+};
+
+// ---------- arranque ----------
+if (!DATOS) {
+  document.body.innerHTML = '<main><div class="tarjeta">Esta es la plantilla sin datos. Generá el asistente con ' +
+    '<code>candidatos-personas.ps1</code> y abrí el archivo que deja en <code>C:\\backups</code>.</div></main>';
+} else {
+  DATOS.sm.forEach(s => smPorId.set(s.id, s));
+  const idGuardado = cargar();
+  aplicarFiltro(idGuardado);
+}
+</script>
+</body>
+</html>

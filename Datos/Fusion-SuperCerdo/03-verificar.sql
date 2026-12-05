@@ -195,6 +195,43 @@ INSERT INTO fusion.Verif (chequeo, tabla, esperado, obtenido, ok, nota)
 SELECT 'info fk', tabla, NULL, NULL, NULL, LEFT(detalle, 400) FROM fusion.Log WHERE paso = 'FK sin validar';
 GO
 ------------------------------------------------------------------------------------------------
+-- personas: con planilla (fusion.DecisionPersona), cada persona de SL quedo donde dijo el usuario;
+-- y completar fichas (02-fusion.sql 6b) no piso datos de SM: solo llena campos vacios y prende ctaCte/ctaCteReservada.
+------------------------------------------------------------------------------------------------
+DECLARE @off int = (SELECT CAST(valor AS int) FROM fusion.Param WHERE clave = 'OFFSET');
+IF EXISTS (SELECT 1 FROM fusion.DecisionPersona)
+    INSERT INTO fusion.Verif (chequeo, tabla, esperado, obtenido, ok, nota)
+    SELECT 'personas', 'Map persona = planilla', COUNT(*),
+           SUM(CASE WHEN m.idFinal = COALESCE(d.idSM, d.idSL + @off) AND m.inserta = CASE WHEN d.idSM IS NULL THEN 1 ELSE 0 END THEN 1 ELSE 0 END),
+           CASE WHEN COUNT(*) = SUM(CASE WHEN m.idFinal = COALESCE(d.idSM, d.idSL + @off) AND m.inserta = CASE WHEN d.idSM IS NULL THEN 1 ELSE 0 END THEN 1 ELSE 0 END)
+                 AND COUNT(*) = (SELECT COUNT(*) FROM fusion.Map x WHERE x.espacio = 'persona') THEN 1 ELSE 0 END,
+           'esperado = decisiones; obtenido = las que coinciden con fusion.Map'
+    FROM fusion.DecisionPersona d LEFT JOIN fusion.Map m ON m.espacio = 'persona' AND m.idSL = d.idSL;
+
+-- las fichas de SM conservan razon social, tipo y bonificacion
+INSERT INTO fusion.Verif (chequeo, tabla, esperado, obtenido, ok, nota)
+SELECT 'personas', 'Personas de SM sin pisar', COUNT(*),
+       SUM(CASE WHEN ISNULL(d.razonSocial, N'') = ISNULL(s.razonSocial, N'') AND ISNULL(d.tipo, N'') = ISNULL(s.tipo, N'')
+                     AND ISNULL(d.bonificacion, -1) = ISNULL(s.bonificacion, -1) THEN 1 ELSE 0 END),
+       CASE WHEN COUNT(*) = SUM(CASE WHEN ISNULL(d.razonSocial, N'') = ISNULL(s.razonSocial, N'') AND ISNULL(d.tipo, N'') = ISNULL(s.tipo, N'')
+                     AND ISNULL(d.bonificacion, -1) = ISNULL(s.bonificacion, -1) THEN 1 ELSE 0 END) THEN 1 ELSE 0 END,
+       'razonSocial, tipo y bonificacion iguales a la base de SM'
+FROM [$(SM)].dbo.Personas s LEFT JOIN dbo.Personas d ON d.idPersona = s.idPersona;
+
+-- cada campo completado estaba vacio en SM
+INSERT INTO fusion.Verif (chequeo, tabla, esperado, obtenido, ok, nota)
+SELECT 'personas', 'Campos completados estaban vacios', COUNT(*),
+       SUM(CASE WHEN NULLIF(NULLIF(LTRIM(RTRIM(valorAnterior)), N''), N'0') IS NULL THEN 1 ELSE 0 END),
+       CASE WHEN COUNT(*) = SUM(CASE WHEN NULLIF(NULLIF(LTRIM(RTRIM(valorAnterior)), N''), N'0') IS NULL THEN 1 ELSE 0 END) THEN 1 ELSE 0 END,
+       'valorAnterior vacio (o 0 para idIva / banderas)'
+FROM fusion.PersonaCompletada;
+
+INSERT INTO fusion.Verif (chequeo, tabla, esperado, obtenido, ok, nota)
+SELECT 'info personas', 'Map persona: ' + motivo, NULL, COUNT(*), NULL, NULL FROM fusion.Map WHERE espacio = 'persona' GROUP BY motivo;
+INSERT INTO fusion.Verif (chequeo, tabla, esperado, obtenido, ok, nota)
+SELECT 'info personas', 'Completado: ' + campo, NULL, COUNT(*), NULL, NULL FROM fusion.PersonaCompletada GROUP BY campo;
+GO
+------------------------------------------------------------------------------------------------
 -- resultado
 ------------------------------------------------------------------------------------------------
 SELECT chequeo, COUNT(*) total, SUM(CASE WHEN ok = 1 THEN 1 ELSE 0 END) ok, SUM(CASE WHEN ok = 0 THEN 1 ELSE 0 END) falla

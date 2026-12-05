@@ -1125,12 +1125,24 @@ Accesos: SQL Server local por autenticacion de Windows; Postgres local en `~/hos
 ```
 sqlcmd -S .\SQLEXPRESS -E -C -Q "RESTORE DATABASE [SuperCerdo_SM_AAAAMMDD] FROM DISK='C:\backups\SuperCerdoSM.bak' WITH MOVE 'SuperCerdo' TO 'C:\Program Files\Microsoft SQL Server\MSSQL16.SQLEXPRESS\MSSQL\DATA\SuperCerdo_SM_AAAAMMDD.mdf', MOVE 'SuperCerdo_log' TO 'C:\Program Files\Microsoft SQL Server\MSSQL16.SQLEXPRESS\MSSQL\DATA\SuperCerdo_SM_AAAAMMDD_log.ldf'"
 ```
-(idem SL). Si existe una `SuperCerdo` anterior que se quiera conservar, renombrarla antes (`ALTER DATABASE ... MODIFY NAME`).
+(idem SL). Si existe una `SuperCerdo` anterior que se quiera conservar, renombrarla antes (`ALTER DATABASE ... MODIFY NAME`): **fusionar.ps1 borra y recrea `-Dst` si ya existe**.
+
+**1b. Planilla de personas** (desde 2026-12-05; el usuario decide cada union SL -> SM, ver `docs/DECISIONS.md` 2026-12-05). Solo lectura:
+```
+powershell -File Datos\Fusion-SuperCerdo\candidatos-personas.ps1 -SmDb SuperCerdo_SM_AAAAMMDD -SlDb SuperCerdo_SL_AAAAMMDD
+```
+Genera `C:\backups\asistente-personas-AAAAMMDD.html` y `C:\backups\fusion-personas-AAAAMMDD.csv` (los dos con datos personales: no van al repo ni se publican).
+**Asistente (recomendado):** abrir el .html con doble clic (Chrome/Edge, sin servidor). Muestra una persona de SL por vez en una tabla comparativa contra hasta 5 candidatas de SM (datos iguales en verde), busca cualquier otra persona de SM y decide con clic o teclas (`1`-`5`, `N` = nueva, flechas). El progreso queda en el navegador (`localStorage`; si el navegador no lo permite, avisa); «Retomar desde planilla» recarga una planilla descargada o la CSV completada a mano. «Descargar planilla» baja `fusion-personas-AAAAMMDD-decidida.csv` (normalmente a Descargas) con DECISION = id de SM o `NUEVA`: esa es la que se pasa a `-DecisionesPersonas`. La plantilla sin datos es `Datos/Fusion-SuperCerdo/asistente-personas.html`.
+**Planilla CSV (alternativa en Excel):** una fila por persona de SL, agrupadas en
+`1 UNIDA EL 17/9`, `2 COINCIDENCIA FUERTE` (puntaje >= 85), `3 DUDOSA` (50-84), `4 SIN CANDIDATO`; con actividad y saldo de cada lado, la persona de SM sugerida y dos candidatos mas.
+El usuario completa **DECISION** en todas las filas: `OK` (acepta `idSM_sugerido`; sin sugerida = nueva), `NUEVA` (entra como persona aparte) o el `idPersona` de SM con la que se une.
+Guardar como CSV (Excel: "CSV (delimitado por comas)" en configuracion regional espanola guarda con `;`; se aceptan `;` y `,`).
 
 **2. Fusion en SQL Server** (arma `SuperCerdo` como copia de SM + SL; corre el juez al final y aborta si algo no cierra; log en `Datos/Fusion-SuperCerdo/logs/`):
 ```
-powershell -File Datos\Fusion-SuperCerdo\fusionar.ps1 -SmDb SuperCerdo_SM_AAAAMMDD -SlDb SuperCerdo_SL_AAAAMMDD -Dst SuperCerdo -Modo corregido
+powershell -File Datos\Fusion-SuperCerdo\fusionar.ps1 -SmDb SuperCerdo_SM_AAAAMMDD -SlDb SuperCerdo_SL_AAAAMMDD -Dst SuperCerdo -Modo corregido -DecisionesPersonas C:\backups\fusion-personas-AAAAMMDD.csv
 ```
+Con `-DecisionesPersonas` la planilla se valida completa antes de tocar ninguna base (aborta si una fila no tiene DECISION, si un valor es invalido, si un id de SM no existe o si falta/sobra una persona de SL) y reemplaza a la union automatica. Sin el parametro, las personas se unen como el 27/10 (decisiones del 17/9 + CUIT/nombre exacto). En modo corregido, las fichas de SM que reciben una persona de SL se completan con los datos de SL en los campos vacios (detalle en `fusion.PersonaCompletada` de la base destino).
 `-MapDb` (default `SuperCerdo_old_20260917`) es la fusion del 17/9, de donde salen las decisiones manuales de personas/productos: tiene que estar ONLINE durante la corrida. `-Modo replica` reproduce la fusion del 17/9 (solo para validar el motor). Si la guardia aborta por una tabla o columna nueva, agregarle regla en `01-reglas.sql` (no saltear la guardia).
 Con poca RAM libre (< ~700 MB) SQL Server Express puede dar error 701: dejar OFFLINE las bases que no se usan (`ALTER DATABASE ... SET OFFLINE`).
 
@@ -1149,6 +1161,9 @@ psql -h localhost -U postgres -d carnisys -c "drop schema stg cascade"
 ```
 **Rollback**: carnisys -> `pg_restore --clean --if-exists -h localhost -U postgres -d carnisys C:\backups\carnisys_PRE_supercerdo_AAAAMMDD.dump` (con la app detenida); SQL Server -> la base anterior renombrada (`SuperCerdo_old_...`) vuelve a llamarse `SuperCerdo`.
 Corrida 2026-10-27: fuentes `SuperCerdo_SM_20261026` / `SuperCerdo_SL_20261026` (quedaron OFFLINE), respaldo `C:\backups\carnisys_PRE_supercerdo_20261027.dump`.
+Corrida 2026-12-05: fuentes `SuperCerdo_SM_20261205` / `SuperCerdo_SL_20261205` (backups del 05/12 08:00), planilla decidida en el asistente `C:\backups\fusion-personas-20261205-decidida.csv` + 3 correcciones del usuario en `C:\backups\fusion-personas-20261205-final.csv` (la que se uso). Se fusiono hacia `SuperCerdo_nueva` y, con el juez en OK, `SuperCerdo` (27/10) paso a `SuperCerdo_20261027` y `SuperCerdo_nueva` a `SuperCerdo`. Ajuste manual posterior (no lo repite fusionar.ps1): `Personas` 31 razonSocial `Hermano J` -> `Hermano Joaquin` (queda en `fusion.PersonaCompletada` y `fusion.Log`). Quedaron OFFLINE: las fuentes del 05/12, `SuperCerdo_20261027` y `SuperCerdo_old_20260917`.
+Rollback de esa corrida: `ALTER DATABASE SuperCerdo MODIFY NAME = SuperCerdo_20261205` y `SuperCerdo_20261027` (ponerla ONLINE) -> `SuperCerdo`.
+Volcado a carnisys de esa corrida (2026-12-05): respaldo previo `C:\backups\carnisys_PRE_supercerdo_20261205.dump`; copia a `stg` con "Diferencias (ninguna)"; ensayo y real con metricas de otras empresas sin cambios, empresa 1 = SuperCerdo tabla por tabla y 22 referencias huerfanas que ya venian de origen (ninguna nueva). Empresa 1: 586.231 ventas, 1.071.846 lineas, 370 personas (369 de SuperCerdo + 1 conservada por el titular fiscal), 27 usuarios, 2 titulares fiscales. Se borraron datos de prueba local solo de Postgres de la empresa 1 (214 notificaciones, 2 ventaproductosinagregar, 1 auditoriaautorizacionespos, 1 auditoriaegresoscaja). Parametros sin equivalente en carnisys (no cargados): `comisionDebito`, `comisionCredito`.
 
 ## Migraciones de permisos del POS (2026-11-02 / 2026-11-03) -- orden de despliegue
 Dos migraciones nuevas en `DatosPostgres/DB-Migrations`, a correr como `carnisys_admin` **antes** de desplegar el codigo:

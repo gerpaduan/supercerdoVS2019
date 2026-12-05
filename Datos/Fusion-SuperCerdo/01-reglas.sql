@@ -16,6 +16,8 @@ IF OBJECT_ID('fusion.ReglaTabla') IS NOT NULL DROP TABLE fusion.ReglaTabla;
 IF OBJECT_ID('fusion.ReglaRef') IS NOT NULL DROP TABLE fusion.ReglaRef;
 IF OBJECT_ID('fusion.Map') IS NOT NULL DROP TABLE fusion.Map;
 IF OBJECT_ID('fusion.MovDescartado') IS NOT NULL DROP TABLE fusion.MovDescartado;
+IF OBJECT_ID('fusion.DecisionPersona') IS NOT NULL DROP TABLE fusion.DecisionPersona;
+IF OBJECT_ID('fusion.PersonaCompletada') IS NOT NULL DROP TABLE fusion.PersonaCompletada;
 GO
 -- Bitacora de la corrida: cada paso deja cuantas filas toco.
 CREATE TABLE fusion.Log (id int IDENTITY PRIMARY KEY, momento datetime NOT NULL DEFAULT GETDATE(),
@@ -96,6 +98,8 @@ INSERT INTO fusion.ReglaTabla (tabla, estrategia, orden, espacioPk, notas) VALUE
  ('VentaBorrador','vaciaensl',0,NULL,NULL), ('VentaBorradorEvento','vaciaensl',0,NULL,NULL),
  ('DispositivosSeguros_Solicitudes','vaciaensl',0,NULL,NULL), ('UsuarioPasswordResetTokens','vaciaensl',0,NULL,NULL),
  ('CatalogoGlobalImportacionProductos','vaciaensl',0,NULL,NULL),
+ -- tablas nuevas (nov 2026), vacias en SL al 05/12: formatos de etiqueta de balanza y claves del POS sin conexion
+ ('FormatosCodigoBarras','vaciaensl',0,NULL,NULL), ('PosClaveUnica','vaciaensl',0,NULL,NULL),
  -- solo en SL, en desuso (la fusion del 17/9 tampoco las cargo)
  ('Gastos','ignorar',0,NULL,'tabla vieja de SL; los gastos actuales son EgresosCaja'), ('TipoGasto','ignorar',0,NULL,NULL);
 
@@ -156,6 +160,14 @@ CREATE TABLE fusion.Map (espacio varchar(30) NOT NULL, idSL int NOT NULL, idFina
 -- Movimientos entre sucursales descartados por ser la copia del que recibe (origen: SL o SM).
 CREATE TABLE fusion.MovDescartado (base char(2) NOT NULL, idMovimiento int NOT NULL, idMovOrigen int NOT NULL,
     PRIMARY KEY (base, idMovimiento));
+
+-- Decision del usuario por cada persona de SL (planilla de candidatos-personas.ps1, la carga fusionar.ps1 -DecisionesPersonas).
+-- idSM = persona de SM con la que se une; NULL = entra como persona nueva. Si tiene filas, reemplaza al mapa automatico.
+CREATE TABLE fusion.DecisionPersona (idSL int PRIMARY KEY, idSM int NULL, valorPlanilla nvarchar(40) NOT NULL);
+
+-- Campos de una ficha de SM completados con los de la persona de SL unida (solo estaban vacios en SM).
+CREATE TABLE fusion.PersonaCompletada (id int IDENTITY PRIMARY KEY, idPersona int NOT NULL, campo sysname NOT NULL,
+    valorAnterior nvarchar(400) NULL, valorNuevo nvarchar(400) NULL, idSL int NOT NULL);
 
 INSERT INTO fusion.Log (paso, detalle) VALUES ('reglas', 'MODO=$(MODO) SL=$(SL) MAPDB=$(MAPDB)');
 GO
