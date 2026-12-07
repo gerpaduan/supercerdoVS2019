@@ -28,8 +28,9 @@
     @Html.Partial("~/Views/Elaborados/_Tabs.cshtml", Model.Tabs)
 
     @* Bloque superior: en escritorio (>= 1200 px) los filtros van en una sola fila y debajo una barra con totales, aviso de
-       anuladas y "Solo ingredientes"; por debajo de 1200 px conserva el orden de siempre. Estilos en Shared/_FiltrosCompactosStyles. *@
-    <div class="fc-top elaborados-top">
+       anuladas y "Solo ingredientes"; por debajo de 1200 px conserva el orden de siempre. Estilos en Shared/_FiltrosCompactosStyles.
+       Escritorio angosto (< 1200 px con mouse, 2026-12-07): .fc-angosto + .fc-angosto-barra, como Elaborados > Index. *@
+    <div class="fc-top fc-angosto fc-angosto-barra elaborados-top">
     <div class="card shadow-sm mb-3 elaborados-filtros-card fc-card" data-filtros-celular>
         <div class="card-body">
             <form method="get" action="@Url.Action("Lineas", "Elaborados")" id="formFiltrosLineasElaborados">
@@ -202,6 +203,20 @@
         --fc-cols: 13rem 13rem minmax(8rem, 12rem) minmax(10rem, 1fr) 5.5rem;
     }
 
+    /* Escritorio angosto (< 1200 px con mouse): el aviso de anuladas va en la barra, despues de los totales, en letra chica. */
+    @@media (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
+        body.app-shell .elaborados-top.fc-angosto > .elaborados-anuladas-barra {
+            order: 2;
+            flex: 1 1 8rem;
+            min-width: 0;
+            margin-top: 0;
+            font-size: .78rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
     @@media (min-width: 1200px) {
         /* El aviso de anuladas ocupa el espacio flexible de la barra, entre los totales y el interruptor. */
         body.app-shell .elaborados-top > .elaborados-anuladas-barra {
@@ -315,8 +330,9 @@
                 }
             }
 
-            // Sucursal o fechas cambiadas sin aplicar: en pantalla angosta elaborados.js muestra la alerta amarilla; en
-            // escritorio (la alerta esta oculta por CSS) el aviso es el texto de estado y el boton Buscar en ambar.
+            // Sucursal o fechas cambiadas sin aplicar: en celular y tablet elaborados.js muestra la alerta amarilla; en
+            // escritorio con mouse, ancho o angosto (la alerta esta oculta por CSS; angosto: .fc-angosto, 2026-12-07) el aviso es
+            // el texto de estado y el boton Buscar en ambar.
             var estadoBusqueda = document.getElementById("estadoBusquedaLineasElaborados");
             var btnBuscarLineas = document.getElementById("btnBuscarLineasElaborados");
             var textoEstadoPendiente = "Cambiaste sucursal o fechas: tocá Buscar para actualizar.";

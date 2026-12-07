@@ -106,4 +106,261 @@
             grid-template-columns: 1fr;
         }
     }
+
+    /* ---- Escritorio ANGOSTO de las pantallas de Lineas (2026-12-07, docs/DECISIONS.md "Compacto en escritorio angosto: Lineas,
+       Expendios, Cajas y Reportes") ----
+       Ventana de escritorio con mouse de menos de 1200 px (hover + pointer fine: celular y tablet NO entran; >= 1200 px no cambia).
+       Mismo criterio que el bloque "Escritorio ANGOSTO" de _FiltrosCompactosStyles, para las pantallas que no usan esa plantilla.
+       Dos clases opt-in en el .container-fluid de la pantalla (no se cambia ningun id, name ni JS):
+       - .lineas-angosto (Compras, Movimientos y Ventas > Lineas): el formulario de filtros pasa a ser UN flujo de campos que se
+         acomodan en renglones (las grillas y filas internas se disuelven con display: contents), campos de 1.95 rem con la etiqueta
+         chica arriba, Volver chico y sin el titulo repetido (ya esta en la barra superior).
+       - .lineas-angosto-tarjetas (Stock, Compras y Movimientos > Lineas): totales como chips en un renglon y tarjetas de cada registro
+         mas bajas (fecha y tipo en una linea, tabla a .8 rem). Ventas no la usa: sus tarjetas y totales tienen estilo propio.
+       Los selectores llevan "body.app-shell .container-fluid" para ganarle a los estilos propios de cada pantalla
+       (.container-fluid[data-lineas-agrupadas-page] ...) y a ui-refresh.css (min-height 2.75rem en .form-control). */
+    @@media (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
+        /* -- Filtros (.lineas-angosto) -- */
+        body.app-shell .container-fluid.lineas-angosto .elaborados-filtros-card {
+            margin-bottom: .45rem !important;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto .elaborados-filtros-card .card-body {
+            padding: .4rem .5rem;
+        }
+
+        /* El form es el contenedor de los renglones; sus grillas (.elaborados-filtros-grid) y filas (.row) se disuelven. */
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: .35rem .5rem;
+            font-size: .84rem;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas > .elaborados-filtros-grid,
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas > .row {
+            display: contents;
+        }
+
+        /* Cada campo (form-group o columna de una .row): etiqueta arriba y control debajo, repartiendose el ancho del renglon. */
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas .form-group,
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas > .row > [class*="col-"] {
+            display: flex;
+            flex-direction: column;
+            gap: .1rem;
+            flex: 1 1 9rem;
+            width: auto;
+            max-width: none;
+            min-width: 0;
+            margin: 0 !important;
+            padding: 0;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas .form-group:has(> input[type="text"]),
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas > .row > [class*="col-"]:has(input[type="text"]) {
+            flex: 1.5 1 10rem;
+        }
+
+        /* Fecha con hora y segundos: necesita ~11.6 rem para que entren "dd/mm/aaaa hh:mm:ss" y el icono del calendario. */
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas .form-group:has(> input[type="datetime-local"]) {
+            flex: 1 1 11.6rem;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas input[type="datetime-local"] {
+            min-width: 11.6rem;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas .elaborados-filtro-label {
+            margin: 0;
+            font-size: .64rem;
+            line-height: 1.1;
+            white-space: nowrap;
+        }
+
+        /* Grupo de un boton (Buscar, Limpiar filtros): mide lo que el boton; su etiqueta vacia (&nbsp;, con d-lg-block que es !important) sobra. */
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas .form-group:has(> .btn) {
+            flex: 0 0 auto;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas .form-group:has(> .btn) > label {
+            display: none !important;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas .form-group > .btn {
+            width: auto;
+            white-space: nowrap;
+        }
+
+        /* Misma altura para campos y botones (igual que la plantilla de filtros compactos). */
+        body.app-shell .container-fluid.lineas-angosto .elaborados-filtros-card .form-control,
+        body.app-shell .container-fluid.lineas-angosto .elaborados-filtros-card .btn {
+            height: 1.95rem;
+            min-height: 1.95rem;
+            font-size: .84rem;
+            padding: .15rem .5rem;
+            border-radius: .5rem;
+            line-height: 1.2;
+        }
+
+        /* Aviso amarillo de filtros pendientes: solo aparece al cambiar fechas sin buscar; ocupa su propio renglon, mas bajo. */
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas > .alert {
+            flex: 0 0 100%;
+            margin: 0 !important;
+            padding: .3rem .6rem;
+            font-size: .8rem;
+        }
+
+        /* Estado de la busqueda: inactivo ("Resultados actualizados." o vacio) se oculta y ahorra un renglon; mientras busca, el boton
+           Buscar ya dice "Cargando...". El de Ventas, cuando tiene texto (aviso de fechas), va en su propio renglon. */
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas > .mt-2:has(> [id^="estadoBusqueda"]),
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas > [id^="estadoBusqueda"]:empty {
+            display: none;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas > [id^="estadoBusqueda"] {
+            flex: 0 0 100%;
+            margin: 0 !important;
+        }
+
+        /* Renglon "Ver detalles" + "Ver solo lineas": al final del flujo, a la derecha y a la altura de los campos. */
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas > .d-flex {
+            flex: 0 0 auto;
+            margin: 0 0 0 auto !important;
+            gap: .5rem !important;
+            min-height: 1.95rem;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas > .d-flex .custom-control {
+            margin-right: 0 !important;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto .js-form-filtros-lineas > .d-flex .btn {
+            height: 1.95rem;
+            min-height: 1.95rem;
+            font-size: .8rem;
+            padding: .15rem .5rem;
+        }
+
+        /* Renglon de arriba con Volver: chico y pegado a los filtros. El titulo (h4 de Compras) repite el de la barra superior. */
+        body.app-shell .container-fluid.lineas-angosto > .d-flex:has(.fa-arrow-left) {
+            margin-bottom: .35rem !important;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto > .d-flex:has(.fa-arrow-left) > h4 {
+            display: none;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto > .d-flex:has(.fa-arrow-left) > .btn {
+            height: 1.95rem;
+            min-height: 1.95rem;
+            font-size: .8rem;
+            padding: .15rem .6rem;
+            margin-left: auto;
+        }
+
+        /* -- Totales y tarjetas (.lineas-angosto-tarjetas) -- */
+        /* Totales: las 4 tarjetas (2 x 2 en este ancho) pasan a chips en un renglon (etiqueta + valor). */
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .lineas-resumen-grid {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .4rem;
+            margin-bottom: .45rem !important;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .lineas-resumen-card .card-body {
+            display: flex;
+            align-items: baseline;
+            gap: .45rem;
+            padding: .28rem .65rem !important;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .lineas-resumen-card .card-body > * {
+            margin: 0 !important;
+            white-space: nowrap;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .lineas-resumen-card .text-xs {
+            font-size: .64rem;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .lineas-resumen-card .h5 {
+            font-size: .86rem;
+        }
+
+        /* Etiquetas cortas ("Lineas" en vez de "Cantidad de lineas"): con las largas los chips miden ~630 px y Volver bajaba de renglon. */
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .lineas-oculto-angosto {
+            display: none;
+        }
+
+        /* Tarjeta de cada registro: encabezado en una linea (fecha + tipo a la izquierda, kg y "Ver registro" a la derecha). */
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .linea-registro-card {
+            margin-bottom: .6rem !important;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .linea-registro-card .card-header {
+            padding: .35rem .6rem;
+        }
+
+        /* align-items-start de Bootstrap es !important. */
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .linea-registro-card .card-header > .d-flex {
+            align-items: center !important;
+            gap: .25rem .5rem;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .linea-registro-card .card-header > .d-flex > div:first-child {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0 .5rem;
+            min-width: 0;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .linea-resumen-principal {
+            font-size: .84rem;
+            line-height: 1.15;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .linea-resumen-secundario {
+            font-size: .78rem !important;
+        }
+
+        /* mt-2 de Bootstrap (!important) solo sirve cuando las herramientas bajan de renglon en celular. */
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .linea-resumen-tools {
+            margin-top: 0 !important;
+            gap: .4rem;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .linea-resumen-tools .badge {
+            font-size: .74rem;
+            padding: .2rem .6rem !important;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .linea-resumen-tools .btn {
+            font-size: .76rem;
+            min-height: 0;
+            padding: .15rem .5rem;
+            line-height: 1.2;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .linea-registro-extra {
+            margin-top: .4rem !important;
+        }
+
+        /* Tablas (tarjetas y vista "Ver solo lineas"): los mismos valores que >= 1200 px de cada pantalla. */
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .table {
+            font-size: .8rem;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .table th,
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .table td {
+            padding: .28rem .55rem;
+            line-height: 1.15;
+        }
+
+        body.app-shell .container-fluid.lineas-angosto-tarjetas .table > thead > tr > th {
+            font-size: .68rem !important;
+        }
+    }
 </style>

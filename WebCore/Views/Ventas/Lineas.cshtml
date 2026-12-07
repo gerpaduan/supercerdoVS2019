@@ -10,7 +10,9 @@
         .GroupBy(x => x.Nombre).ToDictionary(g => g.Key, g => g.First().Indice);
 }
 
-<div class="container-fluid px-2 px-md-3" data-lineas-agrupadas-page="ventas">
+@* Escritorio angosto (< 1200 px con mouse, 2026-12-07): .lineas-angosto (filtros en renglones compactos; Shared/_LineasAgrupadasStyles).
+   Tarjetas y totales conservan su estilo propio; los totales van en un renglon (ver "Escritorio angosto" en el <style>). *@
+<div class="container-fluid px-2 px-md-3 lineas-angosto" data-lineas-agrupadas-page="ventas">
     <partial name="_AvisoReservadasListado" />
     @* Sin titulo propio: el nombre de la pantalla ya lo muestra la barra superior (2026-11-26, ver docs/DECISIONS.md). *@
     <div class="vl-acciones">
@@ -514,6 +516,15 @@
     @@media (min-width: 1200px) {
         body.app-shell [data-lineas-agrupadas-page="ventas"] .elaborados-filtros-grid.vl-fila-1 { grid-template-columns: minmax(190px, 1fr) minmax(190px, 1fr) minmax(150px, .9fr) auto auto; }
         body.app-shell [data-lineas-agrupadas-page="ventas"] .elaborados-filtros-grid.vl-fila-2 { grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto; }
+    }
+
+    /* Escritorio angosto (< 1200 px con mouse, 2026-12-07): la tira de totales va en UN renglon (en este ancho la grilla compartida la
+       parte en 2 x 2). Forma de pago (6 botones) va en el ULTIMO renglon del formulario (order), con la etiqueta a la izquierda: entre
+       los demas campos partia sus botones en dos lineas y apretaba Cliente y Vendedor. */
+    @@media (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
+        body.app-shell [data-lineas-agrupadas-page="ventas"] .lineas-resumen-grid.vl-totales { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        body.app-shell .container-fluid.lineas-angosto[data-lineas-agrupadas-page="ventas"] .js-form-filtros-lineas .form-group:has(.vl-pagos) { order: 1; flex: 1 1 100%; flex-direction: row; align-items: center; gap: .5rem; }
+        body.app-shell .container-fluid.lineas-angosto[data-lineas-agrupadas-page="ventas"] .vl-pago span { height: 1.75rem; }
     }
 
     /* Los cinco campos en un renglon solo cuando entran; mas angosto, los dos ultimos bajan. */

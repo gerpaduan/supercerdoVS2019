@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 3
 permiso: PENDIENTE (no se revisó el permiso exacto para entrar)
-revisada: 2026-11-25
+revisada: 2026-12-07
 ---
 ## Para qué sirve
 Ver **cada movimiento entre sucursales con sus líneas** (producto, cantidad, unidades y si se pesó en balanza), con una tarjeta por movimiento, de un período. Se llega desde [Movimientos](ayuda:pantalla/Movimientos.Index) con **Ver lineas**, que lleva las sucursales y fechas ya aplicadas.
@@ -35,6 +35,12 @@ Cuatro tarjetas: **Total Kg**, **Total unidades**, **Cantidad de líneas** y **C
 ## Verificado y pendiente
 - Verificado el 2026-11-11 con un usuario de prueba en la base local: sin subtítulo, botón *Volver* chico, columna *Balanza*, cambio entre las dos vistas, orden por cantidad, filtro en vivo por producto y totales.
 - PENDIENTE: no se probó con una línea cargada en balanza (los datos de prueba no tenían ninguna), en modo oscuro ni en celular.
+
+## En una ventana angosta con mouse (desde el 2026-12-07)
+- Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, los filtros van en **renglones compactos**: campos y botones más bajos, con la etiqueta chica arriba de cada campo. **Ver detalles** y **Ver solo líneas** quedan al final, a la derecha, y **Volver** sigue chico, a la derecha, arriba de los filtros.
+- El aviso amarillo de fechas sin aplicar aparece más bajo, en su propio renglón.
+- Los cuatro totales van como **etiquetas de una línea** (*Total Kg*, *Total unidades*, *Lineas* y *Registros*: sin «Cantidad de», para que entren) y cada movimiento ocupa menos alto (encabezado más bajo, tabla con la letra un poco menor).
+- Lo que hay arriba del primer movimiento pasa de unos 535 a unos 185 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
 
 ## En el celular
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Los totales van de a dos.

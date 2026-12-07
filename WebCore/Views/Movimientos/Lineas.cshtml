@@ -8,7 +8,9 @@
     var sucursales = ViewBag.Sucursales as List<Sucursal> ?? new List<Sucursal>();
 }
 
-<div class="container-fluid px-2 px-md-3" data-lineas-agrupadas-page="movimientos">
+@* Escritorio angosto (< 1200 px con mouse, 2026-12-07): .lineas-angosto (filtros en renglones compactos) y .lineas-angosto-tarjetas
+   (totales en chips, tarjetas mas bajas). Estilos en Shared/_LineasAgrupadasStyles; >= 1200 px no cambia. *@
+<div class="container-fluid px-2 px-md-3 lineas-angosto lineas-angosto-tarjetas" data-lineas-agrupadas-page="movimientos">
     @* El titulo "Lineas de movimiento" ya figura en la barra superior (ViewBag.Title): se quito el subtitulo repetido y el boton Volver
        quedo chico (2026-11-11). *@
     <div class="d-flex justify-content-end align-items-center mb-2">
@@ -91,8 +93,8 @@
     <div class="lineas-resumen-grid cols-4 mb-3">
         <div class="card border-left-primary shadow-sm lineas-resumen-card"><div class="card-body py-3"><div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Kg</div><div class="h5 mb-0 font-weight-bold text-gray-800" id="totalKg">0,000</div></div></div>
         <div class="card border-left-success shadow-sm lineas-resumen-card"><div class="card-body py-3"><div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total unidades</div><div class="h5 mb-0 font-weight-bold text-gray-800" id="totalUnidades">0</div></div></div>
-        <div class="card border-left-info shadow-sm lineas-resumen-card"><div class="card-body py-3"><div class="text-xs font-weight-bold text-info text-uppercase mb-1">Cantidad de lineas</div><div class="h5 mb-0 font-weight-bold text-gray-800" id="totalLineas">0</div></div></div>
-        <div class="card border-left-secondary shadow-sm lineas-resumen-card"><div class="card-body py-3"><div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">Cantidad de registros</div><div class="h5 mb-0 font-weight-bold text-gray-800" id="totalRegistros">0</div></div></div>
+        <div class="card border-left-info shadow-sm lineas-resumen-card"><div class="card-body py-3"><div class="text-xs font-weight-bold text-info text-uppercase mb-1"><span class="lineas-oculto-angosto">Cantidad de </span>lineas</div><div class="h5 mb-0 font-weight-bold text-gray-800" id="totalLineas">0</div></div></div>
+        <div class="card border-left-secondary shadow-sm lineas-resumen-card"><div class="card-body py-3"><div class="text-xs font-weight-bold text-secondary text-uppercase mb-1"><span class="lineas-oculto-angosto">Cantidad de </span>registros</div><div class="h5 mb-0 font-weight-bold text-gray-800" id="totalRegistros">0</div></div></div>
     </div>
 
     <div class="alert alert-light text-center text-muted lineas-empty-state js-lineas-empty-server @(Model.Movimientos != null && Model.Movimientos.Count > 0 ? "d-none" : "")">No se encontraron movimientos con lineas para los filtros seleccionados.</div>

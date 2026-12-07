@@ -2657,6 +2657,40 @@
             margin-left: 0 !important;
             white-space: nowrap;
         }
+
+        /* Totales ("Mostrar totales") y tabla (2026-12-07, docs/DECISIONS.md "Compacto en escritorio angosto: Lineas, Expendios,
+           Cajas y Reportes"): como en >= 1200 px, los totales son chips en linea (etiqueta + valor, sin el texto largo
+           .fc-oculto-escritorio) en vez de tarjetas en 3 columnas, y la tabla va a .81 rem. El d-none del servidor sigue ganando. */
+        body.app-shell .reportes-top > .reportes-totales-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .4rem .5rem;
+            margin-bottom: .5rem !important;
+        }
+
+        body.app-shell .reportes-top > .reportes-totales-grid .card-body {
+            display: flex;
+            align-items: baseline;
+            gap: .45rem;
+            padding: .28rem .65rem;
+        }
+
+        body.app-shell .reportes-top > .reportes-totales-grid .card-body > * {
+            margin: 0 !important;
+            white-space: nowrap;
+        }
+
+        body.app-shell .reportes-top > .reportes-totales-grid .h4 {
+            font-size: .9rem;
+        }
+
+        body.app-shell .reportes-top .fc-oculto-escritorio {
+            display: none;
+        }
+
+        .reportes-tabla {
+            font-size: .81rem;
+        }
     }
 
     /* Por debajo de 1200 px el renglon "Filtros avanzados + Buscar" del partial es el de siempre. */

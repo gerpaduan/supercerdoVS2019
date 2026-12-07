@@ -1,8 +1,9 @@
 @* Filtros compactos de escritorio (pedido 2026-10-30, mismo criterio que Compras > Index): en pantallas >= 1200 px
    los filtros van en UNA fila y debajo una barra con totales, estado, "Ver detalles" y botones de accion.
    Por debajo de 1200 px NO se aplica nada de esto: cada pantalla conserva su layout de siempre, salvo las que agregan la clase
-   .fc-angosto a su .fc-top (Movimientos, Stock y Elaborados > Index y Egresos de Caja): en escritorio con mouse y menos de 1200 px usan el bloque
-   "Escritorio ANGOSTO" del final de esta hoja (renglones compactos).
+   .fc-angosto a su .fc-top (Movimientos, Stock y Elaborados > Index, Egresos de Caja y, desde 2026-12-07, Stock y Elaborados > Lineas,
+   Expendios generados y Cajas abiertas): en escritorio con mouse y menos de 1200 px usan el bloque "Escritorio ANGOSTO" del final de
+   esta hoja (renglones compactos). Las que ademas llevan .fc-angosto-barra ordenan la barra como en >= 1200 px.
 
    Como se usa (ver Movimientos, Stock y Elaborados > Index):
    - Un contenedor .fc-top envuelve todo lo que va arriba de la tabla.
@@ -165,8 +166,9 @@
     /* ---- Escritorio ANGOSTO (2026-11-13, docs/DECISIONS.md "Filtros compactos en escritorio angosto") ----
        Ventana del navegador o ventana independiente de menos de 1200 px con mouse (hover + pointer fine: el celular y la tablet NO entran y
        siguen con el layout de siempre). Objetivo: que botones y filtros ocupen poca altura (~135 px en vez de ~600) y la tabla gane lugar.
-       Es OPT-IN: solo actua en las pantallas cuyo .fc-top lleva ademas la clase .fc-angosto (Movimientos, Stock y Elaborados > Index), porque
-       las demas pantallas que usan esta plantilla (Reportes, Cajas, Expendios, Lineas) tienen otra estructura y no se verificaron aca.
+       Es OPT-IN: solo actua en las pantallas cuyo .fc-top lleva ademas la clase .fc-angosto (lista en la cabecera de esta hoja); cada pantalla
+       nueva que la active se verifica en el navegador, porque la estructura de cada una difiere. Reportes no la usa: tiene su propio
+       bloque de escritorio angosto (Reportes/Index.cshtml, 2026-11-25).
        Diferencia con >= 1200 px: los filtros NO van en una sola fila (no entran) sino en renglones que se acomodan solos (flex-wrap): las
        filas .fc-fila (Origen/Destino, Desde/Hasta/Buscar) siguen siendo un renglon cada una y la etiqueta va a la izquierda del campo, no arriba.
        No cambia ningun id, name ni JS: el aviso de fechas pendientes (Buscar ambar + texto de estado) ya es independiente del ancho. */
@@ -398,6 +400,43 @@
         /* Etiquetas largas de tarjeta: solo se muestran completas en la version angosta de celular. */
         body.app-shell .fc-top.fc-angosto .fc-oculto-escritorio {
             display: none;
+        }
+
+        /* ---- Variante "barra" (.fc-angosto-barra, 2026-12-07, docs/DECISIONS.md "Compacto en escritorio angosto: Lineas, Expendios,
+           Cajas y Reportes") ----
+           Para pantallas con pocos botones de accion (Volver, PDF/Excel), donde la regla de arriba los estiraria a un renglon entero.
+           Ordena la barra como en >= 1200 px: filtros (renglon propio) | totales | estado | "Ver detalles" | botones a la derecha.
+           .fc-acciones va con selector descendiente porque en algunas pantallas vive dentro de un .fc-contents (que se disuelve). */
+        body.app-shell .fc-top.fc-angosto.fc-angosto-barra > .fc-card {
+            order: 0;
+        }
+
+        body.app-shell .fc-top.fc-angosto.fc-angosto-barra > .fc-totales {
+            order: 1;
+        }
+
+        body.app-shell .fc-top.fc-angosto.fc-angosto-barra > .fc-estado {
+            order: 2;
+        }
+
+        body.app-shell .fc-top.fc-angosto.fc-angosto-barra > .fc-vista {
+            order: 3;
+        }
+
+        body.app-shell .fc-top.fc-angosto.fc-angosto-barra .fc-acciones {
+            order: 4;
+            flex: 0 1 auto;
+            margin-left: auto;
+        }
+
+        /* Con "Ver detalles" en la barra, ese interruptor ya empuja todo a la derecha: los botones van pegados a el (dos margin-left:auto
+           repartirian el espacio y el interruptor quedaria flotando en el medio). */
+        body.app-shell .fc-top.fc-angosto.fc-angosto-barra:has(> .fc-vista) .fc-acciones {
+            margin-left: 0;
+        }
+
+        body.app-shell .fc-top.fc-angosto.fc-angosto-barra .fc-acciones .btn {
+            flex: 0 0 auto;
         }
     }
 

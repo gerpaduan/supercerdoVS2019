@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-07 - Compacto en escritorio angosto: Lineas, Expendios, Cajas y Reportes
+
+- **Cambio:** en una ventana de escritorio de menos de 1200 px con mouse, filtros, totales y tarjetas pasan a renglones compactos en Stock, Elaborados, Compras, Movimientos y Ventas › Lineas, Expendios generados y Cajas abiertas; en Reportes, los totales van como etiquetas de una línea y la tabla con la letra de ≥ 1200 px. Celular, tablet y ≥ 1200 px sin cambios. Detalle en `docs/DECISIONS.md` (2026-12-07).
+- **Archivos:** `WebCore/Views/Shared/_FiltrosCompactosStyles.cshtml`, `WebCore/Views/Shared/_LineasAgrupadasStyles.cshtml`, `WebCore/Views/{Stock,Elaborados,Compras,Movimientos,Ventas}/Lineas.cshtml`, `WebCore/Views/PuntosExpendio/ExpendiosGenerados.cshtml`, `WebCore/Views/Cajas/CajasAbiertas.cshtml`, `WebCore/Views/Reportes/Index.cshtml`; manuales de las 8 pantallas y el índice del manual (regenerado con `scripts/check-ayuda.ps1`); `docs/DECISIONS.md` (2026-12-07).
+- **Verificado** (navegador integrado, usuario de prueba ya borrado): a 1100 px con el menú lateral, lo que hay arriba del primer registro baja de 465-576 px a 152-219 px en las cinco Lineas, de 267 a 163 en Expendios y de 145 a 66 en Cajas; los totales de Reportes, de 101 a 58. A 1366 px sin cambios. `dotnet test WebCore.Tests`: 450 de 450 correctos.
+- **Pendiente:** verlo en tu Chrome real; no se vio el aviso de fechas sin aplicar en la ventana angosta ni el modo oscuro; grupos C y D de la maqueta.
+
 ## 2026-12-05 - Fusion SuperCerdo: planilla para que el usuario decida cada union de personas SL -> SM
 
 - **Cambio:** `candidatos-personas.ps1` (nuevo) arma `C:\backups\fusion-personas-AAAAMMDD.csv` con la persona de SM sugerida para cada una de SL; `fusionar.ps1 -DecisionesPersonas` usa esa planilla en vez de la union automatica; las fichas unidas se completan con los datos de SL en los campos vacios de SM; reglas `vaciaensl` para `FormatosCodigoBarras` y `PosClaveUnica`. Ver `docs/DECISIONS.md` (2026-12-05).

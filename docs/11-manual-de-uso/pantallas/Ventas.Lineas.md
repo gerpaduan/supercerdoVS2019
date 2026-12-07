@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 3
 permiso: PENDIENTE (la acción no valida un permiso propio; a los usuarios de producción les pide elegir el operador de Ventas antes de entrar)
-revisada: 2026-11-27
+revisada: 2026-12-07
 ---
 ## Para qué sirve
 Ver **cada venta con sus líneas** (producto, cantidad en kilos, precio y total de cada línea) de un período, con una tarjeta por venta. Sirve para revisar qué se vendió producto por producto y para **exportarlo a PDF o Excel**.
@@ -105,6 +105,12 @@ Reglas:
 
 ## Notas
 - PENDIENTE: qué permiso o rol muestra la entrada de esta pantalla en el menú (no verificado contra el código en esta revisión).
+
+## En una ventana angosta con mouse (desde el 2026-12-07)
+- Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, los filtros van en **renglones compactos**: campos y botones más bajos, con la etiqueta chica arriba de cada campo. **Forma de pago** va en el último renglón, con sus seis botones en una línea y la etiqueta a la izquierda (entre los demás campos partía sus botones en dos líneas y apretaba Cliente y Vendedor).
+- Los cuatro totales van en **un solo renglón** (antes, de a dos).
+- El aviso de fechas sin aplicar aparece en su propio renglón; sin nada que avisar, no ocupa lugar.
+- Lo que hay arriba de la primera venta pasa de unos 465 a unos 180 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
 
 ## En el celular
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Los totales van de a dos.

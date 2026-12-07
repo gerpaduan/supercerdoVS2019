@@ -17,8 +17,9 @@
     @Html.AntiForgeryToken()
 
     @* Bloque superior: en escritorio (>= 1200 px) los filtros van en una sola fila (estilos en Shared/_FiltrosCompactosStyles,
-       --fc-cols en el <style> de esta vista); por debajo de 1200 px conserva el orden de siempre. *@
-    <div class="fc-top">
+       --fc-cols en el <style> de esta vista); por debajo de 1200 px conserva el orden de siempre.
+       Escritorio angosto (< 1200 px con mouse, 2026-12-07): .fc-angosto (campos de 1.95 rem y sin "Resultados actualizados" inactivo). *@
+    <div class="fc-top fc-angosto">
     <div class="card shadow-sm mb-3 cajas-panel-card fc-card">
         <div class="card-body">
             <form id="formFiltros">

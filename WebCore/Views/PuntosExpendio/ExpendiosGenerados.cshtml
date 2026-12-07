@@ -16,8 +16,10 @@
 <div class="container-fluid expendios-page">
     @* Escritorio (>= 1200 px, pedido 2026-10-30, mismo criterio que Compras > Index): filtros en una fila y debajo UNA barra con
        totales, aviso de fechas y botones (Ver solo lineas / PDF / Excel). Por debajo de 1200 px conserva el orden de siempre.
-       Estilos compartidos en Shared/_FiltrosCompactosStyles; los propios de esta pantalla, mas abajo. *@
-    <div class="fc-top">
+       Estilos compartidos en Shared/_FiltrosCompactosStyles; los propios de esta pantalla, mas abajo.
+       Escritorio angosto (< 1200 px con mouse, 2026-12-07): .fc-angosto + .fc-angosto-barra; los filtros quedan en dos renglones
+       (fechas, estado, sucursal, sector y Buscar / cliente, producto y usuario) con los mismos anchos que en >= 1200 px. *@
+    <div class="fc-top fc-angosto fc-angosto-barra">
     <div class="d-sm-flex align-items-center justify-content-between mb-3 fc-contents">
         <div class="fc-oculto-escritorio">
             <p class="mb-0 text-muted">Consulta general de expendios registrados en la empresa.</p>
@@ -296,8 +298,10 @@
 
     /* Escritorio (_FiltrosCompactosStyles aporta la barra, la altura de campos y el aviso de fechas). Los filtros no usan la
        grilla .fc-c1...: son 9 campos y las fechas llevan hora con segundos, asi que en pantallas medianas (con menu lateral
-       quedan ~940 px utiles) no entran en una fila. Con flex + wrap quedan en una fila si entran y pasan a dos si no. */
-    @@media (min-width: 1200px) {
+       quedan ~940 px utiles) no entran en una fila. Con flex + wrap quedan en una fila si entran y pasan a dos si no.
+       Desde 2026-12-07 aplica tambien en escritorio angosto (< 1200 px con mouse; el .fc-top lleva .fc-angosto): ahi cada .fc-fila es
+       un renglon propio (ver _FiltrosCompactosStyles) y no se disuelve. */
+    @@media (min-width: 1200px), (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
         body.app-shell .fc-card .expendios-filtros {
             display: flex;
             flex-wrap: wrap;
@@ -350,6 +354,12 @@
             gap: 1rem;
         }
 
+        /* Escritorio angosto: cada .fc-fila es un renglon flex; sin los margenes negativos de .form-row (sobresalian de la tarjeta). */
+        body.app-shell .fc-top.fc-angosto .expendios-filtros > .form-row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+
         /* Botones de la barra (Ver solo lineas / PDF / Excel): a la altura de Buscar y pegados a la derecha. */
         body.app-shell .fc-top .fc-acciones {
             order: 4;
@@ -361,6 +371,14 @@
         body.app-shell .fc-top .fc-acciones .btn {
             font-size: .84rem;
             padding: .15rem .6rem;
+        }
+    }
+
+    /* Solo escritorio angosto: _FiltrosCompactosStyles fija 11.6 rem de minimo a las fechas con hora; con la columna de 11 rem el campo
+       "Fecha desde" se montaba sobre "Fecha hasta". */
+    @@media (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
+        body.app-shell .fc-top.fc-angosto .fc-card .expendios-filtros .ef-fecha {
+            flex: 0 0 11.6rem;
         }
     }
 </style>

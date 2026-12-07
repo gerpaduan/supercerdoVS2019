@@ -5,19 +5,19 @@ rol: usuario
 modulo: Elaborados
 orden: 6
 permiso: PENDIENTE
-revisada: 2026-11-25
+revisada: 2026-12-07
 ---
 ## Para qué sirve
 Listado de **cada ingrediente utilizado** en los elaborados registrados (una fila por ingrediente de cada registro), por sucursal y fechas.
 
 ## Filtros
-- En la **computadora** (pantalla de 1200 px o más) los filtros van en **una sola fila**: **Fecha desde**, **Fecha hasta** (con hora y segundos), **Sucursal**, **Descripcion** y **Buscar**. Debajo, en una barra, van los totales, el aviso de anuladas y el interruptor **Filtrar solo ingredientes**. En pantallas más angostas se ven apilados, como antes.
-- Al cambiar la **sucursal** o las **fechas** hay que tocar **Buscar**. Mientras tanto, en la computadora, el botón **Buscar** se pone **amarillo** y el texto de estado dice *Cambiaste sucursal o fechas: tocá Buscar para actualizar.*; en pantallas angostas aparece la alerta amarilla de siempre.
+- En la **computadora** (pantalla de 1200 px o más) los filtros van en **una sola fila**: **Fecha desde**, **Fecha hasta** (con hora y segundos), **Sucursal**, **Descripcion** y **Buscar**. Debajo, en una barra, van los totales, el aviso de anuladas y el interruptor **Filtrar solo ingredientes**. En una **ventana angosta con mouse** también se compactan (ver *En una ventana angosta con mouse*, más abajo); en el celular y la tablet se ven apilados, como antes.
+- Al cambiar la **sucursal** o las **fechas** hay que tocar **Buscar**. Mientras tanto, en la computadora, el botón **Buscar** se pone **amarillo** y el texto de estado dice *Cambiaste sucursal o fechas: tocá Buscar para actualizar.* (también en una ventana angosta con mouse); en el celular y la tablet aparece la alerta amarilla de siempre.
 - **Descripcion** y **Filtrar solo ingredientes** filtran en vivo, sin tocar Buscar.
 
 ## Tarjetas de totales
 - **Total Kg lineas** y **Total lineas**: suma de cantidades y cantidad de filas de la búsqueda, **sin contar las anuladas** (las que tienen algo en *Estado*).
-- Las anuladas siguen apareciendo en la tabla (fila amarilla). Si hay alguna en la búsqueda, junto a las tarjetas (en la computadora) o debajo de ellas (en pantallas angostas), en letra chica, dice cuántas *"anuladas excluidas del total de Kg y de lineas"*.
+- Las anuladas siguen apareciendo en la tabla (fila amarilla). Si hay alguna en la búsqueda, junto a las tarjetas (en la computadora, también en una ventana angosta con mouse) o debajo de ellas (en el celular y la tablet), en letra chica, dice cuántas *"anuladas excluidas del total de Kg y de lineas"*.
 - Las tarjetas y el aviso **siguen el filtro en vivo**: se recalculan al escribir en *Descripcion* y al marcar *Filtrar solo ingredientes*, con las líneas que quedan visibles.
 
 ## Fórmula secreta
@@ -25,6 +25,11 @@ De los registros cuyo producto tiene una fórmula [secreta](ayuda:concepto/formu
 
 ## Resto de la pantalla
 PENDIENTE: documentar qué hace exactamente "Filtrar solo ingredientes" y el botón *Seleccionar* (no verificado contra el código en esta revisión).
+
+## En una ventana angosta con mouse (desde el 2026-12-07)
+- Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, los filtros van en **renglones compactos** (campos y botones más bajos, con la etiqueta chica arriba de cada campo) y debajo, en **una barra**, los dos totales como **etiquetas de una línea**, el aviso de anuladas en letra chica (si no entra completo, termina en «…») y **Filtrar solo ingredientes** a la derecha. Es el mismo arreglo que [Elaborados](ayuda:pantalla/Elaborados.Index) en ese ancho.
+- El texto *Resultados actualizados.* no se muestra; el aviso de sucursal o fechas sin aplicar sí, en su propio renglón, con **Buscar** en ámbar.
+- Lo que hay arriba de la tabla (contando las pestañas) pasa de unos 570 a unos 220 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
 
 ## En el celular
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Los totales van de a dos.
