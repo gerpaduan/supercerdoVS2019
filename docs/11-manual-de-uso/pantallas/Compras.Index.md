@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 1
 permiso: Compra.VerCompras (sin el permiso se muestra "Acceso denegado"; a los usuarios de producción les pide elegir el operador de Compras antes de entrar)
-revisada: 2026-11-25
+revisada: 2026-12-07
 ---
 ## Para qué sirve
 Ver las **compras de un período** (proveedor, tipo, cantidad, total, sucursal) y abrir el detalle de cada una.
@@ -27,6 +27,12 @@ Ver las **compras de un período** (proveedor, tipo, cantidad, total, sucursal) 
 
 ## Notas
 - PENDIENTE: el detalle de cada columna y el de las acciones de fila no se revisó en esta versión.
+
+## En una ventana angosta con mouse (desde el 2026-12-07)
+- Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, la pantalla toma el diseño compacto de las pantallas grandes: los filtros van en **dos renglones** de campos más bajos, con la etiqueta chica arriba (1: *Desde*, *Hasta*, *Sucursal*, *Tipo compra*, *Factura* y **Buscar**; 2: *Proveedor*, *Descripcion* y *Titular*).
+- Debajo, en una barra: los totales como etiquetas de una línea y **Vista completa**; **Nueva compra**, **Ver lineas** y **Ver eliminados** quedan chicos, a la derecha (con el menú lateral abierto bajan a un segundo renglón de la barra).
+- El texto *Resultados actualizados.* no se muestra. Si cambiás las fechas sin buscar, **Buscar** se pinta de ámbar y aparece el aviso *Cambiaste las fechas: tocá Buscar para actualizar.* en su propio renglón (en vez de la alerta amarilla grande).
+- Lo que hay arriba de la lista pasa de unos 820 a unos 215 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
 
 ## En el celular
 - En pantallas angostas (celular) cada compra se ve como **tarjeta**: arriba el **proveedor**, después fecha, nro. de remito/factura, tipo, unidades/kg, medias reses, **total** y sucursal. No hace falta desplazarse de costado.

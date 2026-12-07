@@ -41,7 +41,8 @@
     }
 
     @* Bloque superior: en escritorio (>= 1200 px) los filtros van en una sola fila y debajo una barra con
-       totales, estado, "Vista completa" y botones. Por debajo de 1200 px es un contenedor de bloque que
+       totales, estado, "Vista completa" y botones; en el escritorio angosto (< 1200 px con mouse, desde 2026-12-07)
+       igual pero con los filtros en dos renglones. En celular y tablet es un contenedor de bloque que
        conserva el orden de siempre (acciones, filtros, totales, vista completa). *@
     <div class="compras-top">
     <div class="d-flex flex-wrap align-items-center mb-3 compras-acciones-header">
@@ -299,7 +300,10 @@
         line-height: 1.15;
     }
 
-    @@media (min-width: 1200px) {
+    @* Desde 2026-12-07 este bloque vale tambien en el escritorio ANGOSTO (< 1200 px con mouse, el mismo rango de
+       _FiltrosCompactosStyles): celular y tablet no entran (hover/pointer). El bloque "Escritorio angosto" de mas abajo
+       reacomoda la fila unica de filtros en dos renglones, porque a 1100 px con el menu lateral no entra. *@
+    @@media (min-width: 1200px), (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
         .compras-index-page .mb-3 {
             margin-bottom: .85rem !important;
         }
@@ -497,7 +501,8 @@
     /* Escritorio angosto (1200-1399 px; con el menu lateral quedan ~940 px utiles): totales + vista completa + botones
        ocupan todo el renglon, asi que el texto de estado inactivo se oculta. El aviso de fechas pendientes
        si se muestra, en su propio renglon debajo de la barra, mientras dure. */
-    @@media (min-width: 1200px) and (max-width: 1399.98px) {
+    @* Tambien en el escritorio angosto (< 1200 px con mouse, desde 2026-12-07): ahi entra todavia menos. *@
+    @@media (min-width: 1200px) and (max-width: 1399.98px), (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
         body.app-shell .compras-index-page .compras-estado:not(.compras-estado-pendiente) {
             display: none;
         }
@@ -505,6 +510,40 @@
         body.app-shell .compras-index-page .compras-estado.compras-estado-pendiente {
             order: 5;
             flex: 0 0 100%;
+        }
+    }
+
+    /* Escritorio ANGOSTO (< 1200 px con mouse; pedido 2026-12-07, docs/DECISIONS.md): la fila unica de filtros de
+       >= 1200 px no entra, asi que va en dos renglones de 6 columnas:
+         1) Desde | Hasta | Sucursal | Tipo compra | Factura | Buscar
+         2) Proveedor (3 columnas) | Descripcion | Titular (2 columnas)
+       Sin Factura (base sin comprobantes) Tipo toma su lugar; sin Titular (menos de 2 titulares) Descripcion se estira.
+       Los botones (Nueva compra, Ver lineas, Ver eliminados) quedan a la derecha de la barra de totales. */
+    @@media (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
+        body.app-shell .compras-index-page .compras-filtros-stack {
+            grid-template-columns: 8.6rem 8.6rem minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 5.5rem;
+        }
+
+        body.app-shell .compras-index-page .compras-f-desde { grid-column: 1; grid-row: 1; }
+        body.app-shell .compras-index-page .compras-f-hasta { grid-column: 2; grid-row: 1; }
+        body.app-shell .compras-index-page .compras-filtro-sucursal { grid-column: 3; grid-row: 1; }
+        body.app-shell .compras-index-page .compras-f-tipo { grid-column: 4; grid-row: 1; }
+        body.app-shell .compras-index-page .compras-f-factura { grid-column: 5; grid-row: 1; }
+        body.app-shell .compras-index-page .compras-filtro-accion { grid-column: 6; grid-row: 1; }
+        body.app-shell .compras-index-page .compras-f-proveedor { grid-column: 1 / span 3; grid-row: 2; }
+        body.app-shell .compras-index-page .compras-f-descripcion { grid-column: 4; grid-row: 2; }
+        body.app-shell .compras-index-page .compras-f-titular { grid-column: 5 / span 2; grid-row: 2; }
+
+        body.app-shell .compras-index-page .compras-filtros-stack:not(:has(.compras-f-factura)) .compras-f-tipo {
+            grid-column: 4 / span 2;
+        }
+
+        body.app-shell .compras-index-page .compras-filtros-stack:not(:has(.compras-f-titular)) .compras-f-descripcion {
+            grid-column: 4 / span 3;
+        }
+
+        body.app-shell .compras-index-page .compras-acciones-header {
+            margin-left: auto;
         }
     }
 

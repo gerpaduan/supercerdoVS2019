@@ -120,6 +120,123 @@
         }
     }
 
+    /* ---- Escritorio ANGOSTO (< 1200 px con mouse; pedido 2026-12-07, docs/DECISIONS.md "Compacto en escritorio
+       angosto: Compras, Ventas, Facturas, Formulas, Productos y Pedidos"). Mismo rango que _FiltrosCompactosStyles:
+       celular y tablet no entran (hover/pointer) y >= 1200 px no cambia. OPT-IN: solo el contenedor .vista-venta que
+       lleva ademas .ventas-angosto (Ventas/Index y Ventas/Facturas). El bloque de Ventas conserva su ancho del 60 %
+       (2026-11-26; a 1100 px con el menu lateral son ~490 px), asi que las tres filas del formulario se disuelven
+       (display: contents) en una grilla de 3 columnas (Desde y Hasta necesitan ~11.6 rem cada una):
+         1) Desde | Hasta | Buscar/Aplicar
+         2) Sucursal | Limpiar filtros (Ventas) o Entorno (Facturas, si hay facturas de prueba)
+         3) Vendedor | Cliente
+         4) Forma de pago | Tipo comprobante
+       Campos de 1.95 rem con la etiqueta chica arriba, como en Lineas. Los selectores llevan "body.app-shell" y la
+       clase opt-in para ganarle a ui-refresh.css (min-height 2.75rem) y al <style> de _VentasFacturasFiltrosScripts,
+       que se carga despues. ---- */
+    @@media (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
+        body.app-shell .vista-venta.ventas-angosto > .mb-3,
+        body.app-shell .vista-venta.ventas-angosto > .mb-2 {
+            margin-bottom: .5rem !important;
+        }
+
+        body.app-shell .vista-venta.ventas-angosto .filtros-ventas-card {
+            padding: .5rem .65rem !important;
+        }
+
+        body.app-shell .vista-venta.ventas-angosto .filtros-ventas-stack {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 5.5rem;
+            gap: .4rem .5rem;
+            align-items: start;
+        }
+
+        body.app-shell .vista-venta.ventas-angosto .filtros-fila {
+            display: contents;
+        }
+
+        /* Alerta de fechas sin aplicar: en su renglon entero, debajo de los filtros (oculta con d-none no ocupa lugar). */
+        body.app-shell .vista-venta.ventas-angosto .filtros-ventas-stack > .alert {
+            grid-column: 1 / -1;
+            grid-row: 5;
+        }
+
+        /* Renglon 1 */
+        body.app-shell .vista-venta.ventas-angosto .filtros-fila-fechas > .form-group:nth-child(1) { grid-column: 1; grid-row: 1; }
+        body.app-shell .vista-venta.ventas-angosto .filtros-fila-fechas > .form-group:nth-child(2) { grid-column: 2; grid-row: 1; }
+        body.app-shell .vista-venta.ventas-angosto .filtros-fila-fechas > .filtro-accion { grid-column: 3; grid-row: 1; }
+
+        /* Renglon 2: Sucursal y lo que la acompana (Limpiar filtros en Ventas, Entorno en Facturas). */
+        body.app-shell .vista-venta.ventas-angosto .filtros-fila-sucursal > .form-group:nth-child(1) { grid-column: 1; grid-row: 2; max-width: none; }
+        body.app-shell .vista-venta.ventas-angosto .filtros-fila-sucursal > .form-group:nth-child(2) { grid-column: 2 / span 2; grid-row: 2; max-width: none; }
+
+        /* Renglones 3 y 4 */
+        body.app-shell .vista-venta.ventas-angosto .filtros-fila-busqueda > .form-group:nth-child(1) { grid-column: 1; grid-row: 3; }
+        body.app-shell .vista-venta.ventas-angosto .filtros-fila-busqueda > .form-group:nth-child(2) { grid-column: 2 / span 2; grid-row: 3; }
+        body.app-shell .vista-venta.ventas-angosto .filtros-fila-busqueda > .form-group:nth-child(3) { grid-column: 1; grid-row: 4; }
+        body.app-shell .vista-venta.ventas-angosto .filtros-fila-busqueda > .form-group:nth-child(4) { grid-column: 2 / span 2; grid-row: 4; }
+
+        body.app-shell .vista-venta.ventas-angosto .filtro-label {
+            font-size: .68rem;
+            margin-bottom: .12rem;
+        }
+
+        /* Buscar/Aplicar y Limpiar no tienen etiqueta visible: un relleno del alto de la etiqueta los alinea con los campos. */
+        body.app-shell .vista-venta.ventas-angosto .filtro-accion > .filtro-label {
+            display: block !important;
+        }
+
+        body.app-shell .vista-venta.ventas-angosto .filtros-fila-sucursal > .form-group:has(> #btnLimpiarFiltrosVentas) {
+            justify-self: start;
+            padding-top: calc(.68rem * 1.5 + .12rem);
+        }
+
+        body.app-shell .vista-venta.ventas-angosto #btnLimpiarFiltrosVentas {
+            width: auto;
+        }
+
+        body.app-shell .vista-venta.ventas-angosto .filtros-ventas-card .form-control,
+        body.app-shell .vista-venta.ventas-angosto .filtros-ventas-card .btn,
+        body.app-shell .vista-venta.ventas-angosto .filtro-forma-pago-btn {
+            height: 1.95rem;
+            min-height: 1.95rem;
+            font-size: .82rem;
+            padding: .15rem .5rem;
+            line-height: 1.2;
+            border-radius: .5rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        body.app-shell .vista-venta.ventas-angosto .filtros-ventas-card .filtro-picker-btn {
+            padding: 0 .5rem;
+        }
+
+        body.app-shell .vista-venta.ventas-angosto .fecha-resumen-dia {
+            font-size: .72rem !important;
+            margin-top: .1rem;
+            line-height: 1.15;
+        }
+
+        /* Texto de estado ("Resultados actualizados." / "Actualizando busqueda...") oculto: mientras busca, el boton
+           ya dice "Cargando..." y las fechas sin aplicar las avisa la alerta amarilla, que si se ve. */
+        body.app-shell .vista-venta.ventas-angosto .filtros-ventas-stack > div:last-child:not(.alert) {
+            display: none;
+        }
+
+        body.app-shell .vista-venta.ventas-angosto .ventas-totales-card {
+            padding: 3px 10px !important;
+        }
+
+        body.app-shell .vista-venta.ventas-angosto .vta-acciones .btn,
+        body.app-shell .vista-venta.ventas-angosto .ventas-angosto-volver .btn {
+            font-size: .8rem;
+            line-height: 1.15;
+            padding: .28rem .65rem;
+            min-height: 0;
+        }
+    }
+
     @@media (min-width: 768px) {
         .filtros-fila-fechas {
             grid-template-columns: 1fr 1fr 140px;

@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-07 (b) - Compacto en escritorio angosto: Compras, Ventas, Facturas, Fórmulas, Productos y Pedidos
+
+- **Cambio:** en una ventana de escritorio de menos de 1200 px con mouse, los filtros y botones de Compras › Index, Ventas › Index, Facturas, Elaborados › Fórmulas, Productos y Pedidos pasan a renglones compactos. Celular, tablet y ≥ 1200 px sin cambios. Las otras 24 pantallas de los grupos C y D quedan como están (medidas: ya compactas, diferencia chica o grandes también en 1366). Detalle en `docs/DECISIONS.md` (2026-12-07 (b)).
+- **Archivos:** `WebCore/Views/Compras/Index.cshtml`, `WebCore/Views/Ventas/{_VentasStyles,Index,Facturas}.cshtml`, `WebCore/Views/Elaborados/Formulas.cshtml`, `WebCore/Views/Productos/Index.cshtml`, `WebCore/Views/Pedidos/Index.cshtml`; manuales de las 6 pantallas y el índice del manual.
+- **Verificado** (navegador integrado, usuario de prueba ya borrado): a 1100 px con el menú lateral, lo que hay arriba de la lista baja en Compras de 820 a 217 px, en Ventas de 475 a 324, en Facturas de 475 a 309, en Fórmulas de 323 a 102, en Productos de 223 a 126 y en Pedidos de 162 a 65. A 1366 px sin cambios. `dotnet test WebCore.Tests`: 450 de 450 correctos.
+- **Pendiente:** verlo en tu Chrome real y en modo oscuro.
+
 ## 2026-12-07 - Video del POS rehecho: todas las acciones de la pantalla, en resumen
 
 - **Cambio:** `tutorial-venta.mp4` pasa a ser un recorrido rápido (2:34, antes era más largo) con una frase por acción.

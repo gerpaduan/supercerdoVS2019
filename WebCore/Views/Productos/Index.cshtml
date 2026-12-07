@@ -43,12 +43,14 @@
         : "";
 }
 
-<div class="container-fluid productos-wrap">
+@* .productos-angosto: barra de botones, buscador y contador compactos en el escritorio angosto (< 1200 px con mouse),
+   ver el bloque "Escritorio ANGOSTO" del <style> de esta vista. *@
+<div class="container-fluid productos-wrap productos-angosto">
 
     <!-- =========================
          TOOLBAR (acciones globales)
          ========================= -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2 productos-toolbar">
         <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
             <div class="d-flex flex-wrap gap-2">
 
@@ -169,7 +171,7 @@
     <!-- =========================
          BUSCADOR + contador
          ========================= -->
-    <div class="row mb-2">
+    <div class="row mb-2 productos-buscador-fila">
         <div class="col-lg-6 col-md-8">
             <div class="input-group">
                 <input type="text" id="buscador" class="form-control" placeholder="Buscar por código o nombre...">
@@ -3769,6 +3771,73 @@
 
         .tabla-productos thead th {
             font-size: .69rem !important;
+        }
+    }
+
+    /* ---- Escritorio ANGOSTO (< 1200 px con mouse; pedido 2026-12-07, docs/DECISIONS.md "Compacto en escritorio angosto:
+       Compras, Ventas, Facturas, Formulas, Productos y Pedidos"). Mismo rango que _FiltrosCompactosStyles: celular y tablet no
+       entran (hover/pointer) y >= 1200 px no cambia. Con el menu lateral abierto los botones de la barra partian en dos renglones
+       de 2.75 rem: aca van mas chicos para entrar en uno (si no entran, bajan igual que antes), el buscador de 1.95 rem y el
+       contador "Mostrando N de M" a su derecha. Selectores con "body.app-shell" + .productos-angosto para ganarle a ui-refresh.css. ---- */
+    @@media (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
+        body.app-shell .productos-wrap.productos-angosto .productos-toolbar {
+            margin-bottom: .5rem !important;
+            gap: .35rem .3rem;
+            justify-content: flex-start !important;
+        }
+
+        /* Los contenedores de los botones se disuelven: botones e interruptores comparten el flujo de la barra, asi lo que
+           no entra en el primer renglon (con el menu lateral, "Ajuste por forma de pago") queda junto a los interruptores
+           y no en un tercer renglon. */
+        body.app-shell .productos-wrap.productos-angosto .productos-toolbar > .d-flex:first-child,
+        body.app-shell .productos-wrap.productos-angosto .productos-toolbar > .d-flex:first-child > .d-flex {
+            display: contents !important;
+        }
+
+        body.app-shell .productos-wrap.productos-angosto .productos-toolbar > .d-flex:last-child {
+            margin-left: auto;
+            column-gap: .75rem;
+        }
+
+        body.app-shell .productos-wrap.productos-angosto .productos-toolbar .btn {
+            min-height: 1.95rem;
+            font-size: .78rem;
+            line-height: 1.2;
+            padding: .3rem .5rem;
+            white-space: nowrap;
+        }
+
+        body.app-shell .productos-wrap.productos-angosto .productos-toolbar .custom-control-label {
+            font-size: .84rem;
+            white-space: nowrap;
+        }
+
+        body.app-shell .productos-wrap.productos-angosto .productos-buscador-fila > [class*="col-"] {
+            flex: 0 0 100%;
+            max-width: 100%;
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+        }
+
+        body.app-shell .productos-wrap.productos-angosto .productos-buscador-fila .input-group {
+            flex: 0 1 26rem;
+            width: auto;
+        }
+
+        body.app-shell .productos-wrap.productos-angosto .productos-buscador-fila .input-group > .form-control,
+        body.app-shell .productos-wrap.productos-angosto .productos-buscador-fila .input-group .btn {
+            height: 1.95rem;
+            min-height: 1.95rem;
+            font-size: .84rem;
+            padding: .15rem .5rem;
+            line-height: 1.2;
+        }
+
+        body.app-shell .productos-wrap.productos-angosto .productos-buscador-fila .input-group + .mt-2 {
+            margin-top: 0 !important;
+            font-size: .84rem;
+            white-space: nowrap;
         }
     }
 

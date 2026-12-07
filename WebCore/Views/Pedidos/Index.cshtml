@@ -14,7 +14,8 @@
     DateTime hasta = ViewBag.Hasta is DateTime hh ? hh : DateTime.Today;
 }
 
-<div class="container-fluid pedidos-index-page">
+@* .pedidos-angosto: filtros en un renglon compacto en el escritorio angosto (< 1200 px con mouse), ver el <style> de esta vista. *@
+<div class="container-fluid pedidos-index-page pedidos-angosto">
     @Html.AntiForgeryToken()
 
     @if (!disponible)
@@ -82,6 +83,32 @@
     @@media (min-width: 1200px) {
         .pedidos-index-page .form-control { min-height: 2.15rem; font-size: .84rem; }
         .pedidos-index-page .table { font-size: .8rem; }
+    }
+
+    /* Escritorio ANGOSTO (< 1200 px con mouse; pedido 2026-12-07, docs/DECISIONS.md "Compacto en escritorio angosto: Compras,
+       Ventas, Facturas, Formulas, Productos y Pedidos"). Mismo rango que _FiltrosCompactosStyles: celular y tablet no entran
+       (hover/pointer) y >= 1200 px no cambia. Los seis filtros en un renglon: anchos fijos chicos para fechas, sucursal y
+       usuario, y el texto toma lo que sobra (antes, con su minimo de 10 rem, bajaba de renglon con el menu lateral abierto).
+       Selectores con "body.app-shell" + .pedidos-angosto para ganarle a ui-refresh.css (min-height 2.75rem). */
+    @@media (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
+        body.app-shell .pedidos-index-page.pedidos-angosto > .card:first-of-type > .card-body { padding: .5rem .65rem; }
+        body.app-shell .pedidos-index-page.pedidos-angosto > .card.mb-3 { margin-bottom: .6rem !important; }
+        body.app-shell .pedidos-index-page.pedidos-angosto .pedidos-filtros { flex-wrap: nowrap; gap: .5rem; }
+        body.app-shell .pedidos-index-page.pedidos-angosto .pedidos-filtros > .form-group { flex: 0 0 auto; }
+        body.app-shell .pedidos-index-page.pedidos-angosto .pedidos-filtros > .form-group:has(> input[type="date"]) { width: 8.6rem; }
+        body.app-shell .pedidos-index-page.pedidos-angosto .pedidos-filtros > .form-group:has(> select) { width: 7.5rem; }
+        body.app-shell .pedidos-index-page.pedidos-angosto .pedidos-filtros > .form-group:has(> #filtroUsuario) { width: 8rem; }
+        body.app-shell .pedidos-index-page.pedidos-angosto .pedidos-filtros > .pedidos-texto { flex: 1 1 auto; min-width: 7rem; }
+        body.app-shell .pedidos-index-page.pedidos-angosto .pedidos-label { font-size: .68rem; margin-bottom: .12rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        body.app-shell .pedidos-index-page.pedidos-angosto .pedidos-filtros .form-control,
+        body.app-shell .pedidos-index-page.pedidos-angosto .pedidos-filtros .btn {
+            height: 1.95rem;
+            min-height: 1.95rem;
+            font-size: .84rem;
+            padding: .15rem .5rem;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
     }
 </style>
 

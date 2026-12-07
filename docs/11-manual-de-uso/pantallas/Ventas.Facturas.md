@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 2
 permiso: Venta.VerVentas (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-11-10
+revisada: 2026-12-07
 ---
 ## Para qué sirve
 Ver las **facturas electrónicas emitidas** (con CAE) de un período: factura, nota de crédito, a quién y cuánto. Desde acá también se puede cargar una **nueva factura** sin venta.
@@ -28,3 +28,9 @@ Ver las **facturas electrónicas emitidas** (con CAE) de un período: factura, n
 
 ## Notas
 - PENDIENTE: no se verificó en esta revisión qué permiso muestra la entrada de esta pantalla en el menú ni el detalle del botón **Nueva factura**.
+
+## En una ventana angosta con mouse (desde el 2026-12-07)
+- Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, los filtros van en **renglones compactos** (campos y botones más bajos, con la etiqueta chica arriba): 1) *Desde*, *Hasta* y **Aplicar**; 2) *Sucursal* (y *Entorno*, si hay facturas de prueba); 3) *Vendedor* y *Cliente*; 4) *Forma de pago* y *Tipo comprobante*. El bloque conserva su ancho (el 60 % de la pantalla), por eso van de a dos.
+- El texto *Resultados actualizados.* no se muestra. El aviso amarillo de fechas sin aplicar sí, en su propio renglón debajo de los filtros.
+- **Ventas** (volver) y **Nueva factura** (arriba) y la franja de cantidad y total quedan un poco más bajos.
+- Lo que hay arriba de la lista pasa de unos 475 a unos 310 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.

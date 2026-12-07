@@ -6,7 +6,9 @@
     string successMessage = TempData["ElaboradosSuccessMessage"] as string ?? "";
 }
 
-<div class="container-fluid px-2 px-md-3 elaborados-page">
+@* .formulas-angosto: pestanas, filtro, "Ver detalles" y "Nueva formula" compactos en el escritorio angosto (< 1200 px con mouse),
+   ver el <style> de esta vista. *@
+<div class="container-fluid px-2 px-md-3 elaborados-page formulas-angosto">
     @if (!string.IsNullOrWhiteSpace(successMessage))
     {
         <div id="formulasSuccessAlert" class="alert alert-success alert-dismissible fade show" role="alert">
@@ -19,7 +21,7 @@
 
     @Html.Partial("~/Views/Elaborados/_Tabs.cshtml", Model.Tabs)
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 formulas-acciones">
         <div></div>
         @if (Model.PuedeCrear)
         {
@@ -51,7 +53,7 @@
 
     @Html.AntiForgeryToken()
 
-    <div class="d-flex justify-content-end align-items-center mb-2">
+    <div class="d-flex justify-content-end align-items-center mb-2 formulas-vista">
         <div class="custom-control custom-switch">
             <input type="checkbox" class="custom-control-input" id="switchVistaCompletaFormulas">
             <label class="custom-control-label" for="switchVistaCompletaFormulas">Ver detalles</label>
@@ -236,6 +238,125 @@
         color: #6c757d;
         line-height: 1.1;
         margin-top: .12rem;
+    }
+
+    /* Escritorio ANGOSTO (< 1200 px con mouse; pedido 2026-12-07, docs/DECISIONS.md "Compacto en escritorio angosto: Compras,
+       Ventas, Facturas, Formulas, Productos y Pedidos"). Mismo rango que _FiltrosCompactosStyles: celular y tablet no entran
+       (hover/pointer) y >= 1200 px no cambia. La pagina pasa a una grilla de 3 columnas:
+         pestanas (en un renglon que se desliza si no entran)
+         filtro Elaborado + Buscar | Ver detalles | Nueva formula
+         tabla
+       "dense": las tres piezas del segundo renglon (en el HTML: Nueva formula, filtro, Ver detalles) se acomodan en el mismo
+       renglon aunque arriba aparezca el aviso de guardado.
+       Selectores con "body.app-shell" + .formulas-angosto para ganarle a ui-refresh.css (min-height 2.75rem). */
+    @@media (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
+        body.app-shell .elaborados-page.formulas-angosto {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            grid-auto-flow: row dense;
+            column-gap: .75rem;
+            align-items: center;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto > * {
+            grid-column: 1 / -1;
+            min-width: 0;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto > .elaborados-filtros-card {
+            grid-column: 1;
+            margin-bottom: .5rem !important;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto > .formulas-vista {
+            grid-column: 2;
+            margin-bottom: .5rem !important;
+            white-space: nowrap;
+            font-size: .84rem;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto > .formulas-acciones {
+            grid-column: 3;
+            margin-bottom: .5rem !important;
+        }
+
+        /* El <div> vacio que separaba el boton a la derecha no hace falta en la grilla. */
+        body.app-shell .elaborados-page.formulas-angosto > .formulas-acciones > div:empty {
+            display: none;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto .formulas-acciones .btn {
+            white-space: nowrap;
+            font-size: .8rem;
+            min-height: 1.95rem;
+            line-height: 1.2;
+            padding: .3rem .65rem;
+        }
+
+        /* Pestanas en un renglon, mas chicas (como en Carga en celular). */
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-tabs-card {
+            margin-bottom: .5rem !important;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-tabs-card > .card-body {
+            padding: .3rem .4rem !important;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-tabs-nav {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-tabs-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-tabs-nav .nav-link {
+            flex: 0 0 auto;
+            white-space: nowrap;
+            padding: .28rem .65rem;
+            font-size: .8rem;
+        }
+
+        /* Filtro: etiqueta a la izquierda del campo, campo y boton de 1.95 rem. */
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-filtros-card .card-body {
+            padding: .35rem .6rem;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-filtros-grid-formula {
+            grid-template-columns: minmax(0, 1fr) 7rem;
+            gap: .5rem;
+            align-items: center;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-filtros-grid-formula > .form-group:first-child {
+            display: flex;
+            align-items: center;
+            gap: .45rem;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-filtros-grid-formula .elaborados-filtro-label {
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-filtros-grid-formula .elaborados-filtro-accion {
+            grid-column: 2;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-filtros-grid-formula .elaborados-filtro-accion > .elaborados-filtro-label {
+            display: none !important;
+        }
+
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-filtros-card .form-control,
+        body.app-shell .elaborados-page.formulas-angosto .elaborados-filtros-card .btn {
+            height: 1.95rem;
+            min-height: 1.95rem;
+            font-size: .84rem;
+            padding: .15rem .5rem;
+            line-height: 1.2;
+        }
     }
 
     /* Celular: la tarjeta de la formula ya muestra elaborado, codigo, creado y actualizado, asi que el detalle deja solo la

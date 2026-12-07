@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 1
 permiso: Venta.VerVentas (sin el permiso se muestra "Acceso denegado"; a los usuarios de producción les pide elegir el operador de Ventas antes de entrar)
-revisada: 2026-11-27
+revisada: 2026-12-07
 ---
 ## Para qué sirve
 Ver las **ventas de un período**, agrupadas por día, con la cantidad y el total de lo que se está mostrando. Tocando una venta se **despliega** su detalle sin salir de la lista.
@@ -38,6 +38,12 @@ Aparece al tocar *Buscar*, al cambiar la sucursal, al entrar con un período rec
 
 ## Notas
 - PENDIENTE: no se verificó en esta revisión qué permiso muestra la entrada de esta pantalla en el menú.
+
+## En una ventana angosta con mouse (desde el 2026-12-07)
+- Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, los filtros van en **renglones compactos** (campos y botones más bajos, con la etiqueta chica arriba): 1) *Desde*, *Hasta* y **Buscar**; 2) *Sucursal* y **Limpiar filtros**; 3) *Vendedor* y *Cliente*; 4) *Forma de pago* y *Tipo comprobante*. El bloque conserva su ancho (el 60 % de la pantalla), por eso van de a dos.
+- El texto *Resultados actualizados.* no se muestra (mientras busca, el botón dice *Cargando...*). El aviso amarillo de fechas sin aplicar sí, en su propio renglón debajo de los filtros.
+- **Facturas** y **Ver lineas** (arriba) y la franja de cantidad y total quedan un poco más bajos.
+- Lo que hay arriba de la lista pasa de unos 475 a unos 325 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
 
 ## En el celular
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Las fechas van una debajo de otra.

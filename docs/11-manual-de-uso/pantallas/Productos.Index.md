@@ -5,7 +5,7 @@ rol: usuario
 modulo: Productos
 orden: 1
 permiso: Producto.ModificarPrecios para cambiar precios (el botón $ de cada fila y "Precios por selección" quedan deshabilitados sin él); Producto.NuevoCorte para crear, editar y eliminar; Etiqueta.Etiquetas para Etiquetas (PDF)
-revisada: 2026-11-20
+revisada: 2026-12-07
 ---
 
 ## Para qué sirve
@@ -57,3 +57,8 @@ PENDIENTE: documentar la columna de stock por sucursal, la vista completa, las a
 
 ## Leer el código con la cámara (2026-11-20)
 La cámara del catálogo global exige **dos lecturas iguales seguidas**, separadas al menos **0,5 s** (antes la segunda tardaba 2 s). Ahí sigue aceptando solo **EAN-8 y EAN-13** (no UPC-A de 12 dígitos). Detalle y consejos: concepto «Leer códigos de barra con la cámara del celular» (`conceptos/lectura-codigo-barra-camara.md`).
+
+## En una ventana angosta con mouse (desde el 2026-12-07)
+- Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, los botones de arriba (**Nuevo**, **Tipos**, **Marcas**, **Etiquetas (PDF)**, **Precios por selección**, **Ver catálogo global** y **Ajuste por forma de pago**) son más chicos: con el menú lateral abierto ocupan un renglón y medio, y **Vista completa** y **Filtros avanzados** quedan a la derecha del segundo.
+- El buscador es más bajo y el contador *Mostrando N de M productos* va a su derecha.
+- Lo que hay arriba de la tabla pasa de unos 223 a unos 125 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.

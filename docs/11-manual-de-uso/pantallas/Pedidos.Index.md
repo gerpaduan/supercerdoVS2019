@@ -5,7 +5,7 @@ rol: admin
 modulo: Stock
 orden: 5
 permiso: Stock.VerStock (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-10-27
+revisada: 2026-12-07
 alias: Pedidos.Buscar
 ---
 ## Para qué sirve
@@ -33,6 +33,10 @@ Es una **estimación**: cantidad pedida × el **precio de la última compra** de
 ## Si algo no anda
 - *No hay pedidos con esos filtros*: ampliá las fechas o sacá el filtro de usuario/sucursal.
 - *Acceso denegado*: tu usuario no tiene el permiso de ver stock.
+
+## En una ventana angosta con mouse (desde el 2026-12-07)
+- Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, los seis filtros (*Desde*, *Hasta*, *Sucursal*, *Usuario*, *Producto, código o nota* y **Buscar**) van en **un solo renglón** de campos más bajos, con la etiqueta chica arriba. Antes el texto a buscar bajaba a un segundo renglón.
+- El bloque de filtros pasa de unos 160 a unos 65 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
 
 ## En el celular
 - En pantallas angostas (celular) cada pedido se ve como **tarjeta**: el **número** arriba, después fecha, usuario, sucursales, productos, líneas, **total estimado** y la nota (si tiene). **Ver** abre el pedido. No hace falta desplazarse de costado.
