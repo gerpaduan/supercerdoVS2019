@@ -1,5 +1,19 @@
 # Bitacora de cambios
 
+## 2026-12-07 - Video del POS rehecho: todas las acciones de la pantalla, en resumen
+
+- **Cambio:** `tutorial-venta.mp4` pasa a ser un recorrido rápido (2:34, antes era más largo) con una frase por acción.
+  - Cubre: caja, barra de arriba, carga con código, balanza, lector y F10, cliente, renglón (F4), atajos de F1, Comentario y Cancelar venta, cobro y «Venta completada» con el ticket.
+  - Ya no registra factura (tiene su video): no hace falta pasar la empresa a homologación. Cierra el pendiente de DECISIONS 2026-11-09 (frases de 3 renglones).
+- **Generador:** `Scripts/AyudaMedia/Escenarios/Tutorial.cs`, tema `venta` reescrito (`GrabarVentaAsync`).
+  - `PosComun.cs`: en la grabación, `(any-pointer: fine)` responde «no». Desde el 2026-11-25 el clic en «Punto de Venta» abre una ventana aparte con mouse y la grabación no la seguía; afectaba a todos los temas que entran por el menú.
+  - `sql/postventa-limpieza-grabacion.sql` borra también `posclaveunica` del usuario 9101 (tabla de la venta sin conexión, quedaba una fila por venta).
+- **Ayuda:** `Ventas.POS.md`, sección del video y lista de atajos (suma F3, F5, AvPag y `*`).
+- **Verificado:**
+  - Video revisado cuadro por cuadro, con el ticket ampliado: datos ficticios, sin la letra del comprobante; el control de fugas pasó.
+  - Base local: usuario y datos de ejemplo borrados; el conteo final solo difiere en filas de otros usuarios (9160 y 1).
+- **Choque con el volcado de SuperCerdo:** el volcado de hoy a carnisys borró el usuario 9101 y los datos de ejemplo en plena grabación (por eso falló un cobro). El `ventaborrador` id 48 con operador 9101 que anota la entrada del volcado era de ese intento y ya está borrado.
+
 ## 2026-12-07 - Compacto en escritorio angosto: Lineas, Expendios, Cajas y Reportes
 
 - **Cambio:** en una ventana de escritorio de menos de 1200 px con mouse, filtros, totales y tarjetas pasan a renglones compactos en Stock, Elaborados, Compras, Movimientos y Ventas › Lineas, Expendios generados y Cajas abiertas; en Reportes, los totales van como etiquetas de una línea y la tabla con la letra de ≥ 1200 px. Celular, tablet y ≥ 1200 px sin cambios. Detalle en `docs/DECISIONS.md` (2026-12-07).

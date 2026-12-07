@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 0
 permiso: PENDIENTE (no se verificó en esta revisión qué permiso exige la pantalla)
-revisada: 2026-12-03
+revisada: 2026-12-07
 ---
 ## Para qué sirve
 Registrar ventas en el mostrador. **Esta ayuda cubre solo lo que se agregó el 2026-10-19: el saldo de cuenta corriente del cliente y su opción en el ticket, y la opción de no imprimir el nombre de la empresa en el ticket no fiscal; y, desde el 2026-10-20, qué muestra **Mis ventas** (F6); y, desde el 2026-10-21, cobrar el saldo del cliente junto con la venta («El cliente paga ahora»). y, desde el 2026-10-29, el filtro «Persona» del modal Expendios; y, desde el 2026-11-02, el tema gris del POS; y, desde el 2026-11-03, el aviso «Tu sesión se cerró» del POS bloqueado; y, desde el 2026-11-09, la ventana «Venta completada», los atajos, la ventana «Línea de venta» (cantidad, eliminar, bonificar) y los videos tutoriales; y, desde el 2026-11-10, el aviso «Peso inestable» debajo de Cantidad; y, desde el 2026-11-11, qué pasa si te cierran la caja con el POS abierto, el tema gris más oscuro y el botón de brillo de pantalla; y, desde el 2026-11-13, el botón de tamaño de letra del carrito; y, desde el 2026-11-26, vender sin conexión; y, desde el 2026-12-03, la fecha al modificar una venta.** El resto del POS (formas de pago, apertura de caja, borradores) está pendiente de documentar.
@@ -264,17 +264,17 @@ Con un producto pesable y la balanza conectada, si se aprieta **Enter** (o **Agr
 ## Videos tutoriales del punto de venta
 Atajos que muestran los videos (verificados en el código el 2026-11-09):
 - **Código y Enter**: el cursor pasa a la cantidad. Con una **balanza** conectada, el peso entra solo; con el **lector de código de barras**, un producto con código EAN se agrega solo con cantidad 1. **Enter** sobre la cantidad agrega el producto.
-- **Inicio**: el cursor vuelve al código. **F1**: ayuda con todos los atajos. **F2**: cuentas corrientes. **F4**: editar la última línea. **F6**: Mis actividades. **F7**: egreso de caja. **F8**: historial de precios del cliente. **F9**: buscar cliente. **F10**: buscar producto.
+- **Inicio**: el cursor vuelve al código. **F1**: ayuda con todos los atajos. **F2**: cuentas corrientes. **F3**: contador de billetes. **F4**: editar la última línea. **F5**: nueva compra. **F6**: Mis actividades. **F7**: egreso de caja. **F8**: historial de precios del cliente (con un cliente elegido). **F9**: buscar cliente. **F10**: buscar producto. **AvPag**: expendios. **`*`**: activa o desactiva la balanza. (F3, F5, AvPag y `*` verificados en `_ModalAyudaPOS.cshtml` el 2026-12-07.)
 - **Fin**: igual que **Finalizar y cobrar** (no funciona con otra ventana abierta encima).
 - En la forma de pago: **1** a **6** eligen la forma (efectivo, débito, crédito, Cta. Cte., QR, transferencia), **+** activa o desactiva el pago mixto, **/** abre el descuento o recargo al total, **C** tilda «El cliente paga ahora». Con pago mixto, **Fin** confirma.
 - En pagos y cobros de cuenta corriente: **Alt+Enter** guarda. En el egreso de caja: **Alt+B** abre el contador de billetes.
 
 Son de ejemplo: datos ficticios, la balanza, el lector y la impresora están simulados, el email no se envía y las facturas se emitieron en el modo prueba de AFIP (homologación). Debajo de la imagen va el subtítulo y la tecla que se aprieta.
 
-### Vender: caja, productos, formas de pago y «Venta completada»
-Apertura de caja (y la venta rápida sin abrir caja), carga manual, con balanza y con lector, formas de pago y pago mixto, y todas las opciones de **Venta completada**, incluida la factura electrónica con su ticket, PDF y email.
+### Todas las acciones del punto de venta, en resumen
+Recorrido rápido (2:34, rehecho el 2026-12-07) con una frase por acción: abrir la caja (y la venta rápida sin abrirla); la barra de arriba (Cargas, campana, colores, brillo, letra del carrito, Duplicar POS, Inicio); cargar con código y Enter, con balanza y con lector, y buscar con F10; cliente (F9, CF, F8); corregir un renglón (F4); los atajos de F1 (F2, F3, F5, F6, F7, AvPag); Comentario y Cancelar venta; cobrar con Fin y el número de la forma de pago (pago mixto con +, descuento con /); y **Venta completada** con el ticket. El detalle de cada tema está en los videos de abajo.
 
-![Video: vender en el punto de venta, de la apertura de caja a la factura](media:Ventas.POS/tutorial-venta.mp4)
+![Video: todas las acciones del punto de venta, en resumen](media:Ventas.POS/tutorial-venta.mp4)
 
 ### Vender a un cliente con cuenta corriente
 Buscar el cliente (F9) y volver a consumidor final (CF), su saldo, el historial de precios y los presupuestos (F8), cobrar parte de la deuda con la venta («El cliente paga ahora») y el ticket con el saldo.

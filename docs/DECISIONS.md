@@ -1088,7 +1088,7 @@
 - **Regla:** con la franja de subtítulos debajo de la app (80 px, letra de 24, renglones de 78 caracteres), cada frase de un escenario entra en **2 renglones**; si no, se parte en dos frases. Ej.: «Cada forma de pago tiene su número: uno efectivo, dos débito y tres crédito.» + «Cuatro cuenta corriente, cinco QR y seis transferencia. También podés tocar el botón.»
 - **Por qué:** pasó 3 veces (`SinCaja` y `Numeros` del video `venta`, `Reglas` de `misventas`): el tercer renglón se sale de la franja y queda cortado, y solo se nota revisando el video. Se arregla el loop, no la frase (§5.1 del CLAUDE.md): `Grabador.PrepararVocesAsync` corta **antes de grabar** con la lista de frases largas.
 - **Alternativas descartadas:** franja más alta (achica la vista de la app o agranda el video) y letra más chica (el usuario ya la pidió chica el 2026-11-09; más chica se lee mal).
-- **Pendiente:** `tutorial-venta.mp4` todavía tiene las dos frases largas: regenerarlo (la factura del video exige la empresa 1 local en homologación, con OK del usuario).
+- **Resuelto 2026-12-07:** `tutorial-venta.mp4` se rehízo con frases de 2 renglones como recorrido rápido de todas las acciones del POS (pedido del usuario); ya no registra factura, así que no hace falta homologación.
 
 ## 2026-11-09 - Movimientos/Editar: Origen / Destino / Fecha con etiqueta a la izquierda y valores en negrita
 

@@ -71,6 +71,16 @@ internal static class PosComun
         await contexto.AddInitScriptAsync(Overlay.JsHelpers);
         await contexto.AddInitScriptAsync(Overlay.JsTeclas);
         await contexto.AddInitScriptAsync(Impresion.JsInterceptarPdf);
+        // Desde 2026-11-25, con mouse ("(any-pointer: fine)") el clic en "Punto de Venta" del menu abre una ventana
+        // aparte (menu-ventana-independiente.js) que la grabacion no sigue. Solo en la grabacion esa consulta responde
+        // "no", como en un equipo tactil, y el POS se abre en la misma pestaña (2026-12-07).
+        await contexto.AddInitScriptAsync(@"(function () {
+            var original = window.matchMedia.bind(window);
+            window.matchMedia = function (q) {
+                if (/any-pointer:\s*fine/i.test(q)) { var r = original('(max-width: 0px)'); return r; }
+                return original(q);
+            };
+        })();");
         // El tablero del inicio muestra importes de la base (ventas del dia, saldos): en el video solo interesa el
         // menu, asi que en esa pantalla se oculta el contenido (datos ficticios siempre, pedido del usuario).
         await contexto.AddInitScriptAsync(@"(function () {
