@@ -6,6 +6,12 @@
       "runtimeExecutable": "dotnet",
       "runtimeArgs": ["run", "--project", "WebCore/WebCore.csproj", "--urls", "http://localhost:5270"],
       "port": 5270
+    },
+    {
+      "name": "webcore-5272",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "WebCore/WebCore.csproj", "-c", "Release", "--urls", "http://localhost:5272"],
+      "port": 5272
     }
   ]
 }
