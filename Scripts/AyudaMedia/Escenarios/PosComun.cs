@@ -13,6 +13,8 @@ internal static class PosComun
     public const string ClienteEjemplo = "Laura Fernández";
     public const int IdClienteEjemplo = 9000001;
     public const string EmailEjemplo = "laura.fernandez@example.com";
+    // Proveedor ficticio del video "compra" (F5): unico que se deja ver en el buscador de proveedores.
+    public const string ProveedorEjemplo = "Frigorífico San Ceferino";
     // Nombre del usuario de prueba (id 9101, ficticio): unico operador que se deja ver en "Ventas sin guardar".
     public const string OperadorEjemplo = "Martín Gómez";
     // Velocidades (pedido del usuario, 2026-11-09): voz 1,1x (la genera asi Piper) e imagenes 1,4x.
@@ -123,11 +125,11 @@ internal static class PosComun
             ocultar();
             new MutationObserver(ocultar).observe(document, { childList: true, subtree: true });
         })();");
-        // Buscador de clientes (F9): sin filtro lista TODOS los clientes reales (nombres, CUIT). En la grabacion las filas
+        // Buscador de clientes (F9; tambien el de proveedores de la compra, F5 > F9): sin filtro lista TODOS los clientes reales (nombres, CUIT). En la grabacion las filas
         // quedan ocultas por defecto y solo se muestran las permitidas (la clienta ficticia y Consumidor final); el
         // observer marca cada fila apenas entra al DOM, antes de que se pinte (fuga encontrada el 2026-11-09).
         await contexto.AddInitScriptAsync(@"(function () {
-            var permitidos = ['" + ClienteEjemplo + @"', 'CONSUMIDOR FINAL'];
+            var permitidos = ['" + ClienteEjemplo + @"', '" + ProveedorEjemplo + @"', 'CONSUMIDOR FINAL'];
             // Ventas sin guardar (F1): lista las de TODA la sucursal, con usuarios y clientes reales (2026-11-10 habia 5
             // activas en la sucursal del usuario de prueba). Solo se dejan las del operador ficticio; la fila de items
             // (la siguiente, oculta hasta 'Ver items') sigue a la suya.

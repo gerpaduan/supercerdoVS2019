@@ -1,6 +1,6 @@
 -- Borra lo que deja CADA clip del escenario "postventa" en la base de DESARROLLO (rol admin): ventas y lineas del
 -- usuario de prueba 9101, su factura de prueba (homologacion), borradores, la apertura de caja, sus avisos y
--- los ingresos de stock del video "cargas". Correrlo
+-- los ingresos de stock del video "cargas" y la compra del video "compra". Correrlo
 -- entre un clip y otro: si la caja queda abierta, el clip siguiente no muestra la apertura. NO borra el usuario ni los
 -- datos de ejemplo (eso es postventa-limpieza-final.sql).
 BEGIN;
@@ -29,6 +29,9 @@ DELETE FROM notificaciones WHERE mensaje LIKE 'Martín Gómez %';
 -- Cargas desde el POS (video "cargas", 2026-12-07): ingresos de stock del usuario de prueba y sus borradores.
 DELETE FROM corteporcompra WHERE idcompra IN (SELECT idcompra FROM compras WHERE creadopor = 9101);
 DELETE FROM compras WHERE creadopor = 9101;
+-- Compra del video "compra" (F5, 2026-12-08): el ultimo precio por producto del proveedor ficticio (corteproveedor).
+-- Su egreso de caja ("Compra a ...") ya lo borra el DELETE de egresoscaja por creadopor de arriba.
+DELETE FROM corteproveedor WHERE idproveedor = 9000002;
 DELETE FROM borradorgenericoevento WHERE idborrador IN (SELECT id FROM borradorgenerico WHERE idoperador = 9101 OR idusuariosesion = 9101);
 DELETE FROM borradorgenerico WHERE idoperador = 9101 OR idusuariosesion = 9101;
 COMMIT;

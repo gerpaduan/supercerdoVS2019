@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-08 (b) - Video tutorial del POS: compra a un proveedor (F5)
+
+- **Cambio:** video nuevo `tutorial-compra.mp4` (1:40) en la ayuda del POS (Videos tutoriales, enlazado desde «Compra en curso (F5)»): F5, proveedor con F9, remito, Cuenta corriente, líneas con Enter, total, Minimizar y botón amarillo, una compra a la vez, Guardar compra, Mis actividades (F6) con Modificar y Descartar. La ayuda de `Compras.Editar` deja de decir «no se verificó en el navegador» para la compra en curso.
+- **Generador:** tema `tutorial compra` en `Scripts/AyudaMedia`; proveedor ficticio «Frigorífico San Ceferino» (persona 9000002, CUIT inventado con dígito verificador inválido) en `sql/postventa-datos-ejemplo.sql` y en el filtro del buscador de personas de la grabación; la limpieza borra su `corteproveedor` (grabación) y la persona (final).
+- **Archivos:** `Scripts/AyudaMedia/Escenarios/{Tutorial,PosComun}.cs`, `Scripts/AyudaMedia/sql/{postventa-datos-ejemplo,postventa-limpieza-grabacion,postventa-limpieza-final}.sql`, `Scripts/check-ayuda.ps1`, `WebCore/wwwroot/ayuda/media/Ventas.POS/tutorial-compra.mp4`, `docs/11-manual-de-uso/pantallas/{Ventas.POS,Compras.Editar}.md`, `docs/11-manual-de-uso/README.md`.
+- **Verificado:** video revisado cuadro por cuadro (el buscador solo muestra filas ficticias; el cliente de la venta queda en Consumidor Final gracias a 2026-12-08 (a)); base local con el mismo conteo de filas en todas las tablas que antes de grabar; `check-ayuda.ps1` sin errores; el generador compila.
+
 ## 2026-12-08 (a) - POS: el proveedor de la compra (F5 > F9) ya no cambia el cliente de la venta
 
 - **Cambio:** `seleccionarPersona` de `persona-buscar.js` no toca la venta cuando el buscador lo abrió la compra del POS y la compra está a la vista; la compra elige el proveedor con sus propios handlers (`compras.js`). Antes la venta en curso quedaba a nombre del proveedor.

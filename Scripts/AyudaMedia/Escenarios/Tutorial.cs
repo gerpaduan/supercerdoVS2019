@@ -6,7 +6,8 @@
 // venta y cambiar la forma de pago) y "sinconexion" (2026-12-07: PC preparada, corte simulado con SetOfflineAsync, venta
 // en efectivo en pos-offline.html con ticket simulado, cola pendiente y vuelta sola al POS al volver la red; la venta se
 // sube al servidor como cualquier venta del vendedor 9101) y "cargas" (2026-12-07: menu Cargas, ingreso de stock dentro del
-// POS, minimizar, guardar, lista de lo cargado, ver con Modificar, aviso de duplicado y descartar). Los atajos que se narran estan verificados en el codigo del POS.
+// POS, minimizar, guardar, lista de lo cargado, ver con Modificar, aviso de duplicado y descartar) y "compra" (2026-12-08: F5, proveedor
+// con F9, lineas con Enter, minimizar, una compra a la vez, guardar, Mis actividades con Modificar y descartar). Los atajos que se narran estan verificados en el codigo del POS.
 // "recorrido" se quito el 2026-12-07 (lo cubre "venta"; decision del usuario). Escribe en la base de desarrollo (caja,
 // ventas; solo "factura" registra una factura de prueba en HOMOLOGACION y corta si no ve el modo prueba).
 // Antes de grabar: caja cerrada (sql/postventa-limpieza-grabacion.sql). Salida: Ventas.POS/tutorial-<tema>.mp4.
@@ -18,7 +19,7 @@ namespace AyudaMedia.Escenarios;
 public sealed class Tutorial : IEscenario
 {
     public string Nombre => "tutorial";
-    public string Descripcion => "Ventas.POS: tutorial <venta|cliente|ctacte|egreso|lineas|misventas|borradores|cierre|expendios|factura|sinconexion|cargas>  (videos largos con voz)";
+    public string Descripcion => "Ventas.POS: tutorial <venta|cliente|ctacte|egreso|lineas|misventas|borradores|cierre|expendios|factura|sinconexion|cargas|compra>  (videos largos con voz)";
 
     private const string EanEjemplo = "7790000000010";
     private const string NombreEanEjemplo = "Gaseosa cola 1,5 L";
@@ -73,7 +74,7 @@ public sealed class Tutorial : IEscenario
     public async Task EjecutarAsync(IBrowser browser, Config cfg, IReadOnlyList<string> args)
     {
         string tema = args.Count > 0 ? args[0].ToLowerInvariant() : "";
-        string[] temas = { "venta", "cliente", "ctacte", "egreso", "lineas", "misventas", "borradores", "cierre", "expendios", "factura", "sinconexion", "cargas" };
+        string[] temas = { "venta", "cliente", "ctacte", "egreso", "lineas", "misventas", "borradores", "cierre", "expendios", "factura", "sinconexion", "cargas", "compra" };
         if (!temas.Contains(tema))
             throw new ArgumentException($"Tema del tutorial desconocido. Disponibles: {string.Join(", ", temas)}");
 
@@ -107,6 +108,8 @@ public sealed class Tutorial : IEscenario
         if (tema == "sinconexion") await PrepararSinConexionAsync(page);
         // "cargas" arranca en el POS vacio con la caja abierta (las cargas se hacen desde ahi).
         if (tema == "cargas") await PosComun.EntrarAlPosAsync(page, null);
+        // "compra" arranca en el POS vacio con la caja abierta (F5 abre la compra desde ahi).
+        if (tema == "compra") await PosComun.EntrarAlPosAsync(page, null);
         // "factura" arranca con la caja abierta y dos productos en el carrito.
         if (tema == "factura")
         {
@@ -118,7 +121,7 @@ public sealed class Tutorial : IEscenario
 
         string carpeta = cfg.CarpetaPantalla("Ventas.POS");
         await using var grabador = PosComun.NuevoGrabador(page, voz);
-        await grabador.PrepararVocesAsync(tema switch { "venta" => Frases.Todas, "cliente" => FrasesCliente.Todas, "ctacte" => FrasesCtaCte.Todas, "egreso" => FrasesEgreso.Todas, "lineas" => FrasesLineas.Todas, "misventas" => FrasesMisVentas.Todas, "borradores" => FrasesBorradores.Todas, "cierre" => FrasesCierre.Todas, "expendios" => FrasesExpendios.Todas, "factura" => FrasesFactura.Todas, "sinconexion" => FrasesSinConexion.Todas, "cargas" => FrasesCargas.Todas, _ => throw new ArgumentException("Tema sin frases: " + tema) });
+        await grabador.PrepararVocesAsync(tema switch { "venta" => Frases.Todas, "cliente" => FrasesCliente.Todas, "ctacte" => FrasesCtaCte.Todas, "egreso" => FrasesEgreso.Todas, "lineas" => FrasesLineas.Todas, "misventas" => FrasesMisVentas.Todas, "borradores" => FrasesBorradores.Todas, "cierre" => FrasesCierre.Todas, "expendios" => FrasesExpendios.Todas, "factura" => FrasesFactura.Todas, "sinconexion" => FrasesSinConexion.Todas, "cargas" => FrasesCargas.Todas, "compra" => FrasesCompra.Todas, _ => throw new ArgumentException("Tema sin frases: " + tema) });
         await page.EvaluateAsync("() => sessionStorage.removeItem('__fugaFicticios')");
         await grabador.IniciarAsync();
         await page.WaitForTimeoutAsync(700);
@@ -168,6 +171,10 @@ public sealed class Tutorial : IEscenario
         else if (tema == "cargas")
         {
             idVenta = await GrabarCargasAsync(page, grabador);
+        }
+        else if (tema == "compra")
+        {
+            idVenta = await GrabarCompraAsync(page, grabador);
         }
         else if (tema == "factura")
         {
@@ -2063,6 +2070,163 @@ public sealed class Tutorial : IEscenario
         await PosComun.ApretarAsync(page, "Escape", "Esc");
         await page.WaitForTimeoutAsync(600);
         await g.NarrarAsync(FrasesCargas.Listo);
+        await page.WaitForTimeoutAsync(800);
+        return "-";
+    }
+    // ===================== Tema "compra": compra a un proveedor con F5, sin salir del POS (2026-12-08) =====================
+    // Verificado en Ventas/POS.cshtml (window.POSCompras: #modalCompraPOS con Minimizar y Descartar, sin X; boton amarillo
+    // #btnCompraEnCursoPOS; F5 con una compra abierta vuelve a ella y avisa "Ya hay una compra en curso") y en compras.js
+    // (F9 abre el buscador de proveedores; Enter: codigo -> cantidad -> precio -> boton Agregar -> Enter agrega; desde el
+    // POS la compra registra un egreso de caja "Compra a <proveedor>" que se ve en Mis actividades con Modificar). Probado
+    // a mano en el navegador el 2026-12-08. Proveedor ficticio "Frigorifico San Ceferino" (sql/postventa-datos-ejemplo.sql).
+    private static class FrasesCompra
+    {
+        public const string Intro = "Con F5 cargás una compra a un proveedor sin salir del punto de venta.";
+        public const string Ventana = "La compra se abre en su propia ventana. Tocar afuera o Esc no la cierra: no perdés lo cargado.";
+        public const string Proveedor = "F9 busca el proveedor: escribí parte del nombre y Enter.";
+        public const string Remito = "Anotá el número de remito o de factura del proveedor.";
+        public const string CtaCte = "Si la pagás más adelante, prendé Cuenta corriente. Si no, el importe sale de la caja.";
+        public const string Productos = "Código y Enter, la cantidad y Enter, el precio y Enter. Otro Enter agrega la línea.";
+        public const string Otro = "Cargamos otro producto igual.";
+        public const string Total = "A la derecha está el total de la compra, con los ítems y la cantidad.";
+        public const string Minimizar = "Si llega un cliente, tocá Minimizar. La compra queda abierta, con lo que cargaste.";
+        public const string EnCurso = "Mientras vendés, este botón amarillo te la recuerda. Tocalo para volver a la compra.";
+        public const string UnaSola = "Se carga una compra a la vez: F5 te devuelve a la que está abierta y te avisa.";
+        public const string Guardar = "Tocá Guardar compra. La ventana se cierra y aparece el aviso.";
+        public const string Actividades = "La compra queda en Mis actividades, F6, como egreso de la caja.";
+        public const string Modificar = "Mientras tu caja siga abierta, con Modificar la corregís o la eliminás.";
+        public const string Descartar = "Si empezaste una compra por error, Descartar la tira sin guardar. Pide confirmar.";
+        public const string Listo = "Listo. Así cargás compras sin cerrar la caja.";
+
+        public static readonly string[] Todas =
+        {
+            Intro, Ventana, Proveedor, Remito, CtaCte, Productos, Otro, Total, Minimizar, EnCurso, UnaSola, Guardar,
+            Actividades, Modificar, Descartar, Listo
+        };
+    }
+
+    // F5 y espera el formulario de la compra (el modal se abre con "Cargando..." y despues llega #formCompra).
+    private static async Task AbrirCompraAsync(IPage page)
+    {
+        await PosComun.ApretarAsync(page, "F5", "F5");
+        await page.Locator("#modalCompraPOS.show #formCompra #txtCodigoProducto")
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 20000 });
+        await page.WaitForTimeoutAsync(900);
+    }
+
+    // Codigo y Enter, cantidad y Enter, precio y Enter (pasa al boton Agregar) y Enter de nuevo: la linea queda en la lista.
+    private static async Task CargarLineaCompraAsync(IPage page, string codigo, string cantidad, string precio)
+    {
+        await PosComun.MoverYClicAsync(page, "#formCompra #txtCodigoProducto");
+        await page.Keyboard.TypeAsync(codigo, new KeyboardTypeOptions { Delay = 140 });
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await page.WaitForFunctionAsync("() => document.activeElement && document.activeElement.id === 'txtCantKgs'",
+            null, new PageWaitForFunctionOptions { Timeout = 10000, PollingInterval = 150 });
+        await page.WaitForTimeoutAsync(300);
+        await page.Keyboard.TypeAsync(cantidad, new KeyboardTypeOptions { Delay = 160 });
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await page.WaitForFunctionAsync("() => document.activeElement && document.activeElement.id === 'txtPrecioKg'",
+            null, new PageWaitForFunctionOptions { Timeout = 10000, PollingInterval = 150 });
+        await page.WaitForTimeoutAsync(300);
+        await page.Keyboard.TypeAsync(precio, new KeyboardTypeOptions { Delay = 160 });
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await page.WaitForTimeoutAsync(300);
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await page.Locator("#tablaLineasCompra tbody tr").Filter(new LocatorFilterOptions { HasText = "Cód. " + codigo })
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
+        await page.WaitForTimeoutAsync(700);
+    }
+
+    private static async Task<string> GrabarCompraAsync(IPage page, Grabador g)
+    {
+        // 1) F5: la compra en su propia ventana.
+        await g.NarrarAsync(FrasesCompra.Intro, 100);
+        await AbrirCompraAsync(page);
+        await MarcarVariosYNarrarAsync(page, g, FrasesCompra.Ventana, "#modalCompraPOS .js-compra-minimizar", "#modalCompraPOS .js-compra-descartar");
+
+        // 2) Proveedor con F9 (el buscador muestra solo el ficticio) y numero de remito.
+        await MarcarVariosYNarrarAsync(page, g, FrasesCompra.Proveedor, "#formCompra #btnBuscarProveedor");
+        await PosComun.ApretarAsync(page, "F9", "F9");
+        await page.Locator("#modalBuscarPersona.show #filtroPersona").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
+        await page.WaitForTimeoutAsync(600);
+        await page.Keyboard.TypeAsync("Ceferino", new KeyboardTypeOptions { Delay = 140 });
+        await page.Locator("#tablaPersonas tr.fila-persona").Filter(new LocatorFilterOptions { HasText = PosComun.ProveedorEjemplo })
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
+        // Enter elige la fila activa: con el filtro escrito, la unica es la del proveedor ficticio.
+        await page.WaitForFunctionAsync("() => document.querySelectorAll('#tablaPersonas tr.fila-persona').length === 1",
+            null, new PageWaitForFunctionOptions { Timeout = 10000, PollingInterval = 150 });
+        await page.WaitForTimeoutAsync(500);
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await page.Locator("#modalBuscarPersona").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10000 });
+        await page.WaitForTimeoutAsync(600);
+        await MarcarVariosYNarrarAsync(page, g, FrasesCompra.Remito, "#formCompra #NroRemito");
+        await PosComun.MoverYClicAsync(page, "#formCompra #NroRemito");
+        await page.Keyboard.TypeAsync("0001-00004521", new KeyboardTypeOptions { Delay = 110 });
+        await page.WaitForTimeoutAsync(500);
+        await page.EvaluateAsync("() => { limpiarMarcas(); var c = document.getElementById('EnCtaCte'); if (c) marcar(c.closest('.form-group') || c.parentElement.parentElement, 1); }");
+        await g.NarrarAsync(FrasesCompra.CtaCte);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+
+        // 3) Dos productos con Enter.
+        await MarcarVariosYNarrarAsync(page, g, FrasesCompra.Productos, "#formCompra #txtCodigoProducto", "#formCompra #txtCantKgs", "#formCompra #txtPrecioKg");
+        await CargarLineaCompraAsync(page, "9901", "20", "9000");
+        await g.NarrarAsync(FrasesCompra.Otro, 100);
+        await CargarLineaCompraAsync(page, "9902", "10", "6200");
+        await MarcarVariosYNarrarAsync(page, g, FrasesCompra.Total, "#formCompra #totalImporte");
+
+        // 4) Minimizar, el boton amarillo y la regla de una compra a la vez (F5 vuelve a la abierta y avisa).
+        await page.EvaluateAsync("() => marcar(document.querySelector('#modalCompraPOS .js-compra-minimizar'), 1)");
+        await g.NarrarAsync(FrasesCompra.Minimizar, 100);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+        await PosComun.MoverYClicAsync(page, "#modalCompraPOS .js-compra-minimizar");
+        await page.Locator("#modalCompraPOS").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10000 });
+        await page.Locator("#btnCompraEnCursoPOS").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 5000 });
+        await page.WaitForTimeoutAsync(500);
+        await MarcarVariosYNarrarAsync(page, g, FrasesCompra.EnCurso, "#btnCompraEnCursoPOS");
+        await g.NarrarAsync(FrasesCompra.UnaSola, 100);
+        await PosComun.ApretarAsync(page, "F5", "F5");
+        await page.Locator(".swal2-popup").Filter(new LocatorFilterOptions { HasText = "Ya hay una compra en curso" })
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
+        await page.WaitForTimeoutAsync(2200);
+        await PosComun.MoverYClicAsync(page, ".swal2-confirm");
+        await page.Locator(".swal2-popup").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 5000 });
+        await page.WaitForTimeoutAsync(600);
+
+        // 5) Guardar: la ventana se cierra y sale "Compra registrada".
+        await MarcarVariosYNarrarAsync(page, g, FrasesCompra.Guardar, "#formCompra #btnGuardarCompra");
+        await PosComun.MoverYClicAsync(page, "#formCompra #btnGuardarCompra");
+        await page.Locator(".swal2-popup").Filter(new LocatorFilterOptions { HasText = "Compra registrada" })
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 30000 });
+        await page.Locator("#modalCompraPOS").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10000 });
+        await page.Locator(".swal2-popup").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10000 });
+        await page.WaitForTimeoutAsync(600);
+
+        // 6) Mis actividades (F6): la compra como egreso de la caja, con Modificar.
+        await g.NarrarAsync(FrasesCompra.Actividades, 100);
+        await PosComun.ApretarAsync(page, "F6", "F6");
+        await page.Locator("#btnAbrirMisVentasDesdeActividades").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 15000 });
+        await page.WaitForTimeoutAsync(1000);
+        await page.EvaluateAsync(@"() => {
+            var f = [...document.querySelectorAll('#modalFinanzasPOS tbody tr')].find(function (r) { return r.offsetParent && /Ceferino/.test(r.innerText); });
+            if (f) marcar(f, 1);
+        }");
+        await page.WaitForTimeoutAsync(1800);
+        await MarcarVariosYNarrarAsync(page, g, FrasesCompra.Modificar, "#modalFinanzasPOS .btn-modificar-egreso[data-tipo-modificacion='compra']");
+        await CerrarConEscapeAsync(page, "#modalFinanzasPOS");
+        await page.WaitForTimeoutAsync(500);
+
+        // 7) Descartar una compra empezada (con confirmacion) y cierre.
+        await AbrirCompraAsync(page);
+        await page.EvaluateAsync("() => marcar(document.querySelector('#modalCompraPOS .js-compra-descartar'), 1)");
+        await g.NarrarAsync(FrasesCompra.Descartar, 100);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+        await PosComun.MoverYClicAsync(page, "#modalCompraPOS .js-compra-descartar");
+        await page.Locator(".swal2-confirm").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 5000 });
+        await page.WaitForTimeoutAsync(1200);
+        await PosComun.MoverYClicAsync(page, ".swal2-confirm");
+        await page.Locator("#modalCompraPOS").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10000 });
+        await page.WaitForTimeoutAsync(600);
+        await g.NarrarAsync(FrasesCompra.Listo);
         await page.WaitForTimeoutAsync(800);
         return "-";
     }

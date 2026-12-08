@@ -350,6 +350,11 @@ El menú Cargas, un ingreso de stock dentro del POS, Minimizar y el botón amari
 
 ![Video: cargas de stock, movimientos y elaborados desde el punto de venta](media:Ventas.POS/tutorial-cargas.mp4)
 
+### Compra a un proveedor (F5)
+F5 abre la compra en su propia ventana, el proveedor con F9, el número de remito, Cuenta corriente, los productos con Enter, el total, Minimizar y el botón amarillo «Compra en curso», una compra a la vez, Guardar compra, la compra en Mis actividades (F6) con Modificar y Descartar.
+
+![Video: cargar una compra a un proveedor desde el punto de venta](media:Ventas.POS/tutorial-compra.mp4)
+
 Voz: Piper, voz «daniela» (es_AR) de rhasspy/piper-voices, entrenada con el corpus OpenSLR 61 (licencia CC BY-SA 4.0).
 
 ## Notas
@@ -367,7 +372,7 @@ Voz: Piper, voz «daniela» (es_AR) de rhasspy/piper-voices, entrenada con el co
 - PENDIENTE: no se probó la instalación real en producción ni el uso de **Duplicar POS** dentro de la app instalada.
 
 ## Compra en curso (F5, desde 2026-11-17)
-La compra del POS no se cierra por accidente: se **minimiza** y el botón amarillo **Compra en curso** (arriba, junto a la campana) la recupera. Solo se puede cargar una compra a la vez. Terminar una venta con la compra minimizada ya no la pierde (ver «Después de cobrar»). Detalle en [Compras.Editar](ayuda:pantalla/Compras.Editar).
+La compra del POS no se cierra por accidente: se **minimiza** y el botón amarillo **Compra en curso** (arriba, junto a la campana) la recupera. Solo se puede cargar una compra a la vez. Terminar una venta con la compra minimizada ya no la pierde (ver «Después de cobrar»). Detalle en [Compras.Editar](ayuda:pantalla/Compras.Editar). Hay un video de ejemplo más arriba, en «Videos tutoriales».
 - **El proveedor no toca la venta (corregido el 2026-12-08):** elegir el proveedor con **F9** dentro de la compra ya no cambia el cliente de la venta en curso. Antes, la venta quedaba a nombre del proveedor: si cobraste una venta justo después de cargar una compra, revisá a nombre de quién quedó.
 
 ## Cargas desde el POS (desde 2026-11-18)

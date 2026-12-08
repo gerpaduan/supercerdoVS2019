@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 2
 permiso: Compra.NuevaCompra (alta) y Compra.ModificarCompra (modificar y eliminar); a los usuarios de producción les pide elegir el operador de Compras antes de entrar
-revisada: 2026-12-03
+revisada: 2026-12-08
 alias: Compras.NuevaCompra, Compras.ModificarCompra
 ---
 ## Para qué sirve
@@ -94,7 +94,8 @@ La **Nueva compra** del POS (**F5**) y **Modificar compra** se abren en su propi
 - **Una sola compra a la vez:** con una compra en curso, **F5** o **Modificar compra** no abren otra: te devuelven a la que está y avisan «Ya hay una compra en curso». Guardala o descartala primero.
 - Al **Guardar compra** la ventana se cierra y el aviso desaparece. Si recargás o cerrás la pestaña del POS con una compra en curso, el navegador avisa.
 - Si abrís **Modificar** desde **F6 → Mis actividades**, esa pantalla queda abajo y la ves al guardar o minimizar.
-- PENDIENTE: no se verificó en el navegador; descartar no cierra el borrador del servidor (queda como «interrumpido» sin latido).
+- **Elegir el proveedor (F9) no cambia el cliente de la venta del POS** (corregido el 2026-12-08; antes la venta en curso quedaba a nombre del proveedor).
+- Verificado en el navegador el 2026-12-08: F5, proveedor con F9, líneas con Enter, Minimizar, botón amarillo, aviso «Ya hay una compra en curso», Guardar compra (registra el egreso de caja «Compra a <proveedor>», visible en F6 → Mis actividades con Modificar) y Descartar con confirmación. Hay un video en la ayuda del punto de venta ([Ventas.POS](ayuda:pantalla/Ventas.POS), «Videos tutoriales»). PENDIENTE: descartar no cierra el borrador del servidor (queda como «interrumpido» sin latido; no verificado).
 
 ## Botones sin foco del teclado (2026-11-19)
 - **Guardar compra**, **Cancelar** y **Modificar** (atajos: Alt+G o Alt+Enter para Guardar o Modificar, Alt+C para Cancelar). **no toman el foco**: Tab no se detiene en ellos y, al hacer clic, el cursor sigue donde estaba (no queda el recuadro de foco ni un Enter o Espacio posterior los vuelve a activar). Solo responden al **clic** o al **atajo** de la pantalla.

@@ -7,6 +7,7 @@ DELETE FROM usuarios WHERE id = 9101;
 -- 9000001: presupuesto de postventa-datos-ejemplo.sql; 9000002/9000003: expendios de expendios-datos-ejemplo.sql.
 DELETE FROM lineaexpendio WHERE idexpendio IN (9000001, 9000002, 9000003);
 DELETE FROM expendios WHERE idexpendio IN (9000001, 9000002, 9000003);
-DELETE FROM personas WHERE idpersona = 9000001;
+-- 9000001: clienta; 9000002: proveedor del video "compra".
+DELETE FROM personas WHERE idpersona IN (9000001, 9000002);
 DELETE FROM corte WHERE idcorte IN (9000001, 9000002, 9000003);
 COMMIT;
