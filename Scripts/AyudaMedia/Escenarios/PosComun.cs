@@ -17,8 +17,9 @@ internal static class PosComun
     public const string ProveedorEjemplo = "Frigorífico San Ceferino";
     // Nombre del usuario de prueba (id 9101, ficticio): unico operador que se deja ver en "Ventas sin guardar".
     public const string OperadorEjemplo = "Martín Gómez";
-    // Velocidades (pedido del usuario, 2026-11-09): voz 1,1x (la genera asi Piper) e imagenes 1,4x.
-    public const double VelocidadVoz = 1.1;
+    // Velocidades (pedido del usuario): voz 0,9x desde 2026-12-08 (antes 1,1x; la genera asi Piper) e imagenes 1,4x
+    // (2026-11-09). Los videos grabados antes del 2026-12-08 siguen con la voz a 1,1x hasta que se regraben.
+    public const double VelocidadVoz = 0.9;
     public const double VelocidadVideo = 1.4;
     // Vista de la app (1280x640) + franja de subtitulos de 80 px debajo = video de 1280x720 (pedido del usuario: los
     // subtitulos y las teclas no tapan los controles).

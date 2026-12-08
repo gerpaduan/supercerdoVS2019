@@ -1,3 +1,9 @@
+## 2026-12-08 (c) - Voz de los videos tutoriales: daniela a 0,9x
+
+- **Decisión (del usuario):** los videos siguen con la voz de Piper es_AR «daniela», ahora a **0,9x** (antes 1,1x). Aplica de ahora en más; los ya grabados quedan a 1,1x hasta que se regraben. Las imágenes siguen a 1,4x.
+- **Por qué:** buscaba una voz más clara y menos robotizada. Escuchó daniela a 1,1x, 1x y 0,9x y dora.
+- **Alternativas descartadas:** Kokoro «ef_dora» (probada con sherpa-onnx 1.13.8; no es rioplatense y quedaría otro motor a mantener) y Azure Speech (de pago/cuenta externa; el usuario pidió solo opciones libres).
+
 ## 2026-12-08 (b) - Login desde el celular: huella automatica y ultimo usuario
 
 **Problema (reportado por el usuario):** en el celular, sobre todo con la app instalada, habia que loguearse "a cada rato". Causas verificadas en el codigo: (1) el bloqueo por inactividad (2026-10-15, default 60 min por usuario) mide la actividad en el navegador; con la app en segundo plano el cartel "¿Extender sesion?" no puede aparecer y, al volver pasados ~65 min, `inactividad.js` cierra la sesion sin preguntar; (2) la cookie de login vence a las 12 h sin uso (`Program.cs`); (3) en iPhone la app instalada no comparte cookies con Safari (el dispositivo seguro autorizado desde Safari no se reconoce ahi; dato de la plataforma, no verificado en un iPhone); (4) solo SM/San Lorenzo (IIS): claves de Data Protection efimeras, cada reciclado cierra todas las sesiones.

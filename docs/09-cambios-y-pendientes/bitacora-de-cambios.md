@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-08 (e) - Videos tutoriales: voz a 0,9x
+
+- **Cambio:** `PosComun.VelocidadVoz` pasa de 1,1 a 0,9 (voz daniela de Piper). Ver DECISIONS 2026-12-08 (c).
+- **Archivos:** `Scripts/AyudaMedia/Escenarios/PosComun.cs`.
+- **Verificado:** el generador compila; no se regrabó ningún video (los existentes siguen a 1,1x).
+
 ## 2026-12-08 (d) - Login desde el celular: la huella aparece sola y recuerda el último usuario
 
 - **Cambio:** solo en celulares, el login pide la huella solo al abrirse (si ese celular ya la usó y no se viene de un «Cerrar sesión» manual) y recuerda el último usuario: muestra el usuario y pide solo la clave, con «Cambiar usuario». En la app instalada el formulario se ve sin desplazar. El cierre automático por inactividad avisa el motivo para que el login siguiente pueda pedir la huella. PCs y tablets: sin cambios. Ver docs/DECISIONS.md (2026-12-08 (b)).
