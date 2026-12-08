@@ -1,5 +1,13 @@
 # Bitacora de cambios
 
+## 2026-12-07 (e) - Video tutorial del POS: vender sin conexión
+
+- **Cambio:** video nuevo `tutorial-sinconexion.mp4` (1:31) en la ayuda del POS (sección Videos tutoriales, enlazado desde «Vender sin conexión»): PC preparada, corte de internet con la banda roja, Seguir vendiendo sin conexión con la venta en curso, carga y cobro en efectivo, ticket, lista de pendientes y vuelta sola al POS normal.
+- **Generador:** tema `tutorial sinconexion` en `Scripts/AyudaMedia`. El corte se simula con `SetOfflineAsync`; el ticket sin conexión se imprime simulado (`Impresion.JsTicketOffline`, sin la X, con datos ficticios). Antes de grabar se llama a `PosOfflineSync.recordarEstado`: la PC guarda el estado de la caja al prepararse, y eso pasa antes de abrirla.
+- **Observado (no se cambió):** si el vendedor abre la caja y se corta internet antes de que la PC se vuelva a preparar (`PosOffline:MinutosRefrescoCatalogo`, 10 min), la pantalla sin conexión pide abrir la caja de nuevo. Al subir, el servidor no crea otra caja (reutiliza la abierta y lo anota), pero el cajero carga un monto inicial de más.
+- **Archivos:** `Scripts/AyudaMedia/Escenarios/{Tutorial,PosComun}.cs`, `Scripts/AyudaMedia/Comun/Impresion.cs`, `Scripts/check-ayuda.ps1`, `WebCore/wwwroot/ayuda/media/Ventas.POS/tutorial-sinconexion.mp4`, `docs/11-manual-de-uso/pantallas/Ventas.POS.md`.
+- **Verificado:** video revisado cuadro por cuadro (control de fugas del generador sin hallazgos); base local limpia: conteo de todas las tablas igual al de antes de grabar.
+
 ## 2026-12-07 (b) - Compacto en escritorio angosto: Compras, Ventas, Facturas, Fórmulas, Productos y Pedidos
 
 - **Cambio:** en una ventana de escritorio de menos de 1200 px con mouse, los filtros y botones de Compras › Index, Ventas › Index, Facturas, Elaborados › Fórmulas, Productos y Pedidos pasan a renglones compactos. Celular, tablet y ≥ 1200 px sin cambios. Las otras 24 pantallas de los grupos C y D quedan como están (medidas: ya compactas, diferencia chica o grandes también en 1366). Detalle en `docs/DECISIONS.md` (2026-12-07 (b)).

@@ -71,6 +71,7 @@ internal static class PosComun
         await contexto.AddInitScriptAsync(Overlay.JsHelpers);
         await contexto.AddInitScriptAsync(Overlay.JsTeclas);
         await contexto.AddInitScriptAsync(Impresion.JsInterceptarPdf);
+        await contexto.AddInitScriptAsync(Impresion.JsTicketOffline);
         // Desde 2026-11-25, con mouse ("(any-pointer: fine)") el clic en "Punto de Venta" del menu abre una ventana
         // aparte (menu-ventana-independiente.js) que la grabacion no sigue. Solo en la grabacion esa consulta responde
         // "no", como en un equipo tactil, y el POS se abre en la misma pestaña (2026-12-07).

@@ -345,6 +345,11 @@ La factura electrónica que se abre sola al cobrar con débito: registrarla con 
 
 ![Video: la factura electrónica que se abre al cobrar con débito](media:Ventas.POS/tutorial-factura.mp4)
 
+### Vender sin conexión
+La PC lista para vender sin conexión, el corte de internet con la banda roja, **Seguir vendiendo sin conexión** con la venta en curso, cargar y cobrar en efectivo, el ticket, la lista de ventas pendientes de subir y la vuelta sola al POS normal cuando vuelve internet. Más detalle en la sección «Vender sin conexión», más abajo.
+
+![Video: vender sin conexión y volver al punto de venta normal](media:Ventas.POS/tutorial-sinconexion.mp4)
+
 Voz: Piper, voz «daniela» (es_AR) de rhasspy/piper-voices, entrenada con el corpus OpenSLR 61 (licencia CC BY-SA 4.0).
 
 ## Notas
@@ -414,7 +419,7 @@ Escribiendo con el teclado o leyendo con la pistola, cargar otro código con la 
 En el celular, deslizá el dedo hacia arriba o hacia abajo para ver el resto de la pantalla. Deslizar hacia abajo estando al principio no recarga el punto de venta. PENDIENTE: probarlo en un celular real.
 
 ## Vender sin conexión (desde 2026-11-26; reglas actuales desde 2026-11-27)
-Si se corta internet (o el servidor no responde), el punto de venta sigue vendiendo y las ventas se cargan solas cuando vuelve la conexión. Está habilitado en todas las sucursales.
+Si se corta internet (o el servidor no responde), el punto de venta sigue vendiendo y las ventas se cargan solas cuando vuelve la conexión. Está habilitado en todas las sucursales. Hay un video de ejemplo más arriba, en «Videos tutoriales».
 
 **Antes del corte (con internet):**
 - Alcanza con que **alguien inicie sesión** en la PC (en cualquier pantalla): quedan guardados productos, precios y usuarios de la empresa. No hace falta que la PC sea un dispositivo autorizado.

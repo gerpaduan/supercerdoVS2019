@@ -185,6 +185,51 @@ window.__cerrarImpresion = function () {
 null;
 ";
 
+    // POS sin conexion (pos-offline.html, 2026-12-07): el ticket lo arma la PC (PosOfflineTicket.lineas) y va al agente
+    // de impresion o al dialogo del navegador. En la grabacion, apenas pos-offline-ticket.js publica su API, imprimir()
+    // pasa a dibujar esas mismas lineas en el papel de la impresora simulada: sin la "X" del primer renglon y con los
+    // datos ficticios. Necesita JsEscena evaluado en la pagina (lo hace el escenario al llegar a la pantalla).
+    public const string JsTicketOffline = @"(function () {
+    if (!/modo=offline/i.test(location.search)) return;
+    var api = null;
+    function imprimirSimulado(v, venta, encabezado) {
+        var crudas = v.lineas(venta, encabezado, 80).slice(1);
+        var papel = document.createElement('div');
+        papel.style.cssText = 'background:#fff;overflow:hidden;';
+        var hoja = document.createElement('div');
+        hoja.style.cssText = 'padding:10px 14px;font:13px/1.3 Consolas,monospace;color:#111;white-space:pre;transform-origin:top left;display:inline-block;';
+        crudas.forEach(function (l) {
+            var s = String(l), d = document.createElement('div');
+            if (s.indexOf('\x1D\x21\x11') >= 0) d.style.cssText = 'font-weight:700;font-size:17px;';
+            else if (s.indexOf('\x1B\x45\x01') >= 0) d.style.fontWeight = '700';
+            s = s.replace(/[\x1B\x1D][\s\S]{2}/g, '');
+            d.textContent = window.__ficticiosReemplazar ? window.__ficticiosReemplazar(s) : s;
+            if (!d.textContent) d.innerHTML = '&nbsp;';
+            hoja.appendChild(d);
+        });
+        papel.appendChild(hoja);
+        hoja.style.position = 'fixed'; hoja.style.left = '-5000px';
+        document.body.appendChild(hoja);
+        var ancho = Math.max(hoja.scrollWidth, 280), alto = hoja.scrollHeight;
+        hoja.remove(); hoja.style.position = ''; hoja.style.left = '';
+        papel.appendChild(hoja);
+        var escala = Math.min(1.25, window.__altoDisponible() / alto);
+        hoja.style.transform = 'scale(' + escala + ')';
+        window.__impresionEnCurso = window.__escenaImpresora(papel, Math.round(ancho * escala), Math.round(alto * escala), 'IMPRESORA TÉRMICA', 400)
+            .then(function () { return new Promise(function (ok) { setTimeout(ok, 1800); }); })
+            .then(function () { window.__cerrarImpresion(); return true; });
+        return window.__impresionEnCurso;
+    }
+    Object.defineProperty(window, 'PosOfflineTicket', {
+        configurable: true,
+        get: function () { return api; },
+        set: function (v) {
+            api = v;
+            if (v && typeof v.lineas === 'function') v.imprimir = function (venta, encabezado) { return imprimirSimulado(v, venta, encabezado); };
+        }
+    });
+})();";
+
     // Reemplaza la impresion real del ticket (TicketPrint.imprimir abre el dialogo del navegador) por la simulada.
     // Cuando el papel termino de salir (y se dejo ver un momento) cierra la escena y llama a onDone, como la
     // impresion real: en el POS eso pasa solo a una venta nueva (pvbContinuarNuevaVenta en Ventas/POS.cshtml).

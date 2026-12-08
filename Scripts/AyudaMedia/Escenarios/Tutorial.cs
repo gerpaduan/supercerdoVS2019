@@ -3,7 +3,9 @@
 // barra de arriba, carga manual / con balanza / con lector, F10, cliente, renglon, F1 con los atajos, cobro y
 // "Venta completada" con el ticket; no registra factura), "cliente", "ctacte", "egreso", "recorrido" y "lineas" (cantidad,
 // eliminar y bonificar renglones del carrito, 2026-11-09) y "misventas" (Mis ventas: detalle, reimprimir, modificar
-// venta y cambiar la forma de pago). Los atajos que se narran estan verificados en el codigo del POS.
+// venta y cambiar la forma de pago) y "sinconexion" (2026-12-07: PC preparada, corte simulado con SetOfflineAsync, venta
+// en efectivo en pos-offline.html con ticket simulado, cola pendiente y vuelta sola al POS al volver la red; la venta se
+// sube al servidor como cualquier venta del vendedor 9101). Los atajos que se narran estan verificados en el codigo del POS.
 // Escribe en la base de desarrollo (caja, venta, factura de prueba en HOMOLOGACION: PosComun corta si no ve el modo
 // prueba). Antes de grabar: caja cerrada (sql/postventa-limpieza-grabacion.sql). Salida: Ventas.POS/tutorial-<tema>.mp4.
 using AyudaMedia.Comun;
@@ -14,7 +16,7 @@ namespace AyudaMedia.Escenarios;
 public sealed class Tutorial : IEscenario
 {
     public string Nombre => "tutorial";
-    public string Descripcion => "Ventas.POS: tutorial <venta|cliente|ctacte|egreso|recorrido|lineas|misventas|borradores|cierre|expendios|factura>  (videos largos con voz)";
+    public string Descripcion => "Ventas.POS: tutorial <venta|cliente|ctacte|egreso|recorrido|lineas|misventas|borradores|cierre|expendios|factura|sinconexion>  (videos largos con voz)";
 
     private const string EanEjemplo = "7790000000010";
     private const string NombreEanEjemplo = "Gaseosa cola 1,5 L";
@@ -69,7 +71,7 @@ public sealed class Tutorial : IEscenario
     public async Task EjecutarAsync(IBrowser browser, Config cfg, IReadOnlyList<string> args)
     {
         string tema = args.Count > 0 ? args[0].ToLowerInvariant() : "";
-        string[] temas = { "venta", "cliente", "ctacte", "egreso", "recorrido", "lineas", "misventas", "borradores", "cierre", "expendios", "factura" };
+        string[] temas = { "venta", "cliente", "ctacte", "egreso", "recorrido", "lineas", "misventas", "borradores", "cierre", "expendios", "factura", "sinconexion" };
         if (!temas.Contains(tema))
             throw new ArgumentException($"Tema del tutorial desconocido. Disponibles: {string.Join(", ", temas)}");
 
@@ -100,6 +102,8 @@ public sealed class Tutorial : IEscenario
         if (tema == "cierre") ventasPrevias = await PrepararMisVentasAsync(page);
         // "expendios" arranca en el POS vacio con la caja abierta (los expendios los crea sql/expendios-datos-ejemplo.sql).
         if (tema == "expendios") await PosComun.EntrarAlPosAsync(page, null);
+        // "sinconexion" arranca en el POS vacio con la caja abierta y la PC preparada para vender sin conexion.
+        if (tema == "sinconexion") await PrepararSinConexionAsync(page);
         // "factura" arranca con la caja abierta y dos productos en el carrito.
         if (tema == "factura")
         {
@@ -111,7 +115,7 @@ public sealed class Tutorial : IEscenario
 
         string carpeta = cfg.CarpetaPantalla("Ventas.POS");
         await using var grabador = PosComun.NuevoGrabador(page, voz);
-        await grabador.PrepararVocesAsync(tema switch { "venta" => Frases.Todas, "cliente" => FrasesCliente.Todas, "ctacte" => FrasesCtaCte.Todas, "egreso" => FrasesEgreso.Todas, "lineas" => FrasesLineas.Todas, "misventas" => FrasesMisVentas.Todas, "borradores" => FrasesBorradores.Todas, "cierre" => FrasesCierre.Todas, "expendios" => FrasesExpendios.Todas, "factura" => FrasesFactura.Todas, _ => FrasesRecorrido.Todas });
+        await grabador.PrepararVocesAsync(tema switch { "venta" => Frases.Todas, "cliente" => FrasesCliente.Todas, "ctacte" => FrasesCtaCte.Todas, "egreso" => FrasesEgreso.Todas, "lineas" => FrasesLineas.Todas, "misventas" => FrasesMisVentas.Todas, "borradores" => FrasesBorradores.Todas, "cierre" => FrasesCierre.Todas, "expendios" => FrasesExpendios.Todas, "factura" => FrasesFactura.Todas, "sinconexion" => FrasesSinConexion.Todas, _ => FrasesRecorrido.Todas });
         await page.EvaluateAsync("() => sessionStorage.removeItem('__fugaFicticios')");
         await grabador.IniciarAsync();
         await page.WaitForTimeoutAsync(700);
@@ -153,6 +157,10 @@ public sealed class Tutorial : IEscenario
         else if (tema == "expendios")
         {
             idVenta = await GrabarExpendiosAsync(page, grabador);
+        }
+        else if (tema == "sinconexion")
+        {
+            idVenta = await GrabarSinConexionAsync(page, grabador);
         }
         else if (tema == "factura")
         {
@@ -1935,5 +1943,161 @@ public sealed class Tutorial : IEscenario
         await g.NarrarAsync(FrasesFactura.Listo);
         await page.WaitForTimeoutAsync(600);
         return idVenta;
+    }
+    // ===================== Tema "sinconexion": vender sin internet (2026-12-07) =====================
+    // El corte se simula solo en el navegador que graba (BrowserContext.SetOfflineAsync): el servidor sigue andando y el
+    // service worker del POS (sw-pos.js) sirve la pagina sin conexion desde su cache. Flujo verificado en el codigo
+    // (pos-offline-online.js, pos-offline-app.js): banda "SIN CONEXION" -> "Seguir vendiendo sin conexion" (la venta en
+    // curso pasa) -> cobro -> cola en la PC -> al volver la red se sube sola y vuelve al POS normal en 5 s.
+
+    private static class FrasesSinConexion
+    {
+        public const string Intro = "Si se corta internet, el punto de venta sigue vendiendo.";
+        public const string Preparada = "Alcanza con que alguien inicie sesión en la PC con internet: queda preparada por quince días.";
+        public const string Lista = "Acá ves que esta PC está lista para vender sin conexión, y de cuándo son los precios.";
+        public const string Cargando = "Estamos armando una venta y, de golpe, se corta internet.";
+        public const string Banda = "Aparece la banda roja Sin conexión, con la causa probable del corte.";
+        public const string Seguir = "Tocá Seguir vendiendo sin conexión: la venta que estabas armando pasa con vos.";
+        public const string Vendedor = "Arriba dice que estás sin conexión y quién vende: seguís vos, sin volver a ingresar.";
+        public const string Simple = "Sin conexión se vende solo a consumidor final, sin descuentos ni cuenta corriente.";
+        public const string Cargar = "Se carga igual que siempre: código y Enter, la cantidad y Enter.";
+        public const string Buscar = "F10 busca un producto por nombre, y F3 agrega un comentario a la venta.";
+        public const string Fin = "Para cobrar, Fin y el número de la forma de pago. El uno es efectivo.";
+        public const string PagaCon = "Escribí con cuánto paga, mirá el vuelto, y Enter registra la venta.";
+        public const string Ticket = "Sale el ticket de siempre, con un número que empieza con OFF.";
+        public const string Registrada = "La venta queda guardada en esta PC. Enter cierra el aviso.";
+        public const string Cola = "Abajo está la lista de ventas sin conexión de esta PC: esta queda pendiente de subir.";
+        public const string Vuelve = "Cuando vuelve internet, la venta se sube sola, a nombre de quien vendió y con su hora.";
+        public const string Cuenta = "Y si no estás cobrando, el punto de venta normal vuelve solo en cinco segundos.";
+        public const string Listo = "Listo. La venta ya está en el sistema, como cualquier otra.";
+
+        public static readonly string[] Todas =
+        {
+            Intro, Preparada, Lista, Cargando, Banda, Seguir, Vendedor, Simple, Cargar, Buscar, Fin, PagaCon, Ticket,
+            Registrada, Cola, Vuelve, Cuenta, Listo
+        };
+    }
+
+    // Fuera de camara: caja abierta y la PC preparada para vender sin conexion (el indicador del panel de la balanza
+    // dice "Listo para vender sin conexión"; lo arma pos-offline-online.js apenas hay sesion).
+    private static async Task PrepararSinConexionAsync(IPage page)
+    {
+        await PosComun.EntrarAlPosAsync(page, null);
+        await page.WaitForFunctionAsync("() => /Listo para vender sin conexi/i.test(document.getElementById('posOfflineEstado')?.textContent || '')",
+            null, new PageWaitForFunctionOptions { Timeout = 90000, PollingInterval = 500 });
+        // La PC guarda el estado de la caja al prepararse, y eso paso antes de abrirla (la preparacion corre al cargar
+        // el POS y no se repite hasta MinutosRefrescoCatalogo). Sin esto la pagina sin conexion pide abrir caja de nuevo.
+        await page.EvaluateAsync("() => window.PosOfflineSync.recordarEstado('')");
+        await page.Mouse.MoveAsync(PosComun.AnchoVista / 2f, PosComun.AltoVista / 2f);
+        await page.WaitForTimeoutAsync(800);
+    }
+
+    private static async Task<string> GrabarSinConexionAsync(IPage page, Grabador g)
+    {
+        var contexto = page.Context;
+
+        // 1) La PC preparada (indicador del panel de la balanza).
+        await g.NarrarAsync(FrasesSinConexion.Intro);
+        await page.EvaluateAsync("() => marcar(document.getElementById('posOfflineEstado'), 1)");
+        await g.NarrarAsync(FrasesSinConexion.Preparada);
+        await g.NarrarAsync(FrasesSinConexion.Lista);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+
+        // 2) Venta a medio armar en el POS normal.
+        await g.NarrarAsync(FrasesSinConexion.Cargando, 100);
+        await PosComun.MoverYClicAsync(page, "#inputCodigo");
+        await page.Keyboard.TypeAsync("9902", new KeyboardTypeOptions { Delay = 140 });
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await page.WaitForFunctionAsync("() => document.activeElement && document.activeElement.id === 'inputCantidad'");
+        await page.Keyboard.TypeAsync("0.8", new KeyboardTypeOptions { Delay = 140 });
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await page.WaitForTimeoutAsync(900);
+
+        // 3) Corte: la banda roja con la causa.
+        await contexto.SetOfflineAsync(true);
+        await page.Locator("#posOfflineCorte").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 30000 });
+        await page.WaitForTimeoutAsync(700);
+        await MarcarVariosYNarrarAsync(page, g, FrasesSinConexion.Banda, "#posOfflineCorte");
+
+        // 4) Seguir vendiendo sin conexion: la venta pasa a la pagina sin conexion (con aviso solo si algo cambia).
+        await page.EvaluateAsync("() => marcar(document.querySelector('#posOfflineCorte [data-ir-offline]'), 1)");
+        await g.NarrarAsync(FrasesSinConexion.Seguir, 100);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+        await PosComun.MoverYClicAsync(page, "#posOfflineCorte [data-ir-offline]");
+        try
+        {
+            await page.Locator(".swal2-confirm").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 2500 });
+            await PosComun.MoverYClicAsync(page, ".swal2-confirm");
+        }
+        catch (TimeoutException)
+        {
+            // Sin avisos (la venta pasa igual): no hay pregunta.
+        }
+        await page.WaitForURLAsync(url => url.Contains("modo=offline"), new PageWaitForURLOptions { Timeout = 20000 });
+        await page.Locator("#vistaVenta").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 20000 });
+        await page.EvaluateAsync(Impresion.JsEscena);
+        await page.WaitForTimeoutAsync(900);
+
+        // 5) La pantalla sin conexion.
+        await MarcarVariosYNarrarAsync(page, g, FrasesSinConexion.Vendedor, "#franja");
+        await g.NarrarAsync(FrasesSinConexion.Simple);
+
+        // 6) Otro producto: codigo y Enter, cantidad y Enter (sin balanza conectada se escribe).
+        await g.NarrarAsync(FrasesSinConexion.Cargar, 100);
+        await PosComun.MoverYClicAsync(page, "#inputCodigo");
+        await page.Keyboard.TypeAsync("9901", new KeyboardTypeOptions { Delay = 140 });
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await page.WaitForFunctionAsync("() => document.activeElement && document.activeElement.id === 'inputCantidad'", null,
+            new PageWaitForFunctionOptions { Timeout = 10000 });
+        await page.Keyboard.PressAsync("Control+A");
+        await page.Keyboard.TypeAsync("1.25", new KeyboardTypeOptions { Delay = 140 });
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await page.WaitForTimeoutAsync(900);
+        await MarcarVariosYNarrarAsync(page, g, FrasesSinConexion.Buscar, "#btnBuscar", "#btnComentario");
+
+        // 7) Cobro en efectivo con "paga con" y vuelto; Enter registra.
+        await g.NarrarAsync(FrasesSinConexion.Fin, 100);
+        await PosComun.ApretarAsync(page, "End", "Fin");
+        await page.Locator("#botonesPago").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
+        await page.WaitForTimeoutAsync(600);
+        await PosComun.ApretarAsync(page, "1", "1");
+        await page.WaitForFunctionAsync("() => document.activeElement && document.activeElement.id === 'inputEfectivo'", null,
+            new PageWaitForFunctionOptions { Timeout = 10000 });
+        await page.Keyboard.TypeAsync("30000", new KeyboardTypeOptions { Delay = 140 });
+        await page.WaitForTimeoutAsync(600);
+        await page.EvaluateAsync("() => marcar(document.getElementById('textoVuelto'), 1)");
+        await g.NarrarAsync(FrasesSinConexion.PagaCon, 100);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+
+        // 8) Ticket (impresora simulada) y aviso "Venta registrada".
+        await page.WaitForFunctionAsync("() => !!window.__impresionEnCurso", null, new PageWaitForFunctionOptions { Timeout = 15000 });
+        await g.NarrarAsync(FrasesSinConexion.Ticket);
+        await page.EvaluateAsync("() => window.__impresionEnCurso");
+        await page.Locator(".swal2-popup").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
+        await page.WaitForTimeoutAsync(500);
+        await g.NarrarAsync(FrasesSinConexion.Registrada, 100);
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await page.WaitForFunctionAsync("() => !document.querySelector('.swal2-popup')", null, new PageWaitForFunctionOptions { Timeout = 10000 });
+        await page.WaitForTimeoutAsync(500);
+
+        // 9) La venta en la lista de la PC, pendiente de subir.
+        await page.EvaluateAsync("() => { var e = document.getElementById('vistaCola'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }");
+        await page.WaitForTimeoutAsync(800);
+        await MarcarVariosYNarrarAsync(page, g, FrasesSinConexion.Cola, "#listaCola");
+
+        // 10) Vuelve la red: se sube sola y, sin venta en curso, cuenta 5 s y vuelve al POS normal.
+        await contexto.SetOfflineAsync(false);
+        await page.EvaluateAsync("() => window.scrollTo({ top: 0, behavior: 'smooth' })");
+        await g.NarrarAsync(FrasesSinConexion.Vuelve);
+        await page.Locator("#textoVuelta").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 30000 });
+        await page.EvaluateAsync("() => marcar(document.getElementById('textoVuelta'), 1)");
+        var vuelta = page.WaitForURLAsync(url => url.Contains("/Ventas/POS") && !url.Contains("modo=offline"), new PageWaitForURLOptions { Timeout = 30000 });
+        await g.NarrarAsync(FrasesSinConexion.Cuenta);
+        await vuelta;
+        await PosComun.EsperarPosListoAsync(page);
+        await g.NarrarAsync(FrasesSinConexion.Listo);
+        await page.WaitForTimeoutAsync(800);
+        return "-";
     }
 }
