@@ -305,11 +305,6 @@ Si entrás con la cuenta compartida de producción y ya te autorizaste como oper
 
 **En la app instalada (corregido 2026-11-20):** ahí el original y el duplicado comparten la misma ventana y se pasa de uno a otro con **Ir al duplicado** / **Ir al original**. Antes, en cada cambio, el POS al que volvías pedía otra vez la identificación del operario. Ahora cada uno conserva su operario mientras siga abierto. Cuando terminás la venta en el duplicado y volvés solo al original, el duplicado se descarta y suelta su operario: el próximo duplicado vuelve a heredarlo del original. (Probado en un WebCore local con una cuenta de producción de prueba, simulando la app instalada; PENDIENTE probarlo en la app instalada real.)
 
-### Recorrido por la pantalla
-Empresa, sucursal, fecha y hora, Duplicar POS, Inicio, colores (claro, gris, oscuro), buscador de productos (F10), comentario de la venta, cancelar la venta, ayuda (F1), Mis actividades y Mis ventas.
-
-![Video: recorrido por la pantalla del punto de venta](media:Ventas.POS/tutorial-recorrido.mp4)
-
 ### Egreso de caja (F7)
 Tipo, descripción, contador de billetes y detalle. Al guardar aparece el comprobante (cerrar sin imprimir, ticket, PDF o mail) y, al terminar, **el POS queda listo para la próxima venta**: con F7 no se abre Mis actividades (sí se abre si el egreso se carga con el botón **Nuevo egreso** desde Mis actividades).
 
@@ -350,6 +345,11 @@ La PC lista para vender sin conexión, el corte de internet con la banda roja, *
 
 ![Video: vender sin conexión y volver al punto de venta normal](media:Ventas.POS/tutorial-sinconexion.mp4)
 
+### Cargas desde el POS
+El menú Cargas, un ingreso de stock dentro del POS, Minimizar y el botón amarillo «en curso», Guardar, la lista «Cargado desde que abriste la caja», ver el registro en solo lectura con Modificar, el aviso amarillo de cantidad repetida y Descartar. Más detalle en la sección «Cargas desde el POS», más abajo.
+
+![Video: cargas de stock, movimientos y elaborados desde el punto de venta](media:Ventas.POS/tutorial-cargas.mp4)
+
 Voz: Piper, voz «daniela» (es_AR) de rhasspy/piper-voices, entrenada con el corpus OpenSLR 61 (licencia CC BY-SA 4.0).
 
 ## Notas
@@ -370,7 +370,7 @@ Voz: Piper, voz «daniela» (es_AR) de rhasspy/piper-voices, entrenada con el co
 La compra del POS no se cierra por accidente: se **minimiza** y el botón amarillo **Compra en curso** (arriba, junto a la campana) la recupera. Solo se puede cargar una compra a la vez. Terminar una venta con la compra minimizada ya no la pierde (ver «Después de cobrar»). Detalle en [Compras.Editar](ayuda:pantalla/Compras.Editar).
 
 ## Cargas desde el POS (desde 2026-11-18)
-El botón **Cargas** de la barra de arriba (junto a la campana) abre, **sin salir de la caja**, una carga de Stock (**ingreso, egreso, pesaje de cortes, ajuste**), de **Movimientos** o de **Elaborados** (**nuevo elaborado, ingreso rápido**). Cada una es la pantalla de siempre, dentro de una ventana del POS, sin el menú lateral. Solo aparece con el POS operativo (caja abierta u «operar sin caja») y no al modificar una venta.
+El botón **Cargas** de la barra de arriba (junto a la campana) abre, **sin salir de la caja**, una carga de Stock (**ingreso, egreso, pesaje de cortes, ajuste**), de **Movimientos** o de **Elaborados** (**nuevo elaborado, ingreso rápido**). Cada una es la pantalla de siempre, dentro de una ventana del POS, sin el menú lateral. Solo aparece con el POS operativo (caja abierta u «operar sin caja») y no al modificar una venta. Hay un video de ejemplo más arriba, en «Videos tutoriales».
 - **No se cierra por accidente:** tocar afuera o Esc no hace nada. Se **Minimiza** (queda un botón amarillo «<carga> en curso» en la barra, que la trae de vuelta con lo cargado) o se **Descarta** (con confirmación; se pierde lo cargado).
 - **Vender mientras tanto:** con una carga minimizada podés cobrar ventas; al pasar a la venta nueva la carga sigue abierta (desde 2026-11-25, ver «Después de cobrar»).
 - **Una de cada tipo a la vez.** Se pueden tener, por ejemplo, un ingreso de stock y un movimiento abiertos a la vez, cada uno con su botón. Tocar un tipo ya en curso vuelve a él.

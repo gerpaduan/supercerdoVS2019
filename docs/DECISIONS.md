@@ -1,3 +1,9 @@
+## 2026-12-07 (h) - Ayuda del POS: se quita el video «Recorrido por la pantalla»
+
+- **Decisión (del usuario):** se borra `tutorial-recorrido.mp4`, su sección en `Ventas.POS.md` y el tema `recorrido` de `Scripts/AyudaMedia`.
+- **Por qué:** estaba desactualizado (decía «Salir cierra el punto de venta»; ese botón ahora es **Inicio** y abre otra pestaña) y casi todo lo que mostraba ya está en el video «Todas las acciones del punto de venta» rehecho el mismo día; Mis actividades y Mis ventas tienen video propio.
+- **Alternativas descartadas:** regrabarlo completo (necesita la empresa de desarrollo en homologación de AFIP y regrabar antes cuenta corriente y egreso) y regrabarlo solo con ventas en efectivo (Mis ventas mostraba una sola forma de pago).
+
 ## 2026-12-07 (b) - Compacto en escritorio angosto: Compras, Ventas, Facturas, Fórmulas, Productos y Pedidos
 
 - **Pedido:** seguir la entrada 2026-12-07 «Compacto en escritorio angosto: Lineas, Expendios, Cajas y Reportes» con los grupos C (listados con filtros propios) y D (listados simples). Antes de proponer se midieron las 30 pantallas con login a 1100 × 760 con el menú lateral abierto y a 1366 px. Maqueta con las medidas; el usuario eligió hacer **solo las 6 que se veían grandes**.

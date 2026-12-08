@@ -1,5 +1,18 @@
 # Bitacora de cambios
 
+## 2026-12-07 (i) - Video tutorial del POS: Cargas desde el POS
+
+- **Cambio:** video nuevo `tutorial-cargas.mp4` (1:49) en la ayuda del POS (Videos tutoriales, enlazado desde «Cargas desde el POS»): menú Cargas, ingreso de stock dentro del POS, Minimizar y el botón amarillo, Guardar, lista de lo cargado, ver el registro con Modificar, aviso amarillo de cantidad repetida y Descartar.
+- **Generador:** tema `tutorial cargas` en `Scripts/AyudaMedia`. Clic y marcas dentro del iframe de la carga (`PosComun.MoverYClicAsync` acepta un locator; el puntero simulado de un iframe mueve el de la página). Al guardar, el iframe pasa un instante por el listado de Stock con registros reales que la tabla de ficticios no cubre: en la grabación ese listado no se dibuja (init script en `PosComun`). `sql/postventa-limpieza-grabacion.sql` borra también los ingresos de stock y borradores del usuario 9101.
+- **Archivos:** `Scripts/AyudaMedia/Escenarios/{Tutorial,PosComun}.cs`, `Scripts/AyudaMedia/Comun/Overlay.cs`, `Scripts/AyudaMedia/sql/postventa-limpieza-grabacion.sql`, `Scripts/check-ayuda.ps1`, `WebCore/wwwroot/ayuda/media/Ventas.POS/tutorial-cargas.mp4`, `docs/11-manual-de-uso/pantallas/Ventas.POS.md`.
+- **Verificado:** video revisado cuadro por cuadro (la primera toma mostraba el listado real y se descartó); base local limpia: conteo de todas las tablas igual al de antes de grabar.
+
+## 2026-12-07 (h) - Ayuda del POS: sin el video «Recorrido por la pantalla»
+
+- **Cambio:** se quitan `tutorial-recorrido.mp4`, su sección en la ayuda del POS y el tema `recorrido` del generador (ver DECISIONS 2026-12-07 (h)). Lo cubre «Todas las acciones del punto de venta, en resumen».
+- **Archivos:** `WebCore/wwwroot/ayuda/media/Ventas.POS/tutorial-recorrido.mp4` (borrado), `docs/11-manual-de-uso/pantallas/Ventas.POS.md`, `Scripts/AyudaMedia/Escenarios/Tutorial.cs`, `Scripts/check-ayuda.ps1` (y el README regenerado).
+- **Verificado:** el generador compila; `check-ayuda.ps1` sin errores; no quedan enlaces a `tutorial-recorrido.mp4`.
+
 ## 2026-12-07 (e) - Video tutorial del POS: vender sin conexión
 
 - **Cambio:** video nuevo `tutorial-sinconexion.mp4` (1:31) en la ayuda del POS (sección Videos tutoriales, enlazado desde «Vender sin conexión»): PC preparada, corte de internet con la banda roja, Seguir vendiendo sin conexión con la venta en curso, carga y cobro en efectivo, ticket, lista de pendientes y vuelta sola al POS normal.

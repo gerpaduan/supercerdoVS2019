@@ -72,6 +72,24 @@ internal static class PosComun
         await contexto.AddInitScriptAsync(Overlay.JsTeclas);
         await contexto.AddInitScriptAsync(Impresion.JsInterceptarPdf);
         await contexto.AddInitScriptAsync(Impresion.JsTicketOffline);
+        // Al guardar una carga del POS, el iframe pasa un instante por el listado del modulo (Stock, Movimientos o
+        // Elaborados) con registros REALES de otros usuarios y proveedores que la tabla de ficticios no cubre (paso el
+        // 2026-12-07 en el video "cargas"). Solo en la grabacion, ese listado dentro de una carga no se dibuja; el aviso
+        // de guardado (SweetAlert) si.
+        await contexto.AddInitScriptAsync(@"(function () {
+            var enCarga = false;
+            try { enCarga = window.top !== window && !!window.frameElement && !!window.frameElement.closest('#contenedorTrabajoPOS'); }
+            catch (e) { enCarga = false; }
+            if (!enCarga || !/^\/(Stock|Movimientos|Elaborados)(\/Index)?\/?$/i.test(location.pathname)) return;
+            var estilo = document.createElement('style');
+            estilo.textContent = 'body > *:not(.swal2-container) { visibility: hidden !important; }';
+            // Al correr este script la pagina todavia no tiene <html>: se agrega apenas aparece.
+            var poner = function () { var raiz = document.head || document.documentElement; if (!raiz) return false; raiz.appendChild(estilo); return true; };
+            if (!poner()) {
+                var obs = new MutationObserver(function () { if (poner()) obs.disconnect(); });
+                obs.observe(document, { childList: true, subtree: true });
+            }
+        })();");
         // Desde 2026-11-25, con mouse ("(any-pointer: fine)") el clic en "Punto de Venta" del menu abre una ventana
         // aparte (menu-ventana-independiente.js) que la grabacion no sigue. Solo en la grabacion esa consulta responde
         // "no", como en un equipo tactil, y el POS se abre en la misma pestaña (2026-12-07).
@@ -269,13 +287,17 @@ internal static class PosComun
     }
 
     // Lleva el puntero visible hasta el centro del control (movimiento suave) y hace clic.
-    public static async Task MoverYClicAsync(IPage page, string selector)
+    public static Task MoverYClicAsync(IPage page, string selector) => MoverYClicAsync(page, page.Locator(selector).First, selector);
+
+    // Igual, con un locator (p. ej. un control dentro del iframe de una carga del POS: el BoundingBox ya viene en
+    // coordenadas de la pagina). "nombre" solo sirve para el mensaje de error.
+    public static async Task MoverYClicAsync(IPage page, ILocator control, string nombre)
     {
         // Si el control quedo fuera de la vista (p. ej. al pie de una ventana con scroll propio), se lo trae al centro
         // con un desplazamiento suave, como lo haria una persona; si ya se ve, no se mueve nada. "Se ve" = esta dentro
         // de la pantalla Y en su centro esta el propio control (dentro de un modal con scroll, el rectangulo puede caer
         // en pantalla aunque el control quede tapado por el borde del modal: paso con la calculadora de billetes).
-        bool desplazado = await page.Locator(selector).First.EvaluateAsync<bool>(@"(e) => {
+        bool desplazado = await control.EvaluateAsync<bool>(@"(e) => {
             var r = e.getBoundingClientRect();
             var enPantalla = r.top >= 0 && r.bottom <= window.innerHeight;
             var arriba = enPantalla ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
@@ -284,8 +306,8 @@ internal static class PosComun
             return true;
         }");
         if (desplazado) await page.WaitForTimeoutAsync(900);
-        var caja = await page.Locator(selector).First.BoundingBoxAsync()
-            ?? throw new InvalidOperationException($"No se pudo ubicar {selector}.");
+        var caja = await control.BoundingBoxAsync()
+            ?? throw new InvalidOperationException($"No se pudo ubicar {nombre}.");
         float x = caja.X + caja.Width / 2, y = caja.Y + caja.Height / 2;
         await page.Mouse.MoveAsync(x, y, new MouseMoveOptions { Steps = 28 });
         await page.WaitForTimeoutAsync(350);

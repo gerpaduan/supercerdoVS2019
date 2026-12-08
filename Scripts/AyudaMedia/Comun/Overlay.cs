@@ -63,6 +63,20 @@ null;
     // Circulo que sigue al mouse. Se registra con context.AddInitScriptAsync para que este en cada pagina.
     public const string JsPuntero = @"
 (function () {
+    // Dentro de un iframe del mismo origen (las Cargas del POS, 2026-12-07) no se crea otro puntero: se mueve el de la
+    // pagina de arriba, corrido por la posicion del iframe. Si no, el de arriba queda quieto en el borde y se ven dos.
+    var marco = null;
+    try { marco = window.top !== window ? window.frameElement : null; } catch (e) { marco = null; }
+    if (marco) {
+        var deArriba = function () { return window.top.document.getElementById('__puntero'); };
+        document.addEventListener('mousemove', function (e) {
+            var p = deArriba(), r = marco.getBoundingClientRect();
+            if (p) { p.style.left = (r.left + e.clientX) + 'px'; p.style.top = (r.top + e.clientY) + 'px'; }
+        }, true);
+        document.addEventListener('mousedown', function () { var p = deArriba(); if (p) p.style.transform = 'scale(.6)'; }, true);
+        document.addEventListener('mouseup', function () { var p = deArriba(); if (p) p.style.transform = 'scale(1)'; }, true);
+        return;
+    }
     function crear() {
         if (document.getElementById('__puntero')) return;
         var p = document.createElement('div');

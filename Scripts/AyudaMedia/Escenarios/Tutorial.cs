@@ -1,13 +1,15 @@
 // Escenario "tutorial" (2026-11-09): videos largos del punto de venta, uno por tema, pedidos por el usuario en lugar
 // de un clip por accion. Hoy: "venta" (desde 2026-12-07, recorrido rapido de todas las acciones de la pantalla: caja,
 // barra de arriba, carga manual / con balanza / con lector, F10, cliente, renglon, F1 con los atajos, cobro y
-// "Venta completada" con el ticket; no registra factura), "cliente", "ctacte", "egreso", "recorrido" y "lineas" (cantidad,
+// "Venta completada" con el ticket; no registra factura), "cliente", "ctacte", "egreso" y "lineas" (cantidad,
 // eliminar y bonificar renglones del carrito, 2026-11-09) y "misventas" (Mis ventas: detalle, reimprimir, modificar
 // venta y cambiar la forma de pago) y "sinconexion" (2026-12-07: PC preparada, corte simulado con SetOfflineAsync, venta
 // en efectivo en pos-offline.html con ticket simulado, cola pendiente y vuelta sola al POS al volver la red; la venta se
-// sube al servidor como cualquier venta del vendedor 9101). Los atajos que se narran estan verificados en el codigo del POS.
-// Escribe en la base de desarrollo (caja, venta, factura de prueba en HOMOLOGACION: PosComun corta si no ve el modo
-// prueba). Antes de grabar: caja cerrada (sql/postventa-limpieza-grabacion.sql). Salida: Ventas.POS/tutorial-<tema>.mp4.
+// sube al servidor como cualquier venta del vendedor 9101) y "cargas" (2026-12-07: menu Cargas, ingreso de stock dentro del
+// POS, minimizar, guardar, lista de lo cargado, ver con Modificar, aviso de duplicado y descartar). Los atajos que se narran estan verificados en el codigo del POS.
+// "recorrido" se quito el 2026-12-07 (lo cubre "venta"; decision del usuario). Escribe en la base de desarrollo (caja,
+// ventas; solo "factura" registra una factura de prueba en HOMOLOGACION y corta si no ve el modo prueba).
+// Antes de grabar: caja cerrada (sql/postventa-limpieza-grabacion.sql). Salida: Ventas.POS/tutorial-<tema>.mp4.
 using AyudaMedia.Comun;
 using Microsoft.Playwright;
 
@@ -16,7 +18,7 @@ namespace AyudaMedia.Escenarios;
 public sealed class Tutorial : IEscenario
 {
     public string Nombre => "tutorial";
-    public string Descripcion => "Ventas.POS: tutorial <venta|cliente|ctacte|egreso|recorrido|lineas|misventas|borradores|cierre|expendios|factura|sinconexion>  (videos largos con voz)";
+    public string Descripcion => "Ventas.POS: tutorial <venta|cliente|ctacte|egreso|lineas|misventas|borradores|cierre|expendios|factura|sinconexion|cargas>  (videos largos con voz)";
 
     private const string EanEjemplo = "7790000000010";
     private const string NombreEanEjemplo = "Gaseosa cola 1,5 L";
@@ -71,7 +73,7 @@ public sealed class Tutorial : IEscenario
     public async Task EjecutarAsync(IBrowser browser, Config cfg, IReadOnlyList<string> args)
     {
         string tema = args.Count > 0 ? args[0].ToLowerInvariant() : "";
-        string[] temas = { "venta", "cliente", "ctacte", "egreso", "recorrido", "lineas", "misventas", "borradores", "cierre", "expendios", "factura", "sinconexion" };
+        string[] temas = { "venta", "cliente", "ctacte", "egreso", "lineas", "misventas", "borradores", "cierre", "expendios", "factura", "sinconexion", "cargas" };
         if (!temas.Contains(tema))
             throw new ArgumentException($"Tema del tutorial desconocido. Disponibles: {string.Join(", ", temas)}");
 
@@ -90,7 +92,6 @@ public sealed class Tutorial : IEscenario
         if (tema == "ctacte") await PrepararDeudaClienteAsync(page);
         // "egreso" arranca en el POS vacio con la caja abierta.
         if (tema == "egreso") await PosComun.EntrarAlPosAsync(page, null);
-        if (tema == "recorrido") await PrepararRecorridoAsync(page);
         // "lineas" arranca con la caja abierta y tres productos ya cargados en el carrito.
         if (tema == "lineas") await PrepararLineasAsync(page);
         // "misventas" arranca con la caja abierta y dos ventas hechas (una a consumidor final y otra a la clienta).
@@ -104,6 +105,8 @@ public sealed class Tutorial : IEscenario
         if (tema == "expendios") await PosComun.EntrarAlPosAsync(page, null);
         // "sinconexion" arranca en el POS vacio con la caja abierta y la PC preparada para vender sin conexion.
         if (tema == "sinconexion") await PrepararSinConexionAsync(page);
+        // "cargas" arranca en el POS vacio con la caja abierta (las cargas se hacen desde ahi).
+        if (tema == "cargas") await PosComun.EntrarAlPosAsync(page, null);
         // "factura" arranca con la caja abierta y dos productos en el carrito.
         if (tema == "factura")
         {
@@ -115,7 +118,7 @@ public sealed class Tutorial : IEscenario
 
         string carpeta = cfg.CarpetaPantalla("Ventas.POS");
         await using var grabador = PosComun.NuevoGrabador(page, voz);
-        await grabador.PrepararVocesAsync(tema switch { "venta" => Frases.Todas, "cliente" => FrasesCliente.Todas, "ctacte" => FrasesCtaCte.Todas, "egreso" => FrasesEgreso.Todas, "lineas" => FrasesLineas.Todas, "misventas" => FrasesMisVentas.Todas, "borradores" => FrasesBorradores.Todas, "cierre" => FrasesCierre.Todas, "expendios" => FrasesExpendios.Todas, "factura" => FrasesFactura.Todas, "sinconexion" => FrasesSinConexion.Todas, _ => FrasesRecorrido.Todas });
+        await grabador.PrepararVocesAsync(tema switch { "venta" => Frases.Todas, "cliente" => FrasesCliente.Todas, "ctacte" => FrasesCtaCte.Todas, "egreso" => FrasesEgreso.Todas, "lineas" => FrasesLineas.Todas, "misventas" => FrasesMisVentas.Todas, "borradores" => FrasesBorradores.Todas, "cierre" => FrasesCierre.Todas, "expendios" => FrasesExpendios.Todas, "factura" => FrasesFactura.Todas, "sinconexion" => FrasesSinConexion.Todas, "cargas" => FrasesCargas.Todas, _ => throw new ArgumentException("Tema sin frases: " + tema) });
         await page.EvaluateAsync("() => sessionStorage.removeItem('__fugaFicticios')");
         await grabador.IniciarAsync();
         await page.WaitForTimeoutAsync(700);
@@ -162,6 +165,10 @@ public sealed class Tutorial : IEscenario
         {
             idVenta = await GrabarSinConexionAsync(page, grabador);
         }
+        else if (tema == "cargas")
+        {
+            idVenta = await GrabarCargasAsync(page, grabador);
+        }
         else if (tema == "factura")
         {
             idVenta = await GrabarFacturaAsync(page, grabador);
@@ -173,8 +180,7 @@ public sealed class Tutorial : IEscenario
         }
         else
         {
-            await GrabarRecorridoAsync(page, grabador);
-            idVenta = "-";
+            throw new ArgumentException("Tema sin escena: " + tema);
         }
         }
         catch (Exception)
@@ -813,230 +819,6 @@ public sealed class Tutorial : IEscenario
         }");
         await g.NarrarAsync(FrasesEgreso.Listo);
         await page.EvaluateAsync("() => limpiarMarcas()");
-        await page.WaitForTimeoutAsync(800);
-    }
-
-    // ===================== Tema "recorrido": la pantalla del punto de venta, de punta a punta =====================
-
-    private static class FrasesRecorrido
-    {
-        public const string Empresa = "Arriba a la izquierda está el nombre de la empresa.";
-        public const string Sucursal = "A la derecha, la sucursal donde estás vendiendo, y la fecha y hora de la venta.";
-        public const string Usuario = "Arriba, tu usuario.";
-        public const string Duplicar = "Duplicar POS abre otra ventana del punto de venta, para atender a dos clientes a la vez sin que uno espere. Con el mismo botón volvés a la otra.";
-        public const string Cancelamos = "En este ejemplo no la abrimos.";
-        public const string Salir = "Y Salir cierra el punto de venta.";
-        public const string Temas = "Este botón cambia los colores: claro, gris u oscuro.";
-        public const string Gris = "Gris.";
-        public const string Oscuro = "Oscuro.";
-        public const string Claro = "Y claro, que usamos para vender en este ejemplo.";
-        public const string Clientes = "Con la lupa, o la tecla F9, buscás un cliente. El botón CF vuelve a consumidor final.";
-        public const string Buscador = "Si no sabés el código de un producto, tocá Buscar, o presioná F10, y buscalo por el nombre.";
-        public const string ElegirProducto = "Hacé doble clic en el producto para elegirlo. Después, la cantidad y Enter.";
-        public const string Comentario = "Comentario agrega una nota a la venta, por ejemplo, cuándo la retiran.";
-        public const string Guardar = "Escribila y tocá Guardar. El botón queda marcado.";
-        public const string Vender = "Cobramos con Fin y el uno, efectivo.";
-        public const string Nueva = "Y con el uno, la próxima venta.";
-        public const string Cancelar = "Para descartar una venta en curso, tocá Cancelar venta y confirmá.";
-        public const string F1 = "En Ayuda, o con F1, están todos los atajos del punto de venta. Con Escape se cierra.";
-        public const string F6 = "Con F6, Mis actividades, ves los movimientos de tu caja: egresos, pagos, cobros y cuenta corriente.";
-        public const string MisVentas = "Y en Mis ventas, todas las ventas desde que abriste la caja, con todas sus formas de pago.";
-        public const string Filtro = "Podés buscar por cliente o filtrar por forma de pago.";
-        public const string Detalle = "Tocá una venta para ver su detalle.";
-        public const string Listo = "Listo. Ese es el recorrido por el punto de venta.";
-
-        public static readonly string[] Todas =
-        {
-            Empresa, Sucursal, Usuario, Duplicar, Cancelamos, Salir, Temas, Gris, Oscuro, Claro, Clientes, Buscador,
-            ElegirProducto, Comentario, Guardar, Vender, Nueva, Cancelar, F1, F6, MisVentas, Filtro, Detalle, Listo
-        };
-    }
-
-    // Fuera de camara: caja abierta y ventas del operador con distintas formas de pago (efectivo, debito, credito, QR y
-    // transferencia). Las que piden factura obligatoria se facturan en HOMOLOGACION (corta si no ve el modo prueba).
-    // Los pagos, cobros y egresos salen de los videos "ctacte" y "egreso" (grabarlos antes sin limpiar la base).
-    private static async Task PrepararRecorridoAsync(IPage page)
-    {
-        await PosComun.EntrarAlPosAsync(page, null);
-        foreach (string forma in new[] { "1", "2", "3", "5", "6" })
-        {
-            await CargarSilencioAsync(page, ("9902", "0.5"));
-            await PosComun.ApretarAsync(page, "End", "Fin", false);
-            await page.Locator("#modalFormaPago").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
-            await page.WaitForTimeoutAsync(500);
-            await PosComun.ApretarAsync(page, forma, forma, false);
-            // Debito, credito, QR y transferencia abren la factura obligatoria.
-            await page.WaitForFunctionAsync(
-                "() => (document.querySelector('#modalFacturaElectronica.show') && document.getElementById('btnRegistrarFactura')?.offsetParent) || document.querySelector('#modalPostVentaBasico.show')",
-                null, new PageWaitForFunctionOptions { Timeout = 30000, PollingInterval = 200 });
-            if (await page.Locator("#modalFacturaElectronica.show").CountAsync() > 0)
-            {
-                if (await page.Locator("#feBannerModoPrueba").CountAsync() == 0)
-                    throw new InvalidOperationException("La factura no esta en modo prueba (homologacion): NO se registra.");
-                await page.WaitForTimeoutAsync(600);
-                await page.Keyboard.PressAsync("Alt+r");
-            }
-            await PosComun.EsperarPostVentaAsync(page, 90000);
-            await PosComun.ApretarAsync(page, "1", "1", false);
-            await PosComun.EsperarVentaNuevaAsync(page);
-            await PosComun.EsperarPosListoAsync(page);
-        }
-        await page.Mouse.MoveAsync(PosComun.AnchoVista / 2f, PosComun.AltoVista / 2f);
-        await page.WaitForTimeoutAsync(800);
-    }
-
-    private static async Task MarcarYNarrarAsync(IPage page, Grabador g, string jsElemento, string frase)
-    {
-        await page.EvaluateAsync($"() => {{ limpiarMarcas(); var e = {jsElemento}; if (e) marcar(e, 1); }}");
-        await g.NarrarAsync(frase);
-        await page.EvaluateAsync("() => limpiarMarcas()");
-    }
-
-    private static async Task GrabarRecorridoAsync(IPage page, Grabador g)
-    {
-        // Encabezado.
-        await MarcarYNarrarAsync(page, g, "document.querySelector('.pos-layout-brand')", FrasesRecorrido.Empresa);
-        await page.EvaluateAsync(@"() => {
-            var s = [...document.querySelectorAll('body *')].find(function (e) { return e.children.length <= 2 && /^SUCURSAL/i.test((e.innerText || '').trim()) && e.offsetParent; });
-            if (s) marcar(s, 1);
-            marcar(document.getElementById('fechaHoraPOSChip'), 2);
-        }");
-        await g.NarrarAsync(FrasesRecorrido.Sucursal);
-        await MarcarYNarrarAsync(page, g,
-            "[...document.querySelectorAll('nav a, nav button')].find(function (e) { return /Mart/.test(e.innerText || '') && e.offsetParent; })",
-            FrasesRecorrido.Usuario);
-
-        // Duplicar POS (se muestra la confirmacion y se cancela) y Salir.
-        await page.EvaluateAsync("() => marcar(document.getElementById('btnDuplicarPOS'), 1)");
-        await PosComun.MoverYClicAsync(page, "#btnDuplicarPOS");
-        await page.WaitForTimeoutAsync(900);
-        await g.NarrarAsync(FrasesRecorrido.Duplicar);
-        await page.EvaluateAsync("() => limpiarMarcas()");
-        if (await page.Locator(".swal2-cancel").IsVisibleAsync())
-        {
-            await g.NarrarAsync(FrasesRecorrido.Cancelamos, 100);
-            await PosComun.MoverYClicAsync(page, ".swal2-cancel");
-            await page.WaitForTimeoutAsync(700);
-        }
-        await MarcarYNarrarAsync(page, g, "document.getElementById('btnSalirPOS')", FrasesRecorrido.Salir);
-
-        // Temas: gris -> oscuro -> claro.
-        await MarcarYNarrarAsync(page, g, "document.getElementById('btnToggleTheme')", FrasesRecorrido.Temas);
-        await PosComun.MoverYClicAsync(page, "#btnToggleTheme");
-        await page.WaitForTimeoutAsync(900);
-        await g.NarrarAsync(FrasesRecorrido.Gris, 300);
-        await PosComun.MoverYClicAsync(page, "#btnToggleTheme");
-        await page.WaitForTimeoutAsync(900);
-        await g.NarrarAsync(FrasesRecorrido.Oscuro, 300);
-        await PosComun.MoverYClicAsync(page, "#btnToggleTheme");
-        await page.WaitForTimeoutAsync(900);
-        await g.NarrarAsync(FrasesRecorrido.Claro);
-
-        // Clientes.
-        await page.EvaluateAsync("() => { limpiarMarcas(); marcar(document.getElementById('btnBuscarPersona'), 1); marcar(document.getElementById('btnConsumidorFinal'), 2); }");
-        await g.NarrarAsync(FrasesRecorrido.Clientes);
-        await page.EvaluateAsync("() => limpiarMarcas()");
-
-        // Buscador de productos (F10): solo se ven los productos de ejemplo.
-        await page.EvaluateAsync("() => marcar(document.getElementById('btnAgregarManual'), 1)");
-        await g.NarrarAsync(FrasesRecorrido.Buscador, 200);
-        await page.EvaluateAsync("() => limpiarMarcas()");
-        await PosComun.ApretarAsync(page, "F10", "F10");
-        await page.Locator("#modalBuscarProducto").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
-        await page.WaitForTimeoutAsync(600);
-        await page.Keyboard.TypeAsync("Chorizo casero", new KeyboardTypeOptions { Delay = 120 });
-        await page.WaitForTimeoutAsync(900);
-        await g.NarrarAsync(FrasesRecorrido.ElegirProducto, 100);
-        // Doble clic en la fila del producto de ejemplo: Enter elegiria la "fila activa o la primera", que puede ser
-        // un producto real oculto por el filtro de la grabacion (fuga encontrada el 2026-11-09).
-        const string SelFilaEjemplo = "#modalBuscarProducto tbody tr[data-codigo='9902']";
-        var fila = page.Locator(SelFilaEjemplo).First;
-        await fila.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
-        var cajaFila = await fila.BoundingBoxAsync() ?? throw new InvalidOperationException("No se ubico el producto de ejemplo.");
-        await page.Mouse.MoveAsync(cajaFila.X + cajaFila.Width / 2, cajaFila.Y + cajaFila.Height / 2, new MouseMoveOptions { Steps = 25 });
-        await page.WaitForTimeoutAsync(300);
-        await page.Mouse.DblClickAsync(cajaFila.X + cajaFila.Width / 2, cajaFila.Y + cajaFila.Height / 2);
-        await page.Locator("#modalBuscarProducto").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10000 });
-        await page.WaitForFunctionAsync("() => document.activeElement && document.activeElement.id === 'inputCantidad'", null, new PageWaitForFunctionOptions { Timeout = 10000 });
-        await page.Keyboard.TypeAsync("0.75", new KeyboardTypeOptions { Delay = 160 });
-        await PosComun.ApretarAsync(page, "Enter", "Enter");
-        await page.WaitForTimeoutAsync(1000);
-
-        // Comentario de la venta.
-        await page.EvaluateAsync("() => marcar(document.getElementById('btnLimpiar'), 1)");
-        await g.NarrarAsync(FrasesRecorrido.Comentario, 100);
-        await page.EvaluateAsync("() => limpiarMarcas()");
-        await PosComun.MoverYClicAsync(page, "#btnLimpiar");
-        await page.Locator("#txtComentarioVenta").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
-        await page.WaitForTimeoutAsync(500);
-        await page.Locator("#txtComentarioVenta").ClickAsync();
-        await page.Keyboard.TypeAsync("Retira a las 18 h", new KeyboardTypeOptions { Delay = 70 });
-        await g.NarrarAsync(FrasesRecorrido.Guardar, 100);
-        await PosComun.MoverYClicAsync(page, "#btnGuardarComentarioVenta");
-        await page.Locator("#modalComentarioVenta").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10000 });
-        await page.EvaluateAsync("() => marcar(document.getElementById('btnLimpiar'), 1)");
-        await page.WaitForTimeoutAsync(1500);
-        await page.EvaluateAsync("() => limpiarMarcas()");
-
-        // Venta en claro: Fin + 1, y nueva venta.
-        await g.NarrarAsync(FrasesRecorrido.Vender, 100);
-        await PosComun.ApretarAsync(page, "End", "Fin");
-        await page.Locator("#modalFormaPago").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
-        await page.WaitForTimeoutAsync(600);
-        await PosComun.ApretarAsync(page, "1", "1");
-        await PosComun.EsperarPostVentaAsync(page);
-        await g.NarrarAsync(FrasesRecorrido.Nueva, 100);
-        await PosComun.ApretarAsync(page, "1", "1");
-        await PosComun.EsperarVentaNuevaAsync(page);
-        await PosComun.EsperarPosListoAsync(page);
-
-        // Cancelar una venta en curso.
-        await CargarSilencioAsync(page, ("9901", "1"));
-        await page.EvaluateAsync("() => marcar(document.getElementById('btnCancelarItem'), 1)");
-        await g.NarrarAsync(FrasesRecorrido.Cancelar, 100);
-        await page.EvaluateAsync("() => limpiarMarcas()");
-        await PosComun.MoverYClicAsync(page, "#btnCancelarItem");
-        await page.Locator(".swal2-confirm").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
-        await page.WaitForTimeoutAsync(700);
-        await PosComun.MoverYClicAsync(page, ".swal2-confirm");
-        await page.WaitForFunctionAsync("() => !document.querySelector('.swal2-popup') && !document.getElementById('tablaItems')?.querySelector('tr.fila-item')",
-            null, new PageWaitForFunctionOptions { Timeout = 20000, PollingInterval = 200 });
-        await page.WaitForTimeoutAsync(900);
-
-        // Ayuda (F1).
-        await g.NarrarAsync(FrasesRecorrido.F1, 100);
-        await PosComun.ApretarAsync(page, "F1", "F1");
-        await page.Locator("#modalAyudaPOS").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
-        await page.WaitForTimeoutAsync(3000);
-        await PosComun.ApretarAsync(page, "Escape", "Esc");
-        await page.WaitForTimeoutAsync(900);
-
-        // Mis actividades (F6) y Mis ventas.
-        await g.NarrarAsync(FrasesRecorrido.F6, 100);
-        await PosComun.ApretarAsync(page, "F6", "F6");
-        await page.Locator("#btnAbrirMisVentasDesdeActividades").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 15000 });
-        await page.WaitForTimeoutAsync(2000);
-        await page.EvaluateAsync("() => marcar(document.getElementById('btnAbrirMisVentasDesdeActividades'), 1)");
-        await g.NarrarAsync(FrasesRecorrido.MisVentas, 100);
-        await page.EvaluateAsync("() => limpiarMarcas()");
-        await PosComun.MoverYClicAsync(page, "#btnAbrirMisVentasDesdeActividades");
-        await page.Locator("#misVentasFormaPago").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 15000 });
-        await page.WaitForTimeoutAsync(1500);
-        await page.EvaluateAsync("() => { marcar(document.getElementById('misVentasBuscarCliente'), 1); marcar(document.getElementById('misVentasFormaPago'), 2); }");
-        await g.NarrarAsync(FrasesRecorrido.Filtro);
-        await page.EvaluateAsync("() => limpiarMarcas()");
-        await g.NarrarAsync(FrasesRecorrido.Detalle, 100);
-        // Una venta con importe (la primera de la lista puede ser la cancelada, en $ 0,00).
-        var venta = page.Locator("#modalFinanzasPOS .venta-total").Filter(new LocatorFilterOptions { HasNotText = "$ 0,00" }).First;
-        var caja = await venta.BoundingBoxAsync();
-        if (caja != null)
-        {
-            await page.Mouse.MoveAsync(caja.X + caja.Width / 2, caja.Y + caja.Height / 2, new MouseMoveOptions { Steps = 25 });
-            await page.WaitForTimeoutAsync(300);
-            await page.Mouse.ClickAsync(caja.X + caja.Width / 2, caja.Y + caja.Height / 2);
-        }
-        await page.WaitForTimeoutAsync(2500);
-        await g.NarrarAsync(FrasesRecorrido.Listo);
         await page.WaitForTimeoutAsync(800);
     }
 
@@ -2097,6 +1879,190 @@ public sealed class Tutorial : IEscenario
         await vuelta;
         await PosComun.EsperarPosListoAsync(page);
         await g.NarrarAsync(FrasesSinConexion.Listo);
+        await page.WaitForTimeoutAsync(800);
+        return "-";
+    }
+
+    // ===================== Tema "cargas": cargas de stock, movimientos y elaborados desde el POS (2026-12-07) =====================
+    // Comportamiento verificado en pos-trabajos.js, _LayoutPOS.cshtml (menu Cargas), Ventas/POS.cshtml (#modalTrabajoPOS) y
+    // stock.js (Enter en codigo y en kilos) el 2026-12-07. Graba un ingreso de stock real del usuario de prueba (compras +
+    // corteporcompra): limpiarlo con sql/postventa-limpieza-grabacion.sql.
+    private static class FrasesCargas
+    {
+        public const string Intro = "Con Cargas, arriba, cargás stock, movimientos y elaborados sin salir del punto de venta.";
+        public const string Menu = "Arriba están las cargas nuevas: ingreso, egreso, pesaje y ajuste de stock, movimiento y elaborados.";
+        public const string ListaVacia = "Abajo aparece lo que cargaste vos desde que abriste la caja. Todavía no hay nada.";
+        public const string Abrir = "Elegimos Ingreso de stock. Se abre la pantalla de siempre, dentro del punto de venta.";
+        public const string Cargar = "Código y Enter, los kilos y Enter: el producto queda en la lista.";
+        public const string Minimizar = "Si llega un cliente, tocá Minimizar. La carga queda abierta, con lo que cargaste.";
+        public const string EnCurso = "Mientras vendés, este botón amarillo te la recuerda. Tocalo para volver a la carga.";
+        public const string Guardar = "Tocá Guardar. La ventana se cierra sola y aparece el aviso.";
+        public const string Lista = "Ahora el ingreso figura en Cargas, con la hora y lo cargado. Así no lo cargás dos veces.";
+        public const string Ver = "Tocá la fila para ver el registro. Se abre en solo lectura.";
+        public const string Modificar = "Con Modificar lo corregís y guardás, aunque no tengas ese permiso, porque lo cargaste vos.";
+        public const string Descartar = "Descartar cierra la ventana sin guardar cambios. El registro no se borra.";
+        public const string Duplicado = "Si cargás los mismos kilos en otra carga igual, una franja amarilla te avisa.";
+        public const string Avisa = "Solo avisa: si de verdad es otra carga, la guardás igual.";
+        public const string DescartarNueva = "Esta la descartamos: se pierde lo cargado y no se guarda nada.";
+        public const string UnaPorTipo = "Podés tener abierta una carga de cada tipo a la vez, cada una con su botón amarillo.";
+        public const string Permiso = "Si tu usuario no tiene permiso para una carga, otro usuario que lo tenga la autoriza con su clave.";
+        public const string Listo = "Listo. Así cargás sin cerrar la caja.";
+
+        public static readonly string[] Todas =
+        {
+            Intro, Menu, ListaVacia, Abrir, Cargar, Minimizar, EnCurso, Guardar, Lista, Ver, Modificar, Descartar, Duplicado,
+            Avisa, DescartarNueva, UnaPorTipo, Permiso, Listo
+        };
+    }
+
+    // La carga a la vista: cada carga abierta es un iframe de #contenedorTrabajoPOS y las otras quedan con d-none.
+    private const string SelCargaVisible = "#contenedorTrabajoPOS iframe:not(.d-none)";
+    private static IFrameLocator CargaVisible(IPage page) => page.FrameLocator(SelCargaVisible);
+
+    // Marca controles de la carga a la vista. marcar() vive en la pagina de arriba: se le pasa un rectangulo corrido por la
+    // posicion del iframe (solo usa getBoundingClientRect).
+    private static async Task MarcarEnCargaAsync(IPage page, params string[] selectores)
+    {
+        await page.EvaluateAsync(@"([selIframe, sels]) => {
+            limpiarMarcas();
+            var f = document.querySelector(selIframe);
+            if (!f || !f.contentDocument) return;
+            sels.forEach(function (sel, i) {
+                var el = f.contentDocument.querySelector(sel);
+                if (!el) return;
+                marcar({ getBoundingClientRect: function () {
+                    var fr = f.getBoundingClientRect(), r = el.getBoundingClientRect();
+                    return { left: fr.left + r.left, top: fr.top + r.top, width: r.width, height: r.height };
+                } }, i + 1);
+            });
+        }", new object[] { SelCargaVisible, selectores });
+    }
+
+    // Espera la pantalla de la carga dentro del iframe (la de Stock arranca con el foco en el codigo).
+    private static async Task EsperarCargaAsync(IPage page, string selControl)
+    {
+        await page.Locator("#modalTrabajoPOS.show").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 15000 });
+        await CargaVisible(page).Locator(selControl).WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 30000 });
+        await page.WaitForTimeoutAsync(1200);
+    }
+
+    // Codigo y Enter, kilos y Enter en la pantalla de Stock del iframe (se ven las teclas).
+    private static async Task CargarEnStockAsync(IPage page, string codigo, string kilos)
+    {
+        var carga = CargaVisible(page);
+        await PosComun.MoverYClicAsync(page, carga.Locator("#txtCodigoProducto"), "#txtCodigoProducto");
+        await page.Keyboard.TypeAsync(codigo, new KeyboardTypeOptions { Delay = 140 });
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await page.WaitForFunctionAsync(@"(sel) => { var f = document.querySelector(sel); var d = f && f.contentDocument; return !!d && d.activeElement && d.activeElement.id === 'txtCantKgs'; }",
+            SelCargaVisible, new PageWaitForFunctionOptions { Timeout = 15000, PollingInterval = 200 });
+        await page.WaitForTimeoutAsync(400);
+        await page.Keyboard.TypeAsync(kilos, new KeyboardTypeOptions { Delay = 160 });
+        await PosComun.ApretarAsync(page, "Enter", "Enter");
+        await carga.Locator("#tablaLineasStock tbody tr").Filter(new LocatorFilterOptions { HasText = codigo == "9901" ? "Vac" : "" }).First
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 15000 });
+        await page.WaitForTimeoutAsync(600);
+    }
+
+    private static async Task AbrirMenuCargasAsync(IPage page)
+    {
+        await PosComun.MoverYClicAsync(page, "#btnCargasPOS");
+        await page.Locator("#posCargasWrap .dropdown-menu.show").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 5000 });
+        // La lista se pide al abrir el menu: se espera que deje de decir "Cargando...".
+        await page.WaitForFunctionAsync("() => !/Cargando/.test(document.getElementById('posCargasLista')?.innerText || '')",
+            null, new PageWaitForFunctionOptions { Timeout = 15000, PollingInterval = 200 });
+        await page.WaitForTimeoutAsync(400);
+    }
+
+    // Descartar con su confirmacion (Swal "Descartar" / "Seguir con la carga").
+    private static async Task DescartarCargaAsync(IPage page)
+    {
+        await PosComun.MoverYClicAsync(page, "#modalTrabajoPOS .js-trabajo-descartar");
+        await page.Locator(".swal2-confirm").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 5000 });
+        await page.WaitForTimeoutAsync(900);
+        await PosComun.MoverYClicAsync(page, ".swal2-confirm");
+        await page.Locator("#modalTrabajoPOS").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10000 });
+        await page.WaitForTimeoutAsync(600);
+    }
+
+    private static async Task<string> GrabarCargasAsync(IPage page, Grabador g)
+    {
+        // 1) Menu Cargas: tipos nuevos y lista (vacia) de lo cargado desde la apertura.
+        await page.EvaluateAsync("() => marcar(document.getElementById('btnCargasPOS'), 1)");
+        await g.NarrarAsync(FrasesCargas.Intro);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+        await AbrirMenuCargasAsync(page);
+        await MarcarVariosYNarrarAsync(page, g, FrasesCargas.Menu, "#posCargasTipos");
+        await MarcarVariosYNarrarAsync(page, g, FrasesCargas.ListaVacia, "#posCargasLista");
+
+        // 2) Ingreso de stock nuevo: la pantalla de Stock dentro del POS.
+        await g.NarrarAsync(FrasesCargas.Abrir, 100);
+        await PosComun.MoverYClicAsync(page, "#posCargasTipos .js-pos-carga[data-tipo='ingreso']");
+        await EsperarCargaAsync(page, "#txtCodigoProducto");
+
+        await MarcarEnCargaAsync(page, "#txtCodigoProducto", "#txtCantKgs");
+        await g.NarrarAsync(FrasesCargas.Cargar, 100);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+        await CargarEnStockAsync(page, "9901", "12,5");
+
+        // 3) Minimizar y volver con el boton amarillo.
+        await page.EvaluateAsync("() => marcar(document.querySelector('#modalTrabajoPOS .js-trabajo-minimizar'), 1)");
+        await g.NarrarAsync(FrasesCargas.Minimizar, 100);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+        await PosComun.MoverYClicAsync(page, "#modalTrabajoPOS .js-trabajo-minimizar");
+        await page.Locator("#modalTrabajoPOS").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10000 });
+        await page.Locator("#posCargasEnCurso .js-pos-trabajo-en-curso").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 5000 });
+        await page.WaitForTimeoutAsync(500);
+        await page.EvaluateAsync("() => marcar(document.querySelector('#posCargasEnCurso .js-pos-trabajo-en-curso'), 1)");
+        await g.NarrarAsync(FrasesCargas.EnCurso, 100);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+        await PosComun.MoverYClicAsync(page, "#posCargasEnCurso .js-pos-trabajo-en-curso");
+        await EsperarCargaAsync(page, "#tablaLineasStock");
+
+        // 4) Guardar: la ventana se cierra sola y sale el aviso "Ingreso de stock guardado".
+        await MarcarEnCargaAsync(page, "#btnGuardarStock");
+        await g.NarrarAsync(FrasesCargas.Guardar, 100);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+        await PosComun.MoverYClicAsync(page, CargaVisible(page).Locator("#btnGuardarStock"), "#btnGuardarStock");
+        await page.Locator(".swal2-toast").Filter(new LocatorFilterOptions { HasText = "guardado" })
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 30000 });
+        await page.Locator("#modalTrabajoPOS").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10000 });
+        await page.WaitForTimeoutAsync(2200);
+
+        // 5) La lista ya lo muestra; la fila abre el registro en solo lectura con Modificar.
+        await AbrirMenuCargasAsync(page);
+        await page.Locator("#posCargasLista .js-pos-carga-ver").First.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
+        await MarcarVariosYNarrarAsync(page, g, FrasesCargas.Lista, "#posCargasLista .js-pos-carga-ver");
+        await g.NarrarAsync(FrasesCargas.Ver, 100);
+        await PosComun.MoverYClicAsync(page, "#posCargasLista .js-pos-carga-ver");
+        await EsperarCargaAsync(page, "#btnHabilitarEdicionStock");
+        await MarcarEnCargaAsync(page, "#btnHabilitarEdicionStock");
+        await g.NarrarAsync(FrasesCargas.Modificar);
+        await page.EvaluateAsync("() => marcar(document.querySelector('#modalTrabajoPOS .js-trabajo-descartar'), 1)");
+        await g.NarrarAsync(FrasesCargas.Descartar, 100);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+        await DescartarCargaAsync(page);
+
+        // 6) Aviso de posible duplicado: otro ingreso con los mismos kilos.
+        await AbrirMenuCargasAsync(page);
+        await PosComun.MoverYClicAsync(page, "#posCargasTipos .js-pos-carga[data-tipo='ingreso']");
+        await EsperarCargaAsync(page, "#txtCodigoProducto");
+        await CargarEnStockAsync(page, "9901", "12,5");
+        await page.Locator("#trabajoPOSAviso:not(.d-none)").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10000 });
+        await page.WaitForTimeoutAsync(400);
+        await MarcarVariosYNarrarAsync(page, g, FrasesCargas.Duplicado, "#trabajoPOSAviso");
+        await g.NarrarAsync(FrasesCargas.Avisa);
+        await page.EvaluateAsync("() => marcar(document.querySelector('#modalTrabajoPOS .js-trabajo-descartar'), 1)");
+        await g.NarrarAsync(FrasesCargas.DescartarNueva, 100);
+        await page.EvaluateAsync("() => limpiarMarcas()");
+        await DescartarCargaAsync(page);
+
+        // 7) Reglas que no se muestran (una por tipo, autorizar con otro usuario) y cierre.
+        await AbrirMenuCargasAsync(page);
+        await MarcarVariosYNarrarAsync(page, g, FrasesCargas.UnaPorTipo, "#posCargasTipos");
+        await g.NarrarAsync(FrasesCargas.Permiso);
+        await PosComun.ApretarAsync(page, "Escape", "Esc");
+        await page.WaitForTimeoutAsync(600);
+        await g.NarrarAsync(FrasesCargas.Listo);
         await page.WaitForTimeoutAsync(800);
         return "-";
     }
