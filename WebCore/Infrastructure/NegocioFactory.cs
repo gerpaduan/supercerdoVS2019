@@ -108,6 +108,20 @@ namespace WebCore.Infrastructure
             return new Negocio.ReposicionStock(corteN, corteRepo, new Negocio.CortePuntoStockSucursal(puntoStockRepo));
         }
 
+        // "¿Con qué código se vendió el faltante?" (2026-12-07, ver docs/DECISIONS.md). Solo Postgres, mismo criterio que
+        // "Qué pedir": las líneas de venta con su producto de stock se leen con consultas nuevas de CortePg.
+        public static Negocio.AnalisisFaltante CrearAnalisisFaltante(IEmpresaContext empresa, IParametrosContext param = null)
+        {
+            if (!UsarPostgres)
+                throw new InvalidOperationException("El análisis de faltantes solo está disponible con DataEngine=Postgres.");
+
+            var personaRepo = new DatosPostgres.PersonaPg(PgConnString, empresa.IdEmpresa);
+            var corteRepo = new DatosPostgres.CortePg(PgConnString, empresa.IdEmpresa, personaRepo);
+            var puntoStockRepo = new DatosPostgres.CortePuntoStockSucursalPg(PgConnString, empresa.IdEmpresa);
+            var corteN = new Negocio.Corte(corteRepo, empresa, param, puntoStockRepo);
+            return new Negocio.AnalisisFaltante(corteN, corteRepo, corteRepo);
+        }
+
         // Pedidos de compra armados desde Existencia por sucursales (2026-10-19, ver docs/DECISIONS.md). Solo Postgres: las tablas
         // pedido/pedidolinea/pedidoevento (migracion 20261019) no existen en SQL Server; los controllers lo tratan como "no disponible".
         public static Negocio.Pedido CrearPedido(IEmpresaContext empresa)

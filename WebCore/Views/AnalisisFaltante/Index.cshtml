@@ -1,0 +1,141 @@
+@model WebCore.Models.AnalisisFaltanteViewModel
+@using System.Globalization
+@using System.Linq
+
+@*
+    "¿Con qué código se vendió el faltante?". Filtros + resultado que se carga por AJAX (AnalisisFaltante/Buscar -> _Resultado).
+    Reglas y lectura de la pantalla: docs/11-manual-de-uso/pantallas/AnalisisFaltante.Index.md. Comportamiento en el navegador:
+    wwwroot/Scripts/app/analisis-faltante.js. Se abre también desde Reportes -> Cierre Stock (botón en cada faltante).
+*@
+
+@{
+    ViewBag.Title = "¿Con qué código se vendió el faltante?";
+    bool popup = ViewBag.Popup is bool esPopup && esPopup;
+    if (popup)
+    {
+        Layout = "~/Views/Shared/_LayoutEmbed.cshtml";
+    }
+    var cierresSucursal = Model.Cierres.Where(c => c.IdSucursal == Model.IdSucursal).ToList();
+    // Cierres de todas las sucursales para que el JS rearme los selectores al cambiar de sucursal.
+    var cierresJson = System.Text.Json.JsonSerializer.Serialize(
+        Model.Cierres.Select(c => new { s = c.IdSucursal, v = c.Valor, t = c.Texto }));
+}
+
+<div class="container-fluid analisis-faltante-page">
+    @if (popup)
+    {
+        <h5 class="af-popup-titulo mb-2">¿Con qué código se vendió el faltante?</h5>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.Mensaje))
+    {
+        <div class="alert alert-warning">@Model.Mensaje</div>
+    }
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <form id="formAnalisisFaltante" autocomplete="off">
+                <div class="af-filtros">
+                    <div class="form-group mb-0">
+                        <label class="af-label" for="afSucursal">Sucursal</label>
+                        <select id="afSucursal" name="idSucursal" class="form-control">
+                            @foreach (var s in Model.Sucursales)
+                            {
+                                <option value="@s.IdSucursal" selected="@(s.IdSucursal == Model.IdSucursal ? "selected" : null)">@s.Nombre</option>
+                            }
+                        </select>
+                    </div>
+
+                    @* Desde / hasta: por defecto se eligen entre los cierres de stock de la sucursal (hay balance). Con "Otras fechas"
+                       se escriben a mano (sin balance: solo se analizan las ventas). *@
+                    <div class="form-group mb-0">
+                        <label class="af-label" for="afDesdeCierre">Desde (cierre)</label>
+                        <select id="afDesdeCierre" class="form-control af-fecha-cierre @(Model.FechasLibres ? "d-none" : "")">
+                            @foreach (var c in cierresSucursal)
+                            {
+                                <option value="@c.Valor" selected="@(c.Valor == Model.DesdeValor ? "selected" : null)">@c.Texto</option>
+                            }
+                        </select>
+                        <input type="datetime-local" id="afDesdeLibre" class="form-control af-fecha-libre @(Model.FechasLibres ? "" : "d-none")"
+                               value="@(Model.FechasLibres && Model.DesdeValor.Length >= 16 ? Model.DesdeValor.Substring(0, 16) : "")" />
+                    </div>
+                    <div class="form-group mb-0">
+                        <label class="af-label" for="afHastaCierre">Hasta (cierre)</label>
+                        <select id="afHastaCierre" class="form-control af-fecha-cierre @(Model.FechasLibres ? "d-none" : "")">
+                            @foreach (var c in cierresSucursal)
+                            {
+                                <option value="@c.Valor" selected="@(c.Valor == Model.HastaValor ? "selected" : null)">@c.Texto</option>
+                            }
+                        </select>
+                        <input type="datetime-local" id="afHastaLibre" class="form-control af-fecha-libre @(Model.FechasLibres ? "" : "d-none")"
+                               value="@(Model.FechasLibres && Model.HastaValor.Length >= 16 ? Model.HastaValor.Substring(0, 16) : "")" />
+                    </div>
+
+                    <div class="form-group mb-0 af-producto">
+                        <label class="af-label" for="afProducto">Faltó</label>
+                        <select id="afProducto" name="codigo" class="form-control">
+                            <option value="0" data-pesable="true" data-promedio="0">— Solo ver el reparto del período —</option>
+                            @foreach (var p in Model.Productos)
+                            {
+                                <option value="@p.Codigo" data-pesable="@(p.Pesable ? "true" : "false")"
+                                        data-promedio="@p.Promedio.ToString(CultureInfo.InvariantCulture)"
+                                        selected="@(p.Codigo == Model.Codigo && Model.Codigo != 0 ? "selected" : null)">@p.Codigo · @p.Corte</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="af-label" for="afCantidad"><span id="afCantidadEtiqueta">Kg que faltaron</span></label>
+                        <input type="text" inputmode="decimal" id="afCantidad" name="kg" class="form-control" maxlength="12"
+                               value="@Model.Cantidad" placeholder="2,194" />
+                    </div>
+
+                    <div class="form-group mb-0" id="afGrupoMargenGramos">
+                        <label class="af-label" for="afMargenGramos">Margen ± gramos</label>
+                        <input type="number" id="afMargenGramos" name="margenGramos" class="form-control" min="0" max="5000" step="10" value="@Model.MargenGramos" />
+                    </div>
+                    <div class="form-group mb-0 d-none" id="afGrupoMargenUnidades">
+                        <label class="af-label" for="afMargenUnidades">Margen ± unidades</label>
+                        <input type="number" id="afMargenUnidades" name="margenUnidades" class="form-control" min="0" max="1000" step="1" value="@Model.MargenUnidades" />
+                    </div>
+
+                    <div class="form-group mb-0 af-acciones">
+                        <button type="submit" class="btn btn-primary" id="btnAnalizarFaltante" @(Model.Disponible ? null : "disabled")>
+                            <i class="fas fa-search mr-1 me-1"></i><span class="btn-buscar-texto">Analizar</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="custom-control custom-switch mt-2">
+                    <input type="checkbox" class="custom-control-input" id="afFechasLibres" @(Model.FechasLibres ? "checked" : null)>
+                    <label class="custom-control-label" for="afFechasLibres">Otras fechas (sin balance: solo se analizan las ventas)</label>
+                </div>
+                <div class="af-pista" id="afPistaPromedio"></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="contenedorAnalisisFaltante">
+        <div class="card shadow-sm">
+            <div class="card-body p-4 text-center text-muted" id="afEstadoInicial">
+                Elegí la sucursal, el período y qué faltó, y tocá Analizar. Sin producto, se ve cómo se reparten los sobrantes del período.
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="@Url.Content("~/Content/css/analisis-faltante.css")" asp-append-version="true" />
+
+@section Scripts {
+    <script>
+        // URLs y estado inicial que necesita analisis-faltante.js (el script no usa Razor).
+        window.analisisFaltanteConfig = {
+            buscarUrl: '@Url.Action("Buscar", "AnalisisFaltante")',
+            disponible: @(Model.Disponible ? "true" : "false"),
+            analizarAlAbrir: @(Model.AnalizarAlAbrir && Model.Disponible ? "true" : "false"),
+            desvioPorc: @Model.DesvioPorcPromedio,
+            cierres: @Html.Raw(cierresJson)
+        };
+    </script>
+    <script src="@Url.Content("~/Scripts/app/analisis-faltante.js")" asp-append-version="true"></script>
+}

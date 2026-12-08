@@ -16,7 +16,8 @@ namespace DatosPostgres
     //
     // StockCorteSucursal: NUNCA se porta a Postgres (tabla obsoleta, 0 filas reales, confirmado
     // sin lector/escritor real en C#) -- eliminarCorte omite ese paso a proposito, no es un gap.
-    public class CortePg : Contratos.ICorteRepository, Contratos.ICorteBusquedaSimpleRepository, Contratos.IActividadStockRepository
+    public class CortePg : Contratos.ICorteRepository, Contratos.ICorteBusquedaSimpleRepository, Contratos.IActividadStockRepository,
+        Contratos.IAnalisisFaltanteRepository
     {
         private readonly string _connectionString;
         private readonly int _idEmpresa;
@@ -3346,6 +3347,114 @@ namespace DatosPostgres
                     p.AddWithValue("desdeVentana", desdeVentana);
                     p.AddWithValue("desdeHistoria", desdeHistoria);
                     p.AddWithValue("ahora", ahora);
+                });
+        }
+
+        // ---- Analisis "¿Con que codigo se vendio el faltante?" (Contratos.IAnalisisFaltanteRepository) ----
+
+        // Catalogo liviano para el analisis: incluye deshabilitados (pudieron venderse en el periodo analizado).
+        public List<Entidades.ProductoAnalisisVm> ObtenerProductosAnalisis()
+        {
+            const string sql = @"
+                SELECT c.idcorte, c.codigo, COALESCE(c.corte,'') AS corte, COALESCE(c.preciokg,0)::double precision AS preciokg,
+                       COALESCE(c.promedio,0)::double precision AS promedio, COALESCE(c.pesable,false) AS pesable,
+                       COALESCE(c.tipo,'') AS tipo, COALESCE(c.idcortemaestro,0) AS idcortemaestro
+                FROM corte c
+                WHERE c.idempresa = @idEmpresa
+                ORDER BY c.codigo;";
+
+            return DbPg.Reader(_connectionString, _idEmpresa, sql,
+                dr => new Entidades.ProductoAnalisisVm
+                {
+                    IdCorte = Convert.ToInt32(dr["idcorte"]),
+                    Codigo = Convert.ToInt64(dr["codigo"]),
+                    Corte = Convert.ToString(dr["corte"]),
+                    PrecioKg = Convert.ToDouble(dr["preciokg"]),
+                    Promedio = Convert.ToDouble(dr["promedio"]),
+                    Pesable = Convert.ToBoolean(dr["pesable"]),
+                    Tipo = Convert.ToString(dr["tipo"]),
+                    IdCorteMaestro = Convert.ToInt32(dr["idcortemaestro"])
+                },
+                p => p.AddWithValue("idEmpresa", _idEmpresa));
+        }
+
+        // Lineas de venta del periodo con su producto de stock. Usa la misma preparacion que ConsultarActividadStock
+        // (sucursales + corteefectivoporsucursal + mapacorte) para que la asignacion madre/hija coincida con el Cierre Stock.
+        // Criterio de "linea real" (igual que VentaPg): cantkg > 0; ademas se excluyen las ventas ANULADAS y las lineas que
+        // otra linea de la misma venta anulo (idlineaventaanulado apunta a la anulada). Kilos fisicos = cantkg - kgsajustetarj,
+        // igual que la columna Ventas del Cierre Stock.
+        public List<Entidades.LineaVentaAnalisisVm> ObtenerLineasVentaAnalisis(int idSucursal, DateTime desde, DateTime hasta)
+        {
+            if (idSucursal <= 0) throw new ArgumentOutOfRangeException(nameof(idSucursal), "Hay que indicar una sucursal.");
+            if (hasta < desde) throw new ArgumentOutOfRangeException(nameof(hasta), "La fecha hasta no puede ser anterior a la fecha desde.");
+
+            const string sqlPrepSucursales = @"
+                CREATE TEMP TABLE sucursales ON COMMIT DROP AS (
+                    SELECT s.idsucursal, s.sucursal, '1900-01-01'::timestamp AS fechaultimocierre
+                    FROM sucursal s
+                    WHERE s.idsucursal = @idSucursal AND s.idempresa = @idEmpresa
+                )";
+
+            var sentenciasPreparacion = new[]
+            {
+                sqlPrepSucursales,
+                "ANALYZE sucursales",
+                SqlPrepCorteEfectivoPorSucursal,
+                "ANALYZE corteefectivoporsucursal",
+                SqlPrepMapaCorte,
+                "CREATE INDEX ON mapacorte (idsucursal, idcorteorigen)",
+                "ANALYZE mapacorte"
+            };
+
+            const string sql = @"
+                SELECT lv.idlineaventa, v.idventa, v.fechaventa, COALESCE(v.idvendedor,0) AS idvendedor,
+                       COALESCE(u.nombre,'') AS vendedor,
+                       c.idcorte, c.codigo, COALESCE(c.corte,'') AS corte,
+                       (COALESCE(lv.cantkg,0) - COALESCE(lv.kgsajustetarj,0))::double precision AS cantkg,
+                       COALESCE(lv.preciokg,0)::double precision AS preciokg,
+                       COALESCE(c.promedio,0)::double precision AS promedio, COALESCE(c.pesable,false) AS pesable,
+                       mc.idcortestock, mc.factor::double precision AS factor
+                FROM ventas v
+                INNER JOIN sucursales s ON s.idsucursal = v.idsucursal
+                INNER JOIN lineaventa lv ON lv.idventa = v.idventa
+                INNER JOIN corte c ON c.idcorte = lv.idcorte
+                INNER JOIN mapacorte mc ON mc.idcorteorigen = lv.idcorte AND mc.idsucursal = v.idsucursal
+                LEFT JOIN usuarios u ON u.id = v.idvendedor
+                WHERE v.fechaventa >= @desde AND v.fechaventa <= @hasta
+                  AND COALESCE(v.estado,'') <> 'ANULADO'
+                  AND lv.cantkg > 0
+                  AND NOT EXISTS (
+                      SELECT 1 FROM lineaventa x
+                      WHERE x.idventa = lv.idventa AND x.idlineaventaanulado = lv.idlineaventa
+                  )
+                ORDER BY v.fechaventa, lv.idlineaventa;";
+
+            return DbPg.ReaderConPreparacion(_connectionString, _idEmpresa, sentenciasPreparacion, sql,
+                dr => new Entidades.LineaVentaAnalisisVm
+                {
+                    IdLineaVenta = Convert.ToInt32(dr["idlineaventa"]),
+                    IdVenta = Convert.ToInt32(dr["idventa"]),
+                    FechaVenta = Convert.ToDateTime(dr["fechaventa"]),
+                    IdVendedor = Convert.ToInt32(dr["idvendedor"]),
+                    Vendedor = Convert.ToString(dr["vendedor"]),
+                    IdCorte = Convert.ToInt32(dr["idcorte"]),
+                    Codigo = Convert.ToInt64(dr["codigo"]),
+                    Corte = Convert.ToString(dr["corte"]),
+                    CantKg = Convert.ToDouble(dr["cantkg"]),
+                    PrecioKg = Convert.ToDouble(dr["preciokg"]),
+                    Promedio = Convert.ToDouble(dr["promedio"]),
+                    Pesable = Convert.ToBoolean(dr["pesable"]),
+                    IdCorteStock = Convert.ToInt32(dr["idcortestock"]),
+                    Factor = Convert.ToDouble(dr["factor"])
+                },
+                p =>
+                {
+                    p.AddWithValue("idSucursal", idSucursal);
+                    p.AddWithValue("idEmpresa", _idEmpresa);
+                    // 0 = sin filtro de corte: SqlPrepMapaCorte lo espera (mismo parametro que la consulta de existencia).
+                    p.AddWithValue("idCorte", 0);
+                    p.AddWithValue("desde", desde);
+                    p.AddWithValue("hasta", hasta);
                 });
         }
 

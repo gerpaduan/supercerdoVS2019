@@ -38,6 +38,13 @@
 - **Archivos:** `WebCore/wwwroot/ayuda/media/Ventas.POS/tutorial-recorrido.mp4` (borrado), `docs/11-manual-de-uso/pantallas/Ventas.POS.md`, `Scripts/AyudaMedia/Escenarios/Tutorial.cs`, `Scripts/check-ayuda.ps1` (y el README regenerado).
 - **Verificado:** el generador compila; `check-ayuda.ps1` sin errores; no quedan enlaces a `tutorial-recorrido.mp4`.
 
+## 2026-12-07 (g) - Analizar faltantes: ¿con qué código se vendió?
+
+- **Cambio:** pantalla nueva **Stock → Analizar faltantes** y enlace **¿Con qué se vendió?** en cada faltante positivo de Reportes → Cierre Stock. Para un faltante (sucursal, período entre cierres, producto, cantidad ± margen) rankea los códigos que pudieron absorberlo (balance cruzado, pesada ≈ faltante, peso de pieza vs promedio ±25 %, ritmo, código y precio parecidos), reparte los vendidos de más entre todos los faltantes del período y lista las ventas sospechosas con vendedor y enlace a la venta. Solo Postgres, solo lectura.
+- **Archivos:** `Entidades/AnalisisFaltante.cs`, `Contratos/IAnalisisFaltanteRepository.cs`, `DatosPostgres/CortePg.cs`, `Negocio/AnalisisFaltante{,Calculador}.cs`, `WebCore/Controllers/AnalisisFaltanteController.cs`, `Views/AnalisisFaltante/*`, `Helpers/AnalisisFaltanteSettings.cs`, `Models/AnalisisFaltanteViewModel.cs`, `analisis-faltante.js/.css`, `NegocioFactory`, `_Layout` (menú), `Reportes/Index.cshtml` (enlace); tests `Negocio.Tests/AnalisisFaltanteCalculadorTests.cs`. Detalle en `docs/DECISIONS.md` 2026-12-07 (g).
+- **Ajustes tras la prueba en pantalla (2026-12-08):** un faltante chico ya no queda «explicado» por un sobrante desproporcionado (1 g para 55 g): además del margen, la cantidad menor tiene que ser al menos el 50 % de la mayor (`AnalisisFaltante:ProporcionMinimaPorc`). Los candidatos van primero y el reparto debajo, plegado.
+- **Verificado:** el caso real (matambre cobrado como osobuco, San Lorenzo 18/11 18:40) sale primero contra la base local; probado en pantalla con login (usuario de prueba ya borrado).
+
 ## 2026-12-07 (e) - Video tutorial del POS: vender sin conexión
 
 - **Cambio:** video nuevo `tutorial-sinconexion.mp4` (1:31) en la ayuda del POS (sección Videos tutoriales, enlazado desde «Vender sin conexión»): PC preparada, corte de internet con la banda roja, Seguir vendiendo sin conexión con la venta en curso, carga y cobro en efectivo, ticket, lista de pendientes y vuelta sola al POS normal.

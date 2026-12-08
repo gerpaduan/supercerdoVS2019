@@ -1,0 +1,233 @@
+@model WebCore.Models.AnalisisFaltanteResultadoPantallaVm
+@using System.Globalization
+@using System.Linq
+
+@*
+    Resultado de "¿Con qué código se vendió el faltante?" (lo devuelve AnalisisFaltante/Buscar por AJAX): avisos, reparto de
+    sobrantes del período, candidatos con su puntaje y motivos, y las líneas sospechosas de cada uno.
+    Cómo leerlo: docs/11-manual-de-uso/pantallas/AnalisisFaltante.Index.md.
+*@
+
+@{
+    var ar = CultureInfo.GetCultureInfo("es-AR");
+    var r = Model.Resultado;
+    // Cantidades: 3 decimales en kg, sin decimales en unidades.
+    Func<double, bool, string> cant = (v, pesable) => pesable ? v.ToString("N3", ar) : v.ToString("N0", ar);
+    Func<double, string> pesos = v => "$ " + Math.Round(v).ToString("N0", ar);
+}
+
+@if (!string.IsNullOrEmpty(Model.Mensaje) || r == null)
+{
+    <div class="alert alert-warning mb-0">@(string.IsNullOrEmpty(Model.Mensaje) ? "No hay resultado." : Model.Mensaje)</div>
+    return;
+}
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="af-periodo">
+            @Model.Sucursal · @Model.Desde.ToString("dd/MM/yyyy HH:mm", ar) → @Model.Hasta.ToString("dd/MM/yyyy HH:mm", ar)
+            · @(r.HayBalance ? "de cierre a cierre (con balance)" : "fechas libres (sin balance)")
+        </div>
+
+        @foreach (var aviso in r.Avisos)
+        {
+            <div class="alert alert-warning py-2 mt-2 mb-0">@aviso</div>
+        }
+
+        @* ---- Candidatos ---- *@
+        @if (r.ProductoFaltante != null)
+        {
+            var pf = r.ProductoFaltante;
+            string unidad = pf.Pesable ? "kg" : "u.";
+            <div class="af-titulo-seccion">
+                Candidatos para @pf.Corte @cant(r.Cantidad, pf.Pesable) @unidad
+                <span class="af-periodo">(± @(pf.Pesable ? (r.Margen * 1000).ToString("N0", ar) + " g" : r.Margen.ToString("N0", ar) + " u."))</span>
+            </div>
+
+            @if (r.Candidatos.Count == 0)
+            {
+                <div class="text-muted">No apareció ningún producto con ventas que expliquen el faltante.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm af-tabla" id="tablaCandidatosFaltante">
+                        <thead>
+                            <tr>
+                                <th class="af-toggle"><span class="sr-only visually-hidden">Abrir</span></th>
+                                <th>Cód.</th>
+                                <th>Producto</th>
+                                <th>Puntaje</th>
+                                <th class="af-num" title="Kilos (o unidades) vendidos de más en el balance del período">Vend. de más</th>
+                                <th>Por qué</th>
+                                <th class="af-num" title="Plata que se dejó de cobrar si en realidad era @pf.Corte">Impacto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < r.Candidatos.Count; i++)
+                            {
+                                var c = r.Candidatos[i];
+                                bool abierto = i == 0;
+                                var lineaCoincide = c.LineasSospechosas.FirstOrDefault(x => x.Coincide);
+                                int porcentaje = (int)Math.Round(c.Puntaje * 100);
+                                <tr class="af-candidato @(abierto ? "af-abierto" : "")" tabindex="0" role="button" aria-expanded="@(abierto ? "true" : "false")">
+                                    <td class="af-toggle"><i class="fas @(abierto ? "fa-chevron-down" : "fa-chevron-right")"></i></td>
+                                    <td>@c.Producto.Codigo</td>
+                                    <td>@c.Producto.Corte</td>
+                                    <td class="text-nowrap"><span class="af-barra" aria-hidden="true"><span style="width:@porcentaje%"></span></span>@c.Puntaje.ToString("0.00", ar)</td>
+                                    <td class="af-num">@(c.VendidoDeMas > 0 ? cant(c.VendidoDeMas, pf.Pesable) : "—")</td>
+                                    <td>
+                                        @if (c.SenalBalance > 0)
+                                        {
+                                            <span class="af-pill @(c.SenalBalance >= 1 ? "af-pill-fuerte" : "")" title="Su vendido de más en el balance se parece a lo que faltó">balance</span>
+                                        }
+                                        @if (c.SobranteAsignadoA != null)
+                                        {
+                                            <span class="af-pill" title="Su vendido de más ya explica otro faltante del período">su sobrante explica a @c.SobranteAsignadoA.Corte</span>
+                                        }
+                                        @if (lineaCoincide != null)
+                                        {
+                                            <span class="af-pill af-pill-fuerte" title="Una línea pesa lo que faltó (± margen)">pesada @cant(lineaCoincide.Linea.CantKg, pf.Pesable)</span>
+                                        }
+                                        @if (c.SenalPieza > 0)
+                                        {
+                                            <span class="af-pill af-pill-aviso" title="Líneas fuera de su promedio por pieza que pesan como piezas de @pf.Corte">peso de pieza</span>
+                                        }
+                                        @if (c.SenalRitmo > 0)
+                                        {
+                                            <span class="af-pill" title="Vendió más que su ritmo normal de las semanas anteriores">+@cant(c.ExcesoRitmo, pf.Pesable) sobre su ritmo</span>
+                                        }
+                                        @if (c.SenalCodigo > 0)
+                                        {
+                                            <span class="af-pill" title="Código parecido: posible error de tipeo">código @pf.Codigo↔@c.Producto.Codigo</span>
+                                        }
+                                        @if (c.SenalPrecio >= 0.75)
+                                        {
+                                            <span class="af-pill" title="Precio por kilo parecido y misma familia">precio parecido</span>
+                                        }
+                                    </td>
+                                    <td class="af-num @(c.ImpactoPesos > 0 ? "af-impacto-perdida" : "")">@(c.ImpactoPesos > 0 ? "−" + pesos(c.ImpactoPesos) : "+" + pesos(-c.ImpactoPesos))</td>
+                                </tr>
+                                <tr class="af-detalle @(abierto ? "" : "d-none")">
+                                    <td colspan="7">
+                                        @if (c.LineasSospechosas.Count == 0)
+                                        {
+                                            <div class="af-detalle-titulo">Sin líneas sospechosas: el candidato sale del balance o de su ritmo de ventas.</div>
+                                        }
+                                        else
+                                        {
+                                            <div class="af-detalle-titulo">Líneas sospechosas de @c.Producto.Corte (revisar el ticket)</div>
+                                            <table class="table table-sm af-tabla mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Fecha</th>
+                                                        <th>Venta</th>
+                                                        <th>Vendedor</th>
+                                                        <th>Cobrado como</th>
+                                                        <th class="af-num">@(pf.Pesable ? "Kg" : "Cant.")</th>
+                                                        <th class="af-num">$/@(pf.Pesable ? "kg" : "u.")</th>
+                                                        <th>Marca</th>
+                                                        <th class="af-num">Impacto</th>
+                                                        <th></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (var s in c.LineasSospechosas)
+                                                    {
+                                                        <tr>
+                                                            <td class="text-nowrap">@s.Linea.FechaVenta.ToString("dd/MM HH:mm", ar)</td>
+                                                            <td>@s.Linea.IdVenta</td>
+                                                            <td>@(string.IsNullOrWhiteSpace(s.Linea.Vendedor) ? "Usuario " + s.Linea.IdVendedor : s.Linea.Vendedor)</td>
+                                                            <td>@s.Linea.Codigo · @s.Linea.Corte</td>
+                                                            <td class="af-num">@cant(s.Linea.CantKg, pf.Pesable)</td>
+                                                            <td class="af-num">@Math.Round(s.Linea.PrecioKg).ToString("N0", ar)</td>
+                                                            <td>
+                                                                @if (s.Coincide)
+                                                                {
+                                                                    <span class="af-pill af-pill-fuerte">≈ faltante</span>
+                                                                }
+                                                                @if (s.PiezasDelFaltante > 0)
+                                                                {
+                                                                    <span class="af-pill">= @s.PiezasDelFaltante @(s.PiezasDelFaltante == 1 ? "pieza" : "piezas") de @pf.Corte</span>
+                                                                }
+                                                                @if (s.FueraDePromedioPropio)
+                                                                {
+                                                                    <span class="af-pill af-pill-aviso">fuera de su promedio</span>
+                                                                }
+                                                            </td>
+                                                            <td class="af-num @(s.ImpactoPesos > 0 ? "af-impacto-perdida" : "")">@(s.ImpactoPesos > 0 ? "−" + pesos(s.ImpactoPesos) : "+" + pesos(-s.ImpactoPesos))</td>
+                                                            <td class="text-nowrap">
+                                                                <a href="@Url.Action("DetalleVenta", "Ventas", new { id = s.Linea.IdVenta })" target="_blank" rel="noopener">Ver venta <i class="fas fa-external-link-alt"></i></a>
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+
+        @* ---- Reparto de sobrantes entre los faltantes del período ----
+           Va debajo de los candidatos y plegado (prueba del 2026-12-08: con 20 faltantes las tarjetas tapaban la respuesta).
+           Se abre solo cuando no se eligió producto ("solo ver el reparto"). <details> nativo: accesible con teclado. *@
+        @if (r.HayBalance)
+        {
+            int explicados = r.Reparto.Count(x => x.Explicado);
+            var repartoActual = r.ProductoFaltante == null ? null : r.Reparto.FirstOrDefault(x => x.Faltante.IdCorte == r.ProductoFaltante.IdCorte);
+            <details class="af-reparto-plegable" @(r.ProductoFaltante == null ? "open" : "")>
+                <summary class="af-titulo-seccion">
+                    Reparto de sobrantes entre los faltantes del período
+                    <span class="af-periodo">· @r.Reparto.Count @(r.Reparto.Count == 1 ? "faltante" : "faltantes"), @explicados @(explicados == 1 ? "explicado" : "explicados")@(repartoActual == null ? "" : repartoActual.Explicado ? " · " + repartoActual.Faltante.Corte + " ← " + repartoActual.Sobrante.Corte : " · " + repartoActual.Faltante.Corte + " sin explicación")</span>
+                </summary>
+            @if (r.Reparto.Count == 0)
+            {
+                <div class="text-muted">El balance de este período no tiene faltantes.</div>
+            }
+            else
+            {
+                <div class="af-reparto">
+                    @foreach (var item in r.Reparto)
+                    {
+                        var f = item.Faltante;
+                        bool actual = r.ProductoFaltante != null && r.ProductoFaltante.IdCorte == f.IdCorte;
+                        <div class="af-reparto-item @(item.Explicado ? "af-ok" : "af-no") @(actual ? "af-actual" : "")">
+                            <div class="af-reparto-par">
+                                <span class="af-estado @(item.Explicado ? "af-estado-ok" : "af-estado-no")">@(item.Explicado ? "Explicado" : "Sin explicación")</span>
+                                @f.Corte +@cant(f.Faltante, f.Pesable)
+                                @if (item.Explicado)
+                                {
+                                    <text> ← @item.Sobrante.Corte −@cant(-item.Sobrante.Faltante, item.Sobrante.Pesable)</text>
+                                }
+                            </div>
+                            <div class="af-reparto-detalle">
+                                @if (item.Explicado)
+                                {
+                                    <text>Diferencia @cant(item.Diferencia, f.Pesable) @(f.Pesable ? "kg" : "u.") · dentro del margen</text>
+                                }
+                                else if (item.MejorAlternativa != null)
+                                {
+                                    <text>Lo más cercano: @item.MejorAlternativa.Corte −@cant(-item.MejorAlternativa.Faltante, f.Pesable)
+                                    (dif. @cant(item.Diferencia, f.Pesable))@(item.MejorAlternativaYaAsignada ? " · ya explica otro faltante" : "")</text>
+                                }
+                                else
+                                {
+                                    <text>No hay ningún vendido de más de la misma unidad.</text>
+                                }
+                                · <a href="#" class="af-reparto-analizar" data-codigo="@f.Codigo" data-cantidad="@f.Faltante.ToString(f.Pesable ? "0.###" : "0", ar)">Analizar</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            </details>
+        }
+
+        <div class="af-pista mt-3"><i class="fas fa-info-circle"></i> El análisis sugiere sospechosos, no prueba qué pasó. Si ningún código encaja, puede ser merma, un error de conteo u otra causa.</div>
+    </div>
+</div>

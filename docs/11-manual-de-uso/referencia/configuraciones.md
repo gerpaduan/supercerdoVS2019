@@ -3,7 +3,7 @@ titulo: Mapa de configuraciones de la empresa
 rol: admin
 modulo: Referencia
 orden: 1
-revisada: 2026-11-27
+revisada: 2026-12-08
 ---
 # Mapa de configuraciones de la empresa
 
@@ -72,6 +72,18 @@ Cada fila es **un interruptor o valor que cambia el comportamiento del sistema**
 | **Chequeo de internet del POS sin conexión** (`PosOffline:UrlChequeoInternet`, `SegundosTimeoutPing`) | Configuración del servidor (App.config) | Quien administra el servidor | Vacío, **4** s | Con una dirección cargada, la banda roja distingue *sin internet en el local* de *el servidor no responde*. Vacía: dice *sin conexión* a secas. |
 
 > La pantalla **Parámetros** muestra solo los parámetros que usa la web. Los que usa solo la aplicación de escritorio (redondeo y ajuste por tarjeta del POS, pedir usuario al cargar elaborados y movimientos, mayúscula en productos) y los que no lee ninguna pantalla no se listan: siguen en la base y se manejan desde el escritorio. Ver [Parámetros](ayuda:pantalla/Parametros.Index).
+
+## Stock: analizar faltantes (solo bases Postgres)
+| Configuración | Dónde se cambia | Quién | Por defecto | Efecto |
+|---|---|---|---|---|
+| **Margen ± gramos (pesables)** | Configuración del servidor (`AnalisisFaltante:MargenGramos`) | Quien administra el servidor | **200** | Margen que trae la pantalla para productos por kilo. Una venta o un vendido de más encaja con el faltante si está dentro de lo que faltó ± este margen. Se puede cambiar en cada análisis (0 a 5000). Ver [Analizar faltantes](ayuda:pantalla/AnalisisFaltante.Index). |
+| **Margen ± unidades (por unidad)** | Configuración del servidor (`AnalisisFaltante:MargenUnidades`) | Quien administra el servidor | **1** | Igual que el anterior, para productos por unidad (0 a 1000). Ver [Analizar faltantes](ayuda:pantalla/AnalisisFaltante.Index). |
+| **Desvío del peso de pieza (%)** | Configuración del servidor (`AnalisisFaltante:DesvioPorcPromedio`) | Quien administra el servidor | **25** | Un peso es normal si está dentro del *Promedio* del producto ± este %. Fuera del rango, la venta queda marcada como sospechosa. Ver [Analizar faltantes](ayuda:pantalla/AnalisisFaltante.Index). |
+| **Proporción mínima (%)** | Configuración del servidor (`AnalisisFaltante:ProporcionMinimaPorc`) | Quien administra el servidor | **50** | Además del margen, lo comparado con el faltante tiene que ser proporcional: la cantidad menor al menos este % de la mayor. Evita que 1 g vendido de más «explique» 55 g que faltaron. 0 = solo el margen. Ver [Analizar faltantes](ayuda:pantalla/AnalisisFaltante.Index). |
+| **Piezas por venta** | Configuración del servidor (`AnalisisFaltante:MaxPiezas`) | Quien administra el servidor | **3** | Cuántas piezas juntas se aceptan en una venta (tolerancia √n × desvío). Ver [Analizar faltantes](ayuda:pantalla/AnalisisFaltante.Index). |
+| **Semanas de ritmo** | Configuración del servidor (`AnalisisFaltante:SemanasHistoria`) | Quien administra el servidor | **8** | Semanas anteriores al período con las que se calcula el ritmo normal de venta de cada producto. Ver [Analizar faltantes](ayuda:pantalla/AnalisisFaltante.Index). |
+| **Candidatos que se muestran** | Configuración del servidor (`AnalisisFaltante:MaxCandidatos`) | Quien administra el servidor | **10** | Máximo de filas en la tabla de candidatos. Ver [Analizar faltantes](ayuda:pantalla/AnalisisFaltante.Index). |
+| **Pesos del puntaje** | Configuración del servidor (`AnalisisFaltante:PesoBalance`, `PesoPesada`, `PesoPieza`, `PesoRitmo`, `PesoCodigo`, `PesoPrecio`) | Quien administra el servidor | **35, 25, 15, 10, 5, 10** | Importancia de cada señal en el puntaje (se normaliza por la suma). Todos en 0 = vuelven los valores por defecto. Ver [Analizar faltantes](ayuda:pantalla/AnalisisFaltante.Index). |
 
 ## Compras: titular y facturas del proveedor (solo bases Postgres)
 | Configuración | Dónde se cambia | Quién | Por defecto | Efecto |

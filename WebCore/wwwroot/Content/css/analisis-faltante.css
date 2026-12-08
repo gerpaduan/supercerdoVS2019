@@ -1,0 +1,70 @@
+/* Estilos de "¿Con qué código se vendió el faltante?" (AnalisisFaltante/Index y _Resultado). Compacto como el resto de
+   WebCore (nunca el 1rem de Bootstrap), con las variables de tema del sitio (--ui-*) para claro y oscuro. Todo cuelga de
+   .analisis-faltante-page. Los estados siempre van también en texto, nunca solo en color.
+   Detalle: docs/11-manual-de-uso/pantallas/AnalisisFaltante.Index.md. */
+.analisis-faltante-page { font-size: .9rem; }
+.analisis-faltante-page .card-body { padding: .82rem 1rem; }
+.analisis-faltante-page .form-control,
+.analisis-faltante-page .input-group-text { font-size: .87rem !important; min-height: 2.3rem !important; padding: .32rem .58rem !important; }
+.analisis-faltante-page .btn { font-size: .8rem; padding: .3rem .6rem; }
+.analisis-faltante-page .alert,
+.analisis-faltante-page .small,
+.analisis-faltante-page .text-muted { font-size: .8rem; }
+.analisis-faltante-page .af-label,
+.analisis-faltante-page .custom-control-label { font-size: .76rem; }
+.af-popup-titulo { font-weight: 700; font-size: 1rem; }
+
+/* Filtros: una fila que se acomoda sola según el ancho. */
+.af-filtros { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; }
+.af-filtros .af-producto { grid-column: span 2; }
+.af-acciones { display: flex; gap: .4rem; align-items: flex-end; }
+.af-pista { font-size: .76rem; color: var(--ui-text-soft, #5f6772); margin-top: .45rem; }
+
+/* Encabezado del resultado y secciones */
+.af-titulo-seccion { font-size: .86rem; font-weight: 700; margin: .9rem 0 .45rem; }
+.af-periodo { font-size: .8rem; color: var(--ui-text-soft, #5f6772); }
+
+/* Reparto plegable (debajo de los candidatos): el título es el botón de abrir/cerrar. */
+.af-reparto-plegable > summary { cursor: pointer; }
+.af-reparto-plegable > summary:focus-visible { outline: 2px solid var(--ui-accent, #2f6fb5); outline-offset: 2px; border-radius: .25rem; }
+.af-reparto-plegable[open] > summary { margin-bottom: .55rem; }
+
+/* Reparto de sobrantes: tarjetas verde (explicado) / ámbar (sin explicación). */
+.af-reparto { display: grid; gap: .55rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.af-reparto-item { border: 1px solid var(--ui-border, #e3e6ec); border-radius: .55rem; padding: .5rem .7rem; background: var(--ui-surface, #fff); color: var(--ui-text, #1f2937); }
+.af-reparto-item.af-ok { border-left: 4px solid #1e7b45; }
+.af-reparto-item.af-no { border-left: 4px solid #b26a00; }
+.af-reparto-item.af-actual { box-shadow: 0 0 0 2px var(--ui-accent, #2f6fb5); }
+.af-reparto-par { font-weight: 700; font-size: .84rem; }
+.af-reparto-detalle { font-size: .74rem; color: var(--ui-text-soft, #5f6772); }
+.af-estado { display: inline-block; font-size: .68rem; font-weight: 700; padding: .1em .45em; border-radius: .3rem; margin-right: .3rem; }
+.af-estado-ok { background: #1e7b45; color: #fff; }
+.af-estado-no { background: #ffc107; color: #212529; }
+
+/* Tabla de candidatos y de líneas */
+.analisis-faltante-page .af-tabla { width: 100%; font-size: .84rem; margin-bottom: 0; }
+.analisis-faltante-page .af-tabla th,
+.analisis-faltante-page .af-tabla td { padding: .42rem .58rem; line-height: 1.2; vertical-align: middle; }
+.analisis-faltante-page .af-tabla thead th { font-size: .72rem !important; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+.analisis-faltante-page .af-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.analisis-faltante-page .af-candidato { cursor: pointer; }
+.analisis-faltante-page .af-candidato.af-abierto td { background: var(--ui-surface-strong, #e9edf2); }
+.analisis-faltante-page .af-toggle { width: 1.6rem; color: var(--ui-text-soft, #5f6772); }
+.analisis-faltante-page .af-detalle > td { background: var(--ui-surface, #fff); padding: .3rem .6rem .7rem 2.2rem; }
+.analisis-faltante-page .af-detalle-titulo { font-size: .74rem; color: var(--ui-text-soft, #5f6772); margin: .2rem 0 .3rem; }
+
+/* Barra de puntaje (el número va al lado: nunca solo la barra). */
+.af-barra { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--ui-border, #e3e6ec); vertical-align: middle; margin-right: .35rem; overflow: hidden; }
+.af-barra > span { display: block; height: 100%; background: #2f6fb5; }
+
+/* Motivos (señales) del candidato y marcas de cada línea. */
+.af-pill { display: inline-block; font-size: .7rem; font-weight: 600; line-height: 1.3; padding: .08em .45em; border-radius: .3rem; margin: 0 .2rem .15rem 0; white-space: nowrap;
+           background: var(--ui-surface-strong, #e9edf2); color: var(--ui-text, #1f2937); border: 1px solid var(--ui-border, #d5dbe3); }
+.af-pill-fuerte { background: #e3efe7; color: #14532d; border-color: #9fd0b0; }
+.af-pill-aviso { background: #fff4d6; color: #5c3d00; border-color: #f0c96a; }
+.af-impacto-perdida { color: #a61e2d; font-weight: 700; }
+
+html.dark-mode .af-pill-fuerte, body.dark-mode .af-pill-fuerte { background: #173d27; color: #b9ecc9; border-color: #2c6b45; }
+html.dark-mode .af-pill-aviso, body.dark-mode .af-pill-aviso { background: #4a3a10; color: #ffe39a; border-color: #8a6a1c; }
+html.dark-mode .af-impacto-perdida, body.dark-mode .af-impacto-perdida { color: #ff8a8a; }
+html.dark-mode .af-barra > span, body.dark-mode .af-barra > span { background: #6aa6e8; }

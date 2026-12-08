@@ -591,6 +591,20 @@
                                                             }
                                                         </span>
                                                         <span class="reporte-faltante-etiqueta"><i class="fas @iconoFaltante"></i> @textoFaltante</span>
+                                                        @* ¿Con qué se vendió? (2026-12-07): abre el análisis de este faltante con la sucursal, los cierres
+                                                           exactos y la cantidad ya cargados. Solo con faltante positivo, una sucursal concreta y Postgres. *@
+                                                        @if (faltanteRedondeado > 0 && item.IdSucursal > 0 && item.FechaUltimoCierre.HasValue
+                                                             && item.FechaHastaConsulta.HasValue && item.Codigo > 0 && WebCore.Infrastructure.NegocioFactory.UsarPostgres)
+                                                        {
+                                                            <a class="reporte-faltante-analizar" target="_blank" rel="noopener"
+                                                               title="Buscar con qué otro código se vendió este faltante"
+                                                               href="@Url.Action("Index", "AnalisisFaltante", new {
+                                                                   idSucursal = item.IdSucursal,
+                                                                   desde = item.FechaUltimoCierre.Value.ToString("yyyy-MM-ddTHH:mm:ss.fff", CultureInfo.InvariantCulture),
+                                                                   hasta = item.FechaHastaConsulta.Value.ToString("yyyy-MM-ddTHH:mm:ss.fff", CultureInfo.InvariantCulture),
+                                                                   codigo = item.Codigo,
+                                                                   kg = faltanteRedondeado.ToString(CultureInfo.InvariantCulture) })"><i class="fas fa-search"></i> ¿Con qué se vendió?</a>
+                                                        }
                                                     </div>
                                                 </td>
                                             }
@@ -1815,6 +1829,19 @@
         margin: 0;
         white-space: normal;
         text-align: left;
+    }
+
+    /* Link "¿Con qué se vendió?" (2026-12-07): mismo tamaño que la etiqueta, en su propio renglón si no entra. Abre el análisis
+       de faltantes en otra pestaña (AnalisisFaltante/Index). */
+    #tablaReporteStockActual tbody td.reporte-col-faltante .reporte-faltante-analizar {
+        display: inline-block;
+        font-size: .62rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    @@media print {
+        #tablaReporteStockActual .reporte-faltante-analizar { display: none !important; }
     }
 
     /* Punto stock y Estado: 1 pt menos que el resto de las celdas (calc(1rem - 2pt) -> calc(1rem - 3pt), 2026-11-24). Solo el contenido. */

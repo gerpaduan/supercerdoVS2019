@@ -32,6 +32,22 @@
 - **Por qué:** estaba desactualizado (decía «Salir cierra el punto de venta»; ese botón ahora es **Inicio** y abre otra pestaña) y casi todo lo que mostraba ya está en el video «Todas las acciones del punto de venta» rehecho el mismo día; Mis actividades y Mis ventas tienen video propio.
 - **Alternativas descartadas:** regrabarlo completo (necesita la empresa de desarrollo en homologación de AFIP y regrabar antes cuenta corriente y egreso) y regrabarlo solo con ventas en efectivo (Mis ventas mostraba una sola forma de pago).
 
+## 2026-12-07 (g) - Analizar faltantes: ¿con qué código se vendió? (reglas, sin IA)
+
+- **Pedido:** cuando el balance (Cierre Stock) da un faltante, sugerir con qué otro código lo cobró el vendedor, en la sucursal y período del balance, con margen ± gramos / unidades elegido por el usuario y marca de ventas fuera del peso promedio de pieza. Caso real: San Lorenzo, 18/11 18:40, 2,085 kg cobrados como osobuco que eran matambre. Entradas: enlace en cada faltante de Reportes → Cierre Stock + pantalla manual (Stock → Analizar faltantes).
+- **Qué se decidió:**
+  - **Reglas explicables, sin IA generativa ni modelo entrenado.** Es ranking de anomalías con datos que ya existen (balance, líneas de venta, catálogo); un modelo no agrega precisión y sí costo, opacidad y dependencia externa (§1.2). Cada candidato muestra el porqué.
+  - Señales y pesos por defecto (configurables, `AnalisisFaltante:*`): balance cruzado 0,35, pesada ≈ faltante 0,25, peso de pieza 0,15, ritmo vs 8 semanas 0,10, código parecido (distancia OSA ≤ 1) 0,05, precio/familia 0,10. Sin evidencia de venta (balance, pesada, pieza o ritmo) no hay candidato: código o precio solos no alcanzan.
+  - **Desvío de pieza = % del `corte.promedio` que carga la empresa (±25 %)**, no un estudio estadístico.
+  - **Varias piezas: tolerancia n × promedio ± √n × promedio × desvío** (errores independientes por pieza), n = 1..3. Con ±n × desvío, 1,5 kg de un producto de 1 kg pasaría como 2 piezas, contra el ejemplo del usuario.
+  - **Reparto** previo: cada vendido de más se asigna a un solo faltante (par más cercano primero, misma unidad, dentro del margen); si el sobrante de un candidato ya explica otro faltante, su señal de balance vale 0 y se muestra a cuál.
+  - **Proporción además del margen (2026-12-08, prueba en pantalla):** con 200 g de margen, Lomo Env./Vacío +0,055 quedaba «explicado» por Codeguín −0,001. Ahora reparto, pesada, balance y ritmo exigen también que la cantidad menor sea al menos `ProporcionMinimaPorc` (50 %) de la mayor (`AnalisisFaltanteCalculador.Encaja`); fuera de proporción la cercanía baja en proporción. En faltantes de más de 2 × margen manda el margen y nada cambia (el caso real sigue igual). Descartado: margen relativo en vez de absoluto (el usuario eligió gramos).
+  - **Candidatos primero, reparto plegado debajo (2026-12-08):** con 20 faltantes las tarjetas del reparto tapaban la tabla de candidatos, que es lo que se busca al venir de Cierre Stock. `<details>` nativo; abierto solo en «solo ver el reparto».
+  - Balance = el de `Corte.CierreStockWeb` (mismo número que el reporte, con jerarquía madre/hija); los cierres se comparan al minuto. Con fechas libres no hay balance: solo ventas, con aviso.
+- **Alternativas descartadas:** estudio del desvío sobre los Pesajes de stock (kilo total de la compra contra el pesaje de cada pieza): propuesto por el usuario y descartado por él mismo por complejidad (2026-12-07); queda como mejora si el ±25 % no discrimina. Botón "analizar todos los faltantes" en Reportes: el reparto dentro de la pantalla cubre ese uso.
+- **Verificado:** juez SQL de solo lectura (Fase 0) y arnés con el código real contra la base local: Matambre 2,194 kg en San Lorenzo 16/11 07:37 → 23/11 12:37 da **Osobucco primero** (puntaje 0,82, venta 1390245 del 18/11 18:40, 2,085 kg = 2 piezas, impacto 27.914 $); Colita de Cuadril marca a Osobucco como "asignado a Matambre". ~2–3 s por análisis. `Negocio.Tests` `AnalisisFaltanteCalculadorTests`.
+- **Deuda:** `ventas` no tiene índice `(idsucursal, fechaventa)` (cambio de schema, a confirmar). El juez de la Fase 0 no quedó en el repo. Calibrar el ±25 % y los pesos con más casos.
+
 ## 2026-12-07 (d) - Stock › Lineas: «Ver solo líneas» / «Ver agrupado por registro»
 
 - **Pedido:** «En líneas de stock, agregar, ver solo líneas o agrupar por registro», como ya tienen Compras, Movimientos y Ventas › Lineas.
