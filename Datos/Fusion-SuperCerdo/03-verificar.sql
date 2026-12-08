@@ -5,6 +5,7 @@
 --   ctacte    : el saldo por persona y tipo (Credito/Debito) de MovCtaCte es la suma de las personas de origen unidas.
 --   huerfanos : referencias a IDs inexistentes en DST = las que ya venian huerfanas en SM + en SL (no se crean nuevas).
 --   duplicados: en modo corregido no queda ningun envio entre sucursales registrado dos veces.
+--   envios fecha: en modo corregido cada movimiento tiene la fecha de su origen, o la de su copia descartada si es mas reciente.
 --   sucursal  : en modo corregido la configuracion de la sucursal 1 (San Lorenzo) coincide con la base de SL.
 -- Al final aborta (error) si hubo alguna FALLA. Detalle: docs/DECISIONS.md "Unificacion SuperCerdo SM + SL".
 :on error exit
@@ -144,6 +145,31 @@ BEGIN
     SELECT 'duplicados', 'Movimiento: original y copia del mismo envio', 0, COUNT(*), CASE WHEN COUNT(*) = 0 THEN 1 ELSE 0 END, NULL
     FROM dbo.Movimiento c JOIN dbo.Movimiento o ON o.idMovimiento = c.idMovOrigen AND o.sucursalOrigen = c.sucursalOrigen AND o.sucursalDestino = c.sucursalDestino
     WHERE ISNULL(c.idMovOrigen, 0) > 0 AND ABS(DATEDIFF(minute, c.fechaMovimiento, o.fechaMovimiento)) <= 1440;
+
+    -- fecha de cada movimiento = la de su base de origen, o la de su copia descartada si es mas reciente (2026-12-05).
+    -- Las fechas se leen de las bases de origen (no de fusion.MovFechaAjustada); se revisan todos los movimientos.
+    DECLARE @offF int = (SELECT CAST(valor AS int) FROM fusion.Param WHERE clave = 'OFFSET');
+    WITH esperado AS (
+        SELECT s.idMovimiento id, s.fechaMovimiento fecha,
+               (SELECT MAX(l.fechaMovimiento) FROM fusion.MovDescartado d JOIN [$(SL)].dbo.Movimiento l ON l.idMovimiento = d.idMovimiento
+                WHERE d.base = 'SL' AND d.idMovOrigen = s.idMovimiento) fechaCopia
+        FROM [$(SM)].dbo.Movimiento s
+        WHERE NOT EXISTS (SELECT 1 FROM fusion.MovDescartado d WHERE d.base = 'SM' AND d.idMovimiento = s.idMovimiento)
+        UNION ALL
+        SELECT l.idMovimiento + @offF, l.fechaMovimiento,
+               (SELECT MAX(s.fechaMovimiento) FROM fusion.MovDescartado d JOIN [$(SM)].dbo.Movimiento s ON s.idMovimiento = d.idMovimiento
+                WHERE d.base = 'SM' AND d.idMovOrigen = l.idMovimiento)
+        FROM [$(SL)].dbo.Movimiento l
+        WHERE NOT EXISTS (SELECT 1 FROM fusion.MovDescartado d WHERE d.base = 'SL' AND d.idMovimiento = l.idMovimiento))
+    INSERT INTO fusion.Verif (chequeo, tabla, esperado, obtenido, ok, nota)
+    SELECT 'envios fecha', 'Movimiento: fecha = origen o copia mas reciente', COUNT(*),
+           SUM(CASE WHEN m.fechaMovimiento = CASE WHEN e.fechaCopia > e.fecha THEN e.fechaCopia ELSE e.fecha END THEN 1 ELSE 0 END),
+           CASE WHEN COUNT(*) = SUM(CASE WHEN m.fechaMovimiento = CASE WHEN e.fechaCopia > e.fecha THEN e.fechaCopia ELSE e.fecha END THEN 1 ELSE 0 END) THEN 1 ELSE 0 END,
+           'movimientos con fecha esperada'
+    FROM esperado e LEFT JOIN dbo.Movimiento m ON m.idMovimiento = e.id;
+
+    INSERT INTO fusion.Verif (chequeo, tabla, esperado, obtenido, ok, nota)
+    SELECT 'info envios', 'Movimiento: original con la fecha de su copia', NULL, COUNT(*), NULL, 'ver fusion.MovFechaAjustada' FROM fusion.MovFechaAjustada;
 
     INSERT INTO fusion.Verif (chequeo, tabla, esperado, obtenido, ok, nota)
     SELECT 'sucursal', 'CortePuntoStockSucursal suc 1 = SL', COUNT(*), SUM(CASE WHEN d.puntoStock = l.puntoStock THEN 1 ELSE 0 END),

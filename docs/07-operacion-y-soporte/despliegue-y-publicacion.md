@@ -1159,10 +1159,29 @@ psql -h localhost -U postgres -d carnisys -v finish=ROLLBACK -f Datos\Fusion-Sup
 psql -h localhost -U postgres -d carnisys -v finish=COMMIT -f Datos\Fusion-SuperCerdo\05-volcar-a-carnisys.sql
 psql -h localhost -U postgres -d carnisys -c "drop schema stg cascade"
 ```
+**5. Prueba independiente del destino** (desde 2026-12-05; solo lectura; necesita las fuentes ONLINE). Compara el destino directo contra las bases de origen, sin usar `fusion.*`: por persona del destino, saldo y movimientos de cuenta corriente, ventas (cantidad, lineas, kg, importe bruto) y pagos por sucursal, y compras por proveedor tienen que ser SM + SL segun la planilla; ademas, toda persona de SM y SL tiene destino y no sobra ninguna (salvo la que conserva un titular fiscal). En carnisys lee con el rol de la app y RLS de la empresa 1.
+```
+powershell -File Datos\Fusion-SuperCerdo\06-probar-destino.ps1 -SmDb SuperCerdo_SM_AAAAMMDD -SlDb SuperCerdo_SL_AAAAMMDD -Planilla C:\backups\fusion-personas-AAAAMMDD-final.csv -Destino carnisys
+```
+(`-Destino SuperCerdo` prueba la base de SQL Server). Tiene que terminar en "RESULTADO: todo coincide con SM + SL"; el detalle por persona queda en `C:\backups\prueba-<destino>-AAAAMMDD-HHmm.csv` (con nombres de clientes). El AVISO de "referencias de SL a personas borradas de SL" lista movimientos de SL que apuntan a una persona que ya no existe en SL: la fusion les deja el mismo numero, asi que si ese numero existe en SM pasan a esa persona.
 **Rollback**: carnisys -> `pg_restore --clean --if-exists -h localhost -U postgres -d carnisys C:\backups\carnisys_PRE_supercerdo_AAAAMMDD.dump` (con la app detenida); SQL Server -> la base anterior renombrada (`SuperCerdo_old_...`) vuelve a llamarse `SuperCerdo`.
 Corrida 2026-10-27: fuentes `SuperCerdo_SM_20261026` / `SuperCerdo_SL_20261026` (quedaron OFFLINE), respaldo `C:\backups\carnisys_PRE_supercerdo_20261027.dump`.
 Corrida 2026-12-05: fuentes `SuperCerdo_SM_20261205` / `SuperCerdo_SL_20261205` (backups del 05/12 08:00), planilla decidida en el asistente `C:\backups\fusion-personas-20261205-decidida.csv` + 3 correcciones del usuario en `C:\backups\fusion-personas-20261205-final.csv` (la que se uso). Se fusiono hacia `SuperCerdo_nueva` y, con el juez en OK, `SuperCerdo` (27/10) paso a `SuperCerdo_20261027` y `SuperCerdo_nueva` a `SuperCerdo`. Ajuste manual posterior (no lo repite fusionar.ps1): `Personas` 31 razonSocial `Hermano J` -> `Hermano Joaquin` (queda en `fusion.PersonaCompletada` y `fusion.Log`). Quedaron OFFLINE: las fuentes del 05/12, `SuperCerdo_20261027` y `SuperCerdo_old_20260917`.
 Rollback de esa corrida: `ALTER DATABASE SuperCerdo MODIFY NAME = SuperCerdo_20261205` y `SuperCerdo_20261027` (ponerla ONLINE) -> `SuperCerdo`.
+Segunda corrida 2026-12-05, con la regla nueva de fecha de envios (`docs/DECISIONS.md` 2026-12-05):
+- Mismas fuentes y planilla final; se fusiono hacia `SuperCerdo_nueva`.
+- Resultado: juez en OK, incluido `envios fecha`; 151 originales con la fecha de su copia de SL (`fusion.MovFechaAjustada`). Se volvio a aplicar el ajuste manual de la persona 31 «Hermano Joaquin».
+- Prueba independiente (paso 5) con `-Destino SuperCerdo`: todo coincide con SM + SL.
+- Nombres: la primera corrida quedo como `SuperCerdo_20261205a` (OFFLINE) y `SuperCerdo_nueva` paso a `SuperCerdo`.
+- Rollback: `SuperCerdo` -> `SuperCerdo_20261205b`, y `SuperCerdo_20261205a` (ponerla ONLINE) -> `SuperCerdo`.
+- **Volcado a carnisys de esta corrida (2026-12-07, a pedido del usuario):**
+  - Antes: sin filas de la empresa 1 posteriores a los backups del 05/12 (chequeado en las tablas con `idempresa` y fecha; `usuarios` no tiene fecha y no se pudo chequear).
+  - Respaldo previo: `C:\backups\carnisys_PRE_supercerdo_20261207.dump`.
+  - `stg` con "Diferencias (ninguna)". Ensayo ROLLBACK limpio. Real COMMIT con las otras empresas y los certificados sin cambios. `stg` borrado.
+  - Logs en `Datos/Fusion-SuperCerdo/logs/volcado-{ensayo,real}-20261207.log`.
+  - Prueba del paso 5 contra carnisys: todo coincide con SM + SL. Fechas ajustadas presentes (ej. movimiento 11512 = 2026-11-27 11:06). Empresa 2 sigue con 28 ventas.
+  - **Unica diferencia del COMMIT:** `ventaborrador` id 48 (empresa 1, ACTIVA, creado 11:43:32, operador 9101 inexistente). Lo creo un WebCore de otra sesion (5270/5272) mientras corria el volcado: no viene de SuperCerdo y no se toco.
+  - Rollback: `pg_restore --clean --if-exists ... C:\backups\carnisys_PRE_supercerdo_20261207.dump`, con la app detenida.
 Volcado a carnisys de esa corrida (2026-12-05): respaldo previo `C:\backups\carnisys_PRE_supercerdo_20261205.dump`; copia a `stg` con "Diferencias (ninguna)"; ensayo y real con metricas de otras empresas sin cambios, empresa 1 = SuperCerdo tabla por tabla y 22 referencias huerfanas que ya venian de origen (ninguna nueva). Empresa 1: 586.231 ventas, 1.071.846 lineas, 370 personas (369 de SuperCerdo + 1 conservada por el titular fiscal), 27 usuarios, 2 titulares fiscales. Se borraron datos de prueba local solo de Postgres de la empresa 1 (214 notificaciones, 2 ventaproductosinagregar, 1 auditoriaautorizacionespos, 1 auditoriaegresoscaja). Parametros sin equivalente en carnisys (no cargados): `comisionDebito`, `comisionCredito`.
 
 ## Migraciones de permisos del POS (2026-11-02 / 2026-11-03) -- orden de despliegue

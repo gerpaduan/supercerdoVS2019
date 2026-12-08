@@ -66,6 +66,22 @@
 - **Pendiente:** grupo C (listados con filtros propios: Compras › Index, Ventas › Index, Facturas, Pagos, Pedidos, Productos, Jornadas, Registros eliminados, Auditoría de login, Actividades, Empleados › Historial, Titulares fiscales) y grupo D (listados simples: Personas, Usuarios, Ctas. ctes., Cheques, Fórmulas, Marcas/Tipos, Sectores, Reposición, Padrón, Sucursal, Códigos de barra, Dispositivos, Empleados, Liquidaciones, Administración). Los formularios (Editar/Carga) quedan para una posible tanda aparte.
 - **Archivos:** `WebCore/Views/Shared/_FiltrosCompactosStyles.cshtml`, `WebCore/Views/Shared/_LineasAgrupadasStyles.cshtml`, `WebCore/Views/{Stock,Elaborados,Compras,Movimientos,Ventas}/Lineas.cshtml`, `WebCore/Views/PuntosExpendio/ExpendiosGenerados.cshtml`, `WebCore/Views/Cajas/CajasAbiertas.cshtml`, `WebCore/Views/Reportes/Index.cshtml`; manuales de las 8 pantallas y el índice del manual (`docs/11-manual-de-uso/README.md`, regenerado con `scripts/check-ayuda.ps1`).
 
+## 2026-12-05 - Fusion SuperCerdo: el envio entre sucursales que queda toma la fecha mas reciente de original y copia
+
+- **Pedido del usuario:** si el original de un envio y su copia (la de la base que recibe, con `idMovOrigen`) tienen fechas distintas, el movimiento que queda en la fusion lleva la fecha mas reciente.
+- **Decision:**
+  - En modo corregido, `fusion.MovDescartado` guarda la fecha de la copia y `02-fusion.sql` (paso 5b) cambia la fecha del original despues de la carga.
+  - Cada cambio queda en `fusion.MovFechaAjustada`. El juez (`envios fecha`) revisa la fecha de todos los movimientos contra las bases de origen.
+  - No se tocan `MovimientoHistorial.FechaMovimiento` (historial de ediciones), `creado` ni `actualizado`. Modo replica sin cambios.
+- **Medido el 05/12:**
+  - De 7.879 copias en SL de envios de SM, 149 tienen fecha posterior, de minutos a menos de un dia. Ninguna es anterior.
+  - Las 706 copias en SM de envios de SL tienen la misma fecha.
+  - No hay copias en SM fuera del tope de +-1 dia ni con otra direccion, asi que **el tope se mantiene**.
+- **Alternativas descartadas:**
+  - Fecha del que envia (era lo que habia).
+  - Fecha siempre de quien recibe: en 7.730 parejas son iguales, y donde difieren la de quien recibe es la mas reciente, asi que hoy da lo mismo. "La mas reciente" es la regla que pidio el usuario y no depende de la direccion.
+- **Pendiente de decision:** 4 movimientos de SL (5974, 5869, 900 «Prueba SM» y 7719) son copias de envios de SM cuyo original ya no existe en SM. Hoy entran como movimientos de SL (+1.000.000), con `idMovOrigen` apuntando a nada.
+
 ## 2026-12-05 - Fusion SuperCerdo SM + SL: el usuario decide cada union de personas con una planilla
 
 - **Pedido:** rehacer `SuperCerdo` (SQL Server local) con los backups del 05/12 y unir las personas de SL con las de SM aunque esten con nombres distintos, decidiendo el usuario cada similitud.
@@ -10264,3 +10280,4 @@ El listado admin `Cajas/EgresosCaja` no cambia.
 **Red de seguridad:** si un panel llega al POS por script (no por enlace), `rechazarPantalla` apaga el aviso de salida del POS antes de vaciar el iframe.
 **Verificado (2026-11-24):** arnés con los scripts reales y el helper real de `forma-pago.js` (la ventana se simuló con un iframe con `opener` definido, porque `window.open` en el pane navega la pestaña): clic en Modificar → el panel sigue en el detalle, `window.open` con nombre y medidas del panel, franja visible; segundo clic no abre otra; otro enlace no se intercepta; guardar → ventana cerrada, detalle recargado (versión 1→2), franja oculta, aviso; Salir y cerrar sin guardar → franja oculta y sin recarga; helper sin opener → `false`; navegación por script al POS → cartel y Atrás recupera el detalle visible. **PENDIENTE:** no probado con la app real (login, POS verdadero, `window.close()` real, bloqueador de ventanas, app instalada) ni el cartel «¿abandonar?» del POS real.
 **Archivos:** `WebCore/wwwroot/Scripts/app/pantalla-dividida.js`, `forma-pago.js`, `WebCore/Views/Ventas/POS.cshtml`, `WebCore/Views/PantallaDividida/Index.cshtml` (franja); manual `pantallas/PantallaDividida.Index.md` y `Ventas.DetalleVenta.md`.
+

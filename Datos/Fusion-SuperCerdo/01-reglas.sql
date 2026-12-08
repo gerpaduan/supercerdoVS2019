@@ -18,6 +18,7 @@ IF OBJECT_ID('fusion.Map') IS NOT NULL DROP TABLE fusion.Map;
 IF OBJECT_ID('fusion.MovDescartado') IS NOT NULL DROP TABLE fusion.MovDescartado;
 IF OBJECT_ID('fusion.DecisionPersona') IS NOT NULL DROP TABLE fusion.DecisionPersona;
 IF OBJECT_ID('fusion.PersonaCompletada') IS NOT NULL DROP TABLE fusion.PersonaCompletada;
+IF OBJECT_ID('fusion.MovFechaAjustada') IS NOT NULL DROP TABLE fusion.MovFechaAjustada;
 GO
 -- Bitacora de la corrida: cada paso deja cuantas filas toco.
 CREATE TABLE fusion.Log (id int IDENTITY PRIMARY KEY, momento datetime NOT NULL DEFAULT GETDATE(),
@@ -158,8 +159,13 @@ CREATE TABLE fusion.Map (espacio varchar(30) NOT NULL, idSL int NOT NULL, idFina
     inserta bit NOT NULL, PRIMARY KEY (espacio, idSL));
 
 -- Movimientos entre sucursales descartados por ser la copia del que recibe (origen: SL o SM).
+-- fechaCopia: fechaMovimiento de la copia; el original que queda toma la mas reciente de las dos (decision 2026-12-05).
 CREATE TABLE fusion.MovDescartado (base char(2) NOT NULL, idMovimiento int NOT NULL, idMovOrigen int NOT NULL,
-    PRIMARY KEY (base, idMovimiento));
+    fechaCopia datetime NULL, PRIMARY KEY (base, idMovimiento));
+
+-- Originales de envios cuya fecha se cambio por la de su copia, mas reciente (base = donde estaba la copia).
+CREATE TABLE fusion.MovFechaAjustada (idMovimiento int PRIMARY KEY, fechaAnterior datetime NOT NULL,
+    fechaNueva datetime NOT NULL, base char(2) NOT NULL);
 
 -- Decision del usuario por cada persona de SL (planilla de candidatos-personas.ps1, la carga fusionar.ps1 -DecisionesPersonas).
 -- idSM = persona de SM con la que se une; NULL = entra como persona nueva. Si tiene filas, reemplaza al mapa automatico.

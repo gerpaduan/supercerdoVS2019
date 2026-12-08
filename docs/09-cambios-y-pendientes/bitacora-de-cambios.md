@@ -74,6 +74,36 @@
 - **Verificado** (navegador integrado, usuario de prueba ya borrado): a 1100 px con el menú lateral, lo que hay arriba del primer registro baja de 465-576 px a 152-219 px en las cinco Lineas, de 267 a 163 en Expendios y de 145 a 66 en Cajas; los totales de Reportes, de 101 a 58. A 1366 px sin cambios. `dotnet test WebCore.Tests`: 450 de 450 correctos.
 - **Pendiente:** verlo en tu Chrome real; no se vio el aviso de fechas sin aplicar en la ventana angosta ni el modo oscuro; grupos C y D de la maqueta.
 
+## 2026-12-05 - Fusion SuperCerdo: el envio que queda toma la fecha mas reciente de original y copia
+
+- **Cambio:** en modo corregido, el original de un envio entre sucursales toma la fecha de su copia descartada si es mas reciente.
+  - `fusion.MovDescartado.fechaCopia` guarda la fecha de la copia y el paso 5b de `02-fusion.sql` cambia la del original.
+  - Cada cambio queda en `fusion.MovFechaAjustada`.
+  - Juez: chequeo nuevo `envios fecha`, que revisa la fecha de los 11.488 movimientos contra las bases de origen.
+  - Ver `docs/DECISIONS.md` (2026-12-05).
+- **Medido antes:**
+  - Las copias en SL que tienen fecha distinta son siempre posteriores, de milisegundos a 3 h: 82 son de feb-abr 2016 con +3 h exactas (probable UTC), 48 de 1 h a 1 h 40, 19 de 6 a 53 min y 2 de menos de 1 s. El usuario eligio aplicar la regla a todas.
+  - Las copias en SM tienen la misma fecha y no hay ninguna fuera del tope de +-1 dia, asi que el tope queda.
+- **Verificado:**
+  - Ensayo hacia `SuperCerdo_ensayo` (borrado despues): juez en OK, 151 fechas ajustadas, ninguna cambia de dia y los conteos de movimientos son los mismos (706 y 7.879 descartados, 815 cargados).
+  - Corriendo la fecha de un original 5 minutos, el juez marca FALLA en `envios fecha` (11.487 de 11.488).
+  - No se corrio el modo `replica`: el paso 5b esta dentro de `IF MODO = 'corregido'`.
+- **Corrida real:** `SuperCerdo` rehecha con la planilla final; juez en OK; persona 31 «Hermano Joaquin» reaplicada; prueba independiente en OK. La anterior quedo como `SuperCerdo_20261205a` (OFFLINE).
+- **Volcado a carnisys (2026-12-07):** empresa 1 = esta `SuperCerdo`.
+  - Respaldo `C:\backups\carnisys_PRE_supercerdo_20261207.dump`.
+  - stg sin diferencias, ensayo y COMMIT limpios.
+  - `06-probar-destino.ps1` contra carnisys: todo coincide con SM + SL.
+  - Queda en la empresa 1 un `ventaborrador` (id 48) que un WebCore de otra sesion creo durante el volcado, con el operador 9101, que no existe. Detalle en el runbook.
+
+## 2026-12-05 - Fusion SuperCerdo: prueba independiente del destino contra SM y SL
+
+- **Cambio:** `Datos/Fusion-SuperCerdo/06-probar-destino.ps1` (nuevo, solo lectura). Compara carnisys (empresa 1, con el rol de la app y RLS) o `SuperCerdo` directo contra `SuperCerdo_SM_20261205` / `SuperCerdo_SL_20261205`, con las uniones de la planilla del usuario y sin usar `fusion.*`. Por persona: saldo, movimientos y quitados de cuenta corriente; ventas por sucursal (cantidad, lineas, kg, importe bruto); pagos por sucursal (cantidad, importe, eliminados); compras por proveedor. Runbook "Unificar SuperCerdo SM + SL", paso 5.
+- **Resultado contra carnisys:** todo coincide con SM + SL. Las 369 personas esperadas estan, mas la 1000194 conservada por el titular fiscal. Se compararon 72 personas con movimientos en las dos sucursales. Totales iguales: 586.231 ventas, 1.071.846 lineas, saldo de cuenta corriente -87.725.805,07, 13.766 pagos y 16.502 compras. Contra `SuperCerdo` da el mismo resultado.
+- **Validacion de la prueba:** con una planilla con SL 37 y SL 50 intercambiadas da 38 diferencias, solo en las personas afectadas (56, 1000037 y 1000050) y en ninguna otra. Con SL 4 y SL 41 intercambiadas marca las compras de SM 19 y SM 47.
+- **Aviso (sin decidir):** hay movimientos de SL que apuntan a personas borradas de SL.
+  - Persona 34: 8 pagos y 8 movimientos de cuenta corriente de 2016-2021, con saldo neto 0. Quedaron en SM 34 «German Aguilar»; un detalle dice «Pasado a Ctate SM».
+  - Persona 5: 38 compras «Ajuste Stock» de SL. No existe en ninguna base y ya estaba entre las huerfanas que vienen de origen.
+
 ## 2026-12-05 - Fusion SuperCerdo: planilla para que el usuario decida cada union de personas SL -> SM
 
 - **Cambio:** `candidatos-personas.ps1` (nuevo) arma `C:\backups\fusion-personas-AAAAMMDD.csv` con la persona de SM sugerida para cada una de SL; `fusionar.ps1 -DecisionesPersonas` usa esa planilla en vez de la union automatica; las fichas unidas se completan con los datos de SL en los campos vacios de SM; reglas `vaciaensl` para `FormatosCodigoBarras` y `PosClaveUnica`. Ver `docs/DECISIONS.md` (2026-12-05).

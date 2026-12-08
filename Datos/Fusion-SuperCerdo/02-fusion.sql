@@ -188,8 +188,8 @@ GO
 --    recibe guarda una copia con idMovOrigen = ID del original en la otra base). Se conserva el de quien envia.
 ------------------------------------------------------------------------------------------------
 -- copias en SL de envios de SM: se descartan en los dos modos (asi lo hizo el 17/9)
-INSERT INTO fusion.MovDescartado (base, idMovimiento, idMovOrigen)
-SELECT 'SL', l.idMovimiento, l.idMovOrigen FROM [$(SL)].dbo.Movimiento l
+INSERT INTO fusion.MovDescartado (base, idMovimiento, idMovOrigen, fechaCopia)
+SELECT 'SL', l.idMovimiento, l.idMovOrigen, l.fechaMovimiento FROM [$(SL)].dbo.Movimiento l
 WHERE ISNULL(l.idMovOrigen, 0) > 0 AND EXISTS (SELECT 1 FROM dbo.Movimiento s WHERE s.idMovimiento = l.idMovOrigen);
 
 -- copias en SM de movimientos registrados originalmente en SL (casi siempre envios de SL; algunos son envios de SM
@@ -197,8 +197,8 @@ WHERE ISNULL(l.idMovOrigen, 0) > 0 AND EXISTS (SELECT 1 FROM dbo.Movimiento s WH
 -- Copia = idMovOrigen apunta a un movimiento de SL sin origen, misma direccion y misma fecha (+-1 dia), para no
 -- confundirla con una referencia interna de SM a otro movimiento propio con el mismo numero.
 IF (SELECT valor FROM fusion.Param WHERE clave = 'MODO') = 'corregido'
-    INSERT INTO fusion.MovDescartado (base, idMovimiento, idMovOrigen)
-    SELECT 'SM', s.idMovimiento, s.idMovOrigen FROM dbo.Movimiento s
+    INSERT INTO fusion.MovDescartado (base, idMovimiento, idMovOrigen, fechaCopia)
+    SELECT 'SM', s.idMovimiento, s.idMovOrigen, s.fechaMovimiento FROM dbo.Movimiento s
     WHERE ISNULL(s.idMovOrigen, 0) > 0
       AND EXISTS (SELECT 1 FROM [$(SL)].dbo.Movimiento l WHERE l.idMovimiento = s.idMovOrigen AND ISNULL(l.idMovOrigen, 0) = 0
                   AND l.sucursalOrigen = s.sucursalOrigen AND l.sucursalDestino = s.sucursalDestino
@@ -338,6 +338,31 @@ BEGIN
     FETCH NEXT FROM cur INTO @t, @est;
 END
 CLOSE cur; DEALLOCATE cur;
+GO
+
+------------------------------------------------------------------------------------------------
+-- 5b) Fecha de los envios (solo modo corregido, decision del 2026-12-05): si la copia descartada tiene una fecha mas
+--     reciente que el original que queda, el original toma esa fecha (al 05/12: 149 copias de SL con fecha posterior,
+--     de minutos a menos de un dia). Va despues de la carga: el original de SL recien ahi tiene su ID + OFFSET.
+--     Copia de SL -> original de SM = idMovOrigen; copia de SM -> original de SL = idMovOrigen + OFFSET.
+--     MovimientoHistorial (historial de ediciones), creado y actualizado no se tocan. Cada cambio en fusion.MovFechaAjustada.
+------------------------------------------------------------------------------------------------
+IF (SELECT valor FROM fusion.Param WHERE clave = 'MODO') = 'corregido'
+BEGIN
+    DECLARE @offMov int = (SELECT CAST(valor AS int) FROM fusion.Param WHERE clave = 'OFFSET');
+    WITH copia AS (
+        SELECT CASE WHEN d.base = 'SL' THEN d.idMovOrigen ELSE d.idMovOrigen + @offMov END idOriginal,
+               MAX(d.fechaCopia) fechaCopia, MIN(d.base) base
+        FROM fusion.MovDescartado d WHERE d.fechaCopia IS NOT NULL
+        GROUP BY CASE WHEN d.base = 'SL' THEN d.idMovOrigen ELSE d.idMovOrigen + @offMov END)
+    UPDATE m SET fechaMovimiento = c.fechaCopia
+    OUTPUT inserted.idMovimiento, deleted.fechaMovimiento, inserted.fechaMovimiento, c.base
+    INTO fusion.MovFechaAjustada (idMovimiento, fechaAnterior, fechaNueva, base)
+    FROM dbo.Movimiento m JOIN copia c ON c.idOriginal = m.idMovimiento
+    WHERE c.fechaCopia > m.fechaMovimiento;
+    INSERT INTO fusion.Log (paso, tabla, filas, detalle)
+    SELECT 'fecha envios', 'Movimiento', COUNT(*), 'original con la fecha de su copia, mas reciente' FROM fusion.MovFechaAjustada;
+END
 GO
 
 ------------------------------------------------------------------------------------------------
