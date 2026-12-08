@@ -76,6 +76,10 @@
     }
 
     // ---- Login (pre-sesion) ----
+    // Funcion de ingreso armada por iniciarLogin (null si no hay boton o el navegador no soporta huella).
+    // La usa login-celular.js para pedir la huella sola al abrir el login en el celular.
+    var ingresarConHuella = null;
+
     function iniciarLogin(boton) {
         var contenedor = document.getElementById('passkeyLogin');
         var form = document.querySelector('form.carnisys-login-form');
@@ -89,7 +93,11 @@
             estado.hidden = !texto;
         }
 
-        boton.addEventListener('click', function () {
+        // automatico = true: lo disparo login-celular.js al abrir la pantalla, no un toque del usuario. Si
+        // falla (cancelo, o el navegador no deja pedir la huella sin un toque) no se muestra error: queda el
+        // boton y el formulario de usuario y clave, como siempre.
+        function ingresar(automatico) {
+            if (boton.disabled) return;
             mostrarError('');
             boton.disabled = true;
             var token = tokenAntiforgery(form);
@@ -105,9 +113,12 @@
                     var respuesta = credencial.response;
                     var serie = document.getElementById('NumeroSerieDispositivo');
                     var returnUrl = document.getElementById('ReturnUrl');
+                    // Celular: recordar el usuario igual que el login por clave (lo completa login-celular.js).
+                    var recordar = document.getElementById('RecordarUsuario');
                     var url = boton.getAttribute('data-login-url')
                         + '?returnUrl=' + encodeURIComponent(returnUrl ? returnUrl.value : '')
-                        + '&serieDispositivo=' + encodeURIComponent(serie ? serie.value : '');
+                        + '&serieDispositivo=' + encodeURIComponent(serie ? serie.value : '')
+                        + '&recordarUsuario=' + (recordar && recordar.value === 'true' ? 'true' : 'false');
 
                     return postJson(url, {
                         id: credencial.id,
@@ -126,10 +137,16 @@
                     window.location.href = r.datos.redirectUrl;
                 })
                 .catch(function (error) {
-                    mostrarError(error && error.mensaje ? error.mensaje : mensajeDeError(error));
+                    // Automatico + error del navegador (cancelado / sin toque previo): silencio. Un rechazo del
+                    // servidor (error.mensaje) si se muestra siempre.
+                    if (!(automatico && !(error && error.mensaje)))
+                        mostrarError(error && error.mensaje ? error.mensaje : mensajeDeError(error));
                     boton.disabled = false;
                 });
-        });
+        }
+
+        boton.addEventListener('click', function () { ingresar(false); });
+        ingresarConHuella = ingresar;
     }
 
     // ---- Alta / listado / baja (con sesion, modal "Mi huella" del menu de usuario) ----
@@ -248,5 +265,13 @@
         if (modal) iniciarMiHuella(modal);
     });
 
-    window.CarniSysPasskey = { soportado: soportado };
+    window.CarniSysPasskey = {
+        soportado: soportado,
+        // Pide la huella sin que se toque el boton (login-celular.js). false si no hay ingreso con huella en la pagina.
+        ingresarAutomatico: function () {
+            if (!ingresarConHuella) return false;
+            ingresarConHuella(true);
+            return true;
+        }
+    };
 })(window, document);

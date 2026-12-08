@@ -3,7 +3,7 @@ titulo: Bloqueo por inactividad (sesión y POS)
 rol: usuario
 modulo: Acceso y seguridad
 orden: 12
-revisada: 2026-10-21
+revisada: 2026-12-08
 ---
 # Bloqueo por inactividad
 
@@ -14,6 +14,7 @@ En una PC que usan varios empleados, evita que alguien use la sesión que otro d
 1. Pasados los **minutos de inactividad** del usuario aparece **"¿Extender sesión?"** con una cuenta regresiva de **5 minutos**.
 2. **Extender sesión:** sigue todo igual y el contador empieza de nuevo.
 3. **Cerrar sesión**, o si se agotan los 5 minutos: se **cierra la sesión** y hay que ingresar de nuevo. Lo que estaba sin guardar en una pantalla se pierde (las ventas en curso del POS no: quedan resguardadas).
+4. **En el celular** la app suele quedar en segundo plano y el cartel no llega a verse: si volvés a abrirla pasado el plazo, la sesión se cierra sin preguntar. Desde 2026-12-08 la [pantalla de ingreso](ayuda:pantalla/Login.Index) te pide la huella sola y recuerda tu usuario, así volver a entrar es un toque.
 
 ## Qué pasa en el POS
 - Pasados los minutos de inactividad del **vendedor**, el POS se **bloquea** con una pantalla que pide **su contraseña**. **La venta en curso no se pierde**: queda tal cual y, además, resguardada en el servidor.

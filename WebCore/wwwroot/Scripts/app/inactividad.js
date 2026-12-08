@@ -51,12 +51,17 @@
         marcarActividad(false);
     }
 
-    function cerrarSesion() {
+    // porInactividad: el cierre lo decidio el contador (nadie eligio salir). Se avisa al servidor con
+    // ?motivo=inactividad para que el login siguiente pueda pedir la huella solo en el celular; el boton
+    // "Cerrar sesion" del cartel es una salida elegida y no lo manda (LoginController.Logout, 2026-12-08).
+    function cerrarSesion(porInactividad) {
         if (cerrando) return;
         cerrando = true;
         // Sin esto el beforeunload de "Salir sin guardar" frenaria el cierre de sesion.
         if (typeof window.desactivarProteccionSalida === "function") window.desactivarProteccionSalida();
-        window.location.href = cfg.logoutUrl;
+        var url = cfg.logoutUrl;
+        if (porInactividad) url += (url.indexOf("?") === -1 ? "?" : "&") + "motivo=inactividad";
+        window.location.href = url;
     }
 
     function extenderSesion() {
@@ -69,7 +74,7 @@
             headers: { "X-Requested-With": "XMLHttpRequest" }
         }).then(function (resp) {
             // 401 = la sesion ya no existe en el servidor: no tiene sentido seguir.
-            if (resp.status === 401 || resp.redirected) { cerrarSesion(); return; }
+            if (resp.status === 401 || resp.redirected) { cerrarSesion(true); return; }
             marcarActividad(true);
         }).catch(function () {
             // Sin red no se puede confirmar, pero el usuario eligio seguir: se reinicia el contador local.
@@ -122,8 +127,8 @@
             if (resultado.isConfirmed) {
                 extenderSesion();
             } else {
-                // "Cerrar sesion" o se agoto el tiempo (dismiss === "timer").
-                cerrarSesion();
+                // "Cerrar sesion" (salida elegida) o se agoto el tiempo (dismiss === "timer", por inactividad).
+                cerrarSesion(resultado.dismiss === "timer");
             }
         });
     }
@@ -145,8 +150,8 @@
         }
 
         if (inactivoMs >= limiteInactividadMs + avisoMs) {
-            // Ya paso todo el plazo (ej. la PC estuvo suspendida): se cierra sin preguntar.
-            cerrarSesion();
+            // Ya paso todo el plazo (ej. la PC estuvo suspendida o el celular tenia la app en segundo plano): se cierra sin preguntar.
+            cerrarSesion(true);
         } else if (inactivoMs >= limiteInactividadMs) {
             mostrarAviso(ultima + limiteInactividadMs + avisoMs);
         }

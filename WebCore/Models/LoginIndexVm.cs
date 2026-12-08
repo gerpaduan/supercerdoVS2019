@@ -47,6 +47,21 @@ namespace WebCore.Models
         // Se muestra el boton "Desbloquear usuario" (el usuario quedo bloqueado). UsuarioDesbloqueo
         // es el identificador que se manda al accion SolicitarDesbloqueo.
         public bool OfrecerDesbloqueo { get; set; }
+
+        // ---- Login desde el celular (2026-12-08, ver docs/DECISIONS.md "Login desde el celular: huella
+        // automatica y ultimo usuario" y Helpers/LoginCelularCookies.cs). ----
+
+        // Viene del formulario: lo pone en true login-celular.js solo si el navegador es un celular. Con
+        // true, un login exitoso recuerda el usuario en este navegador.
+        public bool RecordarUsuario { get; set; }
+
+        // Lo completa el controller: usuario recordado en este navegador (cookie). Vacio = no hay, o el
+        // usuario tipeo otro. Con valor, la pantalla muestra el usuario y pide solo la clave.
+        public string UsuarioRecordado { get; set; } = "";
+
+        // Lo completa el controller: este navegador ya uso la huella y no se viene de un "Cerrar sesion"
+        // manual ni de un error. login-celular.js pide la huella sola (solo en celulares).
+        public bool HuellaAutomatica { get; set; }
     }
 
     // Item de la lista de usuarios del login por CUIT: se muestra el nombre y se envia el nombre de

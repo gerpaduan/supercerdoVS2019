@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-08 (d) - Login desde el celular: la huella aparece sola y recuerda el último usuario
+
+- **Cambio:** solo en celulares, el login pide la huella solo al abrirse (si ese celular ya la usó y no se viene de un «Cerrar sesión» manual) y recuerda el último usuario: muestra el usuario y pide solo la clave, con «Cambiar usuario». En la app instalada el formulario se ve sin desplazar. El cierre automático por inactividad avisa el motivo para que el login siguiente pueda pedir la huella. PCs y tablets: sin cambios. Ver docs/DECISIONS.md (2026-12-08 (b)).
+- **Archivos:** `WebCore/Helpers/LoginCelularCookies.cs`, `WebCore/Controllers/{Login,Passkey}Controller.cs`, `WebCore/Models/LoginIndexVm.cs`, `WebCore/Views/Login/Index.cshtml`, `WebCore/wwwroot/Scripts/app/{login-celular,passkey,inactividad}.js`, `WebCore/wwwroot/Content/css/carnisys-login.css`, `WebCore.Tests/LoginCelularCookiesTests.cs`, `WebCore.Tests/js/login-celular.test.js`, `docs/11-manual-de-uso/pantallas/Login.Index.md`, `docs/11-manual-de-uso/conceptos/bloqueo-por-inactividad.md`, `docs/DECISIONS.md`.
+- **Verificado:** WebCore.Tests 491/491, tests JS 285/285 y en el navegador integrado con emulación de celular. PENDIENTE: prueba en un celular real (Android e iPhone) con huella registrada.
+
 ## 2026-12-08 (b) - Video tutorial del POS: compra a un proveedor (F5)
 
 - **Cambio:** video nuevo `tutorial-compra.mp4` (1:40) en la ayuda del POS (Videos tutoriales, enlazado desde «Compra en curso (F5)»): F5, proveedor con F9, remito, Cuenta corriente, líneas con Enter, total, Minimizar y botón amarillo, una compra a la vez, Guardar compra, Mis actividades (F6) con Modificar y Descartar. La ayuda de `Compras.Editar` deja de decir «no se verificó en el navegador» para la compra en curso.

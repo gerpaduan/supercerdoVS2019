@@ -237,7 +237,7 @@ namespace WebCore.Controllers
                     ? "Login con clave rápida (PIN) desde dispositivo seguro"
                     : (dispositivoAutorizado != null ? "Login desde dispositivo seguro" : "Login correcto");
                 return await CompletarLoginAsync(
-                    user, model.ReturnUrl, ip, model.Usuario, dispositivoAutorizado, motivoLogin, metodoAuth);
+                    user, model.ReturnUrl, ip, model.Usuario, dispositivoAutorizado, motivoLogin, metodoAuth, model.RecordarUsuario);
             }
 
             // Solo cuenta contra el bloqueo persistente si el usuario/email existe y esta activo --
@@ -329,6 +329,24 @@ namespace WebCore.Controllers
             model.EmpresaNombre = "";
             model.UsuariosLista = new List<LoginUsuarioItem>();
             model.DispositivoSeguro = false;
+
+            // Login desde el celular (2026-12-08): usuario recordado en este navegador. Se usa si el
+            // formulario viene vacio (GET) o vuelve con ese mismo usuario (clave mal); si tipeo otro, no.
+            string? recordado = LoginCelularCookies.LeerUltimoUsuario(HttpContext);
+            model.UsuarioRecordado = "";
+            if (recordado != null && (string.IsNullOrEmpty(model.Usuario) || string.Equals(model.Usuario, recordado, StringComparison.OrdinalIgnoreCase)))
+            {
+                model.UsuarioRecordado = recordado;
+                model.Usuario = recordado;
+            }
+
+            // Huella automatica: solo si ya se uso en este navegador, sin error en pantalla y sin venir de
+            // un "Cerrar sesion" elegido por el usuario (TempData lo deja Logout). El JS ademas exige celular.
+            bool vieneDeCerrarSesion = TempData[TempSinHuellaAutomatica] is bool sinHuella && sinHuella;
+            model.HuellaAutomatica = PasskeySettings.Habilitado
+                && LoginCelularCookies.TieneHuella(HttpContext)
+                && string.IsNullOrWhiteSpace(model.Error)
+                && !vieneDeCerrarSesion;
 
             if (!cuit.HasValue)
                 return model;
@@ -869,10 +887,12 @@ namespace WebCore.Controllers
         // Paso 2: verifica la firma que devolvio el autenticador y, si es valida, inicia sesion.
         // serieDispositivo = ID de hardware que informa el agente de impresion (igual que el login
         // por clave, para que el dispositivo seguro se reconozca tambien con la huella).
+        // recordarUsuario: mismo criterio que LoginIndexVm.RecordarUsuario (lo manda passkey.js en celulares).
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> PasskeyLogin(
-            [FromBody] AuthenticatorAssertionRawResponse clientResponse, string? returnUrl = "", string? serieDispositivo = "")
+            [FromBody] AuthenticatorAssertionRawResponse clientResponse, string? returnUrl = "", string? serieDispositivo = "",
+            bool recordarUsuario = false)
         {
             if (!PasskeySettings.Habilitado)
                 return NotFound();
@@ -894,6 +914,9 @@ namespace WebCore.Controllers
             var guardada = oPasskeyN.ObtenerPorCredentialIdSinTenant(clientResponse.RawId);
             if (guardada == null)
             {
+                // Huella desconocida (quitada desde "Mi huella" o de otro sistema): este navegador deja de
+                // pedirla sola al abrir el login (ver LoginCelularCookies).
+                LoginCelularCookies.QuitarHuella(HttpContext);
                 LoginRateLimiter.RegisterFailure(ip, ClaveRateLimiterHuella);
                 return PasskeyError(MensajeHuellaInvalida, 401);
             }
@@ -938,6 +961,8 @@ namespace WebCore.Controllers
 
             // Firma valida: se registra el uso (el contador detecta credenciales clonadas).
             oPasskeyN.RegistrarUsoSinTenant(guardada.Id, resultado.SignCount);
+            // Este navegador tiene huella: el login del celular la va a pedir sola la proxima vez.
+            LoginCelularCookies.MarcarHuella(HttpContext);
             oUsuarioN.RegistrarLoginExitoso(user);
 
             // Mismo criterio de dispositivo seguro que el login por clave.
@@ -962,7 +987,7 @@ namespace WebCore.Controllers
                     return Json(new { ok = true, redirectUrl = Url.Action(nameof(DispositivoNoAutorizado)) });
             }
 
-            var destino = await CompletarLoginAsync(user, returnUrl ?? "", ip, ClaveRateLimiterHuella, dispositivoAutorizado, "Login con huella", MetodoAuthHuella);
+            var destino = await CompletarLoginAsync(user, returnUrl ?? "", ip, ClaveRateLimiterHuella, dispositivoAutorizado, "Login con huella", MetodoAuthHuella, recordarUsuario);
             return Json(new { ok = true, redirectUrl = (destino as RedirectResult)?.Url ?? Url.Content("~/Home/Index") });
         }
 
@@ -974,13 +999,21 @@ namespace WebCore.Controllers
                 Math.Max(1, (int)Math.Ceiling(retryAfter.TotalMinutes)));
         }
 
-        public async Task<IActionResult> Logout()
+        // motivo = "inactividad": cierre automatico de inactividad.js (nadie eligio salir). Cualquier otro
+        // cierre (menu "Cerrar sesion", boton del cartel) es del usuario: el login siguiente NO pide la
+        // huella solo, para que salir no vuelva a entrar de inmediato (ver LoginCelularCookies).
+        public async Task<IActionResult> Logout(string? motivo = null)
         {
             RegistrarLogoutConVentaEnCurso();
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             HttpContext.Session.Clear();
+            if (!string.Equals(motivo, MotivoLogoutInactividad, StringComparison.Ordinal))
+                TempData[TempSinHuellaAutomatica] = true;
             return RedirectToAction("Index");
         }
+
+        private const string MotivoLogoutInactividad = "inactividad";
+        private const string TempSinHuellaAutomatica = "SinHuellaAutomatica";
 
         // Bloqueo por inactividad (2026-10-15, ver docs/DECISIONS.md "Bloqueo por inactividad"): el usuario
         // eligio "Extender sesion" en el cartel de inactividad (Scripts/app/inactividad.js). La accion solo
@@ -1433,13 +1466,19 @@ namespace WebCore.Controllers
             return (autorizado, bloqueado);
         }
 
+        // recordarUsuario: el login vino de un celular (ver LoginIndexVm.RecordarUsuario); se recuerda el
+        // nombre de acceso real (no lo tipeado: puede ser el email) para el proximo ingreso.
         private async Task<IActionResult> CompletarLoginAsync(
             Entidades.Usuario user, string returnUrl, string ip, string usuarioTipeado,
-            Entidades.DispositivoSeguro? dispositivo, string motivo, string metodoAuth = MetodoAuthClave)
+            Entidades.DispositivoSeguro? dispositivo, string motivo, string metodoAuth = MetodoAuthClave,
+            bool recordarUsuario = false)
         {
             RegistrarAcceso(user, true, motivo, ip, dispositivo);
             await FirmarCookieAsync(user, metodoAuth, dispositivo);
             LoginRateLimiter.Reset(ip, usuarioTipeado);
+
+            if (recordarUsuario && !string.IsNullOrWhiteSpace(user.User))
+                LoginCelularCookies.GuardarUltimoUsuario(HttpContext, user.User);
 
             // Modal de sucursal post-login (item 3 de la cuarta ronda de pedidos, 2026-09-10 --
             // ver docs/DECISIONS.md "Batch 2: modal de sucursal automatico al loguearse"). Port

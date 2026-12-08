@@ -120,6 +120,20 @@ body.carnisys-login {
 .passkey-divider { display: flex; align-items: center; gap: 12px; margin-top: clamp(10px, 2.2vh, 22px); color: var(--login-muted); font-size: 13px; }
 .passkey-divider::before, .passkey-divider::after { flex: 1; height: 1px; content: ""; background: var(--login-line); }
 
+/* Login desde el celular (2026-12-08): usuario recordado (se muestra y se pide solo la clave). La etiqueta copia
+   a .login-field label porque aca no hay input al que asociarla. */
+.login-field-label { display: block; margin: 0 0 clamp(4px, .9vh, 8px); color: #2c3b53; font-size: 13px; font-weight: 800; }
+.login-usuario-recordado { display: flex; align-items: center; gap: 12px; height: clamp(44px, 6vh, 54px); padding: 0 16px; color: var(--login-ink); font-size: 15px; background: #f5f8fc; border: 1px solid var(--login-line); border-radius: 12px; overflow: hidden; }
+.login-usuario-recordado i { color: #8090a6; font-size: 18px; }
+.login-usuario-recordado strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* App instalada en el celular (2026-12-08): se abre directo en el formulario. El panel de marca queda solo con el logo. */
+@media (display-mode: standalone) and (max-width: 900px) {
+    .brand-content { display: none; }
+    .login-brand-panel { padding: 18px 24px; }
+    .login-form-panel { padding-top: 24px; }
+}
+
 /* Pantallas muy bajas (ventana reducida, zoom alto): se oculta solo la bajada del panel de marca para que
    todo quepa sin scroll. Los puntos y el pie se mantienen siempre. Solo en el layout de dos columnas (>900px). */
 @media (min-width: 901px) and (max-height: 600px) {

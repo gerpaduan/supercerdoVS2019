@@ -137,6 +137,9 @@ namespace WebCore.Controllers
                     usuario.Id, usuario.IdEmpresa, credencial.Id, credencial.PublicKey, credencial.SignCount,
                     options.User.Id, credencial.AaGuid, string.Join(",", credencial.Transports ?? []), nombre ?? "");
 
+                // Login desde el celular (2026-12-08): con la huella recien registrada en este navegador,
+                // el proximo login del celular la pide sola (ver Helpers/LoginCelularCookies.cs).
+                WebCore.Helpers.LoginCelularCookies.MarcarHuella(HttpContext);
                 return Json(new { ok = true });
             }
             catch (Fido2VerificationException ex)
