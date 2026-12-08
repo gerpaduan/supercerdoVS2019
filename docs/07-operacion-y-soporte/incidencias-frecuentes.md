@@ -13,6 +13,13 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 ---
 
+## 2026-12-08 - POS: elegir el proveedor de la compra (F5 > F9) cambiaba el cliente de la venta
+
+- **Sintoma**: en el POS, con la compra abierta (F5), elegir el proveedor con F9 (Enter, Alt+número o doble clic) dejaba la **venta en curso** a nombre de ese proveedor (se ve al minimizar la compra; `#idPersona` de la venta queda con el id del proveedor). La compra se guardaba bien. Mismo efecto con la compra abierta desde la cuenta corriente (F2) del POS (PENDIENTE: no probado por ese camino).
+- **Causa**: el buscador `#modalBuscarPersona` es compartido. Al elegir una fila corrían a la vez el handler de `compras.js` (pone el proveedor en la compra) y el de `persona-buscar.js` (`seleccionarPersona`), que escribe en `$('#idPersona')`/`$('#razonSocial')`: con ids repetidos, jQuery toma el primero del DOM, que es el de la venta. El buscador de productos ya cortaba con `origen-producto-buscar === 'compra-embebida'` (`pos-product.js`); el de personas no.
+- **Verificaciones**: F5 > F9 > elegir proveedor > Minimizar: el cliente de la venta sigue siendo el que estaba. Con la compra minimizada, F9 de la venta elige el cliente normalmente.
+- **Resolucion**: `seleccionarPersona` (`WebCore/wwwroot/Scripts/app/persona-buscar.js`) no hace nada si el buscador lo abrió la compra (`origen-persona-buscar === 'compra-embebida'`) y la compra está a la vista. Verificado en el navegador el 2026-12-08 (Enter, doble clic y F9 de la venta con la compra minimizada). Ventas ya registradas a nombre de un proveedor por este error: PENDIENTE revisar en las bases reales.
+
 ## 2026-12-04 - Menú lateral: «Punto de Venta» perdía data-pos-unico y data-pos-usuario
 
 - **Sintoma**: el ítem «Punto de Venta» del menú lateral se renderizaba con `data-pos-unicodata-pos-usuario` (un solo atributo inexistente): sin `data-pos-unico` el clic no pasaba por la lógica de «un solo POS por usuario y sucursal» (`pos-ventana-unica.js`, `menu-ventana-independiente.js`) y sin `data-pos-usuario` esa lógica no tenía el usuario del enlace.

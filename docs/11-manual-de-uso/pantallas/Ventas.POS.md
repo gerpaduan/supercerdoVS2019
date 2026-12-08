@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 0
 permiso: PENDIENTE (no se verificó en esta revisión qué permiso exige la pantalla)
-revisada: 2026-12-07
+revisada: 2026-12-08
 ---
 ## Para qué sirve
 Registrar ventas en el mostrador. **Esta ayuda cubre solo lo que se agregó el 2026-10-19: el saldo de cuenta corriente del cliente y su opción en el ticket, y la opción de no imprimir el nombre de la empresa en el ticket no fiscal; y, desde el 2026-10-20, qué muestra **Mis ventas** (F6); y, desde el 2026-10-21, cobrar el saldo del cliente junto con la venta («El cliente paga ahora»). y, desde el 2026-10-29, el filtro «Persona» del modal Expendios; y, desde el 2026-11-02, el tema gris del POS; y, desde el 2026-11-03, el aviso «Tu sesión se cerró» del POS bloqueado; y, desde el 2026-11-09, la ventana «Venta completada», los atajos, la ventana «Línea de venta» (cantidad, eliminar, bonificar) y los videos tutoriales; y, desde el 2026-11-10, el aviso «Peso inestable» debajo de Cantidad; y, desde el 2026-11-11, qué pasa si te cierran la caja con el POS abierto, el tema gris más oscuro y el botón de brillo de pantalla; y, desde el 2026-11-13, el botón de tamaño de letra del carrito; y, desde el 2026-11-26, vender sin conexión; y, desde el 2026-12-03, la fecha al modificar una venta.** El resto del POS (formas de pago, apertura de caja, borradores) está pendiente de documentar.
@@ -368,6 +368,7 @@ Voz: Piper, voz «daniela» (es_AR) de rhasspy/piper-voices, entrenada con el co
 
 ## Compra en curso (F5, desde 2026-11-17)
 La compra del POS no se cierra por accidente: se **minimiza** y el botón amarillo **Compra en curso** (arriba, junto a la campana) la recupera. Solo se puede cargar una compra a la vez. Terminar una venta con la compra minimizada ya no la pierde (ver «Después de cobrar»). Detalle en [Compras.Editar](ayuda:pantalla/Compras.Editar).
+- **El proveedor no toca la venta (corregido el 2026-12-08):** elegir el proveedor con **F9** dentro de la compra ya no cambia el cliente de la venta en curso. Antes, la venta quedaba a nombre del proveedor: si cobraste una venta justo después de cargar una compra, revisá a nombre de quién quedó.
 
 ## Cargas desde el POS (desde 2026-11-18)
 El botón **Cargas** de la barra de arriba (junto a la campana) abre, **sin salir de la caja**, una carga de Stock (**ingreso, egreso, pesaje de cortes, ajuste**), de **Movimientos** o de **Elaborados** (**nuevo elaborado, ingreso rápido**). Cada una es la pantalla de siempre, dentro de una ventana del POS, sin el menú lateral. Solo aparece con el POS operativo (caja abierta u «operar sin caja») y no al modificar una venta. Hay un video de ejemplo más arriba, en «Videos tutoriales».

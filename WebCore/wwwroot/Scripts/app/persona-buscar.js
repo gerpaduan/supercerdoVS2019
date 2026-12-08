@@ -264,6 +264,16 @@ $(document).on('dblclick', '#tablaPersonas tr.fila-persona', function () {
 });
 
 function seleccionarPersona(idPersona, razonSocial, identificacion) {
+    // Bug real 2026-12-08 (ver docs/TROUBLESHOOTING.md): con la compra del POS (F5) abierta, el buscador es el
+    // proveedor de la compra y compras.js ya lo elige (sus propios handlers de Enter/Alt+numero/doble clic). Sin
+    // este corte, este handler tambien corria y escribia el proveedor en #idPersona/#razonSocial del POS (el primero
+    // del DOM es el de la venta): la venta en curso quedaba a nombre del proveedor. Mismo criterio que pos-product.js
+    // con 'origen-producto-buscar'. Se exige ademas que la compra este a la vista: con ella minimizada o cerrada, el
+    // buscador vuelve a ser el del cliente aunque la marca hubiera quedado puesta.
+    if ($('#modalBuscarPersona').data('origen-persona-buscar') === 'compra-embebida'
+        && $('#formCompra:visible').length) {
+        return;
+    }
     $('#idPersona').val(idPersona);
     $('#razonSocial').val(razonSocial);
     if (typeof window.setClienteIdentificacionVisual === 'function') {

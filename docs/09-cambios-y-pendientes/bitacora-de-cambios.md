@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-08 (a) - POS: el proveedor de la compra (F5 > F9) ya no cambia el cliente de la venta
+
+- **Cambio:** `seleccionarPersona` de `persona-buscar.js` no toca la venta cuando el buscador lo abrió la compra del POS y la compra está a la vista; la compra elige el proveedor con sus propios handlers (`compras.js`). Antes la venta en curso quedaba a nombre del proveedor.
+- **Archivos:** `WebCore/wwwroot/Scripts/app/persona-buscar.js`, `docs/07-operacion-y-soporte/incidencias-frecuentes.md`, `docs/11-manual-de-uso/pantallas/Ventas.POS.md`.
+- **Verificado:** en el navegador contra la base local (Enter y doble clic en el buscador de la compra; F9 de la venta con la compra minimizada). PENDIENTE: el camino de la compra abierta desde la cuenta corriente (F2) y revisar en las bases reales si quedaron ventas a nombre de proveedores.
+
 ## 2026-12-07 (i) - Video tutorial del POS: Cargas desde el POS
 
 - **Cambio:** video nuevo `tutorial-cargas.mp4` (1:49) en la ayuda del POS (Videos tutoriales, enlazado desde «Cargas desde el POS»): menú Cargas, ingreso de stock dentro del POS, Minimizar y el botón amarillo, Guardar, lista de lo cargado, ver el registro con Modificar, aviso amarillo de cantidad repetida y Descartar.
