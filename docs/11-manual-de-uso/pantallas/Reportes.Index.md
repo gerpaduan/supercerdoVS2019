@@ -20,6 +20,13 @@ El selector muestra **solo los tipos que tu usuario tiene permitidos** (cada uno
 - **Ventas por Producto**: kilos e importe vendidos por producto, comparando períodos, con gráfico por producto.
 - **Balance Económico**: ventas, compras, gastos, cobros y pagos de uno o más períodos.
 
+## Fechas de los reportes de ventas
+En **Ventas por Producto**, **Proyección Ventas vs Stock** y **Balance Económico** (desde el 2026-12-07):
+- Al abrir el reporte, o al pasar a él desde un reporte de stock, las fechas arrancan en **el día de hoy completo**: *Fecha desde* hoy a las **00:00** y *Fecha hasta* hoy a las **23:59**. Antes arrancaban en «hace 7 días» hasta «ahora».
+- La *Fecha hasta* se elige al minuto e **incluye todo ese minuto**: 23:59 trae también las ventas de las 23:59:59, y ninguna de las 00:00 del día siguiente. Con otra hora pasa lo mismo (14:30 incluye hasta las 14:30:59).
+- Si cambiás entre estos tres reportes, se conservan las fechas que elegiste. El botón del reloj sigue poniendo la hora actual.
+- Los reportes de stock no cambian: siguen partiendo del último cierre.
+
 ## Filtros y barra de botones
 - En la **computadora** (pantalla de 1200 px o más) todos los filtros van en **una sola fila**: **Tipo de reporte**, **Fecha desde**, **Fecha hasta**, **Sucursales**, el interruptor **Filtros avanzados** y **Buscar**. Los filtros avanzados, la opción de ventas en cuenta corriente del Balance y los *Períodos comparativos* aparecen debajo, a todo el ancho. En pantallas más angostas se ven apilados.
 - En una **ventana angosta con mouse** (de 768 a 1199 px: ventana achicada, ventana independiente, notebook con Windows al 125 %) los filtros también van en **una sola fila compacta** (unos 70 px de alto en vez de unos 300); si la ventana es muy angosta, **Filtros avanzados** y **Buscar** bajan solos a un segundo renglón. En el celular y la tablet siguen apilados.

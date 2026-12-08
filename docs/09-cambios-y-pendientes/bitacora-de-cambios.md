@@ -46,6 +46,13 @@
 - **Archivos:** `Scripts/AyudaMedia/Escenarios/{Tutorial,PosComun}.cs`, `Scripts/AyudaMedia/Comun/Impresion.cs`, `Scripts/check-ayuda.ps1`, `WebCore/wwwroot/ayuda/media/Ventas.POS/tutorial-sinconexion.mp4`, `docs/11-manual-de-uso/pantallas/Ventas.POS.md`.
 - **Verificado:** video revisado cuadro por cuadro (control de fugas del generador sin hallazgos); base local limpia: conteo de todas las tablas igual al de antes de grabar.
 
+## 2026-12-07 (c) - Reportes de ventas: por defecto el día de hoy completo
+
+- **Cambio:** Ventas por Producto, Proyección Ventas vs Stock y Balance arrancan en hoy 00:00 a hoy 23:59 (antes, hace 7 días a ahora). La fecha hasta incluye todo su minuto (23:59 llega a 23:59:59.997 en SQL Server y a 23:59:59.999999 en Postgres), sin tomar las 00:00 del día siguiente. Detalle en `docs/DECISIONS.md` (2026-12-07 (c)).
+- **Archivos:** `WebCore/Helpers/RangoFechasReporte.cs` (nuevo), `WebCore/Controllers/ReportesController.cs`, `WebCore/wwwroot/Scripts/app/reportes.js`, `WebCore.Tests/RangoFechasReporteTests.cs` (nuevo); manual `pantallas/Reportes.Index.md`.
+- **Verificado:** `dotnet test WebCore.Tests`: 456 de 456 correctos.
+- **Pendiente:** probarlo en la pantalla con login.
+
 ## 2026-12-07 (b) - Compacto en escritorio angosto: Compras, Ventas, Facturas, Fórmulas, Productos y Pedidos
 
 - **Cambio:** en una ventana de escritorio de menos de 1200 px con mouse, los filtros y botones de Compras › Index, Ventas › Index, Facturas, Elaborados › Fórmulas, Productos y Pedidos pasan a renglones compactos. Celular, tablet y ≥ 1200 px sin cambios. Las otras 24 pantallas de los grupos C y D quedan como están (medidas: ya compactas, diferencia chica o grandes también en 1366). Detalle en `docs/DECISIONS.md` (2026-12-07 (b)).

@@ -126,6 +126,12 @@ namespace WebCore.Controllers
 
             model.IncluirVentasCuentaCorrienteBalance = incluirVentasCuentaCorrienteBalance;
 
+            // La fecha hasta se elige al minuto: en los reportes de ventas incluye todo ese minuto (23:59 -> 23:59:59.997
+            // en SQL Server), igual criterio que el grafico de VentasPorProductoSerie. Va despues de CrearModeloBase para
+            // que el campo de la pantalla siga mostrando 23:59 (FechaHastaValor ya quedo armado).
+            if (EsReporteConRangoDeVentas(model.TipoReporteSeleccionado))
+                model.FechaHasta = RangoFechasReporte.HastaInclusivo(model.FechaHasta, WebCore.Infrastructure.NegocioFactory.UsarPostgres);
+
             if (buscar)
             {
                 switch ((tipoReporte ?? "").Trim())
@@ -298,6 +304,8 @@ namespace WebCore.Controllers
             // Una sucursal o todas: la consulta de siempre (una sola). Varias tildadas: una por sucursal y se suman
             // las series punto a punto (los buckets del periodo son los mismos para todas).
             var idsConsulta = ResolverIdsConsultaSerie(idSucursal, idsSucursales);
+            // Mismo rango que la tabla del reporte (Index): la fecha hasta llega al minuto e incluye todo ese minuto.
+            fechaHasta = RangoFechasReporte.HastaInclusivo(fechaHasta, WebCore.Infrastructure.NegocioFactory.UsarPostgres);
             var periodos = ConstruirPeriodosComparativosVentas(fechaDesde, fechaHasta, periodoComparativoDesde);
             var agrupacionAplicada = ObtenerAgrupacionVentasComparativa(periodos.FirstOrDefault());
             var labels = ConstruirLabelsSerie(periodos.First(), agrupacionAplicada);
@@ -744,9 +752,28 @@ namespace WebCore.Controllers
                 if (!RequestTieneFecha("fechaHasta"))
                     model.FechaHasta = DateTime.Now;
             }
+            else if (EsReporteConRangoDeVentas(model.TipoReporteSeleccionado))
+            {
+                // Ventas por Producto, Proyeccion y Balance arrancan con el dia de hoy completo: 00:00 a 23:59 (pedido
+                // 2026-12-07; antes "hace 7 dias" a "ahora"). Al consultar, Index extiende el 23:59 hasta el ultimo
+                // instante del minuto (RangoFechasReporte.HastaInclusivo).
+                if (!RequestTieneFecha("fechaDesde"))
+                    model.FechaDesde = RangoFechasReporte.DesdePorDefecto(DateTime.Today);
+
+                if (!RequestTieneFecha("fechaHasta"))
+                    model.FechaHasta = RangoFechasReporte.HastaPorDefecto(DateTime.Today);
+            }
 
             model.FechaDesdeValor = model.FechaDesde.ToString("yyyy-MM-ddTHH:mm");
             model.FechaHastaValor = model.FechaHasta.ToString("yyyy-MM-ddTHH:mm");
+        }
+
+        // Reportes con rango libre de fechas sobre ventas (no parten de un cierre de stock).
+        private static bool EsReporteConRangoDeVentas(string tipoReporte)
+        {
+            return string.Equals(tipoReporte, TipoReporteVentasProducto, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(tipoReporte, TipoReporteProyeccion, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(tipoReporte, TipoReporteBalance, StringComparison.OrdinalIgnoreCase);
         }
 
         private void CargarReporteStockDesdeCierres(ReportesViewModel model, bool graficarTop)

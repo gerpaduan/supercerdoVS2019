@@ -32,6 +32,18 @@
 - **Por qué:** estaba desactualizado (decía «Salir cierra el punto de venta»; ese botón ahora es **Inicio** y abre otra pestaña) y casi todo lo que mostraba ya está en el video «Todas las acciones del punto de venta» rehecho el mismo día; Mis actividades y Mis ventas tienen video propio.
 - **Alternativas descartadas:** regrabarlo completo (necesita la empresa de desarrollo en homologación de AFIP y regrabar antes cuenta corriente y egreso) y regrabarlo solo con ventas en efectivo (Mis ventas mostraba una sola forma de pago).
 
+## 2026-12-07 (c) - Reportes de ventas: por defecto el día de hoy, y la fecha hasta incluye todo su minuto
+
+- **Pedido:** Ventas por Producto, Balance y Proyección Ventas vs Stock arrancan con hoy 00:00 a hoy 23:59 e incluyen todos los registros de hoy, hasta el último milisegundo antes de las 00:00 del día siguiente, «como Ventas».
+- **Decisión:**
+  - Defaults en `ReportesController.AplicarConfiguracionFechasSegunReporte` (si el pedido no trae fecha) y en `reportes.js` al pasar de un reporte de stock a uno de ventas. Entre reportes de ventas se conserva el rango elegido.
+  - La fecha hasta (campo `datetime-local`, al minuto) se extiende al último instante de ese minuto con `WebCore/Helpers/RangoFechasReporte.HastaInclusivo`, en `Index` (después de armar `FechaHastaValor`, así el campo sigue mostrando 23:59) y en `VentasPorProductoSerie` (gráfico). Los SP/consultas comparan con `BETWEEN`/`<=`, no se tocaron.
+  - Último instante según el motor: SQL Server **:59.997** (los parámetros `datetime` redondean :59.999 a las 00:00:00.000 del día siguiente y traían ventas de medianoche); Postgres **:59.999999**.
+  - Balance ya consultaba por día completo (`.Date`): solo cambia el default.
+- **Alternativas descartadas:** `AddMilliseconds(-1)` o `AddTicks(-1)` fijo (en SQL Server se redondea al día siguiente); cambiar los SP a `< hasta + 1 minuto` (toca 2 SP en SQL Server y 2 consultas en Postgres para lo mismo).
+- **Hallazgo, sin tocar:** Ventas › Index tampoco incluye el minuto entero: manda 23:59 y filtra en memoria `FechaVenta <= hasta` (`VentasController.Index`), así que deja afuera las ventas de 23:59:01 a 23:59:59. `ActividadesController` y `HomeController` usan `AddTicks(-1)`, que con SQL Server se redondea a las 00:00 del día siguiente.
+- **Verificado:** `dotnet test WebCore.Tests` 456/456 (6 nuevos en `RangoFechasReporteTests`, incluido el redondeo real de `SqlDateTime`). **PENDIENTE:** prueba en la pantalla con login.
+
 ## 2026-12-07 (b) - Compacto en escritorio angosto: Compras, Ventas, Facturas, Fórmulas, Productos y Pedidos
 
 - **Pedido:** seguir la entrada 2026-12-07 «Compacto en escritorio angosto: Lineas, Expendios, Cajas y Reportes» con los grupos C (listados con filtros propios) y D (listados simples). Antes de proponer se midieron las 30 pantallas con login a 1100 × 760 con el menú lateral abierto y a 1366 px. Maqueta con las medidas; el usuario eligió hacer **solo las 6 que se veían grandes**.

@@ -57,6 +57,13 @@
         return local.toISOString().slice(0, 16);
     }
 
+    // Dia de hoy completo para los reportes de ventas (2026-12-07): 00:00 a 23:59. El servidor toma el 23:59 como
+    // "hasta el ultimo instante de ese minuto" (RangoFechasReporte.HastaInclusivo), asi entra todo el dia.
+    function todayRangeValues() {
+        var hoy = nowLocalValue().slice(0, 10);
+        return { desde: hoy + "T00:00", hasta: hoy + "T23:59" };
+    }
+
     function parseLocalDate(value) {
         return value ? new Date(value) : null;
     }
@@ -183,6 +190,11 @@
 
         function isBalanceReport() {
             return reportType() === "Balance Economico";
+        }
+
+        // Reportes con rango libre de fechas sobre ventas (mismo grupo que EsReporteConRangoDeVentas del controller).
+        function isSalesRangeReport() {
+            return isVentasProductoReport() || isProyeccionReport() || isBalanceReport();
         }
 
         // Filtros sin aplicar: alerta amarilla (pantalla angosta) y, en escritorio (donde la alerta se oculta por CSS), el texto de
@@ -1528,8 +1540,19 @@
             recalculateAllPeriodRows();
         });
 
+        // Si se pasa de un reporte de stock (fechas de cierre / "ahora") a uno de ventas, las fechas arrancan en el dia de hoy
+        // completo, igual que al abrir ese reporte directo (2026-12-07). Entre reportes de ventas se conserva el rango elegido.
+        var veniaDeReporteDeVentas = isSalesRangeReport();
+
         $tipoReporte.on("change", function () {
             applyReportMode(true);
+            if (isSalesRangeReport() && !veniaDeReporteDeVentas) {
+                var rangoHoy = todayRangeValues();
+                $fechaDesdeDate.val(rangoHoy.desde);
+                $fechaHastaDate.val(rangoHoy.hasta);
+                recalculateAllPeriodRows();
+            }
+            veniaDeReporteDeVentas = isSalesRangeReport();
             refreshFiltrosSecundarios();
         });
 
