@@ -4,7 +4,7 @@ titulo: Recuperar contraseña
 rol: usuario
 modulo: Acceso y seguridad
 orden: 7
-revisada: 2026-10-03
+revisada: 2026-12-08
 ---
 ## Para qué sirve
 Si olvidaste tu contraseña, el sistema te manda por mail un enlace para elegir una nueva. Se llega desde *"¿Olvidaste tu contraseña?"* en el [ingreso](ayuda:pantalla/Login.Index).

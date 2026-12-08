@@ -4,7 +4,7 @@ titulo: Restablecer contraseña
 rol: usuario
 modulo: Acceso y seguridad
 orden: 8
-revisada: 2026-10-03
+revisada: 2026-12-08
 ---
 ## Para qué sirve
 Elegir una contraseña nueva a partir del enlace que te llegó por mail ([Recuperar contraseña](ayuda:pantalla/Login.ForgotPassword)).

@@ -13,6 +13,12 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 ---
 
+## 2026-12-08 - VPS luden: despues de publicar, el login se veia con los estilos anteriores
+
+- **Sintoma**: recien publicado, `carnisys.com` entrega la pagina nueva pero `Content/css/carnisys-login.css` viejo (cabecera `cf-cache-status: HIT`); con `?v=algo` devuelve el nuevo.
+- **Causa**: las vistas `Views/Login/*.cshtml` lo pedian sin version y Cloudflare guarda esa URL hasta 4 h (`max-age=14400`). Ctrl+F5 no la renueva.
+- **Resolucion**: `asp-append-version="true"` en el `<link>` de las 5 vistas. Todo CSS o JS propio que se agregue a una vista lleva ese atributo. Para una copia ya cacheada: purgar la URL en el panel de Cloudflare o esperar.
+
 ## 2026-12-08 - POS: elegir el proveedor de la compra (F5 > F9) cambiaba el cliente de la venta
 
 - **Sintoma**: en el POS, con la compra abierta (F5), elegir el proveedor con F9 (Enter, Alt+número o doble clic) dejaba la **venta en curso** a nombre de ese proveedor (se ve al minimizar la compra; `#idPersona` de la venta queda con el id del proveedor). La compra se guardaba bien. Mismo efecto con la compra abierta desde la cuenta corriente (F2) del POS (PENDIENTE: no probado por ese camino).

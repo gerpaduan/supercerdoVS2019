@@ -4,7 +4,7 @@ titulo: Este dispositivo no está autorizado
 rol: usuario
 modulo: Acceso y seguridad
 orden: 2
-revisada: 2026-10-03
+revisada: 2026-12-08
 ---
 ## Para qué sirve
 Tu empresa pidió que solo se pueda ingresar desde **dispositivos autorizados**. Pusiste bien tu contraseña, pero este dispositivo todavía no está en la lista. Acá lo autorizás (una sola vez por dispositivo). Ver [qué es un dispositivo seguro](ayuda:concepto/dispositivo-seguro).
