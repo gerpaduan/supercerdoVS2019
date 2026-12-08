@@ -32,6 +32,16 @@
 - **Por qué:** estaba desactualizado (decía «Salir cierra el punto de venta»; ese botón ahora es **Inicio** y abre otra pestaña) y casi todo lo que mostraba ya está en el video «Todas las acciones del punto de venta» rehecho el mismo día; Mis actividades y Mis ventas tienen video propio.
 - **Alternativas descartadas:** regrabarlo completo (necesita la empresa de desarrollo en homologación de AFIP y regrabar antes cuenta corriente y egreso) y regrabarlo solo con ventas en efectivo (Mis ventas mostraba una sola forma de pago).
 
+## 2026-12-07 (d) - Stock › Lineas: «Ver solo líneas» / «Ver agrupado por registro»
+
+- **Pedido:** «En líneas de stock, agregar, ver solo líneas o agrupar por registro», como ya tienen Compras, Movimientos y Ventas › Lineas.
+- **Qué se decidió:** reusar la vista plana de `lineas-agrupadas.js` con un modo propio `data-clave-vista="stock"` (`definirColumnasVistaPlanaStock`), igual que Movimientos (2026-11-11). Columnas: Fecha, los campos de la cabecera por etiqueta (Tipo de operacion, Sucursal, Usuario), Código, Producto, Cantidad / kg, Signo, Observación línea y el ojo a «Ver registro». La observación del registro queda afuera para no ensanchar la tabla, como en Movimientos. Para ordenar por fecha real, la tarjeta publica `data-fecha` en ISO (propiedad nueva `StockLineasGrupoVm.Fecha`, la llena `StockController.Lineas`).
+- **Escritorio angosto (< 1200 px con mouse):** el botón queda solo con el icono (el texto va como tooltip; `aplicarModoVista` ahora pone `title` con el rótulo en todas las pantallas). Con el texto, «Volver al índice» bajaba a otro renglón a 1100 px con el menú lateral abierto.
+- **Alternativas descartadas:** (1) achicar o sacar el texto de «Volver al índice» en angosto: es otro control, que no se pidió tocar. (2) Sacar el total «Total pesos» (siempre $ 0,00 en Stock porque las líneas traen `data-total="0"`): fuera del pedido; queda anotado como hallazgo.
+- **Verificado:** `dotnet test WebCore.Tests` 456/456. Pantalla real con login (usuario de prueba 9170 con OK del usuario, borrado al terminar junto con su `loginubicacionlog`): 74 registros y 984 líneas; cambio entre vistas, «Ver detalles» oculto en la vista plana, orden por fecha y por cantidad, filtros en vivo por producto y tipo de operación, totales, vista recordada al recargar. A 1100 px todo en un renglón (la tabla empieza 36 px más arriba que con el texto) y sin desplazamiento lateral; a 1366 y 1920 el botón con texto; en el celular la tabla se desliza dentro de su tarjeta.
+- **Sin verificar:** modo oscuro; el Chrome real del usuario.
+- **Archivos:** `WebCore/Views/Stock/Lineas.cshtml`, `WebCore/wwwroot/Scripts/app/lineas-agrupadas.js`, `WebCore/Models/StockLineasIndexVm.cs`, `WebCore/Controllers/StockController.cs`; manual `docs/11-manual-de-uso/pantallas/Stock.Lineas.md`.
+
 ## 2026-12-07 (c) - Reportes de ventas: por defecto el día de hoy, y la fecha hasta incluye todo su minuto
 
 - **Pedido:** Ventas por Producto, Balance y Proyección Ventas vs Stock arrancan con hoy 00:00 a hoy 23:59 e incluyen todos los registros de hoy, hasta el último milisegundo antes de las 00:00 del día siguiente, «como Ventas».

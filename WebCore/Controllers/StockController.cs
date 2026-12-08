@@ -195,6 +195,7 @@ namespace WebCore.Controllers
                     ResumenCompacto = compra.FechaCompra.ToString("dd/MM/yyyy HH:mm"),
                     ResumenSecundario = string.IsNullOrWhiteSpace(compra.TipoCompra) ? "-" : compra.TipoCompra,
                     EditUrl = Url.Action("Editar", "Stock", new { id = compra.IdCompra, tipoCompra = compra.TipoCompra }) ?? "",
+                    Fecha = compra.FechaCompra,
                     TotalKg = lineas.Sum(x => x.CantidadKg)
                 };
 

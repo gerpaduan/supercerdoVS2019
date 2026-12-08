@@ -281,10 +281,10 @@
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Vista "Ver solo lineas" (Compras, Ventas y Movimientos): tabla plana con una fila por linea, ordenable.
-    // Solo se activa si la pantalla tiene el boton #btnVistaSoloLineas (Stock no lo tiene). Compras y Ventas comparten columnas
+    // Vista "Ver solo lineas" (Compras, Ventas, Movimientos y Stock): tabla plana con una fila por linea, ordenable.
+    // Solo se activa si la pantalla tiene el boton #btnVistaSoloLineas. Compras y Ventas comparten columnas
     // (cantidad, precio, total); Movimientos (data-clave-vista="movimientos", 2026-11-11) tiene las suyas: cantidad, unidades,
-    // balanza y observacion de la linea.
+    // balanza y observacion de la linea; Stock (data-clave-vista="stock", 2026-12-07) tambien: cantidad, signo y observacion.
     // La fuente de datos son las tarjetas de siempre: la tabla se arma UNA vez (la primera vez que se activa) y despues
     // solo se sincroniza su visibilidad con los filtros en vivo y se reordena; las tarjetas no se ocultan (los exports
     // las consultan), se oculta su contenedor .js-vista-agrupada.
@@ -332,8 +332,30 @@
         return columnas;
     }
 
+    // Pantalla de Stock > Lineas (2026-12-07): sin precios ni "Creado"; la linea trae cantidad, signo (+/-/=) y observacion
+    // ("Peso balanza" o "-"). La cabecera aporta tipo de operacion, sucursal y usuario; su observacion queda afuera, como en
+    // Movimientos, para no ensanchar la tabla (se ve en "Ver registro").
+    function definirColumnasVistaPlanaStock(camposCabecera) {
+        var columnas = [{ clave: 'fecha', texto: 'Fecha', tipo: 'fecha', primerOrden: 'desc' }];
+
+        camposCabecera.forEach(function (campo) {
+            var etiqueta = campo.etiqueta.toLowerCase();
+            if (etiqueta === 'fecha' || etiqueta === 'observacion') return;
+            columnas.push({ clave: 'campo:' + campo.etiqueta, texto: campo.etiqueta, tipo: 'texto', etiquetaCampo: campo.etiqueta });
+        });
+
+        columnas.push({ clave: 'codigo', texto: 'Código', tipo: 'codigo' });
+        columnas.push({ clave: 'producto', texto: 'Producto', tipo: 'texto' });
+        columnas.push({ clave: 'kg', texto: 'Cantidad / kg', tipo: 'num', derecha: true });
+        columnas.push({ clave: 'signo', texto: 'Signo', tipo: 'texto' });
+        columnas.push({ clave: 'observacion', texto: 'Observación línea', tipo: 'texto' });
+        columnas.push({ clave: 'acciones', texto: '', tipo: 'acciones' });
+        return columnas;
+    }
+
     function definirColumnasVistaPlana(camposCabecera) {
         if (vistaPlana && vistaPlana.modo === 'movimientos') return definirColumnasVistaPlanaMovimientos(camposCabecera);
+        if (vistaPlana && vistaPlana.modo === 'stock') return definirColumnasVistaPlanaStock(camposCabecera);
 
         // En Ventas "Creado" va a la derecha de "Total línea" (2026-11-26); en Compras sigue al lado de "Fecha".
         var esVentas = !!vistaPlana && vistaPlana.modo === 'ventas';
@@ -397,6 +419,24 @@
                         kg: parseDecimal(row.getAttribute('data-kg')),
                         unidades: parseDecimal(row.getAttribute('data-unidades')),
                         balanza: normalizarTexto(textos.balanza),
+                        observacion: normalizarTexto(textos.observacion)
+                    };
+                } else if (vistaPlana.modo === 'stock') {
+                    // Celdas de la linea de stock: codigo, producto, cantidad / kg, tipo / signo, observacion.
+                    textos = {
+                        fecha: porEtiqueta['Fecha'] || '',
+                        codigo: celdas[0] ? celdas[0].textContent.trim() : '',
+                        producto: celdas[1] ? celdas[1].textContent.trim() : '',
+                        kg: celdas[2] ? celdas[2].textContent.trim() : '',
+                        signo: celdas[3] ? celdas[3].textContent.trim() : '',
+                        observacion: celdas[4] ? celdas[4].textContent.trim() : ''
+                    };
+                    orden = {
+                        fecha: card.getAttribute('data-fecha') || '',
+                        codigo: textos.codigo,
+                        producto: normalizarTexto(textos.producto),
+                        kg: parseDecimal(row.getAttribute('data-kg')),
+                        signo: textos.signo,
                         observacion: normalizarTexto(textos.observacion)
                     };
                 } else {
@@ -570,7 +610,10 @@
         });
 
         var texto = boton.querySelector('.js-vista-texto');
-        if (texto) texto.textContent = boton.getAttribute(activa ? 'data-texto-agrupada' : 'data-texto-plana');
+        var rotulo = boton.getAttribute(activa ? 'data-texto-agrupada' : 'data-texto-plana');
+        if (texto) texto.textContent = rotulo;
+        // Tooltip con el mismo rotulo: en Stock, en escritorio angosto, el boton queda solo con el icono.
+        if (rotulo) boton.title = rotulo;
         var icono = boton.querySelector('i');
         if (icono) {
             icono.classList.toggle('fa-list', !activa);

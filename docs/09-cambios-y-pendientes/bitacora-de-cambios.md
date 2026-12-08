@@ -46,6 +46,13 @@
 - **Archivos:** `Scripts/AyudaMedia/Escenarios/{Tutorial,PosComun}.cs`, `Scripts/AyudaMedia/Comun/Impresion.cs`, `Scripts/check-ayuda.ps1`, `WebCore/wwwroot/ayuda/media/Ventas.POS/tutorial-sinconexion.mp4`, `docs/11-manual-de-uso/pantallas/Ventas.POS.md`.
 - **Verificado:** video revisado cuadro por cuadro (control de fugas del generador sin hallazgos); base local limpia: conteo de todas las tablas igual al de antes de grabar.
 
+## 2026-12-07 (d) - Stock › Lineas: Ver solo líneas / Ver agrupado por registro
+
+- **Cambio:** Stock › Lineas suma el botón **Ver solo líneas**, que pasa de una tarjeta por registro a una tabla con una fila por línea (Fecha, Tipo de operación, Sucursal, Usuario, código, producto, cantidad, signo, observación y ojo al registro), ordenable por columna; **Ver agrupado por registro** vuelve a las tarjetas. El navegador recuerda la vista elegida. En una ventana angosta con mouse el botón muestra solo el icono.
+- **Archivos:** `WebCore/Views/Stock/Lineas.cshtml`, `WebCore/wwwroot/Scripts/app/lineas-agrupadas.js`, `WebCore/Models/StockLineasIndexVm.cs`, `WebCore/Controllers/StockController.cs`; manual `pantallas/Stock.Lineas.md`.
+- **Verificado:** `dotnet test WebCore.Tests` 456/456; pantalla real con login en la base local (usuario de prueba ya borrado), a 1100, 1366 y 1920 px y en el celular.
+- **Pendiente:** modo oscuro.
+
 ## 2026-12-07 (c) - Reportes de ventas: por defecto el día de hoy completo
 
 - **Cambio:** Ventas por Producto, Proyección Ventas vs Stock y Balance arrancan en hoy 00:00 a hoy 23:59 (antes, hace 7 días a ahora). La fecha hasta incluye todo su minuto (23:59 llega a 23:59:59.997 en SQL Server y a 23:59:59.999999 en Postgres), sin tomar las 00:00 del día siguiente. Detalle en `docs/DECISIONS.md` (2026-12-07 (c)).

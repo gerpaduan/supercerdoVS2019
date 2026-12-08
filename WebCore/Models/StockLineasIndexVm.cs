@@ -41,6 +41,8 @@ namespace WebCore.Models
         public string ResumenCompacto { get; set; } = "";
         public string ResumenSecundario { get; set; } = "";
         public string EditUrl { get; set; } = "";
+        // Fecha del registro: la vista la publica en ISO (data-fecha) para que "Ver solo lineas" ordene por fecha real.
+        public DateTime Fecha { get; set; }
         public decimal TotalKg { get; set; }
         public List<CabeceraDetalleCampoVm> Campos { get; set; }
         public List<StockLineaDetalleVm> Lineas { get; set; }
