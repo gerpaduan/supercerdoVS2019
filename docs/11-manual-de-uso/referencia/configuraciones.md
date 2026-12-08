@@ -80,6 +80,11 @@ Cada fila es **un interruptor o valor que cambia el comportamiento del sistema**
 
 > La pantalla **Parámetros** muestra solo los parámetros que usa la web. Los que usa solo la aplicación de escritorio (redondeo y ajuste por tarjeta del POS, pedir usuario al cargar elaborados y movimientos, mayúscula en productos) y los que no lee ninguna pantalla no se listan: siguen en la base y se manejan desde el escritorio. Ver [Parámetros](ayuda:pantalla/Parametros.Index).
 
+## Caja
+| Configuración | Dónde se cambia | Quién | Por defecto | Efecto |
+|---|---|---|---|---|
+| **Requiere atención** (por tipo de egreso) | [Egresos de caja](ayuda:pantalla/Cajas.EgresosCaja) → *Tipos Egresos* | Quien puede administrar los tipos de egreso | **Apagado** en todos | Los egresos de ese tipo cargados desde que se marca muestran **Marcar atendido** y cuentan en *Sin atender*. Independiente de *Es gasto*. Los tipos del sistema (Compra, Cta Cte, Pago Electrónico, Pago | Cobro) no se pueden marcar. |
+
 ## Stock: analizar faltantes (solo bases Postgres)
 | Configuración | Dónde se cambia | Quién | Por defecto | Efecto |
 |---|---|---|---|---|

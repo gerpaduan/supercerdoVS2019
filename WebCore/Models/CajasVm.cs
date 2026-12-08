@@ -9,6 +9,8 @@ namespace WebCore.Models
         public string TipoEgresoCaja { get; set; } = "";
         public bool EsGasto { get; set; }
         public bool Reservado { get; set; }
+        // Los egresos de este tipo muestran "Marcar atendido" en el listado (independiente de Es gasto).
+        public bool RequiereAtencion { get; set; }
     }
 
     public class CalcularComisionesElectronicasVm

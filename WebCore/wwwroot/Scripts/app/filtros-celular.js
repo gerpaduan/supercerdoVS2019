@@ -16,19 +16,34 @@
         return m ? m[2] + '/' + m[1] : '';
     }
 
+    // Hora de un 'yyyy-MM-ddTHH:mm' ('' si no tiene).
+    function horaCorta(valor) {
+        var m = /T(\d{2}:\d{2})/.exec(String(valor || ''));
+        return m ? m[1] : '';
+    }
+
+    // Rango con hora para pantallas que filtran por hora: null si el rango es de dias enteros (00:00 a 23:59), que se resume sin hora.
+    function tramoConHoras(valorDesde, valorHasta) {
+        var horaDesde = horaCorta(valorDesde), horaHasta = horaCorta(valorHasta);
+        if (!horaDesde || !horaHasta || (horaDesde === '00:00' && (horaHasta === '23:59' || horaHasta === '00:00'))) return null;
+        var desde = fechaCorta(valorDesde), hasta = fechaCorta(valorHasta);
+        return desde === hasta ? desde + ' ' + horaDesde + ' a ' + horaHasta : desde + ' ' + horaDesde + ' al ' + hasta + ' ' + horaHasta;
+    }
+
     // campos: [{ tipo, nombre, valor, texto }] en el orden de la pantalla. Las fechas «desde» y «hasta» se juntan en un solo tramo, en el lugar de
     // la primera fecha. De un select se muestra el texto elegido (no el valor) salvo que sea generico («Todas»); de un texto, lo escrito.
-    function armarResumen(campos) {
+    // opciones.horas: mostrar tambien la hora cuando el rango no es de dias enteros.
+    function armarResumen(campos, opciones) {
         var partes = [];
         var desde = '', hasta = '', lugarFechas = -1;
+        var valorDesde = '', valorHasta = '';
         (campos || []).forEach(function (c) {
             if (c.tipo === 'date' || c.tipo === 'datetime-local') {
                 var corta = fechaCorta(c.valor);
                 if (!corta) return;
                 if (lugarFechas < 0) { lugarFechas = partes.length; partes.push(''); }
-                if (/hasta/i.test(c.nombre || '')) hasta = corta;
-                else if (!desde) desde = corta;
-                else hasta = corta;
+                if (/hasta/i.test(c.nombre || '') || desde) { hasta = corta; valorHasta = c.valor; }
+                else { desde = corta; valorDesde = c.valor; }
                 return;
             }
             var texto = String((c.tipo === 'select' ? c.texto : c.valor) || '').trim();
@@ -36,7 +51,8 @@
             partes.push(texto);
         });
         if (lugarFechas >= 0) {
-            partes[lugarFechas] = (desde && hasta) ? (desde === hasta ? desde : desde + ' al ' + hasta)
+            var conHoras = opciones && opciones.horas ? tramoConHoras(valorDesde, valorHasta) : null;
+            partes[lugarFechas] = conHoras ? conHoras : (desde && hasta) ? (desde === hasta ? desde : desde + ' al ' + hasta)
                 : (desde ? 'desde ' + desde : 'hasta ' + hasta);
         }
         return partes.length ? partes.join(' · ') : SIN_FILTROS;
@@ -76,7 +92,8 @@
         tarjeta.classList.add('fcel-activo');
         var resumen = barra.querySelector('.fcel-resumen');
 
-        function actualizar() { resumen.textContent = armarResumen(leerCampos(tarjeta)); }
+        var opciones = { horas: tarjeta.hasAttribute('data-fcel-horas') };
+        function actualizar() { resumen.textContent = armarResumen(leerCampos(tarjeta), opciones); }
         function abrir(abierto) {
             tarjeta.classList.toggle('fcel-abierto', abierto);
             barra.setAttribute('aria-expanded', abierto ? 'true' : 'false');

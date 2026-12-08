@@ -17,7 +17,7 @@ namespace DatosPostgres
     // divergencia deliberada, solo de este lado. Los datos migrados preservan los ids viejos
     // (namespaced); las filas nuevas usan el autoincremental de Postgres, sin colision posible
     // (los ids viejos son mucho mas altos que el punto de partida del autoincremental).
-    public class CierreCajaPg : Contratos.ICierreCajaRepository
+    public partial class CierreCajaPg : Contratos.ICierreCajaRepository
     {
         private readonly string _connectionString;
         private readonly int _idEmpresa;
@@ -593,7 +593,7 @@ namespace DatosPostgres
             });
         }
 
-        public void addOrEditTipoEgreso(int id, string tipoEgresoCaja, bool esGasto)
+        public int addOrEditTipoEgreso(int id, string tipoEgresoCaja, bool esGasto)
         {
             bool esInsert = id == -1;
 
@@ -637,6 +637,7 @@ namespace DatosPostgres
                     }
 
                     tx?.Commit();
+                    return id;
                 }
                 catch
                 {
@@ -649,6 +650,8 @@ namespace DatosPostgres
         public void eliminarTipoEgreso(int id)
         {
             DbPg.NonQuery(_connectionString, _idEmpresa, "DELETE FROM tiposegresocaja WHERE id = @id;", p => p.AddWithValue("id", id));
+            // El id del proximo tipo es MAX+1: sin esto, un tipo nuevo heredaria la marca "Requiere atencion" del borrado.
+            guardarAtencionTipoEgreso(id, false, 0);
         }
 
         #endregion
@@ -847,7 +850,7 @@ namespace DatosPostgres
 
         // UPDATE del egreso + INSERT del antes/despues en auditoriaegresoscaja, en UNA transaccion: si el historial falla
         // no se guarda la modificacion (es un control para el encargado, no puede quedar una modificacion sin rastro).
-        public EgresoCaja modificarEgresoCajaConHistorial(EgresoCaja anterior, EgresoCaja nuevo, int idUsuarioAutor, string usuarioAutor)
+        public EgresoCaja modificarEgresoCajaConHistorial(EgresoCaja anterior, EgresoCaja nuevo, int idUsuarioAutor, string usuarioAutor, Contratos.IUnitOfWork unitOfWork = null)
         {
             if (anterior == null) throw new ArgumentNullException(nameof(anterior));
             if (nuevo == null) throw new ArgumentNullException(nameof(nuevo));
@@ -861,7 +864,10 @@ namespace DatosPostgres
                     @montoAnterior, @montoNuevo, @idTipoAnterior, @idTipoNuevo, @fechaAnterior, @fechaNueva,
                     @descripcionAnterior, @descripcionNueva, @idSucursalAnterior, @idSucursalNueva);";
 
-            using (var uow = UnitOfWorkPg.Iniciar(_connectionString, _idEmpresa))
+            // Con unidad de trabajo ajena, el commit lo hace quien la abrio.
+            var propia = unitOfWork == null ? UnitOfWorkPg.Iniciar(_connectionString, _idEmpresa) : null;
+            var uow = unitOfWork ?? propia;
+            using (propia)
             {
                 EgresoCaja guardado = addOrEditEgresoCaja(nuevo, uow);
 
@@ -884,7 +890,7 @@ namespace DatosPostgres
                     p.AddWithValue("idSucursalNueva", nuevo.Sucursal != null ? (object)nuevo.Sucursal.idSucursal : DBNull.Value);
                 }, uow);
 
-                uow.Completar();
+                propia?.Completar();
                 return guardado;
             }
         }

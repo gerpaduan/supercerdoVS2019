@@ -1,4 +1,5 @@
-// Eliminar una compra, una operacion de stock o un movimiento (Compras/Editar, Stock/Editar, Movimientos/Editar).
+// Eliminar una compra, una operacion de stock, un movimiento (Compras/Editar, Stock/Editar, Movimientos/Editar) o un egreso de caja
+// puro (Cajas/EgresosCaja, 2026-12-08).
 // Flujo: boton -> GET vista previa (resumen, lineas, efectos y bloqueos) -> modal con motivo + usuario y contraseña ->
 // POST eliminar. El servidor revalida usuario y contraseña en CADA eliminacion (no hay ventana de "ya me valide") y decide
 // el permiso con la persona que puso la clave. Si el efecto toca una caja ya cerrada, pide confirmar (CajaCerradaConfirm) y
@@ -144,7 +145,13 @@ function iniciarEliminarRegistro(window, $) {
         if (vista.modulo === 'COMPRA') {
             filas.push(['Importe', vista.importeTexto + (vista.enCtaCte ? ' · en cuenta corriente' : '')]);
         }
-        filas.push(['Líneas / Kg', vista.cantLineas + ' · ' + vista.totalKgTexto + ' kg']);
+        // Un egreso de caja no tiene lineas ni kilos: importe y descripcion.
+        if (vista.modulo === 'EGRESO') {
+            filas.push(['Importe', vista.importeTexto]);
+            filas.push(['Descripción', vista.descripcion]);
+        } else {
+            filas.push(['Líneas / Kg', vista.cantLineas + ' · ' + vista.totalKgTexto + ' kg']);
+        }
 
         var resumen = '<table class="table table-sm table-borderless mb-0"><tbody>' + filas.map(function (f) {
             return '<tr><td class="text-muted pr-3" style="width:35%">' + escapar(f[0]) + '</td><td><b>' + escapar(f[1]) + '</b></td></tr>';

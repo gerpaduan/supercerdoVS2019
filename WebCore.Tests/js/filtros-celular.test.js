@@ -37,3 +37,20 @@ test('sin nada elegido avisa que no hay filtros', () => {
     assert.equal(armarResumen([select('idSucursal', 'Todas')]), 'Sin filtros');
     assert.equal(armarResumen([]), 'Sin filtros');
 });
+
+// Egresos de Caja (data-fcel-horas): la hora se ve solo si el rango no es de dias enteros.
+const rango = (desde, hasta) => [fecha('fechaDesde', desde, 'datetime-local'), fecha('fechaHasta', hasta, 'datetime-local')];
+
+test('con horas: un rango de dias enteros se resume sin hora', () => {
+    assert.equal(armarResumen(rango('2026-12-08T00:00', '2026-12-08T23:59'), { horas: true }), '08/12');
+    assert.equal(armarResumen(rango('2026-12-01T00:00', '2026-12-08T23:59'), { horas: true }), '01/12 al 08/12');
+});
+
+test('con horas: un rango recortado muestra las horas', () => {
+    assert.equal(armarResumen(rango('2026-12-08T08:00', '2026-12-08T13:00'), { horas: true }), '08/12 08:00 a 13:00');
+    assert.equal(armarResumen(rango('2026-12-01T08:00', '2026-12-08T23:59'), { horas: true }), '01/12 08:00 al 08/12 23:59');
+});
+
+test('sin la opcion de horas las demas pantallas no cambian', () => {
+    assert.equal(armarResumen(rango('2026-12-08T08:00', '2026-12-08T13:00')), '08/12');
+});

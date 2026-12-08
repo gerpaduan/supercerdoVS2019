@@ -5,6 +5,8 @@
 @{
     bool puedeEditar = ViewBag.PuedeEditarTipos != null && (bool)ViewBag.PuedeEditarTipos;
     bool usuarioAdmin = ViewBag.UsuarioAdmin != null && (bool)ViewBag.UsuarioAdmin;
+    var tiposConAtencion = ViewBag.TiposConAtencion as System.Collections.Generic.HashSet<int>
+        ?? new System.Collections.Generic.HashSet<int>();
 }
 
 <div class="table-responsive">
@@ -14,6 +16,7 @@
                 <th style="width:70px;">ID</th>
                 <th>Tipo</th>
                 <th style="width:110px;">Gasto</th>
+                <th style="width:110px;">Atención</th>
                 <th style="width:120px;">Reservado</th>
                 <th style="width:170px;">Acciones</th>
             </tr>
@@ -22,7 +25,7 @@
             @if (Model == null || Model.Rows.Count == 0)
             {
                 <tr>
-                    <td colspan="5" class="text-center text-muted py-4">No se encontraron tipos de egreso.</td>
+                    <td colspan="6" class="text-center text-muted py-4">No se encontraron tipos de egreso.</td>
                 </tr>
             }
             else
@@ -45,6 +48,11 @@
                         <td>
                             <span class="badge badge-pill @(esGasto ? "badge-danger" : "badge-secondary")">
                                 @(esGasto ? "Sí" : "No")
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge badge-pill @(tiposConAtencion.Contains(id) ? "badge-info" : "badge-light border")">
+                                @(tiposConAtencion.Contains(id) ? "Sí" : "No")
                             </span>
                         </td>
                         <td>

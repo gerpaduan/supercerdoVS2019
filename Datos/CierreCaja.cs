@@ -10,7 +10,7 @@ using CambioSucursalCajaResultado = Contratos.CambioSucursalCajaResultado;
 
 namespace Datos
 {
-    public class CierreCaja : Contratos.ICierreCajaRepository
+    public partial class CierreCaja : Contratos.ICierreCajaRepository
     {
         private readonly IEmpresaContext _empresa;private readonly IParametrosContext _param;
 
@@ -204,7 +204,7 @@ namespace Datos
         // sin historial, y no hay modificaciones para advertir al cerrar caja.
         public bool SoportaAuditoriaEgresos => false;
 
-        public Entidades.EgresoCaja modificarEgresoCajaConHistorial(Entidades.EgresoCaja anterior, Entidades.EgresoCaja nuevo, int idUsuarioAutor, string usuarioAutor)
+        public Entidades.EgresoCaja modificarEgresoCajaConHistorial(Entidades.EgresoCaja anterior, Entidades.EgresoCaja nuevo, int idUsuarioAutor, string usuarioAutor, Contratos.IUnitOfWork unitOfWork = null)
         {
             return addOrEditEgresoCaja(nuevo);
         }
@@ -304,7 +304,7 @@ namespace Datos
             );
         }
 
-        public void addOrEditTipoEgreso(int id, string tipoEgresoCaja, bool esGasto)
+        public int addOrEditTipoEgreso(int id, string tipoEgresoCaja, bool esGasto)
         {
             bool esInsert = (id == -1);
 
@@ -345,6 +345,7 @@ namespace Datos
                 }
 
                 cmd.ExecuteNonQuery();
+                return id;
             }
         }
 
@@ -358,6 +359,8 @@ namespace Datos
                 CommandType.Text,
                 p => p.Add("@id", SqlDbType.Int).Value = id
             );
+            // El id del proximo tipo es MAX+1: sin esto, un tipo nuevo heredaria la marca "Requiere atencion" del borrado.
+            guardarAtencionTipoEgreso(id, false, 0);
         }
 
         public DataTable obtenerEgresosCaja(int idSucursal, int idUsuario, int idTipoEgresoCaja, string texto, DateTime fechaDesde, DateTime fechaHasta)

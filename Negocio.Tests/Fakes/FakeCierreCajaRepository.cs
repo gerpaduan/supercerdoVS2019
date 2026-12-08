@@ -49,27 +49,93 @@ namespace NegocioTests.Fakes
         public void registrarAuditoriaCierre(AuditoriaCierreCaja auditoria) => AuditoriasRegistradas.Add(auditoria);
         public DataTable obtenerAuditoriaCierre(int idCierre) => throw new NotImplementedException();
         public bool SoportaAuditoriaEgresos { get; set; } = false;
-        public EgresoCaja modificarEgresoCajaConHistorial(EgresoCaja anterior, EgresoCaja nuevo, int idUsuarioAutor, string usuarioAutor) => addOrEditEgresoCaja(nuevo);
+        public EgresoCaja modificarEgresoCajaConHistorial(EgresoCaja anterior, EgresoCaja nuevo, int idUsuarioAutor, string usuarioAutor, Contratos.IUnitOfWork unitOfWork = null) => addOrEditEgresoCaja(nuevo);
         public DataTable obtenerModificacionesEgresosDelDueno(int idDueno, int idSucursal, DateTime desde, DateTime hasta) => new DataTable();
         // Egreso de caja de una compra (null = no tiene: devuelve uno vacio, Id 0, como la implementacion real).
         public EgresoCaja EgresoDeCompra { get; set; }
         public EgresoCaja findEgresoCajaPorCompra(int idCompra) => EgresoDeCompra ?? new EgresoCaja();
         public Contratos.PreviewReapertura obtenerPreviewReapertura(int idCierre) => throw new NotImplementedException();
         public Contratos.ResultadoReapertura reabrirCierreCaja(int idCierre, int idUsuarioEjecutor, string usuarioEjecutor, string motivo) => throw new NotImplementedException();
-        public DataTable obtenerTiposEgresoCaja(string buscarText, int idTipoEgreso) => throw new NotImplementedException();
-        public void addOrEditTipoEgreso(int id, string tipoEgresoCaja, bool esGasto) => throw new NotImplementedException();
+        // Nombres de tipos para el historial: id -> nombre (los que no estan se llaman "Tipo N").
+        public Dictionary<int, string> NombresDeTipo { get; } = new Dictionary<int, string>();
+        public DataTable obtenerTiposEgresoCaja(string buscarText, int idTipoEgreso)
+        {
+            var tabla = new DataTable();
+            tabla.Columns.Add("id", typeof(int));
+            tabla.Columns.Add("tipoEgresoCaja", typeof(string));
+            tabla.Rows.Add(idTipoEgreso, NombresDeTipo.TryGetValue(idTipoEgreso, out var nombre) ? nombre : "Tipo " + idTipoEgreso);
+            return tabla;
+        }
+        public int addOrEditTipoEgreso(int id, string tipoEgresoCaja, bool esGasto) => throw new NotImplementedException();
         public void eliminarTipoEgreso(int id) => throw new NotImplementedException();
         public DataTable obtenerEgresosCaja(int idSucursal, int idUsuario, int idTipoEgresoCaja, string texto, DateTime fechaDesde, DateTime fechaHasta) => throw new NotImplementedException();
         public DataTable obtenerEgresosCajaGastosBalance(int idSucursal, DateTime fechaDesde, DateTime fechaHasta) => throw new NotImplementedException();
         public DataTable obtenerGastosAgrupadosBalance(DateTime fechaDesde, DateTime fechaHasta, int? idSucursal) => throw new NotImplementedException();
-        public EgresoCaja getEgresoCajaById(int idEgresoCaja) => throw new NotImplementedException();
-        public List<EgresoCaja> getEgresosCajaByIds(List<int> ids) => throw new NotImplementedException();
+        // Egresos "en la base" por id (para atencion, historial y eliminacion). El que no esta vuelve vacio, como el real.
+        public Dictionary<int, EgresoCaja> Egresos { get; } = new Dictionary<int, EgresoCaja>();
+        public EgresoCaja getEgresoCajaById(int idEgresoCaja) => Egresos.TryGetValue(idEgresoCaja, out var e) ? e : new EgresoCaja();
+        public List<EgresoCaja> getEgresosCajaByIds(List<int> ids)
+        {
+            var lista = new List<EgresoCaja>();
+            foreach (var id in ids)
+                if (Egresos.TryGetValue(id, out var e)) lista.Add(e);
+            return lista;
+        }
         // Egreso "existente" que devuelve findEgresoCajaByTablaYId (null = no hay: devuelve uno vacio, Id 0,
         // igual que CierreCajaPg). Lo usan los tests de eliminar / cambiar persona de un pago.
         public EgresoCaja EgresoCajaExistente { get; set; }
         public EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID) => EgresoCajaExistente ?? new EgresoCaja();
         public float getMontoEgresosCajaVendedor(CierreCaja oCierre) => throw new NotImplementedException();
         public DataTable getEgresosCajaVendedor(CierreCaja oCierre) => throw new NotImplementedException();
+        // Atencion, historial y eliminacion (2026-12-08): en memoria.
+        public Contratos.IUnitOfWork IniciarUnitOfWork() => null;
+        public List<int> TiposConAtencion { get; } = new List<int>();
+        public Dictionary<int, AtencionEgresoCaja> Atenciones { get; } = new Dictionary<int, AtencionEgresoCaja>();
+        public List<HistorialEgresoCaja> Historial { get; } = new List<HistorialEgresoCaja>();
+        public List<AuditoriaEliminacion> Eliminaciones { get; } = new List<AuditoriaEliminacion>();
+        public List<int> obtenerTiposEgresoConAtencion() => TiposConAtencion;
+        public void guardarAtencionTipoEgreso(int idTipoEgresoCaja, bool requiere, int idUsuario)
+        {
+            TiposConAtencion.Remove(idTipoEgresoCaja);
+            if (requiere) TiposConAtencion.Add(idTipoEgresoCaja);
+        }
+        public List<AtencionEgresoCaja> obtenerAtencionEgresos(List<int> idsEgreso)
+        {
+            var lista = new List<AtencionEgresoCaja>();
+            foreach (var id in idsEgreso)
+                if (Atenciones.TryGetValue(id, out var a)) lista.Add(a);
+            return lista;
+        }
+        public ResumenEgresosSinAtender obtenerResumenSinAtender(int idSucursal, DateTime? desde) => new ResumenEgresosSinAtender();
+        public bool insertarAtencionEgreso(int idEgreso, DateTime fechaAtencion, int idUsuario, Contratos.IUnitOfWork unitOfWork)
+        {
+            if (!Atenciones.TryGetValue(idEgreso, out var a) || a.Atendido) return false;
+            a.FechaAtencion = fechaAtencion;
+            a.IdUsuario = idUsuario;
+            return true;
+        }
+        public bool cambiarFechaAtencionEgreso(int idEgreso, DateTime fechaAtencion, Contratos.IUnitOfWork unitOfWork)
+        {
+            if (!Atenciones.TryGetValue(idEgreso, out var a) || !a.Atendido) return false;
+            a.FechaAtencion = fechaAtencion;
+            return true;
+        }
+        public bool quitarAtencionEgreso(int idEgreso, Contratos.IUnitOfWork unitOfWork)
+        {
+            if (!Atenciones.TryGetValue(idEgreso, out var a) || !a.Atendido) return false;
+            a.FechaAtencion = null;
+            return true;
+        }
+        public void registrarHistorialEgreso(HistorialEgresoCaja linea, Contratos.IUnitOfWork unitOfWork) => Historial.Add(linea);
+        public List<HistorialEgresoCaja> obtenerHistorialEgreso(int idEgreso) => Historial.FindAll(h => h.IdEgresoCaja == idEgreso);
+        public List<HistorialEgresoCaja> obtenerHistorialEgresos(DateTime desde, DateTime hasta) => Historial;
+        public int eliminarEgresoCaja(int idEgreso, AuditoriaEliminacion auditoria, Contratos.IUnitOfWork unitOfWork)
+        {
+            if (!Egresos.Remove(idEgreso)) return 0;
+            Eliminaciones.Add(auditoria);
+            return Eliminaciones.Count;
+        }
+
         public Contratos.CambioSucursalCajaPreview obtenerPreviewCambioSucursalCaja(CierreCaja cierreCaja, int idSucursalNueva) => throw new NotImplementedException();
         public Contratos.CambioSucursalCajaResultado cambiarSucursalCaja(CierreCaja cierreCaja, int idSucursalNueva, int idUsuarioEjecutor, string usuarioEjecutor) => throw new NotImplementedException();
     }

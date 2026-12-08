@@ -45,7 +45,7 @@ using WebCore.Models;
 
 namespace WebCore.Controllers
 {
-    public class CajasController : Controller
+    public partial class CajasController : Controller
     {
         private sealed class GuardarEgresoCajaResultado
         {
@@ -1461,12 +1461,11 @@ namespace WebCore.Controllers
         }
 
         [HttpGet]
-        public IActionResult EgresosCaja(int? idSucursal, int idUsuario = -1, int idTipoEgresoCaja = 0, string descripcion = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null, string filtroGasto = "todos", bool ajax = false)
+        public IActionResult EgresosCaja(int? idSucursal, int idUsuario = -1, int idTipoEgresoCaja = 0, string descripcion = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null, string filtroGasto = "todos", bool ajax = false, string filtroAtencion = "todos", bool todasLasFechas = false)
         {
             DateTime desde = fechaDesde ?? DateTime.Today;
-            DateTime hasta = fechaHasta ?? DateTime.Today.AddDays(1).AddSeconds(-1);
-            if (hasta.TimeOfDay == TimeSpan.Zero)
-                hasta = hasta.AddDays(1).AddSeconds(-1);
+            DateTime hasta = WebCore.Helpers.EgresosCajaListado.CompletarHasta(fechaHasta ?? DateTime.Today.AddDays(1).AddSeconds(-1));
+            filtroAtencion = WebCore.Helpers.EgresosCajaListado.NormalizarFiltroAtencion(filtroAtencion);
 
             int sucursalSeleccionada = idSucursal ?? 0;
 
@@ -1491,6 +1490,24 @@ namespace WebCore.Controllers
                 soloLectura = true;
             }
 
+            // Chip "Sin atender: N en total": muestra todos los pendientes que la persona puede ver, de cualquier fecha, con los
+            // demas filtros (menos la sucursal) en blanco para que no escondan ninguno.
+            if (todasLasFechas)
+            {
+                filtroAtencion = WebCore.Helpers.EgresosCajaListado.AtencionSinAtender;
+                idUsuario = -1;
+                idTipoEgresoCaja = 0;
+                descripcion = "";
+                filtroGasto = "todos";
+                var pendientes = _oCierreN.obtenerResumenSinAtender(sucursalSeleccionada,
+                    WebCore.Helpers.EgresosCajaListado.PrimeraFechaVisible(usuarioConsulta, DateTime.Today));
+                if (pendientes.FechaMinima.HasValue && pendientes.FechaMaxima.HasValue)
+                {
+                    desde = pendientes.FechaMinima.Value.Date;
+                    hasta = pendientes.FechaMaxima.Value.Date.AddDays(1).AddSeconds(-1);
+                }
+            }
+
             // Permiso real (tercera ronda, ver docs/DECISIONS.md) -- port literal de
             // Web/Controllers/CajasController.cs:104-112.
             if (!_oUsuarioN.tienePermiso(usuarioConsulta, Entidades.Permisos.EgresoCaja.VerEgresosCaja, desde, -1))
@@ -1499,6 +1516,7 @@ namespace WebCore.Controllers
                     return StatusCode(403, "No tiene permisos para ver egresos de caja.");
 
                 CargarViewBagsEgresos(sucursalSeleccionada, idUsuario, idTipoEgresoCaja, descripcion, desde, hasta, filtroGasto, false);
+                ViewBag.FiltroAtencion = filtroAtencion;
                 ViewBag.SinPermiso = true;
                 ViewBag.MensajePermiso = "No tiene permisos para ver egresos de caja.";
                 ViewBag.Title = "Egresos de Caja";
@@ -1526,7 +1544,10 @@ namespace WebCore.Controllers
                 dt = _oCierreN.obtenerEgresosCaja(sucursalSeleccionada, idUsuario, idTipoEgresoCaja, descripcion ?? "", desde, hasta);
                 dt = ExcluirTiposReservadosEgresosCaja(dt, filtraPagoElectronico);
             }
+            dt = PrepararAtencionEgresos(dt, filtroAtencion, usuarioConsulta, sucursalSeleccionada);
+
             // Operador de produccion = solo lectura: ninguna fila ofrece Modificar (no se calcula que es modificable).
+            // Marcar atendido si puede: no cambia el egreso y queda registrado a su nombre.
             if (soloLectura)
             {
                 ViewBag.IdsEgresosModificables = new HashSet<int>();
@@ -1540,6 +1561,14 @@ namespace WebCore.Controllers
 
             if (ajax)
                 return PartialView("~/Views/Cajas/_EgresosCajaTabla.cshtml", dt);
+
+            if (PuedeEliminarEgresos())
+            {
+                ViewBag.EliminarEgresoVm = WebCore.Helpers.EliminacionRegistroWeb.CrearVm(
+                    Entidades.AuditoriaEliminacion.ModuloEgreso, 0, "el egreso de caja",
+                    Url.Action("PrevisualizarEliminacionEgreso", "Cajas"), Url.Action("EliminarEgreso", "Cajas"), Url.Action("EgresosCaja", "Cajas"),
+                    _usuarioActual, _oUsuarioN);
+            }
 
             ViewBag.Title = "Egresos de Caja";
             return View("~/Views/Cajas/EgresosCaja.cshtml", dt);
@@ -1556,6 +1585,7 @@ namespace WebCore.Controllers
                 return StatusCode(403, "No tiene permisos para ver tipos de egreso.");
 
             ViewBag.BuscarTipoEgreso = buscar ?? "";
+            ViewBag.TiposConAtencion = new HashSet<int>(_oCierreN.obtenerTiposEgresoConAtencion());
             ViewBag.PuedeEditarTipos = _oUsuarioN.tienePermiso(user, Entidades.Permisos.EgresoCaja.AddOrEditTipoEgreso, DateTime.Today, user.Id);
             ViewBag.UsuarioAdmin = user.Admin;
 
@@ -1589,6 +1619,7 @@ namespace WebCore.Controllers
                 model.TipoEgresoCaja = Convert.ToString(row["tipoEgresoCaja"]) ?? "";
                 model.EsGasto = row.Table.Columns.Contains("Es_Gasto") && row["Es_Gasto"] != DBNull.Value && Convert.ToBoolean(row["Es_Gasto"]);
                 model.Reservado = reservado;
+                model.RequiereAtencion = _oCierreN.obtenerTiposEgresoConAtencion().Contains(id);
             }
 
             return PartialView("~/Views/Cajas/_AddOrEditTipoEgresoCaja.cshtml", model);
@@ -1720,7 +1751,8 @@ namespace WebCore.Controllers
                         return Json(new { ok = false, mensaje = "El tipo de egreso seleccionado es reservado por el sistema y no puede modificarse." });
                 }
 
-                _oCierreN.addOrEditTipoEgreso(id > 0 ? id : -1, nombre, model != null && model.EsGasto);
+                int idTipo = _oCierreN.addOrEditTipoEgreso(id > 0 ? id : -1, nombre, model != null && model.EsGasto);
+                _oCierreN.establecerAtencionTipoEgreso(idTipo, model != null && model.RequiereAtencion, user.Id);
                 return Json(new { ok = true, mensaje = "El Tipo Egreso se registró correctamente." });
             }
             catch (Exception ex)

@@ -12,6 +12,8 @@ namespace Entidades
         public const string ModuloCompra = "COMPRA";
         public const string ModuloStock = "STOCK";
         public const string ModuloMovimiento = "MOVIMIENTO";
+        // Solo egresos "puros" (sin compra, cuenta corriente ni venta), 2026-12-08.
+        public const string ModuloEgreso = "EGRESO";
 
         public const int LargoMinimoMotivo = 10;
         public const int LargoMaximoMotivo = 300;

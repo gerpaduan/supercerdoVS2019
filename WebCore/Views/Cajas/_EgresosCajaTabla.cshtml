@@ -118,6 +118,46 @@
         return Valor(row, "id");
     }
 
+    // Columna Atencion del listado completo (docs/DECISIONS.md "Egresos de caja: atencion, historial y eliminacion"):
+    // casilla "Marcar atendido" si requiere atencion y esta pendiente; quien y cuando si ya fue atendido; nada si no aplica.
+    void CeldaAtencion(DataRow row, Entidades.AtencionEgresoCaja atencion, int idPersona, bool personaAdmin)
+    {
+        if (atencion == null)
+        {
+            <span class="egr-sin-atencion">—</span>
+            return;
+        }
+
+        DateTime fechaEgreso = Convert.ToDateTime(row["Fecha"]);
+        string fechaAtencion = atencion.FechaAtencion.HasValue ? Negocio.EgresoCajaReglas.Fecha(atencion.FechaAtencion.Value) : "";
+
+        <button type="button"
+                class="egr-atencion @(atencion.Atendido ? "egr-atendido" : "egr-marcar")"
+                data-id="@atencion.IdEgresoCaja"
+                data-tipo="@Valor(row, "TipoEgresoCaja")"
+                data-monto="$ @Monto(row)"
+                data-fecha="@fechaEgreso.ToString("dd/MM/yyyy HH:mm")"
+                data-fecha-iso="@fechaEgreso.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)"
+                data-atendido-por="@atencion.Usuario"
+                data-atencion="@fechaAtencion"
+                data-atencion-iso="@(atencion.FechaAtencion.HasValue ? atencion.FechaAtencion.Value.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture) : "")"
+                data-marcado="@(atencion.Marcado.HasValue ? Negocio.EgresoCajaReglas.Fecha(atencion.Marcado.Value) : "")"
+                data-puede-cambiar="@(atencion.Atendido && (personaAdmin || atencion.IdUsuario == idPersona) ? "1" : "0")">
+            @if (atencion.Atendido)
+            {
+                <i class="fas fa-check-square" aria-hidden="true"></i><span><span class="cc-solo-card">Atendido · </span>@atencion.Usuario · @fechaAtencion</span>
+            }
+            else
+            {
+                <i class="far fa-square" aria-hidden="true"></i><span>Marcar atendido</span>
+            }
+        </button>
+        if (Negocio.EgresoCajaReglas.ModificadoDespuesDeAtendido(atencion))
+        {
+            <div class="egr-atencion-aviso"><i class="fas fa-exclamation-triangle mr-1"></i>Modificado después de atendido</div>
+        }
+    }
+
     bool EsPagoElectronico(DataRow row)
     {
         return string.Equals(Valor(row, "TipoEgresoCaja"), "Pago Electronico", StringComparison.OrdinalIgnoreCase);
@@ -310,7 +350,13 @@
             return string.IsNullOrWhiteSpace(sucursalDeFila)
                 || string.Equals(sucursalDeFila.Trim(), sucursalActividad.Trim(), StringComparison.OrdinalIgnoreCase);
         });
-    int columnasTabla = (modoActividades ? 7 : 8) - (ocultarSucursal ? 1 : 0);
+    // El listado completo suma la columna Atencion (antes de Acciones).
+    int columnasTabla = (modoActividades ? 7 : 9) - (ocultarSucursal ? 1 : 0);
+    var atenciones = ViewBag.Atenciones as Dictionary<int, Entidades.AtencionEgresoCaja> ?? new Dictionary<int, Entidades.AtencionEgresoCaja>();
+    var idsEliminables = ViewBag.IdsEgresosEliminables as HashSet<int> ?? new HashSet<int>();
+    int idPersonaAtencion = ViewBag.IdPersonaAtencion as int? ?? 0;
+    bool personaAtencionAdmin = ViewBag.PersonaAtencionAdmin as bool? ?? false;
+    int sinAtenderTotal = ViewBag.SinAtenderTotal as int? ?? 0;
 
     if (Model != null && Model.Columns.Contains("Monto"))
     {
@@ -347,7 +393,7 @@
 
 @if (!modoActividades)
 {
-    <div class="egresos-resumen">
+    <div class="egresos-resumen" data-persona="@(ViewBag.NombrePersonaAtencion as string)">
         <div>
             <span class="text-muted">Items</span>
             <strong>@items</strong>
@@ -356,6 +402,13 @@
             <span class="text-muted">Total</span>
             <strong>$ @total.ToString("N2")</strong>
         </div>
+        @* Cuenta los pendientes de TODAS las fechas (no solo las del filtro); al tocarlo se muestran todos. *@
+        @if (sinAtenderTotal > 0)
+        {
+            <a class="egresos-chip-sinatender" href="@Url.Action("EgresosCaja", "Cajas", new { idSucursal = (int)(ViewBag.IdSucursal ?? 0), filtroAtencion = "sinatender", todasLasFechas = true })">
+                Sin atender: <strong>@sinAtenderTotal</strong><span class="egr-chip-alcance"> en total</span>
+            </a>
+        }
     </div>
 }
 
@@ -379,6 +432,10 @@
                     <th>Sucursal</th>
                 }
                 <th class="text-nowrap">Creado</th>
+                @if (!modoActividades)
+                {
+                    <th class="text-nowrap">Atención</th>
+                }
                 <th class="text-nowrap">Acciones</th>
             </tr>
         </thead>
@@ -497,6 +554,13 @@
                                 MostrarModificado = esEgresoModificado
                             })
                         </td>
+                        @if (!modoActividades)
+                        {
+                            atenciones.TryGetValue(int.TryParse(id, out var idAtencion) ? idAtencion : 0, out var atencionFila);
+                            <td class="cc-ancho egr-c-atencion @(atencionFila == null ? "cc-vacio" : "")">
+                                @{ CeldaAtencion(row, atencionFila, idPersonaAtencion, personaAtencionAdmin); }
+                            </td>
+                        }
                         <td class="text-nowrap egreso-acciones cc-acciones">
                             <button type="button"
                                     class="btn btn-sm btn-link text-decoration-none btn-detalle-egreso"
@@ -535,6 +599,13 @@
                                         title="Modificar"
                                         aria-label="Modificar">
                                     <i class="fas fa-edit"></i><span class="cc-solo-card"> Modificar</span>
+                                </button>
+                            }
+                            @* Solo administradores y solo egresos sin compra, cuenta corriente ni venta. *@
+                            @if (!modoActividades && int.TryParse(id, out var idEliminar) && idsEliminables.Contains(idEliminar))
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-egreso" data-id="@id" title="Eliminar" aria-label="Eliminar">
+                                    <i class="fas fa-trash-alt"></i><span class="cc-solo-card"> Eliminar</span>
                                 </button>
                             }
                         </td>
@@ -646,6 +717,13 @@
                                                 <span class="text-muted d-block">ID</span>
                                                 <span class="font-weight-bold">@id</span>
                                             </div>
+                                        </div>
+                                        @* Historial (modificaciones, atendido): se pide al servidor recien al tocarlo. *@
+                                        <div class="egreso-historial mt-2">
+                                            <button type="button" class="btn btn-sm btn-link p-0 btn-historial-egreso" data-id="@id">
+                                                <i class="fas fa-history mr-1"></i>Historial
+                                            </button>
+                                            <ul class="egreso-historial-lista d-none"></ul>
                                         </div>
                                     </div>
                                 </div>

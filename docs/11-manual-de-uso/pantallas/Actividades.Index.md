@@ -5,10 +5,13 @@ rol: admin
 modulo: Ventas
 orden: 9
 permiso: solo administradores (verificado en `ActividadesController.Index`: sin `Admin` muestra "Acceso denegado")
-revisada: 2026-12-07
+revisada: 2026-12-08
 ---
 ## Para qué sirve
-Ver en una sola lista, ordenada por fecha, lo que pasó en el negocio que conviene revisar (cambios de precio, anulaciones, bonificaciones, gastos de caja, movimientos de stock, advertencias del POS). **Esta ayuda cubre solo el filtro de taras de balanza, agregado el 2026-12-07.** El resto de la pantalla está PENDIENTE de documentar.
+Ver en una sola lista, ordenada por fecha, lo que pasó en el negocio que conviene revisar (cambios de precio, anulaciones, bonificaciones, gastos de caja, movimientos de stock, advertencias del POS). **Esta ayuda cubre solo los cambios en egresos de caja y el filtro de taras de balanza.** El resto de la pantalla está PENDIENTE de documentar.
+
+## Cambios en egresos de caja (desde 2026-12-08)
+Las filas **Cambio en egreso** muestran quién modificó un egreso (y qué cambió), lo marcó o le quitó el atendido, cambió la fecha de atención o lo eliminó (con el motivo). Las correcciones que hace el sistema al corregir una compra o un pago figuran como automáticas. El detalle de un egreso puntual está en su **Historial** ([Egresos de caja](ayuda:pantalla/Cajas.EgresosCaja)).
 
 ## Solo taras de balanza (desde 2026-12-07)
 - Tildá **Solo taras de balanza** (al lado de *Solo anomalías*) y tocá el botón de buscar: la lista muestra solo los casos en que el POS de Ventas o el de los puntos de expendio vio una **tara de la balanza** mal usada (por ejemplo: se taró un producto, se lo sacó y la balanza quedó en −1,000, y después se vendió otro producto con ese kilo de menos).

@@ -1,5 +1,5 @@
-// Tests de quien puede ver los registros eliminados (WebCore.Helpers.EliminacionRegistroWeb.PuedeVerEliminados): el admin ve los tres
-// modulos; quien puede MODIFICAR un modulo ve los eliminados de ese modulo; la cuenta de produccion no. Ver docs/DECISIONS.md (2026-10-22).
+// Tests de quien puede ver los registros eliminados (WebCore.Helpers.EliminacionRegistroWeb.PuedeVerEliminados): el admin ve todos
+// los modulos (los egresos de caja, solo el admin); quien puede MODIFICAR un modulo ve los eliminados de ese modulo; la cuenta de produccion no. Ver docs/DECISIONS.md (2026-10-22).
 using System.Collections.Generic;
 using WebCore.Helpers;
 
@@ -27,11 +27,14 @@ namespace WebCore.Tests
             new Entidades.Usuario { Id = 7, Activo = true, Permisos = new List<Entidades.PermisosUsuarios>(permisos) };
 
         [Fact]
-        public void Admin_VeLosTres()
+        public void Admin_VeTodos()
         {
             var admin = new Entidades.Usuario { Id = 1, Admin = true, Permisos = new List<Entidades.PermisosUsuarios>() };
 
-            Assert.Equal(3, EliminacionRegistroWeb.ModulosConEliminadosVisibles(admin, CrearUsuarioN()).Count);
+            var modulos = EliminacionRegistroWeb.ModulosConEliminadosVisibles(admin, CrearUsuarioN());
+
+            Assert.Equal(4, modulos.Count);
+            Assert.Contains(Entidades.AuditoriaEliminacion.ModuloEgreso, modulos);
         }
 
         [Fact]

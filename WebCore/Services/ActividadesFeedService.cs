@@ -108,6 +108,9 @@ namespace WebCore.Services
                 }
             }
 
+            // Cambios sobre egresos de caja (modificados, atendidos, atendido quitado, eliminados), de cualquier tipo.
+            AgregarHistorialEgresos(items, oCierreN, desdeConHora, hastaConHora);
+
             foreach (System.Data.DataRow row in repo.ObtenerMovimientos(desdeConHora, hastaConHora).Rows)
             {
                 string origen = row["sucursal_origen"] == DBNull.Value ? "?" : Convert.ToString(row["sucursal_origen"]) ?? "?";
@@ -170,6 +173,28 @@ namespace WebCore.Services
                 AgregarTarasBalanza(items, desdeConHora, hastaConHora, urlDetalle);
 
             return items.OrderByDescending(i => i.Fecha).ToList();
+        }
+
+        // Historial de egresos de caja (docs/DECISIONS.md "Egresos de caja: atencion, historial y eliminacion"). Igual que las
+        // demas fuentes nuevas: si falla (script de base sin correr) se registra y la pantalla de Actividades sigue.
+        private static void AgregarHistorialEgresos(List<Models.ActividadItemVm> items, Negocio.CierreCaja oCierreN, DateTime desde, DateTime hasta)
+        {
+            try
+            {
+                foreach (var linea in oCierreN.obtenerHistorialEgresos(desde, hasta))
+                {
+                    items.Add(new Models.ActividadItemVm
+                    {
+                        Fecha = linea.Fecha,
+                        Tipo = "Cambio en egreso",
+                        Descripcion = Negocio.EgresoCajaReglas.Texto(linea)
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Actividades: no se pudo leer el historial de egresos de caja: " + ex);
+            }
         }
 
         // "Autorizacion POS" (2026-11-03, ver docs/DECISIONS.md "POS: autorizacion provisoria de otro usuario"): quien

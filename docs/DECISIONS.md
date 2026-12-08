@@ -1,3 +1,19 @@
+## 2026-12-08 (d) - Egresos de caja: atencion, historial y eliminacion
+
+**Pedido (del usuario):** controlar que alguien se haya ocupado de ciertos egresos (el dinero queda en un cajón hasta que pasa el responsable), tener historial de cambios a la vista de los administradores, y que estos puedan eliminar egresos sin vinculación. Además, vista compacta en el celular como Movimientos, sin perder el filtro por hora.
+
+**Decisiones:**
+1. **«Requiere atención» es del tipo de egreso**, independiente de «Es gasto». Rige para los egresos cargados desde que se marca (`requieredesde` contra la fecha de carga, no la del egreso), para no llenar de pendientes la historia. Los tipos reservados del sistema no se pueden marcar.
+2. **Marca cualquiera que pueda ver el listado** (`VerEgresosCaja`); con la cuenta de producción queda a nombre del operador autorizado. Cambiar la fecha o quitar la marca: solo quien marcó o un administrador. Fecha entre la del egreso y ahora.
+3. **Tablas nuevas, sin tocar columnas ni procedimientos existentes** (`tiposegresocajaatencion`, `egresoscajaatencion`, `egresoscajahistorial`): el programa de escritorio y el Web clásico siguen igual. El historial es append-only y sin FK al egreso (sobrevive a la eliminación); en Postgres sin permiso de UPDATE/DELETE.
+4. **Historial** de modificaciones (manuales y automáticas por corrección de compra o pago), atención y eliminación, en la misma transacción que el cambio. Se ve en el detalle del egreso y en Actividades.
+5. **Eliminar**: solo administradores y solo egresos sin vínculo (`idcompra`, `tabla`/`idtabla`, ni tipos Cta Cte, Pago | Cobro o Pago Electrónico). Mismo flujo que Compras/Stock/Movimientos (motivo + usuario y clave) y queda en `auditoriaeliminaciones` (módulo `EGRESO`, visible solo para administradores). Manda el vínculo, no el tipo: un egreso «Compra» cargado a mano se puede eliminar.
+6. **Filtro por hora**: `datetime-local` sin segundos; `Hasta` incluye todo su minuto y 00:00 el día entero.
+
+**Descartado:** botón «Retirado» con permiso de modificar egresos y doble clic (se prefirió «Atendido» para cualquiera que vea el listado, con confirmación en una ventana); columnas nuevas en `egresoscaja` (obligaba a tocar procedimientos que usa el escritorio); reusar `auditoriaegresoscaja` (existe solo en Postgres y SM/San Lorenzo son SQL Server); bloquear la modificación de un egreso atendido (se avisa «Modificado después de atendido»).
+
+**Riesgos aceptados:** el escritorio no muestra la marca ni registra sus cambios en el historial; el movimiento de egresos al cambiar de sucursal una caja no se registra; los egresos eliminados no tienen «Recuperar» ni mail de aviso; `Datos/Fusion-SuperCerdo/05-volcar-a-carnisys.sql` no copia las tres tablas nuevas.
+
 ## 2026-12-08 (c) - Voz de los videos tutoriales: daniela a 0,9x
 
 - **Decisión (del usuario):** los videos siguen con la voz de Piper es_AR «daniela», ahora a **0,9x** (antes 1,1x). Aplica de ahora en más; los ya grabados quedan a 1,1x hasta que se regraben. Las imágenes siguen a 1,4x.

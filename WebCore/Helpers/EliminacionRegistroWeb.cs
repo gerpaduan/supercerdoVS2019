@@ -74,7 +74,9 @@ namespace WebCore.Helpers
             {
                 Entidades.AuditoriaEliminacion.ModuloCompra,
                 Entidades.AuditoriaEliminacion.ModuloStock,
-                Entidades.AuditoriaEliminacion.ModuloMovimiento
+                Entidades.AuditoriaEliminacion.ModuloMovimiento,
+                // Egresos de caja: los elimina solo un administrador y solo un administrador los ve (no tiene permiso asociado).
+                Entidades.AuditoriaEliminacion.ModuloEgreso
             }.Where(m => PuedeVerEliminados(usuario, oUsuarioN, m)).ToList();
         }
 
@@ -86,6 +88,8 @@ namespace WebCore.Helpers
         public static string? MotivoNoRecuperable(Entidades.AuditoriaEliminacion auditoria)
         {
             if (auditoria == null) return "El registro eliminado no existe.";
+            if (auditoria.Modulo == Entidades.AuditoriaEliminacion.ModuloEgreso)
+                return "Un egreso de caja no se recupera: si hace falta, se carga de nuevo en Egresos de Caja.";
             if (string.Equals(auditoria.TipoRegistro, Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.AjusteStock), System.StringComparison.OrdinalIgnoreCase))
                 return "Un ajuste de stock no se recupera: se vuelve a generar desde el pesaje que ajustaba (Generar ajuste).";
             return null;

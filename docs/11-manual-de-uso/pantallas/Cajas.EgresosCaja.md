@@ -4,12 +4,12 @@ titulo: Egresos de caja
 rol: usuario
 modulo: Caja
 orden: 1
-permiso: EgresoCaja.VerEgresosCaja (ver el listado) / EgresoCaja.AddOrEditEgresoCaja (cargar). Desde el POS no pide el permiso de carga
-revisada: 2026-11-20
+permiso: EgresoCaja.VerEgresosCaja (ver el listado y marcar atendido) / EgresoCaja.AddOrEditEgresoCaja (cargar). Desde el POS no pide el permiso de carga. Eliminar: solo administradores
+revisada: 2026-12-08
 ---
 
 ## Para qué sirve
-Registrar la **salida de dinero de la caja** (gastos, retiros, etc.) y consultarlas. El listado se filtra por sucursal, usuario, tipo, descripción y fechas. El formulario de carga también se abre desde el POS y desde las actividades de una caja.
+Registrar la **salida de dinero de la caja** (gastos, retiros, etc.) y consultarlas. El listado se filtra por sucursal, usuario, tipo, descripción, gasto, atención y fechas con hora (sin segundos: **Hasta 13:00** incluye todo el minuto 13:00; **Hasta 00:00** incluye el día entero). El formulario de carga también se abre desde el POS y desde las actividades de una caja.
 
 ## Cómo se usa
 1. Tocá para crear un egreso nuevo (o **Modificar** en uno existente: se abre en solo lectura).
@@ -19,27 +19,59 @@ Registrar la **salida de dinero de la caja** (gastos, retiros, etc.) y consultar
 5. El formulario de nuevo egreso y el de **Calcular comisiones electrónicas** usan letra y campos compactos (mismo tamaño que el resto de las pantallas).
 6. **Calcular comisiones electrónicas** tiene dos filas de campos: **Sucursal, Desde, Hasta y Fecha del egreso**; y debajo **Tipo de egreso, % para todas, Aplicar y Recalcular**. Si tu usuario tiene sucursal fija, el campo Sucursal muestra el nombre sin desplegable. **PENDIENTE:** el aspecto en pantalla no se verificó todavía en el navegador.
 
-## Con la cuenta de producción (solo ver)
+## Marcar atendido (desde 2026-12-08)
+Sirve para controlar que alguien se haya ocupado de un egreso (por ejemplo, que se retiró el dinero guardado en el cajón).
+
+**Qué egresos lo piden:** los de un tipo marcado **Requiere atención**. Se marca en **Tipos Egresos** (al crear o modificar el tipo) y es **independiente de «Es gasto»**. La lista de tipos tiene la columna **Atención**.
+- Al instalar la función ningún tipo viene marcado.
+- Solo piden atención los egresos **cargados desde que se marcó el tipo**; los anteriores no.
+- Si se desmarca el tipo, los pendientes dejan de pedirla y los ya atendidos conservan la marca.
+- Los tipos que carga el sistema (**Compra**, **Cta Cte**, **Pago Electrónico**, **Pago | Cobro**) no se pueden editar, así que no piden atención.
+
+**Cómo se marca:** en la columna **Atención** de la tabla (o en la tarjeta, en pantalla angosta) tocá **Marcar atendido**. Se abre una ventana con el tipo, la fecha del egreso, el importe, la hora y tu nombre: **OK** (o Enter) confirma. Con **Cambiar fecha de atención** podés indicar otra fecha y hora: no puede ser anterior al egreso ni futura.
+- Puede marcar **cualquier persona que pueda ver este listado**. Queda guardado quién marcó, la fecha de atención y cuándo se marcó.
+- Una vez atendido, la fila muestra **quién y cuándo**. Al tocarlo se ven los datos y, solo para **quien lo marcó o un administrador**, **Cambiar fecha de atención** y **Quitar atendido**.
+- Si después de atendido se cambia el **importe**, no se bloquea: aparece **Modificado después de atendido**.
+- El programa de escritorio no muestra la marca.
+
+**Buscar pendientes:** el filtro **Atención** ofrece *Todos*, *Requieren atención*, *Sin atender* y *Atendidos*; Items y Total corresponden a lo filtrado. El cartel **Sin atender: N en total** (al lado de Items y Total) cuenta los pendientes de **todas las fechas** que podés ver en la sucursal elegida; al tocarlo se muestran todos, con los demás filtros en blanco.
+
+## Historial de un egreso (desde 2026-12-08)
+Desplegá la fila (flecha) y tocá **Historial**: lista cada modificación (importe, tipo, fecha, sucursal, descripción, detalle, conteo), cada vez que se marcó o se quitó el atendido y cada cambio de fecha de atención, con usuario y fecha. No se puede editar ni borrar.
+- Incluye las correcciones automáticas que hace el sistema al corregir una compra o un pago.
+- Empieza a registrar desde que se instaló la función: lo anterior no está.
+- **No** registra los cambios hechos desde el programa de escritorio, ni el cambio de sucursal que se hace al mover una caja entera de sucursal.
+- Los administradores ven los mismos cambios en [Actividades](ayuda:pantalla/Actividades.Index).
+
+## Eliminar un egreso (solo administradores)
+Botón del tacho en la fila (**Eliminar** en la tarjeta). Pide **motivo**, usuario y contraseña. Si el egreso cae en una **caja ya cerrada**, pide confirmarlo y queda el aviso en ese cierre.
+- Solo aparece en egresos **sin vínculo**: no se pueden eliminar los de una **compra**, los de **cuenta corriente** (pagos o cobros) ni los **pagos electrónicos** de una venta. Un egreso de tipo *Compra* cargado a mano, sin compra detrás, sí se puede.
+- Lo eliminado queda en [Registros eliminados](ayuda:pantalla/RegistrosEliminados.Index) (botón **Ver eliminados** de esta pantalla) y en [Actividades](ayuda:pantalla/Actividades.Index). **No se recupera**: si hace falta, se carga de nuevo.
+- No se envía mail de aviso.
+- Con la cuenta de producción no se puede eliminar.
+
+## Con la cuenta de producción (ver y marcar atendido)
 - Si entrás con la **cuenta compartida de producción**, al abrir **Egresos de caja** se pide **autorizarte**: elegís tu usuario y escribís tu contraseña. Tu usuario tiene que tener el permiso **Ver egresos de caja**; si no, aparece *«Ese usuario no tiene permiso para ver egresos de caja»*. Si te equivocás de contraseña varias veces, se bloquea por un rato.
-- Una vez adentro es **solo consulta**: se ve el listado y se puede filtrar, desplegar el detalle e **imprimir el comprobante**, pero **no** están **Nuevo Egreso**, **Calcular comisiones electrónicas**, **Tipos Egresos** ni **Modificar**. Arriba aparece *«Consulta como (tu nombre)»*. Los límites de días de tu permiso se aplican a las fechas que puedas ver.
+- Una vez adentro es **de consulta**: se ve el listado y se puede filtrar, desplegar el detalle y el historial, **imprimir el comprobante** y **marcar atendido** (queda a nombre de quien se autorizó), pero **no** están **Nuevo Egreso**, **Calcular comisiones electrónicas**, **Tipos Egresos**, **Modificar**, **Eliminar** ni **Ver eliminados**. Arriba aparece *«Consulta como (tu nombre)»*. Los límites de días de tu permiso se aplican a las fechas que puedas ver.
 - **La autorización termina apenas cambiás de pantalla** (cualquier otra, incluso *Cajas abiertas*); para volver hay que autorizarse de nuevo. Si la sesión se vence con la pantalla abierta, al buscar aparece un aviso y la página se recarga para pedir la autorización otra vez.
 - Un usuario común (no la cuenta de producción) entra directo, como siempre.
 - **PENDIENTE:** el recorrido completo (login, tabla y caducidad al navegar) no se probó todavía en el navegador.
 
 ## En la computadora (pantalla de 1200 px o más)
 Modo compacto del listado de **Egresos de caja** (el que se abre desde el menú, no el del POS ni *Mis actividades*):
-- **Filtros arriba, con las fechas primero** (Desde, Hasta, Sucursal, Usuario, Tipo, Descripción, Gasto y Buscar). En ventanas de menos de ~1550 px van en **dos filas**; desde ~1550 px, en **una sola**. La fecha se ve siempre completa, con hora y segundos.
-- **Una sola barra debajo de los filtros** con **Items y Total** (se recalculan al buscar), el estado de la búsqueda, **Vista completa** y los botones **Nuevo Egreso**, **Calcular comisiones electrónicas** y **Tipos Egresos**. En ventanas de 1200 a 1400 px el texto «Resultados actualizados» no se muestra para dejar lugar a los botones.
+- **Filtros arriba, con las fechas primero** (Desde, Hasta, Sucursal, Usuario, Tipo, Descripción, Gasto, Atención y Buscar). En ventanas de menos de ~1550 px van en **dos filas**; desde ~1550 px, en **una sola**. La fecha se ve siempre completa, con hora y minutos.
+- **Una sola barra debajo de los filtros** con **Items y Total** (se recalculan al buscar), el estado de la búsqueda, **Vista completa** y los botones **Nuevo Egreso**, **Calcular comisiones electrónicas** y **Tipos Egresos** (los administradores además **Ver eliminados**, que por debajo de ~1550 px es solo el ícono del tacho). Con egresos sin atender, en ventanas de 1200 a ~1300 px la barra ocupa dos renglones. En ventanas de 1200 a 1400 px el texto «Resultados actualizados» no se muestra para dejar lugar a los botones.
 - **Si cambiás las fechas y todavía no buscaste**, no aparece la alerta amarilla de siempre: **Buscar se pone amarillo** y la barra dice *«Cambió la fecha: presioná Buscar para actualizar»*. Al buscar vuelve a lo normal.
 - **Tabla:** una línea por fila (la Descripción baja de renglón solo si es larga). El **Monto** se ve con la **misma letra que las demás columnas** (antes iba más grande y en negrita), en todos los anchos. En **Creado** la fecha y el usuario van en la misma línea (el nombre se corta si es largo; el nombre completo está en la fila desplegable).
 - El **Detalle** de la tabla muestra la primera línea cortada a ~9 rem (el texto completo está en la fila desplegable).
-- Con una ventana de **1200 px** la tabla puede tener scroll horizontal propio (no entran las 8 columnas con el menú lateral abierto).
-- **Celular y tablet (menos de 1200 px):** se ve como antes (en el celular, el texto de estado queda debajo de los filtros). La tabla sigue igual entre 768 y 1199 px; por debajo de 768 px se ve como tarjetas (ver abajo).
+- Con una ventana de **1200 px** la tabla puede tener scroll horizontal propio (no entran las 9 columnas con el menú lateral abierto).
+- **Menos de 1200 px:** ver abajo. La tabla sigue siendo tabla entre 768 y 1199 px; por debajo de 768 px se ve como tarjetas.
 
 ## En ventana angosta (menos de 1200 px)
 Desde el 2026-11-16, igual que **Movimientos**, **Stock** y **Elaborados**:
-- **Computadora con mouse y ventana de menos de 1200 px:** los botones **Nuevo Egreso**, **Calcular comisiones electrónicas** y **Tipos Egresos** van en **un solo renglón**, y los filtros en **tres renglones compactos** con la etiqueta a la izquierda de cada campo: *Desde / Hasta*, *Sucursal / Usuario / Tipo* y *Descripción / Gasto / Buscar*. Items, Total y **Vista completa** quedan en una línea. Si cambiás las fechas y todavía no buscaste, **Buscar se pone amarillo** y aparece el aviso de siempre en su propio renglón (no la alerta grande). En un celular o una tablet los filtros siguen como antes.
-- **Menos de 768 px (celular o ventana muy angosta):** cada egreso del listado es una **tarjeta** con el mismo estilo que Movimientos: arriba la **fecha** y, a la derecha en gris, el **número de egreso**; abajo **Tipo y Monto**, la **Descripción**, el **Detalle** (si tiene), **Sucursal y Creado** (con la etiqueta **Modificado** si corresponde) y una fila de botones **Detalle**, **Imprimir** y **Modificar** (este último solo si se puede). **Detalle** despliega los datos completos debajo de la tarjeta. **Vista completa** los despliega todos. *Mis actividades* y *Actividades* del POS conservan sus tarjetas de siempre.
+- **Computadora con mouse y ventana de menos de 1200 px:** los botones **Nuevo Egreso**, **Calcular comisiones electrónicas** y **Tipos Egresos** van en **un solo renglón**, y los filtros en **tres renglones compactos** con la etiqueta a la izquierda de cada campo: *Desde / Hasta*, *Sucursal / Usuario / Tipo* y *Descripción / Gasto / Atención / Buscar*. Items, Total y **Vista completa** quedan en una línea. Si cambiás las fechas y todavía no buscaste, **Buscar se pone amarillo** y aparece el aviso de siempre en su propio renglón (no la alerta grande). En una tablet los filtros siguen como antes.
+- **Celular (menos de 768 px, desde 2026-12-08, como Movimientos):** los botones van en un renglón (**Nuevo Egreso** ancho; comisiones y Tipos Egresos solo con el ícono). Los filtros arrancan **plegados** en la barra **Filtros: …** (muestra la hora solo si el rango no es el día entero). Al abrirla: **Desde** y **Hasta** en un renglón cada uno, después *Sucursal / Usuario*, *Tipo / Gasto*, *Atención / Descripción* y **Buscar**. Items, Total y **Vista completa** van en un renglón y el cartel *Sin atender* debajo. Verificado el 2026-12-08 en el navegador con emulación de celular. **PENDIENTE:** celular real.
+- **Menos de 768 px (celular o ventana muy angosta):** cada egreso del listado es una **tarjeta** con el mismo estilo que Movimientos: arriba la **fecha** y, a la derecha en gris, el **número de egreso**; abajo **Tipo y Monto**, la **Descripción**, el **Detalle** (si tiene), **Sucursal y Creado** (con la etiqueta **Modificado** si corresponde) la **atención** (si la requiere) y una fila de botones **Detalle**, **Imprimir**, **Modificar** y **Eliminar** (los dos últimos solo si se puede). **Detalle** despliega los datos completos debajo de la tarjeta. **Vista completa** los despliega todos. *Mis actividades* y *Actividades* del POS conservan sus tarjetas de siempre.
 - Verificado el 2026-11-16 en el navegador con sesión real: filtros y tarjetas a 1000, 600 y 1500 px, **Detalle** y el filtro **Gasto** en tarjeta. **PENDIENTE:** modo oscuro y celular real (el panel emula táctil por debajo de 768 px, así que los renglones compactos de los filtros se vieron solo a 1000 px).
 
 ## Ver los pagos electrónicos (control)

@@ -1220,6 +1220,16 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Rollback:** volver al build anterior; la tabla queda sobrante y el código viejo la ignora (las modificaciones registradas dejan de verse). No hace falta tocar la base.
 - Estado 2026-11-10: **aplicada en la base local** (`carnisys`, como `carnisys_admin`; verificado RLS activo, `carnisys_user`/`cs_admin_pg` solo SELECT/INSERT, segunda corrida sin error). PENDIENTE en la VPS luden.
 
+## Egresos de caja: atención, historial y eliminación (2026-12-08) -- PENDIENTE de desplegar
+
+- **Orden: script de base ANTES que el código.** Sin las tablas nuevas fallan el listado de Egresos de caja y las modificaciones de egresos (el historial se graba en la misma transacción). Aditivo e idempotente.
+- **Requisito previo:** la tabla `auditoriaeliminaciones` (`20261022-Create_auditoriaeliminaciones.sql` / `20261022-Create_AuditoriaEliminaciones.sql`).
+- **Postgres (VPS luden):** `DatosPostgres/DB-Migrations/20261208-Create_egresoscaja_atencion.sql` como `carnisys_admin`, con `-v ON_ERROR_STOP=1 --single-transaction`.
+- **SQL Server (Servidor SM y San Lorenzo):** `Datos/DB-Procedures/20261208-Create_EgresosCaja_Atencion.sql` con `sqlcmd -d <base>`. Si falta el requisito previo, el script avisa y no modifica nada.
+- **Rollback:** volver al build anterior; las tablas quedan sobrantes y no hace falta tocar la base.
+- **Después de publicar:** marcar en *Tipos Egresos* los tipos que requieren atención (ninguno viene marcado).
+- Estado 2026-12-08: aplicado en las bases locales (Postgres y SQL Server). PENDIENTE en VPS luden, SM y San Lorenzo.
+
 ## Taras de balanza en el POS (2026-12-07) -- orden de despliegue (VPS luden: desplegado el 2026-12-08; SM y San Lorenzo: PENDIENTE)
 
 Ver `docs/DECISIONS.md` 2026-12-07 (f). El aviso al vendedor y la marca de peso de balanza funcionan con ambos motores; el registro para el admin (Actividades, filtro «Tara de balanza» de Líneas de venta) solo con Postgres.

@@ -266,7 +266,8 @@
         }
 
         setBuscandoEgresos(true);
-        renderLoadingTablaEgresos();
+        // sinCargando: tras marcar atendido se refresca en el lugar (vaciar la tabla mandaba la pantalla arriba de todo).
+        if (!opciones || !opciones.sinCargando) renderLoadingTablaEgresos();
 
         $.ajax({
             url: cfg.listar,
@@ -515,7 +516,7 @@
         $tbody.find(".tipos-egreso-empty-filter").remove();
 
         if (visibles === 0 && $("#tablaTiposEgresoCaja .tipo-egreso-row").length > 0) {
-            $tbody.append('<tr class="tipos-egreso-empty-filter"><td colspan="5" class="text-center text-muted py-4">No hay tipos de egreso para el filtro seleccionado.</td></tr>');
+            $tbody.append('<tr class="tipos-egreso-empty-filter"><td colspan="6" class="text-center text-muted py-4">No hay tipos de egreso para el filtro seleccionado.</td></tr>');
         }
     }
 
@@ -1150,8 +1151,8 @@
                 e.preventDefault();
                 filtrar({ usarFechasActuales: true });
             })
-            .off("change.egresosFiltroVivo", "#filtroSucursalEgreso, #filtroUsuarioEgreso, #filtroTipoEgreso")
-            .on("change.egresosFiltroVivo", "#filtroSucursalEgreso, #filtroUsuarioEgreso, #filtroTipoEgreso", function () {
+            .off("change.egresosFiltroVivo", "#filtroSucursalEgreso, #filtroUsuarioEgreso, #filtroTipoEgreso, #filtroAtencionEgreso")
+            .on("change.egresosFiltroVivo", "#filtroSucursalEgreso, #filtroUsuarioEgreso, #filtroTipoEgreso, #filtroAtencionEgreso", function () {
                 filtrar({ usarFechasActuales: false });
             })
             .off("change.egresosFiltroGastoVivo", "#filtroGastoEgreso")
@@ -1188,7 +1189,7 @@
             })
             .off("dblclick.egresosDetalle", "tr.egreso-row")
             .on("dblclick.egresosDetalle", "tr.egreso-row", function (e) {
-                if ($(e.target).closest("a, button").length) return;
+                if ($(e.target).closest("a, button, .egr-c-atencion").length) return;
                 $(this).find(".btn-detalle-egreso").trigger("click");
             })
             .off("click.egresosComisiones", "#btnCalcularComisionesElectronicas")

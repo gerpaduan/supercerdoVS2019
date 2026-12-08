@@ -26,6 +26,12 @@
         <label class="custom-control-label" for="tipoEgresoCajaEsGasto">Es gasto</label>
     </div>
 
+    <div class="custom-control custom-checkbox mb-3">
+        @Html.CheckBox("RequiereAtencion", Model != null && Model.RequiereAtencion, new { @class = "custom-control-input", id = "tipoEgresoCajaRequiereAtencion" })
+        <label class="custom-control-label" for="tipoEgresoCajaRequiereAtencion">Requiere atención</label>
+        <small class="form-text text-muted">Los egresos de este tipo que se carguen desde ahora muestran "Marcar atendido".</small>
+    </div>
+
     <div class="d-flex justify-content-between align-items-center">
         <button type="button" class="btn btn-outline-secondary" id="btnVolverTiposEgresoCaja">
             Volver

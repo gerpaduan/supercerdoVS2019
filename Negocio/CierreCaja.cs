@@ -7,7 +7,7 @@ using Utilidades;
 
 namespace Negocio
 {
-    public class CierreCaja
+    public partial class CierreCaja
     {
         Negocio.Venta oVentaN;
 
@@ -266,9 +266,9 @@ namespace Negocio
         {
             return oCierreD.obtenerTiposEgresoCaja(buscarText, idTipoEgreso);
         }
-        public void addOrEditTipoEgreso(int id, string tipoEgresoCaja, bool esGasto)
+        public int addOrEditTipoEgreso(int id, string tipoEgresoCaja, bool esGasto)
         {
-            oCierreD.addOrEditTipoEgreso(id, tipoEgresoCaja,esGasto);
+            return oCierreD.addOrEditTipoEgreso(id, tipoEgresoCaja, esGasto);
         }
         public void eliminarTipoEgreso(int id)
         {
@@ -302,9 +302,24 @@ namespace Negocio
             return oCierreD.obtenerGastosAgrupadosBalance(fechaDesde, fechaHasta, idSucursal);
         }
 
+        // Alta o actualizacion hecha por el SISTEMA (compras, pagos, ventas). Si actualiza un egreso existente, el cambio queda
+        // en el historial como automatico (2026-12-08). La modificacion a mano va por modificarEgresoCajaConHistorial.
         public Entidades.EgresoCaja addOrEditEgresoCaja(Entidades.EgresoCaja oEgresoCaja, Contratos.IUnitOfWork unitOfWork = null)
         {
-            return oCierreD.addOrEditEgresoCaja(oEgresoCaja, unitOfWork);
+            if (oEgresoCaja == null || oEgresoCaja.Id <= 0)
+                return oCierreD.addOrEditEgresoCaja(oEgresoCaja, unitOfWork);
+
+            // Se lee ANTES de guardar: quien llama suele haber mutado el mismo objeto que habia leido.
+            Entidades.EgresoCaja anterior = oCierreD.getEgresoCajaById(oEgresoCaja.Id);
+            int idAutor = oEgresoCaja.ActualizadoPor > 0 ? oEgresoCaja.ActualizadoPor : oEgresoCaja.CreadoPor;
+            Entidades.HistorialEgresoCaja linea = LineaDeCambio(anterior, oEgresoCaja, idAutor, Entidades.HistorialEgresoCaja.AccionAutomatica);
+
+            return EnTransaccion(unitOfWork, uow =>
+            {
+                Entidades.EgresoCaja guardado = oCierreD.addOrEditEgresoCaja(oEgresoCaja, uow);
+                if (linea != null) oCierreD.registrarHistorialEgreso(linea, uow);
+                return guardado;
+            });
         }
 
         // ===== Historial de modificaciones de egresos (2026-11-10, ver docs/DECISIONS.md "Advertencia de egresos modificados
@@ -315,7 +330,14 @@ namespace Negocio
         // quien modifico de verdad (el operador con la cuenta compartida de produccion).
         public Entidades.EgresoCaja modificarEgresoCajaConHistorial(Entidades.EgresoCaja anterior, Entidades.EgresoCaja nuevo, int idUsuarioAutor, string usuarioAutor)
         {
-            return oCierreD.modificarEgresoCajaConHistorial(anterior, nuevo, idUsuarioAutor, usuarioAutor);
+            Entidades.HistorialEgresoCaja linea = LineaDeCambio(anterior, nuevo, idUsuarioAutor, Entidades.HistorialEgresoCaja.AccionModificacion);
+
+            return EnTransaccion(null, uow =>
+            {
+                Entidades.EgresoCaja guardado = oCierreD.modificarEgresoCajaConHistorial(anterior, nuevo, idUsuarioAutor, usuarioAutor, uow);
+                if (linea != null) oCierreD.registrarHistorialEgreso(linea, uow);
+                return guardado;
+            });
         }
 
         // Modificaciones que el dueno de la caja hizo sobre sus egresos dentro del rango de la caja (abierta: hasta ahora).

@@ -1,9 +1,9 @@
-@* Registros eliminados (Compras, Stock y Movimientos): solo administradores. Ver docs/DECISIONS.md "Eliminar compras, stock y movimientos". *@
+@* Registros eliminados (Compras, Stock, Movimientos y Egresos de caja). Ver docs/DECISIONS.md "Eliminar compras, stock y movimientos". *@
 @model WebCore.Models.RegistrosEliminadosIndexVm
 @{
     ViewData["Title"] = "Registros eliminados";
     var es = new System.Globalization.CultureInfo("es-AR");
-    string Etiqueta(string modulo) => modulo == "COMPRA" ? "Compra" : modulo == "STOCK" ? "Stock" : modulo == "MOVIMIENTO" ? "Movimiento" : modulo;
+    string Etiqueta(string modulo) => modulo == "COMPRA" ? "Compra" : modulo == "STOCK" ? "Stock" : modulo == "MOVIMIENTO" ? "Movimiento" : modulo == "EGRESO" ? "Egreso de caja" : modulo;
 }
 
 <style>
@@ -14,7 +14,7 @@
 </style>
 
 <div class="container-fluid reg-elim-page">
-    <p class="text-muted mb-2">Compras, movimientos de stock y movimientos entre sucursales que se eliminaron: quién, cuándo, por qué y qué tenían.</p>
+    <p class="text-muted mb-2">Compras, movimientos de stock, movimientos entre sucursales y egresos de caja que se eliminaron: quién, cuándo, por qué y qué tenían.</p>
 
     <div class="card shadow-sm mb-3">
         <div class="card-body py-2">
@@ -38,6 +38,10 @@
                             @if (Model.ModulosPermitidos.Contains("MOVIMIENTO"))
                             {
                                 <option value="MOVIMIENTO" selected="@(Model.Modulo == "MOVIMIENTO")">Movimientos</option>
+                            }
+                            @if (Model.ModulosPermitidos.Contains("EGRESO"))
+                            {
+                                <option value="EGRESO" selected="@(Model.Modulo == "EGRESO")">Egresos de caja</option>
                             }
                         </select>
                     </div>
@@ -95,7 +99,7 @@
                                 <td>@item.Sucursal</td>
                                 <td>@item.Persona</td>
                                 <td class="text-right text-nowrap">@(item.Importe.HasValue && item.Importe.Value != 0 ? "$ " + item.Importe.Value.ToString("N2", es) : "")</td>
-                                <td class="text-right">@item.CantLineas</td>
+                                <td class="text-right">@(item.Modulo == "EGRESO" ? "" : item.CantLineas.ToString())</td>
                                 <td>
                                     @item.UsuarioElimino
                                     @if (!string.IsNullOrEmpty(item.UsuarioSesion) && item.UsuarioSesion != item.UsuarioElimino)

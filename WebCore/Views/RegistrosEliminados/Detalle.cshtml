@@ -3,7 +3,9 @@
 @{
     ViewData["Title"] = "Registro eliminado";
     var es = new System.Globalization.CultureInfo("es-AR");
-    string etiqueta = Model.Modulo == "COMPRA" ? "Compra" : Model.Modulo == "STOCK" ? "Movimiento de stock" : "Movimiento";
+    // Un egreso de caja no tiene lineas ni kilos.
+    bool esEgreso = Model.Modulo == "EGRESO";
+    string etiqueta = Model.Modulo == "COMPRA" ? "Compra" : Model.Modulo == "STOCK" ? "Movimiento de stock" : esEgreso ? "Egreso de caja" : "Movimiento";
     string Fila(double? valor, string formato) => valor.HasValue ? valor.Value.ToString(formato, es) : "";
 }
 
@@ -61,10 +63,13 @@
                         {
                             <dt>Importe</dt><dd>$ @Fila(Model.Importe, "N2")@(Model.EnCtaCte == true ? " · en cuenta corriente" : "")</dd>
                         }
-                        <dt>Total</dt><dd>@Fila(Model.TotalKg, "N2") kg en @Model.CantLineas líneas</dd>
+                        @if (!esEgreso)
+                        {
+                            <dt>Total</dt><dd>@Fila(Model.TotalKg, "N2") kg en @Model.CantLineas líneas</dd>
+                        }
                         @if (!string.IsNullOrWhiteSpace(Model.Observaciones))
                         {
-                            <dt>Observaciones</dt><dd>@Model.Observaciones</dd>
+                            <dt>@(esEgreso ? "Descripción" : "Observaciones")</dt><dd>@Model.Observaciones</dd>
                         }
                         <dt>Creado</dt><dd>@(Model.Creado.HasValue ? Model.Creado.Value.ToString("dd/MM/yyyy HH:mm") : "") @(string.IsNullOrEmpty(Model.UsuarioCreadorNombre) ? "" : "por " + Model.UsuarioCreadorNombre)</dd>
                     </dl>
@@ -83,13 +88,15 @@
                             <dt>Desde</dt><dd>@Model.Ip</dd>
                         }
                         <dt>Efectos</dt>
-                        <dd>@if (string.IsNullOrWhiteSpace(Model.Efectos)) { <span class="text-muted">Ninguno (no tocó cuenta corriente ni caja).</span> } else { <span style="white-space:pre-line">@Model.Efectos</span> }</dd>
+                        <dd>@if (string.IsNullOrWhiteSpace(Model.Efectos)) { <span class="text-muted">@(esEgreso ? "El importe dejó de contarse en la caja de su fecha." : "Ninguno (no tocó cuenta corriente ni caja).")</span> } else { <span style="white-space:pre-line">@Model.Efectos</span> }</dd>
                     </dl>
                 </div>
             </div>
         </div>
     </div>
 
+    @if (!esEgreso)
+    {
     <div class="card shadow-sm">
         <div class="card-header py-2 font-weight-bold">Líneas que tenía (@Model.Lineas.Count)</div>
         <div class="card-body p-0">
@@ -115,4 +122,5 @@
             </div>
         </div>
     </div>
+    }
 </div>

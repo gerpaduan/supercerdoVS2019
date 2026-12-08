@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-08 (f) - Egresos de caja: marcar atendido, historial, eliminación y vista compacta en el celular
+
+- **Cambio:** los tipos de egreso pueden marcarse **Requiere atención**; sus egresos muestran **Marcar atendido** (filtro *Atención* y cartel *Sin atender: N en total*). Historial de cambios en el detalle y en Actividades. Los administradores eliminan egresos sin compra ni cuenta corriente (quedan en Registros eliminados). En el celular, filtros plegados como Movimientos; fechas con hora sin segundos. Ver docs/DECISIONS.md (2026-12-08 (d)).
+- **Base:** `20261208-Create_egresoscaja_atencion.sql` (Postgres) y `20261208-Create_EgresosCaja_Atencion.sql` (SQL Server), **antes** del código.
+- **Archivos:** `Entidades/{EgresoCajaAtencion,AuditoriaEliminacion}.cs`, `Contratos/ICierreCajaRepository.cs`, `Negocio/{CierreCaja,CierreCaja.Egresos,EgresoCajaReglas}.cs`, `Datos/CierreCaja{,.Egresos}.cs`, `DatosPostgres/CierreCajaPg{,.Egresos}.cs`, `WebCore/Controllers/{CajasController,CajasController.Egresos,RegistrosEliminadosController}.cs`, `WebCore/Helpers/{EgresosCajaListado,EliminacionRegistroWeb}.cs`, `WebCore/Models/CajasVm.cs`, `WebCore/Services/ActividadesFeedService.cs`, vistas de `Cajas` y `RegistrosEliminados`, `WebCore/wwwroot/Scripts/app/{egresos-atencion,egresos-caja,eliminar-registro,filtros-celular}.js`, tests y manual.
+- **Verificado:** WebCore compila, WebCore.Tests 496/496, tests JS 301/301 y prueba de escritura y lectura contra las bases locales Postgres y SQL Server (con limpieza). En pantalla (navegador integrado, usuario de prueba, a 375, 1000, 1280, 1366 y 1524 px): tipo con atención, alta, marcar, fecha inválida, modificar, quitar, historial, Actividades, filtro por hora, *Sin atender*, eliminar y Registros eliminados. PENDIENTE: celular real y cuenta de producción.
+
 ## 2026-12-08 (e) - Videos tutoriales: voz a 0,9x
 
 - **Cambio:** `PosComun.VelocidadVoz` pasa de 1,1 a 0,9 (voz daniela de Piper). Ver DECISIONS 2026-12-08 (c).

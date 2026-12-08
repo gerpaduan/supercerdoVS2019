@@ -20,6 +20,9 @@
     // Operador de una cuenta de produccion (2026-11-03): solo consulta, sin cargar, calcular comisiones ni administrar tipos.
     bool soloLectura = ViewBag.SoloLectura != null && (bool)ViewBag.SoloLectura;
     string operadorEgresosNombre = ViewBag.OperadorEgresosNombre as string ?? "";
+    string filtroAtencion = ViewBag.FiltroAtencion as string ?? "todos";
+    // Solo administradores con su propia cuenta: eliminar egresos y ver los eliminados.
+    var eliminarEgresoVm = ViewBag.EliminarEgresoVm as WebCore.Models.EliminarRegistroVm;
 }
 
 <div class="egresos-page">
@@ -49,19 +52,28 @@
                 <button type="button" class="btn btn-success" id="btnNuevoEgresoCaja">
                     <i class="fas fa-plus mr-1"></i> Nuevo Egreso
                 </button>
-                <button type="button" class="btn btn-outline-success" id="btnCalcularComisionesElectronicas">
+                <button type="button" class="btn btn-outline-success" id="btnCalcularComisionesElectronicas" title="Calcular comisiones electrónicas">
                     <i class="fas fa-calculator mr-1"></i> Calcular comisiones electrónicas
                 </button>
                 @if (puedeVerTipos)
                 {
-                    <button type="button" class="btn btn-outline-primary" id="btnTiposEgresoCaja">
+                    <button type="button" class="btn btn-outline-primary" id="btnTiposEgresoCaja" title="Tipos Egresos">
                         <i class="fas fa-tags mr-1"></i> Tipos Egresos
                     </button>
+                }
+                @if (eliminarEgresoVm != null)
+                {
+                    <a class="btn btn-outline-danger" id="btnVerEliminadosEgresos" title="Ver eliminados"
+                       href="@Url.Action("Index", "RegistrosEliminados", new { modulo = "EGRESO" })">
+                        <i class="fas fa-trash-alt mr-1"></i> <span class="egr-lbl-eliminados">Ver eliminados</span>
+                    </a>
                 }
             }
         </div>
 
-        <form id="formFiltrosEgresos" class="egresos-filtros egresos-filtros-card fc-card">
+        @* data-filtros-celular: en celular los filtros arrancan plegados (Shared/_FiltrosCelular); data-fcel-horas muestra la hora
+           en la barra cuando el rango no es el dia entero. *@
+        <form id="formFiltrosEgresos" class="egresos-filtros egresos-filtros-card fc-card" data-filtros-celular data-fcel-horas>
             <div class="egresos-filtros-stack">
                 <div class="egresos-filtros-grid">
                     <div class="form-group mb-0 egr-f-sucursal">
@@ -80,12 +92,12 @@
 
                     <div class="form-group mb-0 egr-f-desde">
                         <label class="egresos-filtro-label">Desde</label>
-                        <input type="datetime-local" step="1" name="fechaDesde" id="filtroDesdeEgreso" value="@fechaDesde.ToString("yyyy-MM-ddTHH:mm:ss")" class="form-control" />
+                        <input type="datetime-local" name="fechaDesde" id="filtroDesdeEgreso" value="@fechaDesde.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" />
                     </div>
 
                     <div class="form-group mb-0 egr-f-hasta">
                         <label class="egresos-filtro-label">Hasta</label>
-                        <input type="datetime-local" step="1" name="fechaHasta" id="filtroHastaEgreso" value="@fechaHasta.ToString("yyyy-MM-ddTHH:mm:ss")" class="form-control" />
+                        <input type="datetime-local" name="fechaHasta" id="filtroHastaEgreso" value="@fechaHasta.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" />
                     </div>
 
                     @* Corte de renglon: solo existe en escritorio angosto (en el resto display:none, no es item de la grilla). *@
@@ -139,6 +151,16 @@
                         </select>
                     </div>
 
+                    <div class="form-group mb-0 egr-f-atencion">
+                        <label class="egresos-filtro-label">Atención</label>
+                        <select name="filtroAtencion" id="filtroAtencionEgreso" class="form-control">
+                            <option value="todos" selected="@(filtroAtencion == "todos" ? "selected" : null)">Todos</option>
+                            <option value="requieren" selected="@(filtroAtencion == "requieren" ? "selected" : null)">Requieren atención</option>
+                            <option value="sinatender" selected="@(filtroAtencion == "sinatender" ? "selected" : null)">Sin atender</option>
+                            <option value="atendidos" selected="@(filtroAtencion == "atendidos" ? "selected" : null)">Atendidos</option>
+                        </select>
+                    </div>
+
                     <div class="form-group mb-0 egresos-filtro-accion">
                         <label class="egresos-filtro-label d-none d-lg-block">&nbsp;</label>
                         <button type="submit" class="btn btn-primary btn-block" id="btnBuscarEgresosCaja">
@@ -174,6 +196,19 @@
 </div>
 
 @Html.Partial("~/Views/Shared/_FiltrosCompactosStyles.cshtml")
+@if (!sinPermiso)
+{
+    @await Html.PartialAsync("~/Views/Shared/_FiltrosCelular.cshtml")
+
+    @* Token para marcar atendido (egresos-atencion.js) y eliminar. Fuera del form de filtros: ese form viaja por GET. *@
+    <div class="d-none">@Html.AntiForgeryToken()</div>
+
+    @if (eliminarEgresoVm != null)
+    {
+        @* Mismo flujo de eliminacion que Compras / Stock / Movimientos. El boton propio queda oculto: lo dispara el de cada fila. *@
+        <div class="d-none">@await Html.PartialAsync("~/Views/Shared/_EliminarRegistro.cshtml", eliminarEgresoVm)</div>
+    }
+}
 
 <style>
     .egresos-page {
@@ -369,7 +404,8 @@
         body.app-shell .egresos-top .egr-f-tipo { order: 5; }
         body.app-shell .egresos-top .egr-f-descripcion { order: 6; }
         body.app-shell .egresos-top .egr-f-gasto { order: 7; }
-        body.app-shell .egresos-top .egresos-filtro-accion { order: 8; }
+        body.app-shell .egresos-top .egr-f-atencion { order: 8; }
+        body.app-shell .egresos-top .egresos-filtro-accion { order: 9; }
 
         /* El renglon de la alerta de fechas queda vacio en escritorio (la alerta es .fc-alerta): se saca para que no sume el gap. */
         body.app-shell .egresos-top .egresos-filtros-row { display: none; }
@@ -490,13 +526,68 @@
         }
     }
 
-    /* Ventana ancha (>= 1550 px; con el menu lateral quedan ~1300 px utiles): los 8 campos entran en UNA fila. Desde/Hasta de ancho fijo para
-       que se vea la fecha con segundos ("31/10/2026 23:59:59" y el icono del calendario); el resto reparte lo que queda. */
+    /* Ventana ancha (>= 1550 px; con el menu lateral quedan ~1300 px utiles): los 9 campos entran en UNA fila. Desde/Hasta de ancho fijo para
+       que se vea la fecha con hora ("31/10/2026 23:59" y el icono del calendario); el resto reparte lo que queda. */
     @@media (min-width: 1550px) {
         .egresos-filtros-grid {
-            grid-template-columns: 14.5rem 14.5rem minmax(7rem, 1fr) minmax(7rem, 1fr) minmax(7rem, 1fr) minmax(8rem, 1.4fr) 7.5rem 5.5rem;
+            grid-template-columns: 12.5rem 12.5rem minmax(6rem, 1fr) minmax(6rem, 1fr) minmax(6rem, 1fr) minmax(7rem, 1.4fr) 7.5rem 8.5rem 5.5rem;
         }
     }
+
+    @@media (min-width: 1200px) and (max-width: 1549.98px) {
+        /* Con el campo Atencion son 9 items: dos renglones de 5 y 4 (en 4 columnas Buscar quedaba solo en un tercero). */
+        .egresos-filtros-grid {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+
+        /* Con el cartel "Sin atender" la barra no entraba en un renglon: "Ver eliminados" queda solo con el icono. */
+        body.app-shell .egresos-top .egr-lbl-eliminados { display: none; }
+    }
+
+    @@media (min-width: 1200px) and (max-width: 1399.98px) {
+        body.app-shell .egresos-top .egr-chip-alcance { display: none; }
+    }
+
+    /* Columna Atencion: casilla para marcar, o quien y cuando. */
+    .egr-atencion {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        padding: .12rem .45rem;
+        border: 1px solid;
+        border-radius: .4rem;
+        background: transparent;
+        font-size: .76rem;
+        line-height: 1.2;
+        text-align: left;
+    }
+
+    .egr-marcar { border-color: #b45309; color: #92400e; font-weight: 600; }
+    .egr-atendido { border-color: #15803d; color: #166534; }
+    .egr-atencion-aviso { margin-top: .15rem; font-size: .7rem; color: #92400e; }
+    .egr-sin-atencion { color: #adb5bd; }
+
+    .egresos-chip-sinatender {
+        align-self: center;
+        padding: .18rem .65rem;
+        border: 1px solid #b45309;
+        border-radius: 999px;
+        color: #92400e;
+        font-size: .78rem;
+        white-space: nowrap;
+    }
+
+    .egreso-historial-lista { list-style: none; margin: .35rem 0 0; padding: 0; font-size: .78rem; }
+    .egreso-historial-lista li { padding: .18rem 0; border-top: 1px dashed #dee2e6; }
+
+    html.dark-mode .egr-marcar, body.dark-mode .egr-marcar,
+    html.dark-mode .egr-atencion-aviso, body.dark-mode .egr-atencion-aviso,
+    html.dark-mode .egresos-chip-sinatender, body.dark-mode .egresos-chip-sinatender { color: #fbbf24; border-color: #fbbf24; }
+    html.dark-mode .egr-atendido, body.dark-mode .egr-atendido { color: #4ade80; border-color: #4ade80; }
+    html.dark-mode .egreso-historial-lista li, body.dark-mode .egreso-historial-lista li { border-top-color: #374151; }
+
+    #modalAtencionEgreso { font-size: .86rem; }
+    #modalAtencionEgreso .atn-monto { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
     /* Importe con la misma letra que las demas columnas (antes 1.2 rem en negrita por custom.css .egreso-monto); numeros alineados en columna. */
     .egresos-page .egresos-tabla-desktop .egreso-monto {
@@ -529,7 +620,15 @@
         .egresos-page table.tabla-cards > tbody > tr > td.egr-c-detalle { order: 2; }
         .egresos-page table.tabla-cards > tbody > tr > td.egr-c-sucursal,
         .egresos-page table.tabla-cards > tbody > tr > td.egr-c-creado { order: 3; }
+        .egresos-page table.tabla-cards > tbody > tr > td.egr-c-atencion { order: 4; }
         .egresos-page table.tabla-cards > tbody > tr > td.cc-acciones { order: 9; }
+
+        .egresos-page table.tabla-cards .egr-atencion {
+            width: 100%;
+            justify-content: center;
+            min-height: 2.2rem;
+            font-size: .84rem;
+        }
 
         /* Importes alineados en columna entre tarjetas. */
         .egresos-page table.tabla-cards > tbody > tr > td.egr-c-monto {
@@ -588,7 +687,8 @@
         body.app-shell .fc-top.fc-angosto .egr-corte-2 { order: 7; }
         body.app-shell .fc-top.fc-angosto .fc-card .form-group.egr-f-descripcion { order: 8; flex: 2 1 12rem; }
         body.app-shell .fc-top.fc-angosto .fc-card .form-group.egr-f-gasto { order: 9; flex: 1 1 9rem; }
-        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egresos-filtro-accion { order: 10; flex: 0 0 auto; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egr-f-atencion { order: 10; flex: 1 1 11rem; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egresos-filtro-accion { order: 11; flex: 0 0 auto; }
 
         /* Items / Total en una linea junto a "Vista completa" (mismo recurso que >= 1200 px): #tablaEgresosCaja se disuelve para que el
            resumen y la tabla sean items de la barra. Sin esto la tabla se agranda a su ancho natural (la barra es flex) y se sale de la ventana. */
@@ -628,6 +728,42 @@
             min-width: 0;
         }
     }
+
+    /* ---- Celular (< 768 px), como Movimientos: filtros plegados; abiertos, Desde y Hasta en un renglon cada uno con la etiqueta a la
+       izquierda y el resto de a dos. Va al final: tiene que ganarle al bloque de escritorio angosto cuando la ventana es de menos de 768. ---- */
+    @@media (max-width: 767.98px) {
+        body.app-shell .fc-top.fc-angosto [data-filtros-celular] .egresos-filtros-stack { display: flex; flex-direction: column; gap: .35rem; }
+        body.app-shell .fc-top.fc-angosto [data-filtros-celular] .egresos-filtros-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: .35rem .45rem !important;
+            align-items: end;
+        }
+        body.app-shell .fc-top.fc-angosto .egr-corte { display: none !important; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egr-f-desde { order: 1; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egr-f-hasta { order: 2; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egr-f-sucursal { order: 3; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egr-f-usuario { order: 4; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egr-f-tipo { order: 5; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egr-f-gasto { order: 6; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egr-f-atencion { order: 7; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egr-f-descripcion { order: 8; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group.egresos-filtro-accion { order: 9; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group:is(.egr-f-desde, .egr-f-hasta) { display: flex; align-items: center; gap: .5rem; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group:is(.egr-f-desde, .egr-f-hasta) > label { flex: 0 0 3rem; margin: 0; }
+        body.app-shell .fc-top.fc-angosto .fc-card .form-group:is(.egr-f-desde, .egr-f-hasta) > input { flex: 1 1 auto; min-width: 0; }
+
+        /* Items y Total en la misma tira que "Vista completa"; el cartel "Sin atender" baja al renglon siguiente. El resumen se
+           disuelve (display:contents) para que cada pieza se acomode sola y el importe nunca se salga de su recuadro. */
+        body.app-shell .fc-top.fc-angosto > .egresos-tabla-host { display: contents; }
+        body.app-shell .fc-top.fc-angosto .egresos-tabla-host > .egresos-resumen { display: contents; }
+        body.app-shell .fc-top.fc-angosto .egresos-tabla-host > .egresos-resumen > div { order: 4; flex: 0 0 auto; display: flex; align-items: baseline; gap: .35rem; min-width: 0; margin: 0; padding: .22rem .5rem; white-space: nowrap; }
+        body.app-shell .fc-top.fc-angosto .egresos-tabla-host > .egresos-resumen :is(span, strong) { display: inline; margin: 0; }
+        body.app-shell .fc-top.fc-angosto .egresos-tabla-host > .egresos-resumen > .egresos-chip-sinatender { order: 6; flex: 0 0 auto; }
+        body.app-shell .fc-top.fc-angosto .egresos-tabla-host > .egresos-resumen > div > * { display: inline; margin: 0; }
+        body.app-shell .fc-top.fc-angosto > .fc-vista { order: 5; margin-left: auto !important; }
+        body.app-shell .fc-top.fc-angosto .egresos-tabla-host > :not(.egresos-resumen) { order: 10; flex: 0 0 100%; max-width: 100%; min-width: 0; }
+    }
 </style>
 
 <div class="modal fade" id="modalEgresoCaja" tabindex="-1" role="dialog" aria-hidden="true">
@@ -657,6 +793,34 @@
             </div>
             <div class="modal-body" id="contenedorTiposEgresoCaja">
                 <div class="p-4 text-center text-muted">Cargando...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalAtencionEgreso" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title" id="atnTitulo">Marcar atendido</h6>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body py-2">
+                <div class="font-weight-bold" id="atnTipo"></div>
+                <div class="text-muted small" id="atnFechaEgreso"></div>
+                <div class="atn-monto" id="atnMonto"></div>
+                <div class="mt-2" id="atnInfo"></div>
+                <div class="mt-2 d-none" id="atnCampoFecha">
+                    <label class="small font-weight-bold text-muted mb-1" for="atnFecha">Fecha y hora de atención</label>
+                    <input type="datetime-local" class="form-control form-control-sm" id="atnFecha" />
+                </div>
+                <button type="button" class="btn btn-link btn-sm p-0 mt-1" id="atnCambiarFecha">Cambiar fecha de atención</button>
+                <div class="alert alert-danger py-1 px-2 small d-none mt-2 mb-0" id="atnError" role="alert"></div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-outline-danger btn-sm mr-auto d-none" id="atnQuitar">Quitar atendido</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal" id="atnCancelar">Cancelar</button>
+                <button type="button" class="btn btn-success btn-sm" id="atnOk">OK</button>
             </div>
         </div>
     </div>
@@ -699,8 +863,11 @@
                 };
             }
 
+            // La vista "todos los sin atender" arma un rango enorme: no se guarda como el filtro de la persona.
+            var vistaPendientes = /[?&]todasLasFechas=true/i.test(window.location.search);
+
             function saveState() {
-                if (!form || !window.sessionStorage) return;
+                if (!form || !window.sessionStorage || vistaPendientes) return;
                 window.sessionStorage.setItem(storageKey, JSON.stringify(buildState()));
             }
 
@@ -717,8 +884,9 @@
                     if (state.idUsuario) params.set("idUsuario", state.idUsuario);
                     if (state.idTipoEgresoCaja) params.set("idTipoEgresoCaja", state.idTipoEgresoCaja);
                     if (state.descripcion) params.set("descripcion", state.descripcion);
-                    if (state.fechaDesde) params.set("fechaDesde", state.fechaDesde);
-                    if (state.fechaHasta) params.set("fechaHasta", state.fechaHasta);
+                    // Hasta 2026-12-08 las fechas se guardaban con segundos: el campo ya no los acepta.
+                    if (state.fechaDesde) params.set("fechaDesde", String(state.fechaDesde).slice(0, 16));
+                    if (state.fechaHasta) params.set("fechaHasta", String(state.fechaHasta).slice(0, 16));
 
                     var query = params.toString();
                     if (query) {
@@ -754,7 +922,11 @@
             tiposOpciones: '@Url.Action("TiposEgresoCajaOpciones", "Cajas")',
             tipoFormulario: '@Url.Action("AddOrEditTipoEgresoCaja", "Cajas")',
             tipoGuardar: '@Url.Action("GuardarTipoEgresoCaja", "Cajas")',
-            tipoEliminar: '@Url.Action("EliminarTipoEgresoCaja", "Cajas")'
+            tipoEliminar: '@Url.Action("EliminarTipoEgresoCaja", "Cajas")',
+            marcarAtendido: '@Url.Action("MarcarEgresoAtendido", "Cajas")',
+            cambiarFechaAtencion: '@Url.Action("CambiarFechaAtencionEgreso", "Cajas")',
+            quitarAtendido: '@Url.Action("QuitarEgresoAtendido", "Cajas")',
+            historial: '@Url.Action("HistorialEgresoCaja", "Cajas")'
         };
 
         window.EgresosCajaPermisos = {
@@ -768,4 +940,5 @@
     </script>
 <script src="@Url.Content("~/Scripts/app/money-input-mask.js")" asp-append-version="true"></script>
 <script src="@Url.Content("~/Scripts/app/egresos-caja.js")" asp-append-version="true"></script>
+<script src="@Url.Content("~/Scripts/app/egresos-atencion.js")" asp-append-version="true"></script>
 }

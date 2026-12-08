@@ -40,7 +40,8 @@ namespace Contratos
         ResultadoReapertura reabrirCierreCaja(int idCierre, int idUsuarioEjecutor, string usuarioEjecutor, string motivo);
 
         DataTable obtenerTiposEgresoCaja(string buscarText, int idTipoEgreso);
-        void addOrEditTipoEgreso(int id, string tipoEgresoCaja, bool esGasto);
+        // Devuelve el id del tipo (el nuevo si era un alta).
+        int addOrEditTipoEgreso(int id, string tipoEgresoCaja, bool esGasto);
         void eliminarTipoEgreso(int id);
 
         DataTable obtenerEgresosCaja(int idSucursal, int idUsuario, int idTipoEgresoCaja, string texto, DateTime fechaDesde, DateTime fechaHasta);
@@ -50,8 +51,9 @@ namespace Contratos
         // el cajero al cerrar caja"). Solo Postgres: en SQL Server SoportaAuditoriaEgresos es false,
         // modificarEgresoCajaConHistorial solo guarda el egreso (como siempre) y no hay modificaciones que consultar.
         bool SoportaAuditoriaEgresos { get; }
-        // Guarda la modificacion de un egreso EXISTENTE (nuevo.Id > 0) y el registro antes/despues en una sola transaccion.
-        Entidades.EgresoCaja modificarEgresoCajaConHistorial(Entidades.EgresoCaja anterior, Entidades.EgresoCaja nuevo, int idUsuarioAutor, string usuarioAutor);
+        // Guarda la modificacion de un egreso EXISTENTE (nuevo.Id > 0) y el registro antes/despues en una sola transaccion
+        // (la propia, o la de unitOfWork si viene).
+        Entidades.EgresoCaja modificarEgresoCajaConHistorial(Entidades.EgresoCaja anterior, Entidades.EgresoCaja nuevo, int idUsuarioAutor, string usuarioAutor, Contratos.IUnitOfWork unitOfWork = null);
         // Modificaciones que hizo el propio dueno (idusuario = creadoporegreso = idDueno) de egresos de esa sucursal cuya fecha
         // antes O despues del cambio cae en [desde, hasta]; la mas vieja primero. Columnas: ver CierreCajaPg.
         DataTable obtenerModificacionesEgresosDelDueno(int idDueno, int idSucursal, DateTime desde, DateTime hasta);
@@ -62,6 +64,30 @@ namespace Contratos
         Entidades.EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID);
         float getMontoEgresosCajaVendedor(Entidades.CierreCaja oCierre);
         DataTable getEgresosCajaVendedor(Entidades.CierreCaja oCierre);
+
+        // ===== Atencion, historial y eliminacion de egresos (2026-12-08, ver docs/DECISIONS.md) -- los dos motores. =====
+        // Mismo criterio que ICompraRepository: Postgres devuelve una unidad de trabajo; SQL Server null (TransactionScope).
+        IUnitOfWork IniciarUnitOfWork();
+        // Ids de los tipos que hoy requieren atencion.
+        List<int> obtenerTiposEgresoConAtencion();
+        // requiere = true agrega la marca (si no estaba; conserva la fecha original); false la quita.
+        void guardarAtencionTipoEgreso(int idTipoEgresoCaja, bool requiere, int idUsuario);
+        // Una entrada por cada egreso que requiere atencion o ya fue atendido (los demas no vienen).
+        List<Entidades.AtencionEgresoCaja> obtenerAtencionEgresos(List<int> idsEgreso);
+        // Pendientes de todas las fechas (desde = null) o a partir de "desde"; idSucursal 0 = todas.
+        Entidades.ResumenEgresosSinAtender obtenerResumenSinAtender(int idSucursal, DateTime? desde);
+        // false si ya estaba atendido. El monto atendido lo toma del propio egreso.
+        bool insertarAtencionEgreso(int idEgreso, DateTime fechaAtencion, int idUsuario, IUnitOfWork unitOfWork);
+        // false si no estaba atendido.
+        bool cambiarFechaAtencionEgreso(int idEgreso, DateTime fechaAtencion, IUnitOfWork unitOfWork);
+        bool quitarAtencionEgreso(int idEgreso, IUnitOfWork unitOfWork);
+        void registrarHistorialEgreso(Entidades.HistorialEgresoCaja linea, IUnitOfWork unitOfWork);
+        // Mas vieja primero.
+        List<Entidades.HistorialEgresoCaja> obtenerHistorialEgreso(int idEgreso);
+        List<Entidades.HistorialEgresoCaja> obtenerHistorialEgresos(DateTime desde, DateTime hasta);
+        // Borra un egreso PURO (sin compra ni vinculo, tipo no reservado de cta cte / pago electronico / pago-cobro), su marca de
+        // atencion y guarda la foto en auditoriaeliminaciones. Devuelve el id de la auditoria, o 0 si no borro nada.
+        int eliminarEgresoCaja(int idEgreso, Entidades.AuditoriaEliminacion auditoria, IUnitOfWork unitOfWork);
 
         CambioSucursalCajaPreview obtenerPreviewCambioSucursalCaja(Entidades.CierreCaja cierreCaja, int idSucursalNueva);
         CambioSucursalCajaResultado cambiarSucursalCaja(Entidades.CierreCaja cierreCaja, int idSucursalNueva, int idUsuarioEjecutor, string usuarioEjecutor);

@@ -1,5 +1,5 @@
-// Consulta de los registros eliminados (Compras, Stock y Movimientos): quien los elimino, cuando, el motivo y todo lo que tenian.
-// Solo administradores. La eliminacion en si vive en Compras/Stock/Movimientos (accion Eliminar). Ver docs/DECISIONS.md
+// Consulta de los registros eliminados (Compras, Stock, Movimientos y Egresos de caja): quien los elimino, cuando, el motivo y todo lo que tenian.
+// Solo administradores. La eliminacion en si vive en cada modulo (accion Eliminar). Ver docs/DECISIONS.md
 // "Eliminar compras, stock y movimientos".
 using System;
 using System.Collections.Generic;
@@ -22,7 +22,10 @@ namespace WebCore.Controllers
             _auditoriaN = WebCore.Infrastructure.NegocioFactory.CrearAuditoriaEliminaciones(sesion.Empresa);
         }
 
-        // Modulos cuyos eliminados puede ver quien esta logueado: el admin los tres; el resto, los de los modulos que puede modificar
+        // Cantidad de modulos con eliminados: quien ve todos se resuelve con una sola consulta.
+        private const int TotalModulos = 4;
+
+        // Modulos cuyos eliminados puede ver quien esta logueado: el admin todos; el resto, los de los modulos que puede modificar
         // (todos los eliminados de ese modulo, no solo los suyos). Ver EliminacionRegistroWeb.PuedeVerEliminados.
         private List<string> ModulosPermitidos()
         {
@@ -48,7 +51,8 @@ namespace WebCore.Controllers
             string moduloNormalizado = (modulo ?? "").Trim().ToUpperInvariant();
             if (moduloNormalizado != Entidades.AuditoriaEliminacion.ModuloCompra
                 && moduloNormalizado != Entidades.AuditoriaEliminacion.ModuloStock
-                && moduloNormalizado != Entidades.AuditoriaEliminacion.ModuloMovimiento)
+                && moduloNormalizado != Entidades.AuditoriaEliminacion.ModuloMovimiento
+                && moduloNormalizado != Entidades.AuditoriaEliminacion.ModuloEgreso)
                 moduloNormalizado = "";
             // Un modulo que el usuario no puede ver se ignora (como si no se hubiera pedido).
             if (moduloNormalizado != "" && !permitidos.Contains(moduloNormalizado))
@@ -56,7 +60,7 @@ namespace WebCore.Controllers
 
             // Sin modulo elegido: el admin ve todo en una consulta; quien no es admin, la union de los modulos que puede ver.
             DataTable dt;
-            if (moduloNormalizado == "" && permitidos.Count < 3)
+            if (moduloNormalizado == "" && permitidos.Count < TotalModulos)
             {
                 dt = new DataTable();
                 foreach (string m in permitidos)
