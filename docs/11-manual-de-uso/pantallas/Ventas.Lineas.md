@@ -35,6 +35,20 @@ Se aplican en el momento, junto con los demás filtros, y también en **PDF y Ex
 
 Los filtros se combinan: si elegís *Con recargo* y esas líneas pertenecen a una venta anulada, el total puede dar cero porque cada línea se compensa con su anulación.
 
+## Peso y tara de balanza (desde 2026-12-07)
+Se aplican en el momento, junto con los demás filtros, y también en **PDF y Excel**. Solo tienen sentido en productos pesables. **Peso** aparece solo si está cargada la fecha desde la que se marca el peso de balanza (ver [Configuraciones](ayuda:referencia/configuraciones)) y vale para las ventas desde esa fecha; **Tara de balanza** aparece con la base Postgres y el registro de taras prendido.
+
+**Peso**
+- **De balanza**: líneas cuyo peso se leyó de la balanza (dibujo de balanza **verde** junto a los kg).
+- **A mano**: líneas pesables con la cantidad escrita a mano o tomada de un código de balanza (dibujo **gris**).
+
+**Tara de balanza**
+- **Con tara**: líneas que el POS marcó como vendidas con una tara puesta, confirmadas o posibles. Llevan la marca **Tara confirmada** o **Tara posible** y los kg de la tara.
+- **Solo confirmadas**: solo las que se agregaron con la balanza en negativo o con el aviso rojo del POS.
+- **Posible** quiere decir que la línea se pesó con la tara puesta, pero el negativo apareció recién después: hay que revisarla, no es seguro que esté mal. El detalle de cada caso está en **Actividades** (filtro «Solo taras de balanza»).
+- Si en una venta hay dos líneas iguales (mismo producto y mismo peso), la marca puede quedar en cualquiera de las dos.
+- En **Ver solo líneas** no se ve el dibujo de balanza (los filtros sí se aplican).
+
 ## Aviso de búsqueda pesada
 Antes de cargar un período grande (desde **1.500 líneas**, configurable) aparece *Esta búsqueda puede demorar* con la cantidad: **Cambiar el período** no carga nada; **Buscar igual** carga, y la pantalla puede dejar de responder (esperá, sin cerrar ni recargar). Aparece al tocar *Buscar*, al cambiar la sucursal y al tocar *Volver* (que cuenta ventas). La cantidad no descuenta el filtro de Producto, Cliente ni Vendedor. Si no se puede contar, busca sin preguntar. Solo con base Postgres.
 

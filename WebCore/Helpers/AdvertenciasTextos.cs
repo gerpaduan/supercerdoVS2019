@@ -47,6 +47,36 @@ namespace WebCore.Helpers
             }
         }
 
+        // Que paso en un episodio de tara de balanza (ver docs/DECISIONS.md "Taras de balanza"), para Actividades y el detalle.
+        public static string TipoTaraBalanza(string tipo)
+        {
+            switch (tipo)
+            {
+                case Entidades.TaraBalanzaEpisodio.TipoCruceSinCero: return "se pesó con la tara puesta (el peso pasó de negativo a positivo sin parar en cero)";
+                case Entidades.TaraBalanzaEpisodio.TipoVentaPreviaANegativo: return "productos pesados con la tara puesta antes de que apareciera el negativo";
+                case Entidades.TaraBalanzaEpisodio.TipoTaraQuitadaEnNegativo: return "se quitó la tara cuando el negativo todavía no llegaba a la tara";
+                default: return tipo ?? "";
+            }
+        }
+
+        // Como termino el episodio de tara.
+        public static string MotivoCierreTara(string motivo)
+        {
+            switch (motivo)
+            {
+                case Entidades.TaraBalanzaEpisodio.MotivoCero: return "la balanza volvió a cero";
+                case Entidades.TaraBalanzaEpisodio.MotivoTaraBorrada: return "se borró la tara estando en negativo";
+                case Entidades.TaraBalanzaEpisodio.MotivoCierrePestana: return "se cerró la pantalla con la tara puesta";
+                case Entidades.TaraBalanzaEpisodio.MotivoSalida: return "se salió de la pantalla con la tara puesta";
+                default: return motivo ?? "";
+            }
+        }
+
+        public static string PantallaTara(string pantalla)
+        {
+            return pantalla == Entidades.TaraBalanzaEpisodio.PantallaExpendio ? "Expendios" : "Ventas";
+        }
+
         // Nombre del tipo de evento de un borrador de Compras/Stock/Movimientos/Embutidos, para la linea
         // de tiempo de su detalle. Mismos valores de string que TipoEvento (CIERRE_PESTANA/LOGOUT/
         // RECUPERADA/DESCARTADA, sin CIERRE_CAJA: estos modulos no tienen caja), texto distinto porque no

@@ -1,5 +1,6 @@
 // Clasifica las lineas de una venta para los filtros "Descuento / recargo" y "Anulaciones" de Ventas > Lineas
-// (2026-11-27, ver docs/DECISIONS.md). La usan la pantalla (marcas y atributos de cada fila) y los exports (filtrado).
+// (2026-11-27, ver docs/DECISIONS.md) y, desde 2026-12-07, "Peso" (balanza / a mano) y "Tara de balanza" (ver
+// docs/DECISIONS.md "Taras de balanza"). La usan la pantalla (marcas y atributos de cada fila) y los exports (filtrado).
 // El filtrado en pantalla lo hace lineas-agrupadas.js con las mismas reglas. Sin dependencias de base: tiene tests.
 using System;
 using System.Collections.Generic;
@@ -18,6 +19,11 @@ namespace WebCore.Services
         public string TipoAnulacion { get; set; } = "";
         // Entra en "Solo lo anulado": una fila por item anulado.
         public bool SoloAnulado { get; set; }
+        // "bal" = peso leido de la balanza, "mano" = cargado a mano, "" = sin dato confiable (venta vieja o no pesable).
+        public string Peso { get; set; } = "";
+        // "confirmada" / "posible" = vendida con una tara de balanza puesta (registro del POS); "" = sin tara.
+        public string Tara { get; set; } = "";
+        public decimal TaraKg { get; set; }
     }
 
     // Resultado de una venta completa.
@@ -26,7 +32,19 @@ namespace WebCore.Services
         public bool ConAnulacion { get; set; }
         // Todo lo cargado quedo anulado (la venta cancelada desde el POS queda asi).
         public bool Cancelada { get; set; }
+        // Alguna linea se vendio con tara de balanza (y si alguna esta confirmada); alguna linea pesable se cargo a mano.
+        public bool ConTara { get; set; }
+        public bool ConTaraConfirmada { get; set; }
+        public bool ConLineasAMano { get; set; }
         public Dictionary<LineaVenta, LineaVentaMarcas> Lineas { get; } = new Dictionary<LineaVenta, LineaVentaMarcas>();
+    }
+
+    // Marca de una venta entera para el filtro "Balanza" de Ventas (listado): tara ("confirmada" / "posible" / "") y
+    // si tiene lineas pesables cargadas a mano.
+    public class LineasVentaMarcaVenta
+    {
+        public string Tara { get; set; } = "";
+        public bool ConLineasAMano { get; set; }
     }
 
     public static class LineasVentaClasificacion
@@ -38,6 +56,16 @@ namespace WebCore.Services
         public const string Contra = "contra";
         public const string VentasConAnulaciones = "ventas";
         public const string SoloAnulado = "solo";
+        public const string PesoBalanza = "bal";
+        public const string PesoAMano = "mano";
+        public const string TaraConfirmada = "confirmada";
+        public const string TaraPosible = "posible";
+        // Valores del filtro "Tara de balanza": cualquier tara o solo las confirmadas.
+        public const string FiltroConTara = "con";
+        public const string FiltroTaraConfirmada = "confirmada";
+
+        // Tolerancia para reconocer la linea de venta de una tara registrada (mismo producto y mismos kg).
+        private const decimal ToleranciaKgTara = 0.0005m;
 
         // Diferencias menores son ruido de los float con los que se guardan precio y porcentaje.
         private const float BonificacionMinima = 0.005f;
@@ -78,8 +106,24 @@ namespace WebCore.Services
             return limpio == VentasConAnulaciones || limpio == SoloAnulado ? limpio : "";
         }
 
+        public static string NormalizarFiltroPeso(string? valor)
+        {
+            string limpio = (valor ?? "").Trim().ToLowerInvariant();
+            return limpio == PesoBalanza || limpio == PesoAMano ? limpio : "";
+        }
+
+        public static string NormalizarFiltroTara(string? valor)
+        {
+            string limpio = (valor ?? "").Trim().ToLowerInvariant();
+            return limpio == FiltroConTara || limpio == FiltroTaraConfirmada ? limpio : "";
+        }
+
         // Recibe TODAS las lineas de la venta (antes de cualquier filtro): la anulacion se reconoce por la pareja.
-        public static VentaMarcas Clasificar(IReadOnlyCollection<LineaVenta> lineas)
+        // marcaBalanzaConfiable: la venta es de cuando el POS ya guardaba bien si el peso vino de la balanza
+        // (BalanzaTaraSettings.MarcaBalanzaConfiable); sin eso no hay marca de peso. taras: lineas registradas como
+        // vendidas con tara para ESTA venta (ITaraBalanzaRepository.ListarLineasConVenta); se enlazan por producto y kg.
+        public static VentaMarcas Clasificar(IReadOnlyCollection<LineaVenta> lineas, bool marcaBalanzaConfiable = false,
+            IReadOnlyCollection<TaraBalanzaLinea>? taras = null)
         {
             var resultado = new VentaMarcas();
             var ids = new HashSet<int>(lineas.Select(l => l.IdLineaVenta));
@@ -102,16 +146,54 @@ namespace WebCore.Services
                 };
             }
 
+            foreach (var linea in lineas)
+            {
+                // Peso: solo productos pesables de ventas con el dato confiable. Los renglones de anulacion no cuentan.
+                if (marcaBalanzaConfiable && linea.Corte != null && linea.Corte.Pesable && !LineaVenta.esAnulado(linea.Estado))
+                    resultado.Lineas[linea].Peso = linea.PesoBalanza ? PesoBalanza : PesoAMano;
+            }
+            AsignarTaras(lineas, resultado, taras);
+
+            resultado.ConTara = resultado.Lineas.Values.Any(m => m.Tara != "");
+            resultado.ConTaraConfirmada = resultado.Lineas.Values.Any(m => m.Tara == TaraConfirmada);
+            resultado.ConLineasAMano = resultado.Lineas.Values.Any(m => m.Peso == PesoAMano);
             resultado.ConAnulacion = resultado.Lineas.Values.Any(m => m.TipoAnulacion == Contra);
             resultado.Cancelada = resultado.Lineas.Values.Any(m => m.TipoAnulacion == Original)
                 && resultado.Lineas.Values.All(m => m.TipoAnulacion != "");
             return resultado;
         }
 
+        // Enlaza cada tara registrada con una linea de la venta: mismo producto (idcorte) y mismos kg, la primera linea
+        // pesada en balanza todavia sin asignar (si no hay, cualquiera sin asignar). Con dos lineas identicas puede
+        // marcarse la otra: riesgo aceptado (no cambia importes; ver docs/DECISIONS.md "Taras de balanza"). Confirmada
+        // pisa a posible si la misma linea aparece en dos registros.
+        private static void AsignarTaras(IReadOnlyCollection<LineaVenta> lineas, VentaMarcas resultado, IReadOnlyCollection<TaraBalanzaLinea>? taras)
+        {
+            if (taras == null || taras.Count == 0) return;
+            var asignadas = new HashSet<LineaVenta>();
+            foreach (var tara in taras.OrderBy(t => t.Estado == TaraBalanzaLinea.EstadoConfirmada ? 0 : 1))
+            {
+                var candidatas = lineas.Where(l => !asignadas.Contains(l) && !LineaVenta.esAnulado(l.Estado)
+                    && l.Corte != null && l.Corte.IdCorte == tara.IdCorte
+                    && Math.Abs((decimal)l.CantKg - tara.CantKg) < ToleranciaKgTara).ToList();
+                var linea = candidatas.FirstOrDefault(l => l.PesoBalanza) ?? candidatas.FirstOrDefault();
+                if (linea == null) continue;
+
+                asignadas.Add(linea);
+                var marcas = resultado.Lineas[linea];
+                marcas.Tara = tara.Estado == TaraBalanzaLinea.EstadoConfirmada ? TaraConfirmada : TaraPosible;
+                marcas.TaraKg = tara.KgRealPosible - tara.CantKg;
+            }
+        }
+
         // Mismas reglas que lineMatchesFilters de lineas-agrupadas.js. Los filtros llegan ya normalizados.
-        public static bool Coincide(LineaVentaMarcas linea, bool ventaConAnulacion, string filtroDescuento, string filtroAnulaciones)
+        public static bool Coincide(LineaVentaMarcas linea, bool ventaConAnulacion, string filtroDescuento, string filtroAnulaciones,
+            string filtroPeso = "", string filtroTara = "")
         {
             if (filtroDescuento != "" && linea.TipoDescuento != filtroDescuento) return false;
+            if (filtroPeso != "" && linea.Peso != filtroPeso) return false;
+            if (filtroTara == FiltroConTara && linea.Tara == "") return false;
+            if (filtroTara == FiltroTaraConfirmada && linea.Tara != TaraConfirmada) return false;
             if (filtroAnulaciones == SoloAnulado) return linea.SoloAnulado;
             return filtroAnulaciones != VentasConAnulaciones || ventaConAnulacion;
         }

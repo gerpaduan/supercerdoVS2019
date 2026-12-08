@@ -547,6 +547,8 @@
             const textoVendedor = (picker.getTexto(buscadorVendedor) || "").toLowerCase();
             const formasPagoSeleccionadas = getSeleccionados(filtroFormaPagoChecks);
             const tiposSeleccionados = getSeleccionados(filtroTipoComprobanteChecks);
+            // Filtro "Balanza" de Ventas (taras de balanza / lineas a mano); no existe en Facturas ni en Mis ventas.
+            const filtroBalanza = document.getElementById("filtroBalanzaVentas")?.value || "";
 
             let total = 0;
             let cant = 0;
@@ -566,7 +568,12 @@
                     : (!textoVendedor || vendedor.includes(textoVendedor));
                 const coincideFormaPago = formasPagoSeleccionadas.length === 0 || formasPagoSeleccionadas.includes(formaPago);
                 const coincideTipo = tiposSeleccionados.length === 0 || tiposSeleccionados.includes(tipoComprobante);
-                const mostrar = coincideCliente && coincideVendedor && coincideFormaPago && coincideTipo;
+                const tara = item.dataset.tara || "";
+                const coincideBalanza = !filtroBalanza
+                    || (filtroBalanza === "tara" && tara !== "")
+                    || (filtroBalanza === "confirmada" && tara === "confirmada")
+                    || (filtroBalanza === "mano" && item.dataset.aMano === "1");
+                const mostrar = coincideCliente && coincideVendedor && coincideFormaPago && coincideTipo && coincideBalanza;
 
                 item.style.display = mostrar ? "" : "none";
 
@@ -663,6 +670,10 @@
                     aplicarFiltros();
                 }
             });
+        });
+
+        document.getElementById("filtroBalanzaVentas")?.addEventListener("change", function () {
+            if (!esFacturas) aplicarFiltros();
         });
 
         filtroTipoComprobanteChecks.forEach(function (chk) {

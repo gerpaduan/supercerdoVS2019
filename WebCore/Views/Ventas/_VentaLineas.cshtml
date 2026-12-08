@@ -13,6 +13,9 @@
     bool sinTotal = ViewData["VentaLineasSinTotal"] is bool omitirTotal && omitirTotal;
     int cantidadLineas = lineas != null ? lineas.Count() : 0;
     int numeroLinea = 1;
+    // Icono de peso de balanza / a mano solo en ventas desde que el POS guarda bien ese dato (antes siempre era "a mano"):
+    // BalanzaTara:FechaInicioMarcaBalanza, ver docs/DECISIONS.md "Taras de balanza".
+    bool marcaBalanza = WebCore.Helpers.BalanzaTaraSettings.MarcaBalanzaConfiable(Model.FechaVenta);
 }
 
 <div class="vl-lineas">
@@ -37,6 +40,11 @@
                         <span class="vl-cod">cod @linea.Corte.codigo</span>
                     </div>
                     <div class="vl-linea-calc">
+                        @if (marcaBalanza && linea.Corte != null && linea.Corte.Pesable)
+                        {
+                            <i class="fas fa-balance-scale vl-peso @(linea.PesoBalanza ? "vl-peso-on" : "vl-peso-off")" role="img"
+                               aria-label="@(linea.PesoBalanza ? "Peso de balanza" : "Peso a mano")" title="@(linea.PesoBalanza ? "Peso leído de la balanza" : "Peso cargado a mano")"></i>
+                        }
                         @linea.CantKg.ToString("0.###") × @linea.PrecioKg.ToString("C")
                         @if (!string.IsNullOrEmpty(marcaBonificacion))
                         {

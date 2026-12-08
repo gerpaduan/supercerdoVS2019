@@ -254,6 +254,50 @@ namespace WebCore.Controllers
         }
 
         // ------------------------------------------------------------------------------------
+        // Taras de balanza (registro silencioso para el admin, ver docs/DECISIONS.md "Taras de balanza")
+        // ------------------------------------------------------------------------------------
+
+        // El POS cerro un episodio de tara (negativo en la balanza, cruce sin parar en cero, ventas con la tara puesta).
+        // Se guarda para Actividades, sin notificacion. Nunca devuelve un error visible: el cajero no debe enterarse.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult RegistrarTaraBalanzaPOS([FromBody] WebCore.Models.DTO.TaraBalanzaRequest request)
+        {
+            if (!WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado) return BorradorDeshabilitado();
+
+            try
+            {
+                var user = _usuarioActual;
+                if (request == null || user.IdSucursal == 0 || request.IdSucursalPOS != user.IdSucursal) return Json(new { ok = false });
+
+                int idEmpresaSesion = user.IdEmpresa;
+                var operador = ResolverOperadorPOS(request.PosInstanceId, user);
+                int id = WebCore.Services.TaraBalanzaRegistroService.Registrar(request, Entidades.TaraBalanzaEpisodio.PantallaVenta, user, operador,
+                    codigo =>
+                    {
+                        var corte = idEmpresaSesion > 0
+                            ? _oCorteN.findCorteByCodigoEmpresa(codigo, idEmpresaSesion, false)
+                            : _oCorteN.findCorteByCodigo(codigo, false);
+                        return corte == null || (idEmpresaSesion > 0 && corte.IdEmpresa != idEmpresaSesion) ? null : corte;
+                    },
+                    _empresa);
+                return Json(new { ok = true, id });
+            }
+            catch (ArgumentException ex)
+            {
+                // Datos fuera de rango: se descarta el registro (el navegador no reintenta).
+                _logger.LogWarning("Tara de balanza descartada (Ventas/POS): {Motivo}", ex.Message);
+                return Json(new { ok = false });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "No se pudo registrar una tara de balanza del POS de Ventas");
+                Response.StatusCode = 500;
+                return Json(new { ok = false });
+            }
+        }
+
+        // ------------------------------------------------------------------------------------
         // Listado, recuperacion y descarte ("Ver ventas sin cerrar", panel de Ayuda F1)
         // ------------------------------------------------------------------------------------
 

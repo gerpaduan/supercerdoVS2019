@@ -75,6 +75,10 @@ namespace WebCore.Services
             else if (model.FiltroDescuento == LineasVentaClasificacion.PrecioDistinto) partes.Add("Descuento / recargo: Precio distinto al de lista");
             if (model.FiltroAnulaciones == LineasVentaClasificacion.VentasConAnulaciones) partes.Add("Anulaciones: Ventas con anulaciones");
             else if (model.FiltroAnulaciones == LineasVentaClasificacion.SoloAnulado) partes.Add("Anulaciones: Solo lo anulado");
+            if (model.FiltroPeso == LineasVentaClasificacion.PesoBalanza) partes.Add("Peso: De balanza");
+            else if (model.FiltroPeso == LineasVentaClasificacion.PesoAMano) partes.Add("Peso: A mano");
+            if (model.FiltroTara == LineasVentaClasificacion.FiltroConTara) partes.Add("Tara de balanza: Con tara");
+            else if (model.FiltroTara == LineasVentaClasificacion.FiltroTaraConfirmada) partes.Add("Tara de balanza: Solo confirmadas");
 
             return partes.Count == 0 ? "" : "Filtros: " + string.Join(Separador, partes);
         }

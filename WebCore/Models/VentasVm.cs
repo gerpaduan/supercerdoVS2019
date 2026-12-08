@@ -132,6 +132,12 @@ namespace WebCore.Models
         // en el servidor.
         public string FiltroDescuento { get; set; } = "";
         public string FiltroAnulaciones { get; set; } = "";
+        // Taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): filtros "Peso" ("bal" / "mano") y
+        // "Tara de balanza" ("con" / "confirmada"). Cada uno se muestra solo si su dato existe (fecha de corte / registro).
+        public string FiltroPeso { get; set; } = "";
+        public string FiltroTara { get; set; } = "";
+        public bool MostrarFiltroPeso { get; set; }
+        public bool MostrarFiltroTara { get; set; }
         public List<VentaLineasGrupoVm> Ventas { get; set; }
     }
 
@@ -184,5 +190,9 @@ namespace WebCore.Models
         // "original", "contra" o ""; SoloAnulado = entra en el filtro "Solo lo anulado".
         public string TipoAnulacion { get; set; } = "";
         public bool SoloAnulado { get; set; }
+        // "bal" / "mano" / "" (sin dato) y "confirmada" / "posible" / "" (tara de balanza), con la tara en kg.
+        public string Peso { get; set; } = "";
+        public string Tara { get; set; } = "";
+        public decimal TaraKg { get; set; }
     }
 }

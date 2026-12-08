@@ -252,6 +252,21 @@
                             </div>
                         </div>
                     </div>
+
+                    @if (ViewBag.MostrarFiltroBalanza == true)
+                    {
+                        @* Taras de balanza y peso a mano (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): filtra en vivo
+                           con data-tara / data-a-mano de cada venta (_TablaVentas.cshtml). *@
+                        <div class="form-group mb-0">
+                            <label for="filtroBalanzaVentas" class="filtro-label">Balanza</label>
+                            <select id="filtroBalanzaVentas" class="form-control">
+                                <option value="">Todas</option>
+                                <option value="tara">Con taras</option>
+                                <option value="confirmada">Solo taras confirmadas</option>
+                                <option value="mano">Con líneas a mano</option>
+                            </select>
+                        </div>
+                    }
                 </div>
 
                 <div>

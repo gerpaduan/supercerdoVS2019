@@ -270,6 +270,48 @@ namespace WebCore.Controllers
             return PartialView("_DetalleProductoSinAgregar", modelo);
         }
 
+        // Detalle de un episodio de tara de balanza del POS (ver docs/DECISIONS.md "Taras de balanza"): linea de tiempo,
+        // lineas vendidas con la tara y revision del admin. Se abre desde /Actividades (no hay notificacion).
+        [HttpGet]
+        public IActionResult DetalleTaraBalanza(int id)
+        {
+            if (!EsAdmin) return StatusCode(403);
+            if (!WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado) return NotFound();
+
+            var episodio = WebCore.Infrastructure.NegocioFactory.CrearTaraBalanza(_sesion.Empresa).Obtener(id);
+            if (episodio == null) return NotFound();
+            return PartialView("_DetalleTaraBalanza", episodio);
+        }
+
+        // Revision del admin sobre un episodio de tara (Justificada / Sospechosa + comentario). Mismo boton y JS que
+        // "producto sin agregar" (advertencias-admin.js), con la URL en data-url.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult RevisarTaraBalanza([FromBody] RevisionProductoSinAgregarRequest request)
+        {
+            if (!EsAdmin) return StatusCode(403, new { ok = false });
+            if (!WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado) return Json(new { ok = false });
+
+            try
+            {
+                if (request == null || request.Id <= 0) return Json(new { ok = false, msg = "Falta la advertencia." });
+
+                bool ok = WebCore.Infrastructure.NegocioFactory.CrearTaraBalanza(_sesion.Empresa)
+                    .Revisar(request.Id, request.Revision, request.Comentario, _sesion.UsuarioActual.Id);
+                return ok ? Json(new { ok = true, revisor = _sesion.UsuarioActual.Nombre }) : Json(new { ok = false, msg = "No existe la advertencia." });
+            }
+            catch (ArgumentException)
+            {
+                return Json(new { ok = false, msg = "Revisión no válida." });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("No se pudo guardar la revision de una tara de balanza: " + ex);
+                Response.StatusCode = 500;
+                return Json(new { ok = false, msg = "No se pudo guardar la revisión." });
+            }
+        }
+
         // Guarda la revision del admin sobre una advertencia (Justificada / Sospechosa + comentario).
         [HttpPost]
         [ValidateAntiForgeryToken]

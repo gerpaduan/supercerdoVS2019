@@ -20,7 +20,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 
 **Regla**: toda vista o comportamiento nuevo/modificado actualiza su `.md` y, si hay una configuracion nueva, `referencia/configuraciones.md`, en el mismo commit. Lo no verificado contra el codigo se marca `PENDIENTE`; si la doc contradice al codigo, manda el codigo. Control: `powershell -File scripts\check-ayuda.ps1`.
 
-## Cobertura (72 de 104 pantallas)
+## Cobertura (73 de 104 pantallas)
 
 ## Manual del usuario
 
@@ -80,7 +80,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Cargar o modificar un movimiento de stock | Stock | `pantallas/Stock.Editar.md` | 2026-12-08 |
 | pantallas | Líneas de stock | Stock | `pantallas/Stock.Lineas.md` | 2026-12-07 |
 | pantallas | Stock | Stock | `pantallas/Stock.Index.md` | 2026-11-26 |
-| pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-11-24 |
+| pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-07 |
 | pantallas | Facturas | Ventas | `pantallas/Ventas.Facturas.md` | 2026-12-07 |
 | pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-07 |
 | pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-08 |
@@ -110,6 +110,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Nuevo / Modificar usuario | Usuarios | `pantallas/Usuarios.Editar.md` | 2026-11-10 |
 | pantallas | Permisos del usuario | Usuarios | `pantallas/Usuarios.Permisos.md` | 2026-11-10 |
 | pantallas | Usuarios | Usuarios | `pantallas/Usuarios.Index.md` | 2026-11-10 |
+| pantallas | Actividades | Ventas | `pantallas/Actividades.Index.md` | 2026-12-07 |
 | referencia | Mapa de configuraciones de la empresa | Referencia | `referencia/configuraciones.md` | 2026-12-08 |
 
 ## Manual del super administrador
@@ -126,7 +127,6 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 
 ## Pantallas sin ayuda todavia
 
-- **Actividades**: Index
 - **Cajas**: AutorizarModuloEgresosCaja
 - **CodigosBarra**: Editar, Index
 - **Compras**: AutorizarModulo

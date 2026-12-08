@@ -283,6 +283,14 @@ namespace WebCore.Infrastructure
             return new Negocio.VentaBorrador(repo);
         }
 
+        // Taras de balanza del POS (ver docs/DECISIONS.md "Taras de balanza"). Solo Postgres: quien la llame debe haber
+        // chequeado antes BalanzaTaraSettings.RegistroHabilitado (apagado con SqlServer).
+        public static Negocio.TaraBalanza CrearTaraBalanza(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) throw new InvalidOperationException("Las taras de balanza solo se registran con Postgres.");
+            return new Negocio.TaraBalanza(new DatosPostgres.TaraBalanzaPg(PgConnString, empresa.IdEmpresa));
+        }
+
         // Certificado de la plataforma para el padron compartido (solo Postgres; ver PadronPlataformaService).
         public static DatosPostgres.PlataformaCertificadoArcaPg CrearPlataformaCertificadoArca()
         {

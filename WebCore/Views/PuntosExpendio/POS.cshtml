@@ -707,6 +707,28 @@
     </script>
     <script src="~/Scripts/app/pos-product.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-cart.js" asp-append-version="true"></script>
+    @* Taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): detector compartido, pitido de alarma y
+       registro silencioso para el admin. Config en appsettings "BalanzaTara:*" (Helpers/BalanzaTaraSettings.cs). *@
+    <script src="~/Scripts/carnisys-tara.js" asp-append-version="true"></script>
+    <script src="~/Scripts/app/busqueda-feedback.js" asp-append-version="true"></script>
+    <script src="~/Scripts/app/pos-tara-registro.js" asp-append-version="true"></script>
+    <script>
+        window.POSTaraConfig = {
+            avisoHabilitado: @(WebCore.Helpers.BalanzaTaraSettings.AvisoHabilitado ? "true" : "false"),
+            taraMinimaKg: @(WebCore.Helpers.BalanzaTaraSettings.TaraMinimaGramos) / 1000,
+            pausaCeroMs: @WebCore.Helpers.BalanzaTaraSettings.PausaCeroMs,
+            minutosRetroactivos: @WebCore.Helpers.BalanzaTaraSettings.MinutosRetroactivos,
+            minutosHistorial: @WebCore.Helpers.BalanzaTaraSettings.MinutosHistorial,
+            registro: window.POSTaraRegistro.create({
+                habilitado: @(WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado ? "true" : "false"),
+                url: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("RegistrarTaraBalanzaPOS", "PuntosExpendio"))),
+                pantalla: 'EXPENDIO',
+                idSucursalPOS: @idSucursalPOS,
+                posInstanceId: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(posInstanceId))
+            })
+        };
+        window.POSTaraConfig.onEvento = window.POSTaraConfig.registro.onEvento;
+    </script>
     <script src="~/Scripts/app/pos-balanza.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-comment.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-help.js" asp-append-version="true"></script>

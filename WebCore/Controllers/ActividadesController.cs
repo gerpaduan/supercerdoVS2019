@@ -32,7 +32,8 @@ namespace WebCore.Controllers
         }
 
         [HttpGet]
-        public IActionResult Index(DateTime? fechaDesde, DateTime? fechaHasta, int pagina = 1, bool soloAnomalias = false)
+        public IActionResult Index(DateTime? fechaDesde, DateTime? fechaHasta, int pagina = 1, bool soloAnomalias = false,
+            bool soloTarasBalanza = false)
         {
             var usuario = _sesion.UsuarioActual;
             if (!usuario.Admin)
@@ -52,13 +53,17 @@ namespace WebCore.Controllers
 
             // El detalle (modal) de ventas en curso y advertencias lo resuelve NotificacionesController.
             var items = _feed.ObtenerActividades(desdeConHora, hastaConHora,
-                (accion, valores) => Url.Action(accion, "Notificaciones", valores));
+                (accion, valores) => Url.Action(accion, "Notificaciones", valores), incluirTarasBalanza: true);
 
             // Filtro "solo anomalías" (Batch 9 de la quinta ronda, 2026-09-10, ver
             // docs/DECISIONS.md) -- se aplica ANTES de paginar, sobre la lista ya completa, para
             // que la paginacion refleje el total real filtrado (no anomalias por pagina sueltas).
             if (soloAnomalias)
                 items = items.Where(i => i.EsAnomalia).ToList();
+            // Filtro "Solo taras de balanza" (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): mismo criterio,
+            // antes de paginar. Se combina con "Solo anomalías" (las taras ya son anomalías).
+            if (soloTarasBalanza)
+                items = items.Where(i => i.EsTaraBalanza).ToList();
 
             int totalItems = items.Count;
             int totalPaginas = Math.Max(1, (int)Math.Ceiling(totalItems / (double)ItemsPorPagina));
@@ -73,6 +78,7 @@ namespace WebCore.Controllers
                 TotalPaginas = totalPaginas,
                 TotalItems = totalItems,
                 SoloAnomalias = soloAnomalias,
+                SoloTarasBalanza = soloTarasBalanza,
                 Items = pagina_items
             };
 

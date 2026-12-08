@@ -271,6 +271,15 @@
                 return posBalanza
                     ? posBalanza.beforeAddProduct(normalizarProductoParaBalanza(producto), cantidad)
                     : { ok: true };
+            },
+            // Peso leido de la balanza (icono verde) o a mano (gris): se guarda en lineaexpendio.pesobalanza
+            // (2026-12-07; antes se guardaba "producto pesable", ver docs/DECISIONS.md "Taras de balanza").
+            esCantidadDeBalanza: function (producto, cantidad) {
+                return posBalanza ? posBalanza.esCantidadDeBalanza(normalizarProductoParaBalanza(producto), cantidad) : false;
+            },
+            // Taras de balanza: anota la linea en el detector. Expendios no tiene borrador de venta (sin clientId).
+            registrarLineaBalanza: function (linea) {
+                return posBalanza ? posBalanza.registrarLineaBalanza(linea, null) : null;
             }
         });
 
@@ -281,8 +290,11 @@
             calculateSubtotal: function () { return posCart ? posCart.calculateSubtotal() : null; },
             focusCantidad: function () { return posKeyboard.focusCantidad(); },
             focusCodigo: function () { return posKeyboard.focusCodigo(); },
-            showNotice: mostrarAvisoBalanzaDiscreto
+            showNotice: mostrarAvisoBalanzaDiscreto,
+            tara: window.POSTaraConfig
         });
+        // Al cerrar la pestana se entrega la tara que estaba en curso (registro silencioso para el admin).
+        if (window.POSTaraConfig) window.POSTaraConfig.registro.engancharCierre(posBalanza.cerrarTaraPendiente);
 
         posProduct.init();
         posCart.init();

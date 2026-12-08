@@ -45,6 +45,10 @@ namespace WebCore.Models
 
         // Estado de revision del admin ("Sin revisar" / "Justificada" / "Sospechosa"); vacio si no aplica.
         public string Revision { get; set; } = "";
+
+        // Taras de balanza del POS (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): para el filtro
+        // "Solo taras de balanza" de Actividades.
+        public bool EsTaraBalanza { get; set; }
     }
 
     public class ActividadesIndexVm
@@ -55,6 +59,7 @@ namespace WebCore.Models
         public int TotalPaginas { get; set; }
         public int TotalItems { get; set; }
         public bool SoloAnomalias { get; set; }
+        public bool SoloTarasBalanza { get; set; }
         public System.Collections.Generic.List<ActividadItemVm> Items { get; set; } = new();
     }
 }

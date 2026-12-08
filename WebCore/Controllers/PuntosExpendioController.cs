@@ -167,6 +167,46 @@ namespace WebCore.Controllers
             return Json(new { ok = true, nombre = validado.Nombre });
         }
 
+        // Taras de balanza del POS de Expendios (registro silencioso para el admin, ver docs/DECISIONS.md "Taras de balanza").
+        // Mismo servicio que Ventas/POS; aca no hay venta en curso (sin clientid). Nunca devuelve un error visible.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult RegistrarTaraBalanzaPOS([FromBody] WebCore.Models.DTO.TaraBalanzaRequest request)
+        {
+            if (!WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado) return Json(new { ok = false, deshabilitado = true });
+
+            try
+            {
+                var user = _usuarioActual;
+                if (request == null || user.IdSucursal == 0 || request.IdSucursalPOS != user.IdSucursal) return Json(new { ok = false });
+
+                int idEmpresaSesion = user.IdEmpresa;
+                var operador = ResolverOperadorPOS(request.PosInstanceId, user);
+                int id = WebCore.Services.TaraBalanzaRegistroService.Registrar(request, Entidades.TaraBalanzaEpisodio.PantallaExpendio, user, operador,
+                    codigo =>
+                    {
+                        var corte = idEmpresaSesion > 0
+                            ? _oCorteN.findCorteByCodigoEmpresa(codigo, idEmpresaSesion, false)
+                            : _oCorteN.findCorteByCodigo(codigo, false);
+                        return corte == null || (idEmpresaSesion > 0 && corte.IdEmpresa != idEmpresaSesion) ? null : corte;
+                    },
+                    _empresa);
+                return Json(new { ok = true, id });
+            }
+            catch (ArgumentException ex)
+            {
+                // Datos fuera de rango: se descarta el registro (el navegador no reintenta).
+                System.Diagnostics.Trace.TraceWarning("Tara de balanza descartada (PuntosExpendio/POS): " + ex.Message);
+                return Json(new { ok = false });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("No se pudo registrar una tara de balanza del POS de Expendios: " + ex);
+                Response.StatusCode = 500;
+                return Json(new { ok = false });
+            }
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public JsonResult AutorizarOperadorPOS(int idUsuario, string clave, string posInstanceId)

@@ -8,7 +8,7 @@ permiso: PENDIENTE (no se verificó en esta revisión qué permiso exige la pant
 revisada: 2026-12-08
 ---
 ## Para qué sirve
-Registrar ventas en el mostrador. **Esta ayuda cubre solo lo que se agregó el 2026-10-19: el saldo de cuenta corriente del cliente y su opción en el ticket, y la opción de no imprimir el nombre de la empresa en el ticket no fiscal; y, desde el 2026-10-20, qué muestra **Mis ventas** (F6); y, desde el 2026-10-21, cobrar el saldo del cliente junto con la venta («El cliente paga ahora»). y, desde el 2026-10-29, el filtro «Persona» del modal Expendios; y, desde el 2026-11-02, el tema gris del POS; y, desde el 2026-11-03, el aviso «Tu sesión se cerró» del POS bloqueado; y, desde el 2026-11-09, la ventana «Venta completada», los atajos, la ventana «Línea de venta» (cantidad, eliminar, bonificar) y los videos tutoriales; y, desde el 2026-11-10, el aviso «Peso inestable» debajo de Cantidad; y, desde el 2026-11-11, qué pasa si te cierran la caja con el POS abierto, el tema gris más oscuro y el botón de brillo de pantalla; y, desde el 2026-11-13, el botón de tamaño de letra del carrito; y, desde el 2026-11-26, vender sin conexión; y, desde el 2026-12-03, la fecha al modificar una venta.** El resto del POS (formas de pago, apertura de caja, borradores) está pendiente de documentar.
+Registrar ventas en el mostrador. **Esta ayuda cubre solo lo que se agregó el 2026-10-19: el saldo de cuenta corriente del cliente y su opción en el ticket, y la opción de no imprimir el nombre de la empresa en el ticket no fiscal; y, desde el 2026-10-20, qué muestra **Mis ventas** (F6); y, desde el 2026-10-21, cobrar el saldo del cliente junto con la venta («El cliente paga ahora»). y, desde el 2026-10-29, el filtro «Persona» del modal Expendios; y, desde el 2026-11-02, el tema gris del POS; y, desde el 2026-11-03, el aviso «Tu sesión se cerró» del POS bloqueado; y, desde el 2026-11-09, la ventana «Venta completada», los atajos, la ventana «Línea de venta» (cantidad, eliminar, bonificar) y los videos tutoriales; y, desde el 2026-11-10, el aviso «Peso inestable» debajo de Cantidad; y, desde el 2026-11-11, qué pasa si te cierran la caja con el POS abierto, el tema gris más oscuro y el botón de brillo de pantalla; y, desde el 2026-11-13, el botón de tamaño de letra del carrito; y, desde el 2026-11-26, vender sin conexión; y, desde el 2026-12-03, la fecha al modificar una venta; y, desde el 2026-12-07, el aviso de tara de la balanza.** El resto del POS (formas de pago, apertura de caja, borradores) está pendiente de documentar.
 
 ## Saldo del cliente
 Al elegir un cliente (lupa o **F9**), debajo de su nombre aparece **Saldo:**
@@ -256,6 +256,24 @@ En la factura electrónica, **Alt+R** registra la factura (Enter dentro de sus c
 
 ## Peso inestable de la balanza
 Con un producto pesable y la balanza conectada, si se aprieta **Enter** (o **Agregar**) mientras el peso todavía se mueve, el producto **no se agrega** y aparece debajo de **Cantidad**, en amarillo, «Peso inestable, espere y presione Enter»; el recuadro de Cantidad se marca en amarillo y **el cursor queda en Cantidad**. No se abre ninguna ventana. Cuando la balanza se queda quieta el aviso se borra solo: se vuelve a apretar **Enter** y el producto se agrega. Desde el 2026-11-10 (antes salía una ventana que había que cerrar). Igual en el POS de los puntos de expendio.
+
+## Tara de la balanza: aviso al vendedor (desde 2026-12-07)
+Igual en el POS de Ventas y en el de los puntos de expendio, con la balanza conectada y en modo balanza.
+
+**El error que se busca evitar:** se pone un producto de 1 kg, se **tara** la balanza (queda en 0), se **saca** ese producto (la balanza marca **−1,000**) y se apoya otro de 1,1 kg: la balanza muestra **0,100** y se vendería 1,1 kg como 100 gramos.
+
+- Al tarar, la balanza pasa **directo a cero**. Al sacar o cambiar un producto, el peso **baja de a poco**. El POS usa esa diferencia para saber cuándo se taró.
+- **Aviso rojo (pasó de negativo a positivo sin parar en cero):** si la balanza estaba en negativo y al apoyar un producto el peso pasa a positivo **sin quedarse medio segundo en 0**, el recuadro de Cantidad se pone **rojo**, suena un **pitido fuerte de error** (tres tonos) y debajo de Cantidad aparece, por ejemplo, «Pasó de −1,000 a positivo sin parar en cero: la balanza tiene una tara de 1,000 kg» y «Retirá el producto y poné la balanza en cero. Enter de nuevo para agregar igual.».
+  - El primer **Enter** (o **Agregar**) **no agrega** y vuelve a sonar el pitido. Un segundo Enter lo agrega igual (queda registrado).
+  - El aviso **se borra solo** cuando la balanza queda en **cero medio segundo seguido** (se repuso lo tarado o se borró la tara). Agregar el producto no lo borra: mientras siga, cada producto nuevo vuelve a pedir el doble Enter.
+  - Si dice «una tara de **al menos** X kg», el POS no vio el momento en que se taró y estima la tara por el negativo más grande.
+- **Aviso amarillo:** con la balanza en negativo y sin cruce, debajo de Cantidad aparece «Hay una tara de 1,000 kg puesta en la balanza». No frena. Abajo, junto al estado de la balanza, se lee «Tara activa 1,000 kg». Si el peso se mueve, manda el aviso de peso inestable.
+- **Dibujo de balanza en cada renglón** (productos pesables): **verde** = el peso se leyó de la balanza; **gris apagado** = la cantidad se escribió a mano o vino de un código de balanza; **ámbar** = se vendió con una tara puesta.
+- El pitido solo suena después de haber tocado una tecla o hecho clic en la pantalla (regla del navegador) y su volumen depende de los parlantes y del volumen de Windows.
+- Recargar la página o pasar a cantidad manual hace que el POS «olvide» las taras anteriores.
+- Una bandeja tarada que **queda arriba** de la balanza no produce negativo: eso es normal y no avisa.
+- Lo que detecta queda guardado para el administrador en **Actividades** (filtro «Solo taras de balanza»; no va a la campanita). Configuración: [Tara de la balanza](ayuda:referencia/configuraciones). Detalle técnico: `docs/DECISIONS.md` (2026-12-07 (f)).
+- Verificado el 2026-12-07 en la pantalla real con una balanza simulada. PENDIENTE: probarlo con una balanza Systel real.
 
 ## Apertura de caja: datos que se muestran (2026-11-12)
 - **Ventana «Apertura de Caja»** (aparece al entrar al POS sin caja abierta): muestra **Usuario operador**, **Sucursal**, **Fecha y hora** y el campo **Caja inicial** para cargar el monto. El operador es quien queda como responsable de la caja (con la cuenta de producción, el operador elegido, no la cuenta compartida).

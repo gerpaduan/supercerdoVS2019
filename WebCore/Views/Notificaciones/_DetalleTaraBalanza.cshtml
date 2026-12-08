@@ -1,0 +1,161 @@
+@model Entidades.TaraBalanzaEpisodio
+@using System.Globalization
+@using WebCore.Helpers
+
+@* Detalle de un episodio de tara de balanza del POS (admin): que paso, la linea de tiempo y las lineas vendidas con la
+   tara puesta. Se carga dentro del modal global #modalAdvertenciaDetalle del _Layout (lo abre /Actividades); el boton de
+   revision lo maneja Scripts/app/advertencias-admin.js con la URL de data-url. Ver docs/DECISIONS.md "Taras de balanza". *@
+
+@{
+    var es = new CultureInfo("es-AR");
+    string tara = (Model.TaraObservada ? "" : "al menos ") + Model.TaraKg.ToString("N3", es) + " kg";
+    string quien = string.IsNullOrWhiteSpace(Model.NombreOperador) ? ("Usuario #" + Model.IdOperador) : Model.NombreOperador;
+}
+
+<div class="mb-2">
+    <h5 class="mb-1"><i class="fas fa-balance-scale text-warning mr-1"></i> Tara de balanza — @quien</h5>
+    <div class="text-muted small">
+        POS de @AdvertenciasTextos.PantallaTara(Model.Pantalla)@(string.IsNullOrWhiteSpace(Model.NombreSucursal) ? "" : " · " + Model.NombreSucursal)
+        · @Model.HoraFin.ToString("dd/MM/yyyy", es)
+    </div>
+</div>
+
+<div class="alert alert-warning">
+    <b>Qué pasó:</b> @AdvertenciasTextos.TipoTaraBalanza(Model.Tipo).
+    Tara de <b>@tara</b>; la balanza llegó a <b>−@Model.NegativoMaxKg.ToString("N3", es) kg</b>.
+    @if (Model.CortadaAntes)
+    {
+        <span>El negativo se cortó antes de llegar a la tara.</span>
+    }
+    @if (Model.Cruces > 0)
+    {
+        <span>El peso cruzó de negativo a positivo sin parar en cero @Model.Cruces vez/veces.</span>
+    }
+</div>
+
+<div class="row text-center mb-3">
+    <div class="col-4">
+        <div class="border rounded p-2">
+            <div class="small text-muted">Líneas</div>
+            <div class="h5 mb-0">@Model.CantLineas</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="border rounded p-2">
+            <div class="small text-muted">Cobrado</div>
+            <div class="h5 mb-0">$ @Model.Importe.ToString("N2", es)</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="border rounded p-2">
+            <div class="small text-muted">Posible diferencia</div>
+            <div class="h5 mb-0 text-danger">$ @Model.Diferencia.ToString("N2", es)</div>
+        </div>
+    </div>
+</div>
+
+<h6>Línea de tiempo</h6>
+<ul class="small mb-3">
+    @if (Model.HoraTara.HasValue)
+    {
+        <li>@Model.HoraTara.Value.ToString("HH:mm:ss", es) — se taró @Model.TaraKg.ToString("N3", es) kg (el peso pasó directo a cero)</li>
+    }
+    else
+    {
+        <li>No se vio el momento de la tara (pudo ser antes de abrir la pantalla): la tara es al menos el negativo.</li>
+    }
+    @foreach (var l in Model.Lineas.Where(x => x.Estado == Entidades.TaraBalanzaLinea.EstadoPosible))
+    {
+        <li>@l.Hora.ToString("HH:mm:ss", es) — se vendió @l.Producto @l.CantKg.ToString("N3", es) kg con la tara probablemente puesta</li>
+    }
+    <li>@Model.HoraNegativo.ToString("HH:mm:ss", es) — la balanza marcó negativo (se retiró lo tarado)</li>
+    @if (Model.HoraPrimerCruce.HasValue)
+    {
+        <li>@Model.HoraPrimerCruce.Value.ToString("HH:mm:ss", es) — el peso pasó de negativo a positivo sin parar en cero (el cajero vio el aviso rojo y escuchó la alarma)</li>
+    }
+    @foreach (var l in Model.Lineas.Where(x => x.Estado == Entidades.TaraBalanzaLinea.EstadoConfirmada))
+    {
+        <li>@l.Hora.ToString("HH:mm:ss", es) — se vendió @l.Producto @l.CantKg.ToString("N3", es) kg con la tara descontada (agregado con doble Enter)</li>
+    }
+    <li>@Model.HoraFin.ToString("HH:mm:ss", es) — @AdvertenciasTextos.MotivoCierreTara(Model.MotivoCierre)</li>
+</ul>
+
+@if (Model.Lineas.Count > 0)
+{
+    <div class="table-responsive mb-3">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-nowrap">Hora</th>
+                    <th>Estado</th>
+                    <th>Producto</th>
+                    <th class="text-end">Kg cobrados</th>
+                    <th class="text-end">Kg real posible</th>
+                    <th class="text-end">Cobrado</th>
+                    <th class="text-end">Posible diferencia</th>
+                    <th>Venta</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var l in Model.Lineas)
+                {
+                    bool confirmada = l.Estado == Entidades.TaraBalanzaLinea.EstadoConfirmada;
+                    <tr>
+                        <td class="text-nowrap">@l.Hora.ToString("HH:mm:ss", es)</td>
+                        <td><span class="badge @(confirmada ? "bg-danger" : "bg-warning text-dark")">@(confirmada ? "Confirmada" : "Posible")</span></td>
+                        <td>
+                            @l.Producto
+                            <div class="small text-muted">Cód. @l.Codigo · $ @l.PrecioKg.ToString("N2", es)/kg</div>
+                        </td>
+                        <td class="text-end">@l.CantKg.ToString("N3", es)</td>
+                        <td class="text-end">@l.KgRealPosible.ToString("N3", es)</td>
+                        <td class="text-end">$ @l.Importe.ToString("N2", es)</td>
+                        <td class="text-end">$ @l.Diferencia.ToString("N2", es)</td>
+                        <td class="text-nowrap">
+                            @if (l.IdVenta.HasValue)
+                            {
+                                <a href="@Url.Action("DetalleVenta", "Ventas", new { id = l.IdVenta.Value })" target="_blank" rel="noopener">#@l.IdVenta</a>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">@(Model.Pantalla == Entidades.TaraBalanzaEpisodio.PantallaExpendio ? "Expendio" : "Sin cerrar")</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<table class="table table-sm mb-0">
+    <tbody>
+        <tr data-advertencia-id="@Model.Id">
+            <td>
+                <div class="js-revision-estado small mb-1">
+                    @if (Model.Revision != null)
+                    {
+                        <span class="badge @(Model.Revision == "SOSPECHOSA" ? "bg-danger" : "bg-success")">@AdvertenciasTextos.Revision(Model.Revision)</span>
+                        <span class="text-muted">por @Model.NombreRevisor, @(Model.RevisadaEn.HasValue ? Model.RevisadaEn.Value.ToString("dd/MM/yyyy HH:mm", es) : "")</span>
+                        @if (!string.IsNullOrWhiteSpace(Model.ComentarioRevision))
+                        {
+                            <div class="fst-italic">“@Model.ComentarioRevision”</div>
+                        }
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Sin revisar</span>
+                    }
+                </div>
+                <div class="d-flex" style="gap:.25rem; max-width:560px;">
+                    <select class="form-select form-select-sm js-revision-valor" style="max-width:120px;">
+                        <option value="JUSTIFICADA" selected="@(Model.Revision == "JUSTIFICADA")">Justificada</option>
+                        <option value="SOSPECHOSA" selected="@(Model.Revision == "SOSPECHOSA")">Sospechosa</option>
+                    </select>
+                    <input type="text" class="form-control form-control-sm js-revision-comentario" maxlength="500" placeholder="Comentario (opcional, ej. era una bandeja)" value="@Model.ComentarioRevision" />
+                    <button type="button" class="btn btn-sm btn-outline-primary js-revisar-producto" data-url="@Url.Action("RevisarTaraBalanza", "Notificaciones")" title="Guardar revisión"><i class="fas fa-check"></i></button>
+                </div>
+            </td>
+        </tr>
+    </tbody>
+</table>

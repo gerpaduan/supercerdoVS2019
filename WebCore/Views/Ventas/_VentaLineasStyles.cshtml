@@ -62,6 +62,13 @@
         color: #f3c97a;
     }
 
+    /* Peso de balanza (verde) o a mano (gris apagado), mismo criterio que el carrito del POS (docs/DECISIONS.md "Taras de balanza"). */
+    .vl-peso { font-size: .78em; margin-right: .2rem; }
+    .vl-peso-on { color: #15803d; }
+    .vl-peso-off { color: #a3abb5; }
+    html.dark-mode .vl-peso-on { color: #4ade80; }
+    html.dark-mode .vl-peso-off { color: #6b7280; }
+
     /* Subtotal de la linea: nunca se parte en dos renglones (en celular se partia el importe). */
     .vl-sub {
         flex: 0 0 auto;

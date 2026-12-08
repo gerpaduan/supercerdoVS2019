@@ -91,17 +91,23 @@
     }
 
     // Filtros que se miran en cada linea. Se leen UNA vez por filtrado (no por fila: buscar en la pagina por cada linea es caro).
-    // "descuento" y "anulaciones" solo existen en Ventas (mismas reglas que LineasVentaClasificacion.Coincide).
+    // "descuento", "anulaciones", "peso" y "tara" solo existen en Ventas (mismas reglas que LineasVentaClasificacion.Coincide).
     function leerFiltrosDeLinea(page) {
         return {
             producto: getLiveFilterValue(page, 'producto'),
             descuento: getLiveFilterValue(page, 'descuento'),
-            anulaciones: getLiveFilterValue(page, 'anulaciones')
+            anulaciones: getLiveFilterValue(page, 'anulaciones'),
+            peso: getLiveFilterValue(page, 'peso'),
+            tara: getLiveFilterValue(page, 'tara')
         };
     }
 
     function lineMatchesFilters(line, filtros) {
         if (filtros.descuento && line.getAttribute('data-descuento') !== filtros.descuento) return false;
+        // Taras de balanza (2026-12-07): peso "bal"/"mano"; tara "con" = cualquiera, "confirmada" = solo confirmadas.
+        if (filtros.peso && line.getAttribute('data-peso') !== filtros.peso) return false;
+        if (filtros.tara === 'con' && !line.getAttribute('data-tara')) return false;
+        if (filtros.tara === 'confirmada' && line.getAttribute('data-tara') !== 'confirmada') return false;
         if (filtros.anulaciones === 'solo' && line.getAttribute('data-solo-anulado') !== '1') return false;
         if (filtros.anulaciones === 'ventas' && line.getAttribute('data-venta-anulacion') !== '1') return false;
 

@@ -1220,6 +1220,16 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Rollback:** volver al build anterior; la tabla queda sobrante y el código viejo la ignora (las modificaciones registradas dejan de verse). No hace falta tocar la base.
 - Estado 2026-11-10: **aplicada en la base local** (`carnisys`, como `carnisys_admin`; verificado RLS activo, `carnisys_user`/`cs_admin_pg` solo SELECT/INSERT, segunda corrida sin error). PENDIENTE en la VPS luden.
 
+## Taras de balanza en el POS (2026-12-07) -- orden de despliegue (PENDIENTE de desplegar)
+
+Ver `docs/DECISIONS.md` 2026-12-07 (f). El aviso al vendedor y la marca de peso de balanza funcionan con ambos motores; el registro para el admin (Actividades, filtro «Tara de balanza» de Líneas de venta) solo con Postgres.
+
+1. **Migración (solo Postgres: VPS luden y local)**: `DatosPostgres/DB-Migrations/20261207-Create_ventatara.sql`, como `carnisys_admin`, **antes** del código (el código nuevo inserta y lee `ventataraepisodio` / `ventataralinea` con `BalanzaTara:RegistroHabilitado` en true, que es el default). Aditiva e idempotente; mismo procedimiento que "Redeploy 2026-09-23" (`psql -v ON_ERROR_STOP=1`). Servidor SM y San Lorenzo (SQL Server): no hay migración.
+2. **Config en `WebCore.dll.config` de cada ambiente**: cargar `<add key="BalanzaTara:FechaInicioMarcaBalanza" value="yyyy-MM-dd" />` con la **fecha del despliegue** de ese ambiente. Sin la clave no se muestra el ícono verde/gris ni los filtros «Peso» y «Balanza» (las ventas anteriores guardaban mal `pesobalanza`). El resto de las claves `BalanzaTara:*` tiene default (ver `docs/11-manual-de-uso/referencia/configuraciones.md`).
+3. **Deploy de código**: el de siempre de cada destino. Sin dependencias NuGet nuevas. Scripts nuevos que tiene que llevar el publish: `wwwroot/Scripts/carnisys-tara.js` y `wwwroot/Scripts/app/pos-tara-registro.js`.
+4. **Verificar**: en el POS con balanza, tarar un producto, retirarlo (negativo) y apoyar otro sin pasar por cero -> borde rojo, pitido y el primer Enter no agrega. Como admin, `/Actividades` con «Solo taras de balanza» muestra el caso (solo Postgres). PENDIENTE: verificado solo en local.
+5. **Rollback funcional**: `BalanzaTara:AvisoHabilitado=false` (apaga aviso y registro) o `BalanzaTara:RegistroHabilitado=false` (solo el registro) y reiniciar. Esquema: las 2 tablas se pueden `DROP` (`ventataralinea` primero); ninguna otra tabla las referencia.
+
 ## Agente de balanza: instalar o actualizar en las PCs con balanza (2026-11-20, agente 2.0)
 
 0. Si hay una versión nueva del agente: subir la versión en `Carnisys.Balanza.Agent/Properties/AssemblyInfo.cs` y correr `scripts/publicar-agente-balanza.ps1` (compila, firma y escribe el manifiesto; ver `balanzas-e-impresoras.md`); `git add -f` del .exe y del .json, commit.

@@ -28,8 +28,10 @@ namespace WebCore.Services
 
         // urlDetalle (opcional): arma la URL del detalle de una venta en curso / advertencia (accion, valores)
         // -> URL. Lo pasa el controller con Url.Action; sin el, los items no llevan boton "Ver detalle".
+        // incluirTarasBalanza: las taras de balanza del POS van solo a la pantalla de Actividades (no al bloque del
+        // dashboard: pedido del usuario, sin campanita ni avisos en el inicio; ver docs/DECISIONS.md "Taras de balanza").
         public List<Models.ActividadItemVm> ObtenerActividades(DateTime desdeConHora, DateTime hastaConHora,
-            Func<string, object, string?>? urlDetalle = null)
+            Func<string, object, string?>? urlDetalle = null, bool incluirTarasBalanza = false)
         {
             var repo = WebCore.Infrastructure.NegocioFactory.CrearActividadRepository(_empresa);
             var oCierreN = WebCore.Infrastructure.NegocioFactory.CrearCierreCaja(_empresa, _parametros);
@@ -162,6 +164,10 @@ namespace WebCore.Services
 
             // Autorizaciones provisorias del POS (otro usuario habilito una accion al operador), solo Postgres.
             AgregarAutorizacionesPos(items, desdeConHora, hastaConHora);
+
+            // Taras de balanza del POS (solo Postgres y solo en la pantalla de Actividades).
+            if (incluirTarasBalanza && WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado)
+                AgregarTarasBalanza(items, desdeConHora, hastaConHora, urlDetalle);
 
             return items.OrderByDescending(i => i.Fecha).ToList();
         }
@@ -313,6 +319,43 @@ namespace WebCore.Services
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceWarning("Actividades: no se pudieron leer las advertencias del POS: " + ex.Message);
+            }
+        }
+
+        // Taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): una fila por episodio (negativo en la
+        // balanza hasta volver a cero) con lo vendido con la tara puesta. Advertencia: puede ser una bandeja tarada a
+        // proposito. Una falla de la consulta no rompe la pantalla: se omite y se deja el resto.
+        private void AgregarTarasBalanza(List<Models.ActividadItemVm> items, DateTime desde, DateTime hasta,
+            Func<string, object, string?>? urlDetalle)
+        {
+            var es = new CultureInfo("es-AR");
+            try
+            {
+                foreach (var t in WebCore.Infrastructure.NegocioFactory.CrearTaraBalanza(_empresa).ListarPorRango(desde, hasta))
+                {
+                    string quien = string.IsNullOrWhiteSpace(t.NombreOperador) ? "Un cajero" : t.NombreOperador;
+                    string tara = (t.TaraObservada ? "" : "al menos ") + t.TaraKg.ToString("N3", es) + " kg";
+                    string lineas = t.CantLineas > 0
+                        ? " · " + t.CantLineas + " línea(s) por $ " + t.Importe.ToString("N2", es) + " (posible diferencia $ " + t.Diferencia.ToString("N2", es) + ")"
+                        : "";
+                    items.Add(new Models.ActividadItemVm
+                    {
+                        Fecha = t.HoraFin,
+                        Tipo = "Tara de balanza",
+                        Descripcion = quien + " (" + WebCore.Helpers.AdvertenciasTextos.PantallaTara(t.Pantalla) + ") — "
+                            + WebCore.Helpers.AdvertenciasTextos.TipoTaraBalanza(t.Tipo) + ". Tara de " + tara
+                            + ", negativo hasta −" + t.NegativoMaxKg.ToString("N3", es) + " kg" + lineas,
+                        EsAdvertencia = true,
+                        EsAnomalia = true,
+                        EsTaraBalanza = true,
+                        Revision = WebCore.Helpers.AdvertenciasTextos.Revision(t.Revision),
+                        DetalleUrl = urlDetalle?.Invoke("DetalleTaraBalanza", new { id = t.Id }) ?? ""
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("Actividades: no se pudieron leer las taras de balanza: " + ex.Message);
             }
         }
 

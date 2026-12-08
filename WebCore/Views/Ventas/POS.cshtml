@@ -1370,6 +1370,28 @@ else
 
     <script src="~/Scripts/app/pos-product.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-cart.js" asp-append-version="true"></script>
+    @* Taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): detector compartido, pitido de alarma y
+       registro silencioso para el admin. Config en appsettings "BalanzaTara:*" (Helpers/BalanzaTaraSettings.cs). *@
+    <script src="~/Scripts/carnisys-tara.js" asp-append-version="true"></script>
+    <script src="~/Scripts/app/busqueda-feedback.js" asp-append-version="true"></script>
+    <script src="~/Scripts/app/pos-tara-registro.js" asp-append-version="true"></script>
+    <script>
+        window.POSTaraConfig = {
+            avisoHabilitado: @(WebCore.Helpers.BalanzaTaraSettings.AvisoHabilitado ? "true" : "false"),
+            taraMinimaKg: @(WebCore.Helpers.BalanzaTaraSettings.TaraMinimaGramos) / 1000,
+            pausaCeroMs: @WebCore.Helpers.BalanzaTaraSettings.PausaCeroMs,
+            minutosRetroactivos: @WebCore.Helpers.BalanzaTaraSettings.MinutosRetroactivos,
+            minutosHistorial: @WebCore.Helpers.BalanzaTaraSettings.MinutosHistorial,
+            registro: window.POSTaraRegistro.create({
+                habilitado: @(WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado ? "true" : "false"),
+                url: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("RegistrarTaraBalanzaPOS", "Ventas"))),
+                pantalla: 'VENTA',
+                idSucursalPOS: @idSucursalPOS,
+                posInstanceId: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(posInstanceId))
+            })
+        };
+        window.POSTaraConfig.onEvento = window.POSTaraConfig.registro.onEvento;
+    </script>
     <script src="~/Scripts/app/pos-balanza.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/forma-pago.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/ventas-expendios-pos.js" asp-append-version="true"></script>
@@ -1837,6 +1859,13 @@ else
                 getTypingTimer: function () { return posProduct.getTypingTimer(); },
                 setEnterDesdeTecladoVirtual: function (value) { return posProduct.setEnterDesdeTecladoVirtual(value); },
                 beforeAddProduct: function (producto, cantidad) { return posBalanza ? posBalanza.beforeAddProduct(producto, cantidad) : { ok: true }; },
+                // Peso leido de la balanza (icono verde) o a mano (gris): se guarda en lineaventa.pesobalanza.
+                esCantidadDeBalanza: function (producto, cantidad) { return posBalanza ? posBalanza.esCantidadDeBalanza(producto, cantidad) : false; },
+                // Taras de balanza: anota la linea en el detector (clientId de la venta en curso para enlazarla despues).
+                registrarLineaBalanza: function (linea) {
+                    var clientId = window.POSBorrador && window.POSBorrador.getClientId ? window.POSBorrador.getClientId() : null;
+                    return posBalanza ? posBalanza.registrarLineaBalanza(linea, clientId) : null;
+                },
                 // Agregar al carrito cancela la vigilancia de "producto sin agregar".
                 onLineaAgregada: function () { window.POSProductoPendiente?.onLineaAgregada?.(); }
             });
@@ -1858,8 +1887,11 @@ else
                 calculateSubtotal: function () { return posCart ? posCart.calculateSubtotal() : null; },
                 focusCantidad: function () { return posKeyboard.focusCantidad(); },
                 focusCodigo: function () { return posKeyboard.focusCodigo(); },
-                showNotice: mostrarAvisoBalanzaDiscreto
+                showNotice: mostrarAvisoBalanzaDiscreto,
+                tara: window.POSTaraConfig
             });
+            // Al cerrar la pestana se entrega la tara que estaba en curso (registro silencioso para el admin).
+            if (window.POSTaraConfig) window.POSTaraConfig.registro.engancharCierre(posBalanza.cerrarTaraPendiente);
 
             // ===== Batch 7 (parcial): comentario de venta =====
             // Se crea antes que posExpendios porque este la referencia (updateComentarioBadge).

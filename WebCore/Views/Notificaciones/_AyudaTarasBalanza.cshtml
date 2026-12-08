@@ -1,0 +1,34 @@
+@* Ayuda para el admin: como funcionan las advertencias de tara de balanza del POS. Los numeros salen de la configuracion
+   real (BalanzaTaraSettings). Ver docs/DECISIONS.md "Taras de balanza". *@
+@{
+    int pausaCeroMs = WebCore.Helpers.BalanzaTaraSettings.PausaCeroMs;
+    int minutosRetroactivos = WebCore.Helpers.BalanzaTaraSettings.MinutosRetroactivos;
+    int taraMinimaGramos = WebCore.Helpers.BalanzaTaraSettings.TaraMinimaGramos;
+}
+<details class="mb-3 advertencias-ayuda">
+    <summary class="font-weight-bold" style="cursor:pointer;"><i class="fas fa-circle-info mr-1"></i> ¿Cómo funcionan las advertencias de tara de balanza?</summary>
+    <div class="small mt-2">
+        <p class="mb-2">
+            Cuando se tara un producto y después se lo saca de la balanza, la balanza queda en <b>negativo</b> (por ejemplo −1,000).
+            Si en ese momento se apoya otro producto, se cobra de menos: uno de 1,1 kg se vende por 0,100 kg.
+            El POS de Ventas y el de Expendios miran la balanza todo el tiempo y registran acá cada vez que pasa algo así.
+        </p>
+        <ul class="mb-2 pl-3">
+            <li><b>Confirmada</b>: el peso pasó de negativo a positivo sin quedarse en cero
+                @((pausaCeroMs / 1000m).ToString("0.#", new System.Globalization.CultureInfo("es-AR"))) s y el cajero agregó el producto igual
+                (vio un aviso rojo, escuchó la alarma y tuvo que apretar Enter dos veces).</li>
+            <li><b>Posible</b>: productos pesados con la tara puesta <b>antes</b> de que apareciera el negativo (se cambiaba un
+                producto por otro sin dejar el plato vacío). Se miran hasta @minutosRetroactivos minutos hacia atrás si no se vio
+                el momento de la tara. El cajero no ve este aviso.</li>
+            <li>También se registra cuando se <b>borra la tara</b> estando en negativo antes de llegar a la tara completa.</li>
+            <li>Los pesos menores a @taraMinimaGramos g se toman como ruido de la balanza.</li>
+            <li>Las horas las fija el <b>servidor</b>, no la PC del cajero. Nada se borra.</li>
+            <li><b>Puede haber falsos positivos</b>: una bandeja o un papel tarados y retirados a propósito también la disparan.
+                Lo que importa es el patrón.</li>
+        </ul>
+        <p class="mb-0">
+            <b>Qué hacer:</b> abrí el detalle, mirá la línea de tiempo y las ventas, y marcala
+            <span class="badge bg-success">Justificada</span> o <span class="badge bg-danger">Sospechosa</span>.
+        </p>
+    </div>
+</details>

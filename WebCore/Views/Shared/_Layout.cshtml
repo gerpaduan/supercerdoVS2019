@@ -1102,7 +1102,7 @@
     @* Clic derecho en el menu lateral: «Abrir ventana de la app» / «Instalar la app» / «Abrir en ventana independiente» (2026-11-20). *@
     <script src="~/Scripts/app/menu-ventana-independiente.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/menu-pie.js" asp-append-version="true"></script>
-    @if (esAdmin && WebCore.Helpers.PosBorradorSettings.Habilitado)
+    @if (esAdmin && (WebCore.Helpers.PosBorradorSettings.Habilitado || WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado))
     {
         @* Modal global de detalle de advertencias (lo abre la campana y /Actividades) + token antiforgery
            para las acciones POST (revisar / marcar atendida). *@

@@ -87,9 +87,38 @@
         tono(ctx, 220, 0.16, 0.12, 0.14);
     }
 
+    // Alarma fuerte para "despertar" al vendedor (2026-12-07, pedido del usuario; ver docs/DECISIONS.md "Taras de balanza"):
+    // el peso cruzo de negativo a positivo sin pasar por cero. Onda cuadrada (mas aspera que la senoidal), volumen ~3,5 veces el
+    // de beepError y 3 pulsos agudo/grave/agudo (~0,9 s): no se confunde con el pitido de "agregado". El volumen final depende
+    // de los parlantes y del volumen de Windows; el navegador solo deja sonar despues de una tecla o clic en la pagina.
+    function tonoAlarma(ctx, freq, inicioSeg, duracionSeg, volumen) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0, ctx.currentTime + inicioSeg);
+        gain.gain.linearRampToValueAtTime(volumen, ctx.currentTime + inicioSeg + 0.01);
+        gain.gain.setValueAtTime(volumen, ctx.currentTime + inicioSeg + duracionSeg - 0.02);
+        gain.gain.linearRampToValueAtTime(0, ctx.currentTime + inicioSeg + duracionSeg);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + inicioSeg);
+        osc.stop(ctx.currentTime + inicioSeg + duracionSeg + 0.02);
+    }
+
+    function beepAlarma() {
+        var ctx = getAudioCtx();
+        if (!ctx) return;
+        if (ctx.state === 'suspended') { ctx.resume(); }
+        tonoAlarma(ctx, 1318.5, 0, 0.25, 0.5);    // E6
+        tonoAlarma(ctx, 659.3, 0.32, 0.25, 0.5);  // E5
+        tonoAlarma(ctx, 1318.5, 0.64, 0.25, 0.5); // E6
+    }
+
     window.BusquedaFeedback = {
         anclarAvisoResponsive: anclarAvisoResponsive,
         beepExito: beepExito,
-        beepError: beepError
+        beepError: beepError,
+        beepAlarma: beepAlarma
     };
 })(window, jQuery);

@@ -40,6 +40,11 @@ Igual que en el POS de Ventas (ver [Punto de venta](ayuda:pantalla/Ventas.POS), 
 - Si vuelve a pasar que el peso no se actualiza, ver `docs/07-operacion-y-soporte/incidencias-frecuentes.md` (2026-11-20). Detalle técnico: `docs/DECISIONS.md` (2026-11-20, «Balanza: lectura vigente»).
 - Verificado el 2026-11-20 en el POS de ventas (mismo código de balanza, `pos-balanza.js`) con un agente simulado. PENDIENTE: probarlo en esta pantalla y con una balanza real.
 
+## Tara de la balanza: aviso al vendedor (desde 2026-12-07)
+- Igual que en el POS de Ventas: aviso **rojo** con pitido fuerte y doble Enter cuando el peso pasa de negativo a positivo sin quedarse medio segundo en cero; aviso **amarillo** con la tara puesta; dibujo de balanza **verde** (peso de la balanza), **gris** (a mano) o **ámbar** (con tara) en cada renglón pesable. Acá el aviso rojo aparece como un cartel justo debajo de **Cantidad**, tapando **Subtotal** mientras dure (el subtotal en ese momento está calculado con la tara descontada). Ver [Punto de venta](ayuda:pantalla/Ventas.POS), sección «Tara de la balanza».
+- Lo detectado queda en **Actividades** para el administrador (filtro «Solo taras de balanza»), por operador, sucursal y hora: todavía no se enlaza con el expendio guardado.
+- Verificado el 2026-12-07 con una balanza simulada. PENDIENTE: probarlo con una balanza Systel real.
+
 ## Leer el código con la cámara (2026-11-20)
 El recuadro de la cámara es más alto (120 px) y muestra el **centro** de la imagen, que es lo que se lee; el celular además aplica un zoom moderado si lo permite. **No cambia** la pausa: el mismo código no se vuelve a cargar antes de 2 s, y el alta rápida de un producto nuevo solo se ofrece con la segunda lectura igual. Detalle y consejos: concepto «Leer códigos de barra con la cámara del celular» (`conceptos/lectura-codigo-barra-camara.md`).
 

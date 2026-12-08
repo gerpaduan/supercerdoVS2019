@@ -4057,6 +4057,62 @@
         color: #d5e1f0;
     }
 
+    /* =========================================================
+      TARAS DE BALANZA (2026-12-07; ver docs/DECISIONS.md "Taras de balanza")
+      Icono de origen del peso en la linea del carrito: verde = leido de la balanza, gris apagado = a mano,
+      ambar = pesado con una tara activa. Aviso fuerte bajo Cantidad cuando el peso cruzo de negativo a positivo sin
+      quedarse en cero (pos-balanza.js + carnisys-tara.js): mismo lugar que "peso inestable", en rojo.
+    ========================================================= */
+    .pos-linea-peso {
+        font-size: .85em;
+        margin-right: .15rem;
+    }
+
+    .pos-linea-peso-on {
+        color: #15803d;
+    }
+
+    .pos-linea-peso-off {
+        color: #a3abb5;
+    }
+
+    .pos-linea-peso-tara {
+        color: #d97706;
+    }
+
+    html.dark-mode .pos-linea-peso-on {
+        color: #4ade80;
+    }
+
+    html.dark-mode .pos-linea-peso-off {
+        color: #5b6675;
+    }
+
+    .pos-aviso-cantidad.pos-aviso-tara-cruce {
+        color: #b91c1c;
+    }
+
+    .pos-aviso-cantidad .pos-aviso-tara-detalle {
+        display: block;
+        font-weight: 400;
+        font-size: .76rem;
+    }
+
+    .pos-product-metric-cantidad.pos-cantidad-tara-cruce {
+        border: 2px solid #dc2626 !important;
+        border-radius: .5rem;
+        padding: .25rem .4rem;
+    }
+
+    .pos-cantidad-tara-cruce #inputCantidad {
+        border-color: #dc2626 !important;
+        box-shadow: 0 0 0 .2rem rgba(220, 38, 38, .25) !important;
+    }
+
+    html.dark-mode .pos-aviso-cantidad.pos-aviso-tara-cruce {
+        color: #f87171;
+    }
+
     /* El aro de foco de Codigo (hasta 4px) sobresale del contenedor, que recorta con overflow; este aire arriba evita que se corte. */
     html body .pos-page .pos-workbench-scroll {
         padding-top: 5px;

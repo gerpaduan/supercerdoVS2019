@@ -6,6 +6,9 @@
     // necesita lo mismo que el detalle modal para calcular "Modificar venta" / "Cambiar forma de pago".
     bool desdePos = ViewBag.DesdePOS != null && (bool)ViewBag.DesdePOS;
     string posInstanceIdMisVentas = ViewBag.PosInstanceIdMisVentas as string ?? "";
+    // Taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): solo Ventas/Index las calcula.
+    var marcasBalanza = ViewBag.MarcasBalanzaVentas as Dictionary<int, WebCore.Services.LineasVentaMarcaVenta>
+        ?? new Dictionary<int, WebCore.Services.LineasVentaMarcaVenta>();
 }
 
 <ul id="listaVentas" class="list-group list-group-flush">
@@ -43,6 +46,7 @@
                     string formaPagoTexto = venta.PagoMixtoEfectivo > 0
                         ? venta.FormaPago + " | Efectivo"
                         : venta.FormaPago;
+                    marcasBalanza.TryGetValue(venta.IdVenta, out var marcaBalanza);
 
                     <li class="list-group-item venta-item @(modoModal ? "venta-item-modal" : "")"
                         data-forma-pago="@venta.FormaPago.ToString()"
@@ -53,6 +57,8 @@
                         data-id-cliente="@venta.IdPersona"
                         data-id-vendedor="@venta.IdVendedor"
                         data-venta-id="@venta.IdVenta"
+                        data-tara="@(marcaBalanza?.Tara ?? "")"
+                        data-a-mano="@(marcaBalanza != null && marcaBalanza.ConLineasAMano ? "1" : "0")"
                         data-resumen-url="@resumenUrl"
                         data-modal="@(modoModal ? "true" : "false")"
                         role="button"
@@ -125,6 +131,19 @@
                                 }
                                 <div class="venta-id">Caja: @venta.Vendedor.Nombre</div>
                                 <div class="venta-id">idVenta @venta.IdVenta</div>
+                            }
+                            @if (marcaBalanza != null)
+                            {
+                                <div class="venta-id venta-marcas-balanza">
+                                    @if (marcaBalanza.Tara != "")
+                                    {
+                                        <span class="venta-marca-tara venta-marca-tara-@marcaBalanza.Tara"><i class="fas fa-balance-scale mr-1"></i>Tara @marcaBalanza.Tara</span>
+                                    }
+                                    @if (marcaBalanza.ConLineasAMano)
+                                    {
+                                        <span class="venta-marca-a-mano" title="Tiene productos pesables con el peso cargado a mano"><i class="fas fa-balance-scale mr-1"></i>Peso a mano</span>
+                                    }
+                                </div>
                             }
                             @if (!string.IsNullOrWhiteSpace(venta.Observaciones))
                             {

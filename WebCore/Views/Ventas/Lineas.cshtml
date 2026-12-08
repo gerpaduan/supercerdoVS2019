@@ -183,6 +183,30 @@
                             <option value="solo" selected="@(Model.FiltroAnulaciones == "solo" ? "selected" : null)">Solo lo anulado</option>
                         </select>
                     </div>
+                    @* Taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): de donde salio el peso y lineas vendidas
+                       con una tara puesta. Mismo mecanismo que los dos de arriba. *@
+                    @if (Model.MostrarFiltroPeso)
+                    {
+                        <div class="form-group mb-0">
+                            <label class="elaborados-filtro-label" for="filtroPesoVentasLineas">Peso</label>
+                            <select name="peso" id="filtroPesoVentasLineas" class="form-control js-filtro-vivo" data-live-filter="peso">
+                                <option value="">Todos</option>
+                                <option value="bal" selected="@(Model.FiltroPeso == "bal" ? "selected" : null)">De balanza</option>
+                                <option value="mano" selected="@(Model.FiltroPeso == "mano" ? "selected" : null)">A mano</option>
+                            </select>
+                        </div>
+                    }
+                    @if (Model.MostrarFiltroTara)
+                    {
+                        <div class="form-group mb-0">
+                            <label class="elaborados-filtro-label" for="filtroTaraVentasLineas">Tara de balanza</label>
+                            <select name="tara" id="filtroTaraVentasLineas" class="form-control js-filtro-vivo" data-live-filter="tara">
+                                <option value="">Todas</option>
+                                <option value="con" selected="@(Model.FiltroTara == "con" ? "selected" : null)">Con tara</option>
+                                <option value="confirmada" selected="@(Model.FiltroTara == "confirmada" ? "selected" : null)">Solo confirmadas</option>
+                            </select>
+                        </div>
+                    }
                 </div>
             </form>
         </div>
@@ -300,6 +324,8 @@
                                     data-descuento-texto="@linea.DescuentoTexto"
                                     data-anulacion="@linea.TipoAnulacion"
                                     data-solo-anulado="@(linea.SoloAnulado ? "1" : "0")"
+                                    data-peso="@linea.Peso"
+                                    data-tara="@linea.Tara"
                                     data-venta-anulacion="@(venta.ConAnulacion ? "1" : "0")"
                                     data-cancelada="@(venta.Cancelada ? "1" : "0")"
                                     data-codigo="@linea.Codigo"
@@ -323,8 +349,18 @@
                                         {
                                             <span class="vl-marca vl-marca-cancelada">Venta cancelada</span>
                                         }
+                                        @if (linea.Tara != "")
+                                        {
+                                            <span class="vl-marca vl-marca-tara-@linea.Tara" title="Vendida con una tara de @linea.TaraKg.ToString("N3") kg puesta en la balanza">Tara @(linea.Tara == "confirmada" ? "confirmada" : "posible")</span>
+                                        }
                                     </td>
-                                    <td class="text-right lc-kg"><span class="vl-cant">@linea.CantidadKgTexto</span></td>
+                                    <td class="text-right lc-kg">
+                                        @if (linea.Peso != "")
+                                        {
+                                            <i class="fas fa-balance-scale vl-peso vl-peso-@linea.Peso" role="img" aria-label="@(linea.Peso == "bal" ? "Peso de balanza" : "Peso a mano")" title="@(linea.Peso == "bal" ? "Peso leído de la balanza" : "Peso cargado a mano")"></i>
+                                        }
+                                        <span class="vl-cant">@linea.CantidadKgTexto</span>
+                                    </td>
                                     <td class="text-right lc-precio" data-label="Precio">@linea.PrecioTexto</td>
                                     <td class="text-right lc-total" data-label="Total">@linea.TotalTexto</td>
                                 </tr>
@@ -473,6 +509,12 @@
     [data-lineas-agrupadas-page="ventas"] .vl-dr-precio { background: #eceef2; color: #374151; }
     [data-lineas-agrupadas-page="ventas"] .vl-marca { display: inline-block; margin-left: .4rem; padding: 0 .4rem; border: 1px solid currentColor; border-radius: 999px; color: #b42318; font-size: .66rem; font-weight: 700; line-height: 1.35; vertical-align: middle; white-space: nowrap; }
     [data-lineas-agrupadas-page="ventas"] .vl-marca-cancelada { color: #fff; background: #b42318; border-color: #b42318; }
+    /* Taras de balanza: confirmada (roja) / posible (ambar); icono de peso verde = balanza, gris apagado = a mano. */
+    [data-lineas-agrupadas-page="ventas"] .vl-marca-tara-confirmada { color: #b91c1c; }
+    [data-lineas-agrupadas-page="ventas"] .vl-marca-tara-posible { color: #b45309; }
+    [data-lineas-agrupadas-page="ventas"] .vl-peso { font-size: .78rem; margin-right: .25rem; }
+    [data-lineas-agrupadas-page="ventas"] .vl-peso-bal { color: #15803d; }
+    [data-lineas-agrupadas-page="ventas"] .vl-peso-mano { color: #a3abb5; }
     [data-lineas-agrupadas-page="ventas"] .lc-producto .vl-dr { margin-left: .4rem; }
     /* El tachado va solo sobre los datos del item anulado; en "Solo lo anulado" (todo anulado) no se tacha. */
     [data-lineas-agrupadas-page="ventas"]:not(.vl-solo-anulado) tr.original-anulada .js-producto-nombre,
@@ -720,6 +762,8 @@
                 params.set('formasPago', formasPagoTildadas());
                 params.set('descuento', valorFiltroVivo('descuento'));
                 params.set('anulaciones', valorFiltroVivo('anulaciones'));
+                params.set('peso', valorFiltroVivo('peso'));
+                params.set('tara', valorFiltroVivo('tara'));
                 return urlBase + '?' + params.toString();
             }
 

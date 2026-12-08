@@ -1513,12 +1513,20 @@ namespace WebCore.Controllers
             ViewBag.Sucursales = sucursales;
             ViewBag.IdSucursalSeleccionada = idSucursal;
 
-            List<Entidades.Venta> ventas = _oVentaN.getAllVentas(desde, hasta, "", -1, -1, idSucursal, false, false) ?? new List<Entidades.Venta>();
+            // Filtro "Balanza" (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): "con lineas a mano" necesita las lineas,
+            // que solo se cargan si el rango llega a ventas con el dato confiable (fecha de corte). Mismo costo que Ventas > Lineas.
+            DateTime? inicioMarcaBalanza = WebCore.Helpers.BalanzaTaraSettings.FechaInicioMarcaBalanza;
+            bool cargarLineasBalanza = inicioMarcaBalanza.HasValue && hasta >= inicioMarcaBalanza.Value;
+
+            List<Entidades.Venta> ventas = _oVentaN.getAllVentas(desde, hasta, "", -1, -1, idSucursal, false, cargarLineasBalanza) ?? new List<Entidades.Venta>();
             var ventasOcultas = _ctaCteReservada.IdsOcultos(Entidades.RestriccionCtaCteReservada.TablaVentas);
             ventas = ventas
                 .Where(v => v != null && v.FechaVenta >= desde && v.FechaVenta <= hasta)
                 .Where(v => !ventasOcultas.Contains(v.IdVenta))
                 .ToList();
+
+            ViewBag.MostrarFiltroBalanza = inicioMarcaBalanza.HasValue || WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado;
+            ViewBag.MarcasBalanzaVentas = ObtenerMarcasBalanzaVentas(ventas);
 
             ViewBag.TotalFiltrado = ventas.Sum(v => v.TotalImporte);
             return View(ventas);
@@ -1684,7 +1692,7 @@ namespace WebCore.Controllers
             }
         }
 
-        public IActionResult Lineas(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "")
+        public IActionResult Lineas(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "")
         {
             // Usuario de produccion: mismo gate que Index (Batch 5, ver docs/DECISIONS.md).
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
@@ -1694,6 +1702,8 @@ namespace WebCore.Controllers
             var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor);
             model.FiltroDescuento = LineasVentaClasificacion.NormalizarFiltroDescuento(descuento);
             model.FiltroAnulaciones = LineasVentaClasificacion.NormalizarFiltroAnulaciones(anulaciones);
+            model.FiltroPeso = LineasVentaClasificacion.NormalizarFiltroPeso(peso);
+            model.FiltroTara = LineasVentaClasificacion.NormalizarFiltroTara(tara);
 
             ViewBag.Title = "Lineas de venta";
             ViewBag.Sucursales = sucursales;
@@ -1707,13 +1717,13 @@ namespace WebCore.Controllers
         // puede divergir de lo que se ve (ventas reservadas ocultas incluidas). Ver docs/DECISIONS.md
         // 2026-10-13 "Exportar Lineas de venta a PDF y Excel".
         [HttpGet]
-        public IActionResult LineasPdf(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "")
+        public IActionResult LineasPdf(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "")
         {
             // Mismo gate de usuario de produccion que Lineas.
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
 
-            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones);
+            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara);
             byte[] pdfBytes = GenerarDocsCore.GenerarPdfLineasVenta(model, ObtenerNombreSucursalLineas(idSucursal));
 
             return File(pdfBytes, "application/pdf", ConstruirNombreArchivoLineas("pdf"));
@@ -1721,13 +1731,13 @@ namespace WebCore.Controllers
 
         // Idem LineasPdf pero a .xlsx real (ClosedXML, GenerarExcelCore).
         [HttpGet]
-        public IActionResult LineasExcel(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "")
+        public IActionResult LineasExcel(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "")
         {
             // Mismo gate de usuario de produccion que Lineas.
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
 
-            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones);
+            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara);
             byte[] excelBytes = GenerarExcelCore.GenerarExcelLineasVenta(model, ObtenerNombreSucursalLineas(idSucursal));
 
             return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ConstruirNombreArchivoLineas("xlsx"));
@@ -1739,13 +1749,13 @@ namespace WebCore.Controllers
         // (vendedor, sucursal, cliente, formaPago, ventaId, comprobante). Ver docs/DECISIONS.md 2026-10-13
         // "Excel compacto de Lineas de venta".
         [HttpGet]
-        public IActionResult LineasExcelCompacto(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string datos = "", string descuento = "", string anulaciones = "")
+        public IActionResult LineasExcelCompacto(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string datos = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "")
         {
             // Mismo gate de usuario de produccion que Lineas.
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
 
-            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones);
+            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara);
             var opciones = OpcionesExcelLineasCompacto.DesdeCsv(datos);
             byte[] excelBytes = ExcelLineasVentaCompacto.Generar(model, ObtenerNombreSucursalLineas(idSucursal), opciones);
 
@@ -1768,15 +1778,63 @@ namespace WebCore.Controllers
             return "Lineas_de_venta_" + DateTime.Now.ToString("yyyyMMdd_HHmm", CultureInfo.InvariantCulture) + sufijo + "." + extension;
         }
 
+        // Marca de cada venta para el filtro "Balanza" de Ventas: tara ("confirmada" / "posible" / "") y si tiene lineas
+        // pesables cargadas a mano. Solo entran las ventas con alguna marca.
+        private Dictionary<int, LineasVentaMarcaVenta> ObtenerMarcasBalanzaVentas(List<Entidades.Venta> ventas)
+        {
+            var resultado = new Dictionary<int, LineasVentaMarcaVenta>();
+            var taras = ObtenerTarasPorVenta(ventas.Select(v => v.IdVenta).ToList());
+            foreach (var venta in ventas)
+            {
+                taras.TryGetValue(venta.IdVenta, out var tarasVenta);
+                var lineas = venta.LineasVenta ?? new List<Entidades.LineaVenta>();
+                if (lineas.Count == 0 && tarasVenta == null) continue;
+
+                var marcas = LineasVentaClasificacion.Clasificar(lineas,
+                    WebCore.Helpers.BalanzaTaraSettings.MarcaBalanzaConfiable(venta.FechaVenta), tarasVenta);
+                // Sin lineas cargadas (rango anterior a la fecha de corte) igual vale la tara registrada.
+                string tara = marcas.ConTaraConfirmada || (tarasVenta?.Any(t => t.Estado == Entidades.TaraBalanzaLinea.EstadoConfirmada) ?? false)
+                    ? LineasVentaClasificacion.TaraConfirmada
+                    : (marcas.ConTara || tarasVenta != null ? LineasVentaClasificacion.TaraPosible : "");
+                if (tara == "" && !marcas.ConLineasAMano) continue;
+                resultado[venta.IdVenta] = new LineasVentaMarcaVenta { Tara = tara, ConLineasAMano = marcas.ConLineasAMano };
+            }
+            return resultado;
+        }
+
+        // Lineas registradas con tara de balanza, agrupadas por venta (Ventas > Lineas y Ventas). Solo con el registro de
+        // taras prendido (Postgres). Una falla de la consulta no rompe el listado: se loguea y se sigue sin la marca.
+        private Dictionary<int, List<Entidades.TaraBalanzaLinea>> ObtenerTarasPorVenta(IReadOnlyCollection<int> idsVenta)
+        {
+            var resultado = new Dictionary<int, List<Entidades.TaraBalanzaLinea>>();
+            if (!WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado || idsVenta.Count == 0) return resultado;
+            try
+            {
+                foreach (var linea in WebCore.Infrastructure.NegocioFactory.CrearTaraBalanza(_empresa).ListarLineasConVenta(idsVenta))
+                {
+                    if (!linea.IdVenta.HasValue) continue;
+                    if (!resultado.TryGetValue(linea.IdVenta.Value, out var lista)) resultado[linea.IdVenta.Value] = lista = new List<Entidades.TaraBalanzaLinea>();
+                    lista.Add(linea);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "No se pudieron leer las taras de balanza de {Cantidad} ventas", idsVenta.Count);
+            }
+            return resultado;
+        }
+
         // Arma el modelo de Lineas de venta (tarjetas por venta con sus lineas). Lo comparten la pantalla (Lineas)
         // y sus exports (LineasPdf / LineasExcel): trae todo el rango sin paginar, oculta las ventas reservadas
         // (_ctaCteReservada) y aplica los filtros de cliente / vendedor / forma de pago / producto.
         // No toca ViewBag ni el gate de usuario: eso queda en cada accion.
-        private VentaLineasIndexVm ConstruirModeloLineas(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal, string cliente, string vendedor, string formasPago, string producto, string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "")
+        private VentaLineasIndexVm ConstruirModeloLineas(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal, string cliente, string vendedor, string formasPago, string producto, string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "")
         {
             // Filtros por linea: solo los mandan los exports (la pantalla trae todo y filtra en el navegador).
             string filtroDescuento = LineasVentaClasificacion.NormalizarFiltroDescuento(descuento);
             string filtroAnulaciones = LineasVentaClasificacion.NormalizarFiltroAnulaciones(anulaciones);
+            string filtroPeso = LineasVentaClasificacion.NormalizarFiltroPeso(peso);
+            string filtroTara = LineasVentaClasificacion.NormalizarFiltroTara(tara);
             DateTime desde = fechaDesde ?? DateTime.Today;
             DateTime hasta = fechaHasta ?? DateTime.Today;
 
@@ -1824,17 +1882,27 @@ namespace WebCore.Controllers
                 FormasPagoCsv = formasPago ?? "",
                 FormasPagoSeleccionadas = formasPagoSeleccionadas,
                 FiltroDescuento = filtroDescuento,
-                FiltroAnulaciones = filtroAnulaciones
+                FiltroAnulaciones = filtroAnulaciones,
+                FiltroPeso = filtroPeso,
+                FiltroTara = filtroTara,
+                MostrarFiltroPeso = WebCore.Helpers.BalanzaTaraSettings.FechaInicioMarcaBalanza.HasValue,
+                MostrarFiltroTara = WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado
             };
+
+            // Taras de balanza registradas por el POS para estas ventas (solo Postgres; ver docs/DECISIONS.md "Taras de balanza").
+            var tarasPorVenta = ObtenerTarasPorVenta(ventas.Select(v => v.IdVenta).ToList());
 
             foreach (var venta in ventas.OrderByDescending(x => x.FechaVenta))
             {
                 // Se clasifica la venta ENTERA (la anulacion se reconoce por la pareja) y recien despues se filtra.
                 var todas = venta.LineasVenta ?? new List<Entidades.LineaVenta>();
-                var marcas = LineasVentaClasificacion.Clasificar(todas);
+                tarasPorVenta.TryGetValue(venta.IdVenta, out var tarasVenta);
+                var marcas = LineasVentaClasificacion.Clasificar(todas,
+                    WebCore.Helpers.BalanzaTaraSettings.MarcaBalanzaConfiable(venta.FechaVenta), tarasVenta);
                 var lineas = todas
                     .Where(x => CoincideProductoVenta(x, producto))
-                    .Where(x => LineasVentaClasificacion.Coincide(marcas.Lineas[x], marcas.ConAnulacion, filtroDescuento, filtroAnulaciones))
+                    .Where(x => LineasVentaClasificacion.Coincide(marcas.Lineas[x], marcas.ConAnulacion, filtroDescuento, filtroAnulaciones,
+                        filtroPeso, filtroTara))
                     .ToList();
 
                 if (lineas.Count == 0)
@@ -1884,6 +1952,9 @@ namespace WebCore.Controllers
                         DescuentoTexto = marcasLinea.DescuentoTexto,
                         TipoAnulacion = marcasLinea.TipoAnulacion,
                         SoloAnulado = marcasLinea.SoloAnulado,
+                        Peso = marcasLinea.Peso,
+                        Tara = marcasLinea.Tara,
+                        TaraKg = marcasLinea.TaraKg,
                         Codigo = linea.Corte != null ? linea.Corte.Codigo.ToString() : "-",
                         Producto = linea.Corte != null ? linea.Corte.CorteDesc : "-",
                         CantidadKgTexto = cantidad.ToString("N3"),

@@ -152,7 +152,8 @@
             var comentario = fila.querySelector('.js-revision-comentario');
             revisar.disabled = true;
 
-            postJson(cfg.revisarUrl, {
+            // El boton puede traer su propia URL (taras de balanza: RevisarTaraBalanza); si no, la de "producto sin agregar".
+            postJson(revisar.getAttribute('data-url') || cfg.revisarUrl, {
                 id: parseInt(fila.getAttribute('data-advertencia-id'), 10),
                 revision: valor ? valor.value : '',
                 comentario: comentario ? comentario.value : ''

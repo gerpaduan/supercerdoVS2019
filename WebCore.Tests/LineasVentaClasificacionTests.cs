@@ -97,5 +97,93 @@ namespace WebCore.Tests
             Assert.Equal(descuento, LineasVentaClasificacion.NormalizarFiltroDescuento(valor));
             Assert.Equal(anulaciones, LineasVentaClasificacion.NormalizarFiltroAnulaciones(valor));
         }
+
+        // ---- Taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza") ----
+
+        private static LineaVenta Pesada(int id, int idCorte, float kg, bool balanza, bool pesable = true)
+            => new LineaVenta { IdLineaVenta = id, CantKg = kg, PrecioKg = 100, PesoBalanza = balanza, Corte = new Corte { IdCorte = idCorte, Pesable = pesable } };
+
+        private static TaraBalanzaLinea Tara(int idCorte, decimal kg, string estado, decimal taraKg = 1m)
+            => new TaraBalanzaLinea { IdCorte = idCorte, CantKg = kg, KgRealPosible = kg + taraKg, Estado = estado };
+
+        [Fact]
+        public void Peso_SoloConDatoConfiableYProductoPesable()
+        {
+            var balanza = Pesada(1, 10, 1.2f, balanza: true);
+            var mano = Pesada(2, 11, 0.5f, balanza: false);
+            var unidad = Pesada(3, 12, 2f, balanza: false, pesable: false);
+
+            var marcas = LineasVentaClasificacion.Clasificar(new List<LineaVenta> { balanza, mano, unidad }, marcaBalanzaConfiable: true);
+            Assert.Equal("bal", marcas.Lineas[balanza].Peso);
+            Assert.Equal("mano", marcas.Lineas[mano].Peso);
+            Assert.Equal("", marcas.Lineas[unidad].Peso);
+            Assert.True(marcas.ConLineasAMano);
+
+            // Venta vieja (antes de la fecha de corte): sin marca, aunque el dato diga balanza.
+            var vieja = LineasVentaClasificacion.Clasificar(new List<LineaVenta> { balanza, mano });
+            Assert.Equal("", vieja.Lineas[balanza].Peso);
+            Assert.False(vieja.ConLineasAMano);
+        }
+
+        [Fact]
+        public void Tara_SeEnlazaPorProductoYKgPrefiriendoLaLineaDeBalanza()
+        {
+            var otra = Pesada(1, 10, 0.1f, balanza: false);
+            var vendida = Pesada(2, 10, 0.1f, balanza: true);
+            var distinta = Pesada(3, 10, 0.25f, balanza: true);
+
+            var marcas = LineasVentaClasificacion.Clasificar(new List<LineaVenta> { otra, vendida, distinta }, true,
+                new List<TaraBalanzaLinea> { Tara(10, 0.1m, TaraBalanzaLinea.EstadoConfirmada) });
+
+            Assert.Equal("confirmada", marcas.Lineas[vendida].Tara);
+            Assert.Equal(1m, marcas.Lineas[vendida].TaraKg);
+            Assert.Equal("", marcas.Lineas[otra].Tara);
+            Assert.Equal("", marcas.Lineas[distinta].Tara);
+            Assert.True(marcas.ConTara);
+            Assert.True(marcas.ConTaraConfirmada);
+        }
+
+        [Fact]
+        public void Tara_DosRegistrosIgualesMarcanDosLineasYConfirmadaVaPrimero()
+        {
+            var a = Pesada(1, 10, 0.3f, balanza: true);
+            var b = Pesada(2, 10, 0.3f, balanza: true);
+
+            var marcas = LineasVentaClasificacion.Clasificar(new List<LineaVenta> { a, b }, true, new List<TaraBalanzaLinea>
+            {
+                Tara(10, 0.3m, TaraBalanzaLinea.EstadoPosible),
+                Tara(10, 0.3m, TaraBalanzaLinea.EstadoConfirmada)
+            });
+
+            Assert.Equal("confirmada", marcas.Lineas[a].Tara);
+            Assert.Equal("posible", marcas.Lineas[b].Tara);
+        }
+
+        [Theory]
+        [InlineData("bal", "", true)]
+        [InlineData("mano", "", false)]
+        [InlineData("", "con", true)]
+        [InlineData("", "confirmada", false)]
+        [InlineData("bal", "con", true)]
+        public void Coincide_FiltrosDePesoYTara(string filtroPeso, string filtroTara, bool esperado)
+        {
+            var marcas = new LineaVentaMarcas { Peso = "bal", Tara = "posible" };
+            Assert.Equal(esperado, LineasVentaClasificacion.Coincide(marcas, false, "", "", filtroPeso, filtroTara));
+        }
+
+        [Theory]
+        [InlineData("BAL", "bal")]
+        [InlineData("mano", "mano")]
+        [InlineData("otro", "")]
+        [InlineData(null, "")]
+        public void NormalizarFiltroPeso_SoloValoresConocidos(string? valor, string esperado)
+            => Assert.Equal(esperado, LineasVentaClasificacion.NormalizarFiltroPeso(valor));
+
+        [Theory]
+        [InlineData("con", "con")]
+        [InlineData("Confirmada", "confirmada")]
+        [InlineData("posible", "")]
+        public void NormalizarFiltroTara_SoloValoresConocidos(string valor, string esperado)
+            => Assert.Equal(esperado, LineasVentaClasificacion.NormalizarFiltroTara(valor));
     }
 }
