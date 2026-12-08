@@ -13,4 +13,6 @@
 </span>
 @* La config va en un atributo (no en un <script type="application/json">): dentro del modal del POS los <script> se ejecutan como JS. *@
 <div id="eliminarRegistroConfig" class="d-none" data-config="@System.Text.Json.JsonSerializer.Serialize(Model, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase })"></div>
+@* usuarios-recientes.js (2026-12-08): con la cuenta de producción, la lista "Elegí tu nombre…" pone primero a los últimos elegidos en esta PC. *@
+<script src="@Url.Content("~/Scripts/app/usuarios-recientes.js")" asp-append-version="true"></script>
 <script src="@Url.Content("~/Scripts/app/eliminar-registro.js")" asp-append-version="true"></script>

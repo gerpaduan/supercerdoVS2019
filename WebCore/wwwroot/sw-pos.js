@@ -39,6 +39,7 @@ var ARCHIVOS = [
     'Scripts/app/pos-offline-sync.js',
     'Scripts/app/pos-offline-ticket.js',
     'Scripts/app/pos-offline-carrito.js',
+    'Scripts/app/usuarios-recientes.js',
     'Scripts/app/pos-offline-app.js',
     'Scripts/carnisys.balanza.js',
     'lib/bootstrap/dist/css/bootstrap.min.css',

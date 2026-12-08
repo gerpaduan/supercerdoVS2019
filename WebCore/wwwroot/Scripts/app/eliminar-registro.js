@@ -52,12 +52,21 @@ function iniciarEliminarRegistro(window, $) {
         return $('input[name="__RequestVerificationToken"]').first().val() || '';
     }
 
+    // Ranking de últimos usuarios elegidos en esta PC (usuarios-recientes.js, lo carga _EliminarRegistro.cshtml). Si faltara,
+    // se avisa en consola y la lista queda en el orden del servidor.
+    function usuariosEnOrden(usuarios) {
+        if (window.UsuariosRecientes) return window.UsuariosRecientes.ordenarConGuardados(usuarios);
+        console.error('Eliminar registro: falta usuarios-recientes.js; la lista de usuarios queda sin el orden por últimos elegidos.');
+        return usuarios;
+    }
+
     function armarModal() {
         $('#modalEliminarRegistro').remove();
 
         var credenciales;
         if (cfg.esCuentaProduccion) {
-            var opciones = '<option value="">Elegí tu nombre…</option>' + (cfg.usuarios || []).map(function (u) {
+            // Últimos elegidos en esta PC primero (usuarios-recientes.js, 2026-12-08); se anota quién eliminó al confirmar (ver enviar).
+            var opciones = '<option value="">Elegí tu nombre…</option>' + usuariosEnOrden(cfg.usuarios || []).map(function (u) {
                 return '<option value="' + escapar(u.id) + '">' + escapar(u.nombre) + '</option>';
             }).join('');
             credenciales = '<label class="mb-1 er-label" for="erUsuario">Usuario</label><select id="erUsuario" class="form-control form-control-sm">' + opciones + '</select>';
@@ -241,6 +250,8 @@ function iniciarEliminarRegistro(window, $) {
             }
 
             $('#erClave').val('');
+            // Eliminado con la clave de esa persona: con la cuenta de producción pasa a ser la última elegida en esta PC.
+            if (cfg.esCuentaProduccion && window.UsuariosRecientes) window.UsuariosRecientes.registrar($('#erUsuario').val());
             var cierreEnPos = cfg.alEliminar === 'pos-mis-actividades';
             $('#modalEliminarRegistro').modal('hide');
             Swal.fire({

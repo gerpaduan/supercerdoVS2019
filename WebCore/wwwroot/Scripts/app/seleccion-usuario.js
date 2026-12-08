@@ -59,6 +59,26 @@
         };
     }
 
+    // ===== Últimos usuarios elegidos en esta PC (2026-12-08, ver docs/DECISIONS.md) =====
+    // La lógica y el guardado viven en usuarios-recientes.js (compartido con eliminar-registro.js y el POS sin conexión: un
+    // solo ranking por PC). Lo carga el parcial _ModalSeleccionUsuario.cshtml, que toda pantalla con este modal incluye.
+    // Si faltara, se avisa en consola y la lista queda en el orden del servidor (alfabético), como antes.
+    function recientes() {
+        if (window.UsuariosRecientes) return window.UsuariosRecientes;
+        console.error('SeleccionUsuario: falta usuarios-recientes.js en la página; la lista queda sin el orden por últimos elegidos.');
+        return null;
+    }
+
+    function ordenarPorRecientes(usuarios) {
+        var r = recientes();
+        return r ? r.ordenarConGuardados(usuarios) : usuarios;
+    }
+
+    function guardarReciente(id) {
+        var r = recientes();
+        if (r) r.registrar(id);
+    }
+
     function createSeleccionUsuario() {
         var usuariosActuales = [];
         var requierePassword = false;
@@ -213,7 +233,10 @@
             });
         }
 
+        // Se llama solo con la elección confirmada (sin clave, o con la clave ya validada por el servidor):
+        // recién ahí cuenta como "último usuario elegido" en esta PC.
         function resolver(usuario) {
+            guardarReciente(usuario && usuario.id);
             $('#modalSeleccionUsuario').data('resuelto', true);
 
             var cb = resolverPromesa;
@@ -238,7 +261,8 @@
 
         function abrir(opciones) {
             opciones = opciones || {};
-            usuariosActuales = Array.isArray(opciones.usuarios) ? opciones.usuarios : [];
+            // Últimos elegidos en esta PC arriba (ver ordenarPorRecientes); el filtro por texto respeta este orden.
+            usuariosActuales = ordenarPorRecientes(Array.isArray(opciones.usuarios) ? opciones.usuarios : []);
             requierePassword = !!opciones.requierePassword;
             validarUrl = opciones.validarUrl || null;
             datosExtra = opciones.datosExtra || null;

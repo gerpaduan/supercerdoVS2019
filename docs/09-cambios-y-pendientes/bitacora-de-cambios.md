@@ -6,6 +6,12 @@
 - **Archivos:** `WebCore/Helpers/LoginCelularCookies.cs`, `WebCore/Controllers/{Login,Passkey}Controller.cs`, `WebCore/Models/LoginIndexVm.cs`, `WebCore/Views/Login/Index.cshtml`, `WebCore/wwwroot/Scripts/app/{login-celular,passkey,inactividad}.js`, `WebCore/wwwroot/Content/css/carnisys-login.css`, `WebCore.Tests/LoginCelularCookiesTests.cs`, `WebCore.Tests/js/login-celular.test.js`, `docs/11-manual-de-uso/pantallas/Login.Index.md`, `docs/11-manual-de-uso/conceptos/bloqueo-por-inactividad.md`, `docs/DECISIONS.md`.
 - **Verificado:** WebCore.Tests 491/491, tests JS 285/285 y en el navegador integrado con emulación de celular. PENDIENTE: prueba en un celular real (Android e iPhone) con huella registrada.
 
+## 2026-12-08 (c) - Selección de usuario: los últimos elegidos en la PC aparecen primero
+
+- **Cambio:** toda lista donde se elige a una persona muestra arriba a los últimos que confirmaron en esa PC, el más reciente primero; el resto sigue alfabético. Un solo ranking por PC (`localStorage`) para el modal de elegir usuario (POS, «¿Quién está haciendo esto?» de Movimientos/Stock/Elaborados, autorizaciones), «Elegí tu nombre…» de Eliminar registro y el POS sin conexión. Ver docs/DECISIONS.md (2026-12-08).
+- **Archivos:** `WebCore/wwwroot/Scripts/app/{usuarios-recientes,seleccion-usuario,eliminar-registro,pos-offline-app}.js`, `WebCore/wwwroot/{pos-offline.html,sw-pos.js}`, `WebCore/Views/Shared/{_ModalSeleccionUsuario,_EliminarRegistro,_PosOffline}.cshtml`, `WebCore.Tests/js/{usuarios-recientes,seleccion-usuario-recientes,eliminar-registro-recientes}.test.js`, `docs/11-manual-de-uso/conceptos/{elegir-usuario-ultimos-primero,eliminar-registros}.md`, `docs/11-manual-de-uso/pantallas/{Ventas.POS,PuntosExpendio.POS,Movimientos.Editar,Stock.Editar,Elaborados.EditarIngresoRapido,Compras.Editar}.md`, `docs/DECISIONS.md`.
+- **Verificado:** tests JS 297/297, `dotnet test WebCore.Tests` 491/491 y en el navegador con los archivos reales (modal, Eliminar y POS sin conexión). PENDIENTE: prueba con login real y cuenta de producción.
+
 ## 2026-12-08 (b) - Video tutorial del POS: compra a un proveedor (F5)
 
 - **Cambio:** video nuevo `tutorial-compra.mp4` (1:40) en la ayuda del POS (Videos tutoriales, enlazado desde «Compra en curso (F5)»): F5, proveedor con F9, remito, Cuenta corriente, líneas con Enter, total, Minimizar y botón amarillo, una compra a la vez, Guardar compra, Mis actividades (F6) con Modificar y Descartar. La ayuda de `Compras.Editar` deja de decir «no se verificó en el navegador» para la compra en curso.

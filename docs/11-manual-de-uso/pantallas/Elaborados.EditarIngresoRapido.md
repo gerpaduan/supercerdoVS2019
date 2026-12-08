@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 3
 permiso: Elaborado.IngresoEmbutidoRapido (editar) / Elaborado.VerEmbutidos (solo ver un registro existente)
-revisada: 2026-12-02
+revisada: 2026-12-08
 ---
 ## Para qué sirve
 Registrar un elaborado (o desarmarlo) cargando **solo la cantidad final**: el sistema calcula los ingredientes con la fórmula del producto y los guarda. Se llega desde *Elaborados → Ingreso rápido* (o *Desarme de elaborado*) eligiendo un producto, o abriendo un registro existente desde el listado.
@@ -38,7 +38,7 @@ Si cargaste un ingreso rápido con un **código equivocado**, el producto no se 
 - **Cuidado con la lista de ingredientes (verificado 2026-12-02):** la edición completa **no muestra en la lista los ingredientes marcados *Auto* de la fórmula**; los recalcula sola a partir de los ingredientes **manuales**. En un producto de ingreso rápido cuya fórmula es toda *Auto* (la mayoría en la base local: Chicharron, Salame, Morcilla…), la lista aparece **vacía** y para guardar hay que cargar al menos un ingrediente manual (si no: «Debe agregar al menos un ingrediente manual»).
 - Verificado en la pantalla real (copia local): botón en modo vista, advertencia (foco, Enter, clic afuera, Cancelar y Continuar), ida a la edición completa, cambio de código y guardado (el original queda **Anulado** y se crea el nuevo). El botón no aparece en un registro anulado.
 - **Fórmula secreta (verificado 2026-12-02, Milanesa marcada secreta en la copia local):** sin elevación el botón no aparece y la pantalla no muestra ingredientes; tras **Ver fórmula** (usuario + clave) y recargar, el botón aparece. Si alguien intenta abrir ese registro directo en la edición completa sin haber visto la fórmula, el sistema lo trae acá con el aviso *«La fórmula de este elaborado es secreta: se abrió en Ingreso rápido…»* (ver [Modificar elaborado](ayuda:pantalla/Elaborados.Carga)).
-- **Cuenta de producción (verificado 2026-12-02):** al abrir el registro pide primero quién opera; el botón lleva esa persona (`idUsuarioCreador`), `Modificar elaborado` abre con «Operador: <persona>» sin volver a pedirla, **Volver al ingreso rápido** la conserva, y al guardar el registro anterior queda anulado con esa persona como quien lo modificó y el nuevo se crea a su nombre. Probado con una cuenta de producción **admin**: un usuario **no admin** no pudo probarse (el login pide un dispositivo autorizado, ajuste de seguridad que no se tocó).
+- **Cuenta de producción (verificado 2026-12-02):** al abrir el registro pide primero quién opera; el botón lleva esa persona (`idUsuarioCreador`), `Modificar elaborado` abre con «Operador: <persona>» sin volver a pedirla, **Volver al ingreso rápido** la conserva, y al guardar el registro anterior queda anulado con esa persona como quien lo modificó y el nuevo se crea a su nombre. Probado con una cuenta de producción **admin**: un usuario **no admin** no pudo probarse (el login pide un dispositivo autorizado, ajuste de seguridad que no se tocó). La lista para elegir el operador pone primero a los últimos elegidos en esta PC (desde 2026-12-08; ver [los últimos de esta PC aparecen primero](ayuda:concepto/elegir-usuario-ultimos-primero)).
 - PENDIENTE: usuario no admin con permisos limitados (en la tabla de permisos el formulario «Elaborados» da `IngresoEmbutido` e `IngresoEmbutidoRapido` con el mismo alcance, así que ambos coinciden salvo por elevación).
 
 ## Teclado digital

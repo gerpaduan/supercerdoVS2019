@@ -346,7 +346,10 @@
     // ---------------------------------------------------------------- ingreso
 
     function renderUsuarios() {
-        var todos = (estado.catalogo.usuarios || []).slice().sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+        var alfabetico = (estado.catalogo.usuarios || []).slice().sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+        // Últimos que entraron en esta PC primero (usuarios-recientes.js, 2026-12-08; el mismo ranking que las pantallas con
+        // conexión). Si el archivo faltara, queda el orden alfabético de siempre.
+        var todos = window.UsuariosRecientes ? window.UsuariosRecientes.ordenarConGuardados(alfabetico) : alfabetico;
         var filtro = $('inputFiltroUsuario').value.trim().toLowerCase();
         var usuarios = todos.filter(function (u) {
             return !filtro || (u.nombre + ' ' + (u.usuario || '')).toLowerCase().indexOf(filtro) >= 0;
@@ -386,6 +389,8 @@
             if (!r.ok) { mensaje('mensajeLogin', r.mensaje); return; }
             estado.sesion = { idUsuario: u.id, nombre: u.nombre, admin: !!u.admin, inicio: Date.now() };
             guardarSesion(estado.sesion);
+            // Entró con su clave o PIN: pasa a ser el último elegido en esta PC.
+            if (window.UsuariosRecientes) window.UsuariosRecientes.registrar(u.id);
             return irSegunCaja();
         }).catch(function (e) { mensaje('mensajeLogin', e.message); });
     }
