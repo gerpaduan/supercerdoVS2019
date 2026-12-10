@@ -239,6 +239,9 @@
                                        value="@(Model.Cantidad > 0 ? Model.Cantidad.ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("es-AR")) : "")"
                                        readonly="@(esAnulado ? "readonly" : null)" />
 
+                                @* Taras de balanza: aviso bajo la cantidad (esta pantalla no tiene tabla de lineas). *@
+                                <div class="tara-info js-tara-info d-none"></div>
+
                                 <div id="balanzaStatusWrapRapido">
                                     <div class="small text-muted mt-3">
                                         Conexion balanza: <span id="estadoBalanzaRapido">Desconocida</span>
@@ -502,6 +505,8 @@
     <script src="@Url.Content("~/Scripts/app/documento-abierto.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/formula-secreta.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/sin-foco-botones.js")" asp-append-version="true"></script>
+    <script src="@Url.Content("~/Scripts/app/busqueda-feedback.js")" asp-append-version="true"></script>
+    @Html.Partial("_TaraCarga")
     <script src="@Url.Content("~/Scripts/app/elaborados-rapido.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/edit-readonly.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/edit-page-guard.js")" asp-append-version="true"></script>

@@ -591,6 +591,7 @@ namespace WebCore.Controllers
                         CantUnidad = linea.CantUnidad,
                         CantKg = linea.CantKg,
                         PesoBalanza = linea.PesoBalanza,
+                        TaraKg = linea.PesoBalanza ? WebCore.Helpers.TaraLinea.AKg(linea.TaraGramos) : null,
                         PermitirIngreso = linea.PermitirIngreso,
                         // Hora de carga de la linea: la de la pantalla (corregida si el reloj de la PC estaba adelantado); en edicion
                         // las lineas que ya existian conservan la suya.
@@ -991,6 +992,7 @@ namespace WebCore.Controllers
                 CantUnidad = linea.CantUnidad,
                 CantKg = linea.CantKg,
                 PesoBalanza = linea.PesoBalanza,
+                TaraGramos = WebCore.Helpers.TaraLinea.AGramos(linea.TaraKg),
                 PermitirIngreso = linea.PermitirIngreso,
                 CreadoTexto = linea.Creado.HasValue ? FormatearFechaHora(linea.Creado.Value) : ""
             };

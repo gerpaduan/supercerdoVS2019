@@ -193,6 +193,10 @@
         var $ingredienteKg = $('#txtKgIngrediente');
         var $balanza = $('#chkBalanzaIngrediente');
         var $warning = $('#cargaWarning');
+        // Taras de balanza (app/tara-carga.js): aviso, advertencia antes de agregar y tara de cada ingrediente pesado.
+        var tara = window.CarnisysTaraCarga
+            ? window.CarnisysTaraCarga.create({ campo: '#txtKgIngrediente', carga: 'de la carga', onConfirmar: function () { agregarLinea(); } })
+            : null;
 
         function esAccionVisible($button) {
             return !!($button && $button.length && !$button.prop('disabled') && !$button.hasClass('d-none'));
@@ -440,6 +444,7 @@
         }
 
         function clearIngredienteSeleccion(preserveCodigo) {
+            if (tara) tara.descartar();
             var codigoActual = $ingredienteCodigo.val();
             $ingredienteNombre.val('');
             $ingredientePesable.val('');
@@ -468,6 +473,10 @@
                 $ingredienteKg.val('');
             } else if ($balanza.is(':checked') && state.balanzaDisponible && !state.balanzaDesactivadaManual) {
                 mostrarPesoVigente();
+            }
+            if (tara) {
+                tara.descartar();
+                if (usaBalanzaLineaActual()) tara.avisarAlPesar(String(producto.id || ''));
             }
             syncIngredienteReadonly();
         }
@@ -701,6 +710,7 @@
                 hidden += '<input type="hidden" name="Lineas[' + index + '].TipoProducto" value="' + $('<div>').text(linea.TipoProducto || '').html() + '" />';
                 hidden += '<input type="hidden" name="Lineas[' + index + '].CantKg" value="' + formatDecimalForPost(linea.CantKg) + '" />';
                 hidden += '<input type="hidden" name="Lineas[' + index + '].PesoBalanza" value="' + (linea.PesoBalanza ? 'true' : 'false') + '" />';
+                hidden += '<input type="hidden" name="Lineas[' + index + '].TaraGramos" value="' + toInt(linea.TaraGramos) + '" />';
             });
 
             // Filas visibles. Clases cc-*: en el celular la tabla es una lista (tabla-cards-lista-edicion, wwwroot/Content/css/tabla-cards.css);
@@ -720,9 +730,9 @@
                     + '<td class="cc-solo-tabla">' + escapeHtml(linea.Codigo) + '</td>'
                     + '<td class="cc-l-cod cc-solo-card">Cód. ' + escapeHtml(linea.Codigo) + '</td>'
                     + '<td class="cc-l-prod"><strong class="cc-solo-card">' + escapeHtml(linea.Producto) + '</strong><span class="cc-solo-tabla">' + escapeHtml(linea.Producto) + '</span></td>'
-                    + '<td class="text-right cc-l-kg">' + formatKg(linea.CantKg) + '</td>'
-                    + '<td class="text-center cc-l-bal cc-l-ultimo"><span class="cc-solo-tabla">' + formatBool(linea.PesoBalanza) + '</span>'
-                    + '<i class="cc-solo-card fas fa-balance-scale ' + (linea.PesoBalanza ? 'text-primary' : 'cc-ico-off') + '" role="img" aria-label="' + textoBalanza + '" title="' + textoBalanza + '"></i></td>'
+                    + '<td class="text-right cc-l-kg">' + formatKg(linea.CantKg) + (window.CarnisysTaraCarga ? window.CarnisysTaraCarga.htmlLinea(linea.TaraGramos) : '') + '</td>'
+                    + '<td class="text-center cc-l-bal cc-l-ultimo"><span class="cc-solo-tabla' + (linea.TaraAdvertida ? ' tara-advertida' : '') + '">' + formatBool(linea.PesoBalanza) + '</span>'
+                    + '<i class="cc-solo-card fas fa-balance-scale ' + (linea.TaraAdvertida ? 'tara-advertida' : (linea.PesoBalanza ? 'text-primary' : 'cc-ico-off')) + '" role="img" aria-label="' + textoBalanza + '" title="' + textoBalanza + '"></i></td>'
                     + (config.esAdmin ? renderCostoCeldaProduccion(linea, item.indiceOriginal, 'manual') : '')
                     + '<td class="cc-l-acc linea-col-acciones">' + botonLapiz + '<button type="button" class="btn btn-sm btn-outline-danger js-remove-linea" data-index="' + item.indiceOriginal + '"' + (config.esAnulado ? ' disabled' : '') + ' title="Quitar línea" aria-label="Quitar línea"><i class="fas fa-trash"></i></button></td>'
                     + '</tr>';
@@ -970,6 +980,11 @@
             renderBalanzaStatus(payload);
             syncIngredienteReadonly();
             registrarChequeoBalanza(normalized.conectada === true);
+            // El detector ve todas las lecturas, tambien sin ingrediente o con uno no pesable: la tara se suele poner antes.
+            if (tara) {
+                if ($balanza.is(':checked') && !state.balanzaDesactivadaManual) tara.lectura(normalized);
+                else tara.pausar();
+            }
 
             if (!$balanza.is(':checked') || state.balanzaDesactivadaManual) {
                 return;
@@ -1212,6 +1227,9 @@
                 return;
             }
 
+            var usaBalanza = usaBalanzaLineaActual();
+            if (tara && !tara.antesDeAgregar(usaBalanza)) return;
+
             var linea = {
                 IdCorte: toInt($ingredienteId.val()),
                 Codigo: toInt($ingredienteCodigo.val()),
@@ -1225,6 +1243,11 @@
                 PrecioVenta: 0,
                 SinReferenciaCompra: true
             };
+            if (tara) {
+                var marca = tara.registrar(usaBalanza);
+                linea.TaraGramos = marca.taraGramos;
+                linea.TaraAdvertida = marca.advertida; // solo en pantalla: no se guarda
+            }
 
             state.lineas.push(linea);
             // Destello de la fila recien agregada (indice real = ultimo; no depende del orden en pantalla).
@@ -1361,6 +1384,8 @@
             if (kilos.value !== toFloat(linea.CantKg)) {
                 linea.CantKg = kilos.value;
                 linea.PesoBalanza = false;
+                linea.TaraGramos = 0;          // kilos corregidos a mano: la tara de la pesada ya no corresponde
+                linea.TaraAdvertida = false;
                 state.filasCambiadas = [state.editor.index];
                 capturarRespaldo('Elaborado');
                 scheduleDraft();
@@ -1675,6 +1700,7 @@
                 if (window.CarnisysBalanza) {
                     window.CarnisysBalanza.desactivar();
                 }
+                if (tara) tara.pausar();
                 // Al dejar de leer la balanza Cantidad se vacia (no queda el ultimo peso leido para guardar por error).
                 $ingredienteKg.val('');
             }

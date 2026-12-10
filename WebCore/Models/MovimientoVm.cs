@@ -115,6 +115,8 @@ namespace WebCore.Models
         public int CantUnidad { get; set; }
         public float CantKg { get; set; }
         public bool PesoBalanza { get; set; }
+        // Tara de balanza de la linea en gramos (0 = sin tara). Entero para que viaje sin depender de la coma decimal.
+        public int TaraGramos { get; set; }
         public bool PermitirIngreso { get; set; }
         // Hora en que se cargo la linea, "dd/MM/yyyy HH:mm" (vacio en las lineas anteriores a 2026-11-11). Viaja ida y vuelta para
         // que editar el movimiento no la pierda (ver MovimientoTiempos.ResolverCreadoLinea).

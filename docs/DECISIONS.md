@@ -1,3 +1,11 @@
+## 2026-12-10 - Taras de balanza en las pantallas de carga (Movimientos, Stock, Elaborados) y en el POS sin conexión
+
+- **Pedido del usuario:** «aplicar esto a todas las vistas donde se lea peso de la balanza», sin romper el diseño ajustado. Aprobado sobre las pantallas reales.
+- **Decisión:** mismas reglas que el POS (mismo detector `carnisys-tara.js`) con un pintado propio, `app/tara-carga.js` + `tara-carga.css`: etiqueta ámbar «Tara X kg» en la franja del título (escritorio) o en la fila de botones (angosto), texto bajo la cantidad en Ingreso rápido, y advertencia flotante bajo el campo de kilos con «Registrar igual» / barra espaciadora. Nada de esto ocupa alto. El «primer producto» es el primer pesado desde que se abrió la pantalla.
+- **Tara por línea:** columna `tarakg` en `cortepormovimiento`, `corteporcompra` y `corteporembutido` (los dos motores). Viaja en gramos enteros (`TaraGramos`, `Helpers/TaraLinea`). En SQL Server no se tocan los SP: `Datos/TaraLineasSql` completa la columna después del insert (la línea de mayor id de esa cabecera y corte) y la lee aparte; sin la columna la carga anda igual, sin tara. La lectura **no filtra por `taraKg`**: en el SQL Express local ese filtro disparaba el cálculo de estadísticas de la columna nueva y colgaba la consulta por memoria.
+- **Alcance a propósito:** estas advertencias no se registran en Actividades; que una línea se haya registrado igual se ve en ámbar solo hasta guardar (no se almacena); el POS sin conexión solo muestra la etiqueta; Inicio muestra el peso sin tara; Detalle, Líneas y exportaciones de estos módulos no muestran la tara.
+- **Descartado:** integrar la advertencia como línea de estado (en celular el estado de la balanza está oculto en varias pantallas); refactorizar `pos-balanza.js` para compartir el pintado (el POS ya está en producción).
+
 ## 2026-12-10 - Taras de balanza: el negativo del plato vacío manda sobre la tara deducida
 
 - **Reporte del usuario:** el aviso y el carrito mostraban 1,595 kg con una tara real de 1,040 kg («suma en vez de reiniciar»).

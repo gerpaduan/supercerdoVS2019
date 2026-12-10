@@ -334,6 +334,7 @@
                            producto, con fondo y borde azules. En celular no se ve: ahi sigue el titulo h6 de siempre. *@
                         <div class="pt-sec-head pt-sec-agregar">
                             <span class="pt-sec-tit">Agregar producto</span>
+                            <span class="tara-chip js-tara-chip d-none"></span>
                             <span class="pt-sec-sub">uno por uno: código, producto y cantidad</span>
                         </div>
                         <div class="border rounded p-3 mb-3 stock-section-box">
@@ -342,6 +343,7 @@
                                 @* stock-acciones-agregar: en celular (<768px) pasa a una grilla debajo del titulo (switch Balanza a lo ancho y
                                    los botones visibles repartidos en partes iguales); en desktop no cambia. *@
                                 <div class="d-flex flex-wrap align-items-center gap-3 stock-acciones-agregar">
+                                    <span class="tara-chip tara-chip-barra js-tara-chip d-none"></span>
                                     @* Balanza (2026-11-13): el interruptor pasa a icono de balanza con «Balanza» en chiquito (verde = activada, gris = desactivada).
                                        Sigue siendo el MISMO checkbox (#chkBalanzaLinea: stock.js lo lee y lo cambia igual); el label lo dibuja como boton. La tecla *
                                        la activa o desactiva y el cursor va a Cantidad. *@
@@ -1314,6 +1316,7 @@
     <script src="@Url.Content("~/Scripts/app/orden-tabla.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/acumulados-detalle.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/linea-editor.js")" asp-append-version="true"></script>
+    @Html.Partial("_TaraCarga")
     <script src="@Url.Content("~/Scripts/app/stock.js")" asp-append-version="true"></script>
     <link rel="stylesheet" href="@Url.Content("~/Content/css/numeric-keypad.css")" />
     <link rel="stylesheet" href="@Url.Content("~/Content/css/linea-editor.css")" asp-append-version="true" />

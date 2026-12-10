@@ -275,6 +275,11 @@
         var $tabla = $('#tablaFormulaRapida tbody');
         var $total = $('#lblTotalFormulaRapida');
         var $balanza = $('#chkBalanzaRapido');
+        // Taras de balanza (app/tara-carga.js): aviso y advertencia antes de guardar. Esta pantalla no pesa lineas (las de la
+        // formula se calculan), asi que no queda tara guardada.
+        var tara = window.CarnisysTaraCarga
+            ? window.CarnisysTaraCarga.create({ campo: '#CantidadRapida', carga: 'de la carga', onConfirmar: function () { $form.trigger('submit'); } })
+            : null;
         var $alertaBalanza = $('#alertaBalanzaRapido');
         var $receta = $('#RecetaRapido');
 
@@ -375,6 +380,14 @@
             renderBalanzaStatus(payload);
             syncCantidadReadonly();
             registrarChequeoBalanza(normalized.conectada === true);
+            if (tara) {
+                if (usaBalanza()) {
+                    tara.lectura(normalized);
+                    tara.avisarAlPesar(String(config.idCorte || ''));
+                } else {
+                    tara.pausar();
+                }
+            }
 
             if (!esPesable() || !$balanza.is(':checked') || state.balanzaDesactivadaManual) {
                 return;
@@ -854,6 +867,7 @@
                 if (window.CarnisysBalanza) {
                     window.CarnisysBalanza.desactivar();
                 }
+                if (tara) tara.pausar();
                 $alertaBalanza.addClass('d-none').text('');
                 // Al dejar de leer la balanza Cantidad se vacia siempre (no queda el ultimo peso leido para guardar por error).
                 vaciarCantidad();
@@ -988,6 +1002,7 @@
                 showAlert('warning', config.esDesarme ? 'Desarme' : 'Ingreso rápido', error);
                 return;
             }
+            if (tara && !tara.antesDeAgregar(usaBalanza())) return;
 
             function guardarIngresoRapidoReal() {
                 // Entre validar() y aca puede pasar tiempo (modal de usuario de produccion) y la balanza sigue escribiendo Cantidad:

@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 2
 permiso: Movimientos (PENDIENTE: documentar el permiso exacto; esta página describe solo el panel «Stock destino»)
-revisada: 2026-12-08
+revisada: 2026-12-10
 ---
 ## Para qué sirve
 Armar un movimiento de mercadería de una sucursal a otra. Esta página documenta por ahora solo el panel **Stock destino**; el resto de la pantalla (origen, destino, fecha, agregar productos, guardar) no está documentado todavía (**PENDIENTE**).
@@ -64,6 +64,13 @@ Un traslado tarda: la mercadería sale de una sucursal y llega a la otra un rato
 - **Campo con el cursor en verde:** el campo donde está el cursor (cualquiera de la pantalla, incluido Kgs. de solo lectura) se marca con **borde y aura verdes** y su etiqueta también se pinta de verde. Funciona en modo claro y oscuro.
 - **Botones de arriba:** **Volver** (y **Imprimir**, en un movimiento guardado) a la izquierda; **Stock destino**, **Movimientos sin guardar**, **Abrir en ventana independiente** y **Pantalla completa** agrupados a la **derecha**.
 - **Verificado el 2026-11-12** en la pantalla real con un usuario de prueba: 205 elementos de la pantalla con **0 px de diferencia** de ancho y alto con y sin estas reglas (1366 × 768), `*` en los dos sentidos (la balanza se simuló), el recorrido con Enter (pesable con balanza, con carga manual y con kilos vacíos) y el modo claro y oscuro. **PENDIENTE:** el recorrido de un producto no pesable (la base local no tiene uno a mano) y probar con una balanza real.
+
+## Tara de la balanza (desde 2026-12-10)
+Con la balanza activa, la pantalla reconoce la tara igual que el [POS](ayuda:pantalla/Ventas.POS): al tarar, el peso pasa **directo a cero**.
+- **Etiqueta «Tara 1,040 kg»** en ámbar: en la computadora, en la franja del título; en pantallas más angostas y en el celular, en la fila de botones del cuadro de carga. Sin tara no aparece.
+- **Advertencia (frena el Enter):** un cartel ámbar debajo de **Kgs.** cuando es el primer producto pesado desde que abriste la pantalla y la balanza está tarada, cuando esa tara ya se usó en el anterior, o cuando pasó más de un minuto desde que se taró. Para registrarlo igual: **barra espaciadora** o el botón **Registrar igual**. Volver a tarar borra el aviso.
+- **Tara de cada línea:** junto a los kilos se ve «tara 1,040» y queda guardada. Si la registraste pese a la advertencia, la balanza de esa línea se ve en **ámbar** hasta que guardes (después no se distingue). Si corregís los kilos a mano, la tara de la línea se quita.
+- Los kilos escritos a mano no advierten ni guardan tara. Estas advertencias no van a Actividades.
 
 ## Ventana independiente (2026-11-12)
 El botón con el icono ↗ (arriba a la derecha, antes de *Pantalla completa*; solo con 1200 px o más) abre el movimiento en **otra ventana del navegador** sin menú lateral, sin barra superior y sin pie; el título de la ventana empieza con **«Movimientos ·»**. Detalles:

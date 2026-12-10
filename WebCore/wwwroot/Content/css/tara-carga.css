@@ -1,0 +1,96 @@
+/* Aviso de tara en las pantallas de carga (Movimientos, Stock, Elaborados), 2026-12-10. Lo pinta Scripts/app/tara-carga.js.
+   Mismo ambar que el aviso del POS (pos.css). Nada de esto ocupa alto: la etiqueta va en una barra que ya existe y la
+   advertencia flota sobre la tabla. */
+
+.tara-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: 0 .45rem;
+    font-size: .74rem;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    color: #9a5b00;
+    background: #fffbeb;
+    border: 1px solid #d97706;
+    border-radius: 999px;
+}
+
+/* En escritorio la etiqueta va en la franja del titulo (.pt-sec-head, que se ve desde 1200 px); mas angosto, en la fila de botones. */
+@media (min-width: 1200px) {
+    .tara-chip.tara-chip-barra { display: none !important; }
+}
+
+.tara-host { position: relative; }
+
+.tara-campo-adv { border: 2px solid #d97706 !important; }
+
+.tara-adv {
+    position: absolute;
+    z-index: 20;
+    padding: .3rem .5rem;
+    font-size: .78rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
+    color: #9a5b00;
+    background: #fffbeb;
+    border: 2px solid #d97706;
+    border-radius: .5rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
+}
+
+.tara-adv-detalle {
+    display: block;
+    font-weight: 400;
+    font-size: .72rem;
+}
+
+.tara-adv .btn {
+    margin-top: .25rem;
+    padding: .1rem .5rem;
+    font-size: .72rem;
+}
+
+.tara-adv-parpadeo { animation: tara-adv-parpadeo .25s ease-in-out 3; }
+
+@keyframes tara-adv-parpadeo {
+    50% { opacity: .35; }
+}
+
+/* Texto bajo la cantidad (Ingreso rapido, que no tiene tabla de lineas). */
+.tara-info {
+    margin-top: .2rem;
+    font-size: .76rem;
+    line-height: 1.2;
+    color: #9a5b00;
+}
+
+/* «tara 1,040» junto a los kilos de la linea, e icono/Sí en ambar si se registro pese a la advertencia. */
+.tara-linea {
+    margin-left: .25rem;
+    font-size: .82em;
+    font-weight: 400;
+    white-space: nowrap;
+    color: #6b7280;
+}
+
+.tara-advertida { color: #d97706 !important; }
+
+html.dark-mode .tara-chip,
+html.dark-mode .tara-adv {
+    color: #fbbf24;
+    background: #3a2a06;
+}
+
+html.dark-mode .tara-info { color: #fbbf24; }
+
+html.dark-mode .tara-linea { color: #9ca3af; }
+
+@media (prefers-reduced-motion: reduce) {
+    .tara-adv-parpadeo { animation: none; }
+}

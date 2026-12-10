@@ -1411,7 +1411,7 @@ namespace DatosPostgres
         private List<CortePorEmbutido> ObtenerCortesEnEmbutido(Embutido oEmbutidoParam)
         {
             return DbPg.Reader(_connectionString, _idEmpresa,
-                @"SELECT cpe.idcorteembutido, cpe.idembutido, cpe.idcorte, cpe.kgutilizados, cpe.pesobalanza, c.codigo, c.corte, c.tipo
+                @"SELECT cpe.idcorteembutido, cpe.idembutido, cpe.idcorte, cpe.kgutilizados, cpe.pesobalanza, cpe.tarakg, c.codigo, c.corte, c.tipo
                   FROM corteporembutido cpe
                   INNER JOIN corte c ON c.idcorte = cpe.idcorte
                   WHERE cpe.idembutido = @idEmbutido;",
@@ -1427,7 +1427,8 @@ namespace DatosPostgres
                         Tipo = GetString(dr, "tipo")
                     },
                     KgUtilizado = GetFloat(dr, "kgutilizados"),
-                    PesoBalanza = GetBool(dr, "pesobalanza")
+                    PesoBalanza = GetBool(dr, "pesobalanza"),
+                    TaraKg = dr["tarakg"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(dr["tarakg"])
                 },
                 p => p.AddWithValue("idEmbutido", oEmbutidoParam.idEmbutido));
         }
@@ -1487,13 +1488,14 @@ namespace DatosPostgres
             if (oCortePorEmbutido == null) throw new ArgumentNullException(nameof(oCortePorEmbutido));
 
             DbPg.NonQuery(_connectionString, _idEmpresa, @"
-                INSERT INTO corteporembutido (idembutido, idcorte, kgutilizados, pesobalanza, idempresa)
-                VALUES (@idEmbutido, @idCorte, @kgUtilizados, @pesoBalanza, @idEmpresa);", p =>
+                INSERT INTO corteporembutido (idembutido, idcorte, kgutilizados, pesobalanza, tarakg, idempresa)
+                VALUES (@idEmbutido, @idCorte, @kgUtilizados, @pesoBalanza, @taraKg, @idEmpresa);", p =>
             {
                 p.AddWithValue("idEmbutido", oCortePorEmbutido.embutido.idEmbutido);
                 p.AddWithValue("idCorte", oCortePorEmbutido.corte.idCorte);
                 p.AddWithValue("kgUtilizados", oCortePorEmbutido.kgUtilizado);
                 p.AddWithValue("pesoBalanza", oCortePorEmbutido.PesoBalanza);
+                p.AddWithValue("taraKg", oCortePorEmbutido.TaraKg > 0m ? (object)oCortePorEmbutido.TaraKg.Value : DBNull.Value);
                 p.AddWithValue("idEmpresa", _idEmpresa);
             });
         }
@@ -1698,8 +1700,8 @@ namespace DatosPostgres
             if (cortePorMovimiento == null) throw new ArgumentNullException(nameof(cortePorMovimiento));
 
             DbPg.NonQuery(_connectionString, _idEmpresa, @"
-                INSERT INTO cortepormovimiento (idmovimientos, idcorte, cantkg, cantunidad, pesobalanza, permitiringreso, creado, idempresa)
-                VALUES (@idMovimiento, @idCorte, @cantKg, @cantUnidad, @pesoBalanza, @permitirIngreso, @creado, @idEmpresa);", p =>
+                INSERT INTO cortepormovimiento (idmovimientos, idcorte, cantkg, cantunidad, pesobalanza, permitiringreso, creado, tarakg, idempresa)
+                VALUES (@idMovimiento, @idCorte, @cantKg, @cantUnidad, @pesoBalanza, @permitirIngreso, @creado, @taraKg, @idEmpresa);", p =>
             {
                 p.AddWithValue("idMovimiento", cortePorMovimiento.Movimientos.IdMovimiento);
                 p.AddWithValue("idCorte", cortePorMovimiento.Corte.IdCorte);
@@ -1709,6 +1711,7 @@ namespace DatosPostgres
                 p.AddWithValue("permitirIngreso", cortePorMovimiento.PermitirIngreso ? 1 : 0);
                 // Hora en que se cargo la linea en pantalla (2026-11-11); NULL si el llamador no la informa.
                 p.AddWithValue("creado", cortePorMovimiento.Creado.HasValue ? (object)cortePorMovimiento.Creado.Value : DBNull.Value);
+                p.AddWithValue("taraKg", cortePorMovimiento.TaraKg > 0m ? (object)cortePorMovimiento.TaraKg.Value : DBNull.Value);
                 p.AddWithValue("idEmpresa", _idEmpresa);
             });
         }
@@ -1833,7 +1836,7 @@ namespace DatosPostgres
             if (!acumulado)
             {
                 return DbPg.Reader(_connectionString, _idEmpresa, @"
-                    SELECT cpm.idcortemovimiento, c.idcorte, c.codigo, c.corte, cpm.cantkg, cpm.cantunidad, cpm.pesobalanza, cpm.permitiringreso, cpm.creado
+                    SELECT cpm.idcortemovimiento, c.idcorte, c.codigo, c.corte, cpm.cantkg, cpm.cantunidad, cpm.pesobalanza, cpm.permitiringreso, cpm.creado, cpm.tarakg
                     FROM cortepormovimiento cpm
                     INNER JOIN corte c ON cpm.idcorte = c.idcorte
                     WHERE cpm.idmovimientos = @idMovimiento;",
@@ -1846,7 +1849,8 @@ namespace DatosPostgres
                         PesoBalanza = GetBool(dr, "pesobalanza"),
                         PermitirIngreso = GetBool(dr, "permitiringreso"),
                         // NULL en las lineas anteriores a la columna (2026-11-11).
-                        Creado = dr["creado"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["creado"])
+                        Creado = dr["creado"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["creado"]),
+                        TaraKg = dr["tarakg"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(dr["tarakg"])
                     },
                     p => p.AddWithValue("idMovimiento", idMovimiento));
             }

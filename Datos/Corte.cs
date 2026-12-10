@@ -1110,7 +1110,7 @@ namespace Datos
         {
             if (oEmbutidoParam == null) throw new ArgumentNullException(nameof(oEmbutidoParam));
 
-            return Db.Reader(
+            List<Entidades.CortePorEmbutido> lineas = Db.Reader(
                 _empresa,
                 @"SELECT
                     cpe.idCorteEmbutido,
@@ -1143,6 +1143,14 @@ namespace Datos
                 },
                 p => p.Add("@idEmbutido", SqlDbType.Int).Value = oEmbutidoParam.idEmbutido
             );
+
+            if (lineas.Count > 0)
+            {
+                Dictionary<int, decimal> taras = TaraLineasSql.Embutido.Leer(_empresa, oEmbutidoParam.idEmbutido);
+                foreach (var linea in lineas)
+                    if (taras.TryGetValue(linea.IdCorteEmbutido, out decimal tara)) linea.TaraKg = tara;
+            }
+            return lineas;
         }
 
         public int agregarEmbutido(Entidades.Embutido oEmbutido)
@@ -1209,6 +1217,7 @@ namespace Datos
                     p.AddWithValue("@pesoBalanza", oCortePorEmbutido.PesoBalanza);
                 }
             );
+            TaraLineasSql.Embutido.Guardar(_empresa, oCortePorEmbutido.embutido.idEmbutido, oCortePorEmbutido.corte.idCorte, oCortePorEmbutido.TaraKg);
         }
 
         public void actualizarStockEmbutido(DataRow cortePorEmbutido, Entidades.Embutido oEmbutidoE)
@@ -1370,6 +1379,7 @@ namespace Datos
                     p.AddWithValue("@permitirIngreso", cortePorMovimiento.PermitirIngreso);
                 }
             );
+            TaraLineasSql.Movimiento.Guardar(_empresa, cortePorMovimiento.Movimientos.IdMovimiento, cortePorMovimiento.Corte.IdCorte, cortePorMovimiento.TaraKg);
         }
 
         public void quitarCortesPorMovimiento(Entidades.Movimiento oMovimientoE)
@@ -1471,7 +1481,7 @@ namespace Datos
 
         public List<Entidades.CortePorMovimiento> cargarCortesPorMovimiento(int idMovimiento, bool acumulado)
         {
-            return Db.Reader(
+            List<Entidades.CortePorMovimiento> lineas = Db.Reader(
                 _empresa,
                 "cargarCortesPorMovimiento",
                 CommandType.StoredProcedure,
@@ -1503,6 +1513,15 @@ namespace Datos
                     p.AddWithValue("@acumulado", acumulado);
                 }
             );
+
+            // La tara de cada linea se lee aparte (el SP no la devuelve); el acumulado agrupa por corte y no la tiene.
+            if (!acumulado && lineas.Count > 0)
+            {
+                Dictionary<int, decimal> taras = TaraLineasSql.Movimiento.Leer(_empresa, idMovimiento);
+                foreach (var linea in lineas)
+                    if (taras.TryGetValue(linea.IdCorteMovimiento, out decimal tara)) linea.TaraKg = tara;
+            }
+            return lineas;
         }
 
         public Dictionary<int, Tuple<decimal, decimal>> ObtenerTotalesPorMovimiento(IEnumerable<int> idsMovimiento)

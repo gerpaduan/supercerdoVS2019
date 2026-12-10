@@ -420,6 +420,8 @@
             producto: linea.Producto || linea.producto || linea.CorteNombre || linea.corteNombre || '',
             cantKgs: toNumber(linea.CantKgs || linea.cantKgs),
             balanza: linea.Balanza === true || linea.balanza === true,
+            taraGramos: Number(linea.TaraGramos || linea.taraGramos) || 0,
+            taraAdvertida: linea.taraAdvertida === true, // solo en pantalla: no se guarda
             creadoTexto: linea.CreadoTexto || linea.creadoTexto || '',
             pesable: linea.Pesable === true || linea.pesable === true,
             noContado: linea.NoContado === true || linea.noContado === true,
@@ -473,6 +475,8 @@
     }
 
     function setProductoActual($form, producto) {
+        var state = getState($form);
+        if (state && state.tara) state.tara.descartar();
         $form.find('#txtProductoId').val(producto && producto.id ? producto.id : '');
         $form.find('#txtCodigoProducto').val(producto && producto.codigo ? producto.codigo : '');
         $form.find('#txtProductoNombre').val(producto && producto.nombre ? producto.nombre : '');
@@ -485,6 +489,7 @@
     function clearProductoInputs($form, preserveCode) {
         var state = getState($form);
         var codigo = preserveCode ? ($form.find('#txtCodigoProducto').val() || '') : '';
+        if (state && state.tara) state.tara.descartar();
         $form.find('#txtProductoId').val('');
         $form.find('#txtCodigoProducto').val(codigo);
         $form.find('#txtProductoNombre').val('');
@@ -764,6 +769,7 @@
             html += '<input type="hidden" name="Lineas[' + index + '].Producto" value="' + escapeHtml(linea.producto || '') + '"/>';
             html += '<input type="hidden" name="Lineas[' + index + '].CantKgs" value="' + cantKgsValue + '"/>';
             html += '<input type="hidden" name="Lineas[' + index + '].Balanza" value="' + (linea.balanza ? 'true' : 'false') + '"/>';
+            html += '<input type="hidden" name="Lineas[' + index + '].TaraGramos" value="' + (linea.taraGramos || 0) + '"/>';
             html += '<input type="hidden" name="Lineas[' + index + '].CreadoTexto" value="' + escapeHtml(linea.creadoTexto || '') + '"/>';
             html += '<input type="hidden" name="Lineas[' + index + '].Pesable" value="' + (linea.pesable ? 'true' : 'false') + '"/>';
             html += '<input type="hidden" name="Lineas[' + index + '].IdPesajeVinculado" value="' + escapeHtml(linea.idPesajeVinculado || 0) + '"/>';
@@ -1033,9 +1039,9 @@
                 + '<td class="cc-l-cod"><span class="cc-solo-card">Cód. </span>' + escapeHtml(linea.codigo || '') + '</td>'
                 + '<td class="cc-l-prod"><strong>' + escapeHtml(linea.producto || '') + '</strong>'
                 + '<span class="cc-solo-card">' + etiquetasCelular + '</span></td>'
-                + '<td class="text-right cc-l-kg">' + formatNumber(linea.cantKgs, 3) + '</td>'
-                + '<td class="text-center cc-l-bal cc-l-ultimo"><span class="cc-solo-tabla">' + (linea.balanza ? '*' : '') + '</span>'
-                + '<i class="cc-solo-card fas fa-balance-scale ' + (linea.balanza ? 'text-primary' : 'cc-ico-off') + '" role="img" aria-label="' + textoBalanza + '" title="' + textoBalanza + '"></i></td>'
+                + '<td class="text-right cc-l-kg">' + formatNumber(linea.cantKgs, 3) + (window.CarnisysTaraCarga ? window.CarnisysTaraCarga.htmlLinea(linea.taraGramos) : '') + '</td>'
+                + '<td class="text-center cc-l-bal cc-l-ultimo"><span class="cc-solo-tabla' + (linea.taraAdvertida ? ' tara-advertida' : '') + '">' + (linea.balanza ? '*' : '') + '</span>'
+                + '<i class="cc-solo-card fas fa-balance-scale ' + (linea.taraAdvertida ? 'tara-advertida' : (linea.balanza ? 'text-primary' : 'cc-ico-off')) + '" role="img" aria-label="' + textoBalanza + '" title="' + textoBalanza + '"></i></td>'
                 + '<td class="cc-l-hora' + (hora.otroDia ? ' cc-l-hora-otro-dia' : '') + (hora.texto === '' ? ' cc-vacio' : '') + '">'
                 + '<span class="cc-solo-tabla">' + (linea.noContado ? '<span class="badge badge-warning mb-1">No contado</span><br>' : '') + vinculoHtml + escapeHtml(linea.creadoTexto || '-') + '</span>'
                 + '<span class="cc-solo-card" title="' + (hora.otroDia ? 'Cargada otro día que el registro' : 'Hora de carga') + '"><i class="far fa-clock"></i>' + escapeHtml(hora.texto) + '</span></td>'
@@ -2453,6 +2459,11 @@
         setBalanzaDisponible($form, normalized.conectada === true);
         renderBalanzaStatus($form, payload);
         registrarChequeoBalanza($form, normalized.conectada === true);
+        // El detector ve todas las lecturas, tambien sin producto o con uno no pesable: la tara se suele poner antes.
+        if (state.tara) {
+            if ($form.find('#chkBalanzaLinea').is(':checked') && !state.balanzaDesactivadaManual) state.tara.lectura(normalized);
+            else state.tara.pausar();
+        }
 
         var hayProducto = !!$.trim($form.find('#txtProductoId').val() || '');
         if (!$form.find('#chkBalanzaLinea').is(':checked') || state.balanzaDesactivadaManual || (hayProducto && !esPesableActual($form))) {
@@ -2601,6 +2612,7 @@
     function desactivarBalanzaManual($form) {
         var state = getState($form);
         state.balanzaDesactivadaManual = true;
+        if (state.tara) state.tara.pausar();
         $form.find('#chkBalanzaLinea').prop('checked', false);
         // Al dejar de leer la balanza Cantidad se vacia (no queda el ultimo peso leido para guardar por error).
         $form.find('#txtCantKgs').val('');
@@ -2636,6 +2648,7 @@
 
         state.focusAgregarPendiente = !!allowFocusManual;
         iniciarLecturaBalanza($form, true, !!allowFocusManual);
+        if (state.tara) state.tara.avisarAlPesar(String($form.find('#txtProductoId').val() || ''));
     }
 
     // Busca el producto del campo Codigo. focusCantidad = true con Enter: si se encuentra, el foco pasa a Cantidad (o lo decide la balanza).
@@ -2860,6 +2873,8 @@
         if (resultado.valor !== toNumber(linea.cantKgs)) {
             linea.cantKgs = resultado.valor;
             linea.balanza = false;
+            linea.taraGramos = 0;       // kilos corregidos a mano: la tara de la pesada ya no corresponde
+            linea.taraAdvertida = false;
             state.filasCambiadas = [state.editor.index];
             capturarRespaldo('Stock', $form);
             scheduleDraft($form);
@@ -2952,6 +2967,12 @@
         if (!linea) {
             window.BusquedaFeedback && window.BusquedaFeedback.beepError();
             return;
+        }
+        if (state.tara) {
+            if (!state.tara.antesDeAgregar(usaBalanzaLineaActual($form))) return;
+            var marca = state.tara.registrar(linea.balanza);
+            linea.taraGramos = marca.taraGramos;
+            linea.taraAdvertida = marca.advertida;
         }
 
         state.lineas.push(linea);
@@ -3817,6 +3838,10 @@
             state.lineas = $.isArray(config.initialLines) ? $.map(config.initialLines, function (linea) { return normalizeLinea(linea); }) : [];
             state.borradorGenerico = crearBorradorGenerico($form, config.borradorGenerico);
             setState($form, state);
+            // Taras de balanza (app/tara-carga.js): aviso, advertencia antes de agregar y tara de cada linea pesada.
+            state.tara = window.CarnisysTaraCarga
+                ? window.CarnisysTaraCarga.create({ campo: '#txtCantKgs', carga: 'de la carga', onConfirmar: function () { addLinea($form); } })
+                : null;
             renderLineas($form);
             bindEvents($form);
             syncTipoCompraUi($form);

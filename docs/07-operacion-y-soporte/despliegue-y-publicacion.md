@@ -1230,6 +1230,16 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Después de publicar:** marcar en *Tipos Egresos* los tipos que requieren atención (ninguno viene marcado).
 - Estado 2026-12-08: aplicado en las bases locales (Postgres y SQL Server). PENDIENTE en VPS luden, SM y San Lorenzo.
 
+## Tara en las pantallas de carga (2026-12-10) -- orden de despliegue (PENDIENTE en SM, San Lorenzo y VPS luden)
+
+Ver `docs/DECISIONS.md` 2026-12-10. **Los scripts de base van ANTES del código.** En Postgres, sin la columna **no se puede guardar ni abrir** una compra, movimiento, stock o elaborado; en SQL Server la carga anda igual pero la tara no se guarda.
+
+1. **VPS luden (Postgres)**: `DatosPostgres/DB-Migrations/20261210-Alter_cortepor_add_tarakg.sql`, como `carnisys_admin` (`psql -v ON_ERROR_STOP=1`). Aditiva e idempotente.
+2. **Servidor SM y San Lorenzo (SQL Server)**: `Datos/DB-Procedures/20261210-Alter_CortePor_add_TaraKg.sql` sobre `SuperCerdo` (agrega `taraKg decimal(10,3) NULL` a `CortePorMovimiento`, `CortePorCompra` y `CortePorEmbutido`; no toca SP). PENDIENTE: sumarlo a los scripts de publicación de cada servidor.
+3. **Código**: el deploy de siempre. Sin dependencias ni configuración nuevas. Cambia la lista de archivos del POS sin conexión (`sw-pos.js`): cada PC la baja sola al entrar con conexión.
+4. **Verificar**: en Movimientos con balanza, tarar una bolsa (etiqueta «Tara X kg»), pesar un producto -> advertencia; «Registrar igual» -> la línea muestra «tara X»; guardar y reabrir: la tara sigue en la línea.
+5. **Rollback**: código anterior; las columnas quedan sobrantes y se ignoran.
+
 ## Reglas de tara y tara por línea (2026-12-09) -- orden de despliegue (PENDIENTE en VPS luden, SM y San Lorenzo)
 
 Ver `docs/DECISIONS.md` 2026-12-09. Reemplaza el aviso de cruce sin cero de la sección siguiente. **Los scripts de base van ANTES del código en los tres destinos:** el código nuevo escribe la tara de cada línea pesada y, sin la columna, **la venta da error** al guardar (SQL Server: el `UPDATE ... SET taraKg` posterior al SP; Postgres: el `INSERT` con `tarakg`).

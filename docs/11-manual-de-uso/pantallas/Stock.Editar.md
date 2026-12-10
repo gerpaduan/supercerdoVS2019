@@ -5,7 +5,7 @@ rol: usuario
 modulo: Stock
 orden: 2
 permiso: Stock.AddOrEditStock para guardar (PENDIENTE: en WebCore el chequeo de abrir la pantalla está omitido, ver TODO en StockController)
-revisada: 2026-12-08
+revisada: 2026-12-10
 alias: Stock.Nuevo
 ---
 ## Para qué sirve
@@ -99,6 +99,13 @@ Si en esta computadora y en este navegador ya tenés un movimiento de stock abie
 
 ## Resto de la pantalla
 PENDIENTE: documentar los datos del encabezado, la carga de productos (código, balanza, teclado numérico), Productos no cargados, Acumulados, Ver porcentaje de cortes y Generar ajuste, Vincular compra, borradores y las reglas por tipo de movimiento (no verificado contra el código en esta revisión).
+
+## Tara de la balanza (desde 2026-12-10)
+Con la balanza activa, la pantalla reconoce la tara igual que el [POS](ayuda:pantalla/Ventas.POS): al tarar, el peso pasa **directo a cero**.
+- **Etiqueta «Tara 1,040 kg»** en ámbar: en la computadora, en la franja del título; en pantallas más angostas y en el celular, en la fila de botones del cuadro de carga. Sin tara no aparece.
+- **Advertencia (frena el Enter):** un cartel ámbar debajo de **Cantidad** cuando es el primer producto pesado desde que abriste la pantalla y la balanza está tarada, cuando esa tara ya se usó en el anterior, o cuando pasó más de un minuto desde que se taró. Para registrarlo igual: **barra espaciadora** o el botón **Registrar igual**. Volver a tarar borra el aviso.
+- **Tara de cada línea:** junto a los kilos se ve «tara 1,040» y queda guardada. Si la registraste pese a la advertencia, la balanza de esa línea se ve en **ámbar** hasta que guardes (después no se distingue). Si corregís los kilos a mano, la tara de la línea se quita.
+- Los kilos escritos a mano no advierten ni guardan tara. Estas advertencias no van a Actividades.
 
 ## Datos del registro
 - En la pantalla de un registro ya guardado, **Creado** y **Actualizado** (con el usuario debajo de cada fecha) se muestran en un bloque compacto de dos columnas, con letra chica, para ocupar poca altura.

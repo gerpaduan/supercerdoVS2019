@@ -1,5 +1,13 @@
 # Bitacora de cambios
 
+## 2026-12-10 - Taras de balanza en Movimientos, Stock y Elaborados
+
+- **Cambio:** las pantallas que leen la balanza muestran la tara, advierten con las reglas del POS («Registrar igual» o barra espaciadora) y guardan la tara de cada línea pesada. El POS sin conexión muestra la etiqueta de tara. `docs/DECISIONS.md` 2026-12-10.
+- **Archivos:** `app/tara-carga.js`, `Content/css/tara-carga.css`, `Views/Shared/_TaraCarga.cshtml`; `app/{movimientos,stock,elaborados-carga,elaborados-rapido,pos-offline-app}.js` y sus vistas; `Datos/TaraLineasSql.cs`, `Datos/{Corte,Compra}.cs`, `DatosPostgres/{CortePg,CompraPg}.cs`; scripts `Datos/DB-Procedures/20261210-Alter_CortePor_add_TaraKg.sql` y `DatosPostgres/DB-Migrations/20261210-Alter_cortepor_add_tarakg.sql`.
+- **Verificado:** pruebas de JavaScript 331/331, `dotnet test WebCore.Tests` 521/521, y guardado y lectura de la tara contra las bases locales Postgres y SQL Server (con limpieza).
+- **Verificado en pantalla** (navegador integrado, balanza simulada, usuario de prueba borrado al terminar): las cuatro pantallas de carga y la etiqueta del POS sin conexión, en escritorio y a 390 px.
+- **Pendiente:** probar con la balanza real y desplegar (scripts de base **antes** del código).
+
 ## 2026-12-10 - Taras de balanza: advertencia en el primer producto de cada venta y aviso en ámbar
 
 - En Ventas y Expendios, el primer producto pesado de cada venta con la balanza tarada advierte y pide barra espaciadora o «Registrar igual», aunque la tara sea recién hecha (`carnisys-tara.js`, regla 5; `docs/DECISIONS.md` 2026-12-10).

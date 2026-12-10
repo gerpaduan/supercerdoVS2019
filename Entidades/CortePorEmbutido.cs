@@ -25,6 +25,9 @@ namespace Entidades
              set { pesoBalanza = value; }
          }
 
+        // Tara de balanza con que se peso la linea (docs/DECISIONS.md "Taras de balanza"); null = sin tara o no pesada.
+        public decimal? TaraKg { get; set; }
+
         public float KgUtilizado
         {
             get

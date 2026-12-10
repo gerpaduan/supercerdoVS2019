@@ -257,6 +257,8 @@ namespace WebCore.Models
         public string TipoProducto { get; set; }
         public float CantKg { get; set; }
         public bool PesoBalanza { get; set; }
+        // Tara de balanza de la linea en gramos (0 = sin tara). Entero para que viaje sin depender de la coma decimal.
+        public int TaraGramos { get; set; }
     }
 
     public class ElaboradoFormulaLineaVm

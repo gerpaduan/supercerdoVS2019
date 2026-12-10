@@ -59,6 +59,7 @@
         .balanza-estado.off { background: #e9ecef; color: #495057; }
         .balanza-estado svg { flex: 0 0 24px; }
         .balanza-estado .detalle { font-size: .75rem; }
+        .balanza-estado .tara-aviso { display: inline-block; padding: 0 .35rem; font-weight: 600; white-space: nowrap; color: #9a5b00; background: #fffbeb; border: 1px solid #d97706; border-radius: 999px; }
         /* Subtotal del producto en pantalla: mas chico que el total, que ya lo incluye. */
         .linea-subtotal { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
         .linea-subtotal b { font-size: 1.05rem; }
@@ -272,6 +273,7 @@
     <!-- Copia local (sin CDN) para que el aviso de venta registrada ande sin internet. -->
     <script src="../lib/sweetalert2/sweetalert2.all.min.js"></script>
     <script src="../Scripts/carnisys.balanza.js"></script>
+    <script src="../Scripts/carnisys-tara.js"></script>
     <script src="../Scripts/app/pos-offline-db.js"></script>
     <script src="../Scripts/app/pos-offline-red.js"></script>
     <script src="../Scripts/app/pos-offline-buscar.js"></script>

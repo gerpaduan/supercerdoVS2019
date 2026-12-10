@@ -277,7 +277,7 @@ Igual en el POS de Ventas y en el de los puntos de expendio, con la balanza cone
 - **La tara queda en cada renglón:** en el carrito, junto a la cantidad, se ve «tara 0,010». El dibujo de balanza en cada renglón pesable es **verde** si el peso se leyó de la balanza, **gris apagado** si se escribió a mano o vino de un código de balanza, y **ámbar** si se registró igual pese a un aviso.
 - El pitido solo suena después de haber tocado una tecla o hecho clic en la pantalla (regla del navegador) y su volumen depende de los parlantes y del volumen de Windows.
 - Una tara hecha con el POS cerrado no se ve. Una bandeja muy liviana (menos de 5 gramos) tampoco cuenta como tara.
-- El POS **sin conexión** no guarda la tara.
+- El POS **sin conexión** solo muestra la etiqueta «Tara 1,040 kg» en el recuadro de la balanza: no advierte ni guarda la tara.
 - Las advertencias quedan para el administrador en **Actividades** (filtro «Solo taras de balanza»; no va a la campanita). Configuración: [Tara de la balanza](ayuda:referencia/configuraciones). Detalle técnico: `docs/DECISIONS.md` (2026-12-09).
 - Verificado el 2026-12-09 en la pantalla real con una balanza simulada. PENDIENTE: probarlo con una balanza Systel real.
 

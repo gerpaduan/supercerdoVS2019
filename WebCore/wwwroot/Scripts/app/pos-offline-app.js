@@ -654,6 +654,40 @@
 
     function textoKg(n) { return Number(n).toLocaleString('es-AR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
 
+    // Taras de balanza (Scripts/carnisys-tara.js), sin conexion SOLO como aviso: no frena ni guarda la tara en la venta. La
+    // configuracion la deja la app con conexion en localStorage (Views/Shared/_PosOffline.cshtml).
+    function crearDetectorTara() {
+        if (!window.CarnisysTara) return null;
+        var cfg = {};
+        try { cfg = JSON.parse(window.localStorage.getItem('carnisys-tara-config') || '{}') || {}; } catch (e) { cfg = {}; }
+        if (cfg.avisoHabilitado === false) return null;
+        var almacen = null;
+        try { almacen = window.sessionStorage || null; } catch (e) { almacen = null; }
+        return window.CarnisysTara.create({
+            taraMinimaKg: cfg.taraMinimaKg, minutosTaraRecordada: cfg.minutosTaraRecordada,
+            storage: almacen, storageKey: 'carnisys-tara-VENTA' // la misma del POS con conexion en la pestaña
+        });
+    }
+    var detectorTara = crearDetectorTara();
+
+    function alimentarDetectorTara(data) {
+        if (!detectorTara || !window.CarnisysBalanzaUtils) return;
+        var lectura = window.CarnisysBalanzaUtils.normalize(data);
+        if (lectura.conectada !== true || lectura.tienePesoValido === false) return;
+        detectorTara.registrarLectura({ peso: lectura.peso, inestable: lectura.inestable === true });
+    }
+
+    // Etiqueta ambar dentro del recuadro de la balanza.
+    function agregarAvisoTara() {
+        var taraKg = detectorTara ? detectorTara.estado().taraKg : 0;
+        if (!(taraKg > 0)) return;
+        var chip = document.createElement('span');
+        chip.className = 'tara-aviso';
+        chip.textContent = 'Tara ' + textoKg(taraKg) + ' kg';
+        $('balanzaDetalle').appendChild(document.createTextNode(' '));
+        $('balanzaDetalle').appendChild(chip);
+    }
+
     function pintarBalanza() {
         var caja = $('balanzaEstado');
         var leyendo = balanzaLeyendo();
@@ -669,6 +703,7 @@
         } else {
             $('balanzaTitulo').textContent = 'Balanza activa';
             $('balanzaDetalle').textContent = (peso > 0 ? textoKg(peso) + ' kg' : 'sin peso') + ' · * o tocar: cargar a mano';
+            agregarAvisoTara();
         }
     }
 
@@ -1469,7 +1504,7 @@
         Db.pedirPersistencia();
         pintarBalanza();
         if (window.CarnisysBalanza) {
-            window.CarnisysBalanza.start({ onPeso: alLeerPeso, onStatus: alLeerPeso });
+            window.CarnisysBalanza.start({ onPeso: function (data) { alimentarDetectorTara(data); alLeerPeso(); }, onStatus: alLeerPeso });
             window.CarnisysBalanza.activar();
         }
         // Antes la sesion sin conexion quedaba 12 h en la PC (IndexedDB 'sesion'): ahora es de la pestaña. Se borra la vieja.

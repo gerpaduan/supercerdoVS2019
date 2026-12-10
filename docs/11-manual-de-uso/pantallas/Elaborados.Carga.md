@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 2
 permiso: Elaborado.IngresoEmbutido (editar) / Elaborado.VerEmbutidos (solo ver un registro existente)
-revisada: 2026-12-04
+revisada: 2026-12-10
 ---
 ## Para qué sirve
 Registrar un elaborado cargando **a mano los ingredientes** (con su peso). Los ingredientes de la fórmula marcados como *Auto* se agregan solos al guardar, calculados como porcentaje de lo cargado a mano.
@@ -33,6 +33,13 @@ Si escribiste (o escaneaste) un código de ingrediente y no lo agregaste a la ta
 
 ## Agregar un ingrediente
 **Código**, **Ingrediente**, **Cantidad** (kilos) y el botón **+**. En el celular **Cantidad** y **+** van en el mismo renglón, con el **+** pegado a la cantidad (con el teclado numérico en pantalla abierto se apilan como antes).
+
+## Tara de la balanza (desde 2026-12-10)
+Con la balanza activa, la pantalla reconoce la tara igual que el [POS](ayuda:pantalla/Ventas.POS): al tarar, el peso pasa **directo a cero**.
+- **Etiqueta «Tara 1,040 kg»** en ámbar: en la computadora, en la franja del título; en pantallas más angostas y en el celular, en la fila de botones del cuadro de carga. Sin tara no aparece.
+- **Advertencia (frena el Enter):** un cartel ámbar debajo de **Cantidad** cuando es el primer ingrediente pesado desde que abriste la pantalla y la balanza está tarada, cuando esa tara ya se usó en el anterior, o cuando pasó más de un minuto desde que se taró. Para registrarlo igual: **barra espaciadora** o el botón **Registrar igual**. Volver a tarar borra el aviso.
+- **Tara de cada línea:** junto a los kilos se ve «tara 1,040» y queda guardada. Si la registraste pese a la advertencia, la balanza de esa línea se ve en **ámbar** hasta que guardes (después no se distingue). Si corregís los kilos a mano, la tara de la línea se quita.
+- Los kilos escritos a mano no advierten ni guardan tara. Estas advertencias no van a Actividades.
 
 ## La última línea agregada destella (2026-11-24)
 Al agregar un ingrediente, su fila en la tabla **destella en verde** (un solo pulso suave y una franja verde a la izquierda, algo más de 1 segundo) para ver cuál fue la última carga. Si la tabla es larga y la fila queda fuera de pantalla, se acerca a la vista. Solo destella al **agregar**: al abrir la pantalla, recuperar un borrador, ordenar o buscar no destella nada. Si la búsqueda de la tabla oculta la fila nueva, no se ve el destello. Se ve igual en las filas pares (rayadas) y en las impares.

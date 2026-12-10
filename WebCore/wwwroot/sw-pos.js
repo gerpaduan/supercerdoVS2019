@@ -42,6 +42,7 @@ var ARCHIVOS = [
     'Scripts/app/usuarios-recientes.js',
     'Scripts/app/pos-offline-app.js',
     'Scripts/carnisys.balanza.js',
+    'Scripts/carnisys-tara.js',
     'lib/bootstrap/dist/css/bootstrap.min.css',
     // Copia local de SweetAlert2 11.26.25 (aviso de venta registrada sin internet).
     'lib/sweetalert2/sweetalert2.all.min.js'

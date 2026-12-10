@@ -1216,7 +1216,8 @@ namespace WebCore.Controllers
                         Embutido = embutido,
                         Corte = new Entidades.Corte { IdCorte = linea.IdCorte },
                         KgUtilizado = linea.CantKg,
-                        PesoBalanza = linea.PesoBalanza
+                        PesoBalanza = linea.PesoBalanza,
+                        TaraKg = linea.PesoBalanza ? WebCore.Helpers.TaraLinea.AKg(linea.TaraGramos) : null
                     };
 
                     _oCorteN.agregarCortePorEmbutido(item);
@@ -1849,7 +1850,8 @@ namespace WebCore.Controllers
                     Producto = !string.IsNullOrWhiteSpace(item.Corte.CorteDesc) ? item.Corte.CorteDesc : item.Corte.corte,
                     TipoProducto = item.Corte.Tipo ?? "",
                     CantKg = item.KgUtilizado,
-                    PesoBalanza = item.PesoBalanza
+                    PesoBalanza = item.PesoBalanza,
+                    TaraGramos = WebCore.Helpers.TaraLinea.AGramos(item.TaraKg)
                 });
             }
 

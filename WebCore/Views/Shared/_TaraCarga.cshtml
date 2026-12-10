@@ -1,0 +1,13 @@
+@* Aviso de tara en las pantallas de carga (2026-12-10, ver docs/DECISIONS.md "Taras de balanza"): detector compartido, pintado
+   y configuracion (appsettings "BalanzaTara:*", Helpers/BalanzaTaraSettings.cs). Incluir ANTES del script de la pantalla. *@
+<link rel="stylesheet" href="~/Content/css/tara-carga.css" asp-append-version="true" />
+<script src="~/Scripts/carnisys-tara.js" asp-append-version="true"></script>
+<script src="~/Scripts/app/tara-carga.js" asp-append-version="true"></script>
+<script>
+    window.CarnisysTaraConfig = {
+        avisoHabilitado: @(WebCore.Helpers.BalanzaTaraSettings.AvisoHabilitado ? "true" : "false"),
+        taraMinimaKg: @(WebCore.Helpers.BalanzaTaraSettings.TaraMinimaGramos) / 1000,
+        ventanaTaraSegundos: @WebCore.Helpers.BalanzaTaraSettings.VentanaTaraSegundos,
+        minutosTaraRecordada: @WebCore.Helpers.BalanzaTaraSettings.MinutosTaraRecordada
+    };
+</script>

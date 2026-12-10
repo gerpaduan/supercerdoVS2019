@@ -150,12 +150,14 @@
                            con fondo y borde celestes sutiles. En celular no se ve: ahi sigue el titulo h6 de siempre. *@
                         <div class="pt-sec-head pt-sec-agregar">
                             <span class="pt-sec-tit">Agregar producto</span>
+                            <span class="tara-chip js-tara-chip d-none"></span>
                             <span class="pt-sec-sub">uno por uno: código, producto y cantidad</span>
                         </div>
                         <div class="border rounded p-3 mb-3 movimiento-section-box mov-box-agregar">
                             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
                                 <h6 class="font-weight-bold text-uppercase text-muted mb-0 movimiento-section-title">Agregar producto</h6>
                                 <div class="d-flex flex-wrap align-items-center gap-3">
+                                    <span class="tara-chip tara-chip-barra js-tara-chip d-none"></span>
                                     @* Balanza (2026-11-12): el interruptor pasa a un icono de balanza con la palabra «Balanza» en chiquito: verde = activada, gris =
                                        desactivada. Sigue siendo el MISMO checkbox (#chkBalanzaLinea, movimientos.js lo lee y lo cambia igual); el label lo dibuja como
                                        boton. La tecla * la activa o desactiva (movimientos.js). *@
@@ -1059,6 +1061,7 @@
     <script src="@Url.Content("~/Scripts/app/acumulados-detalle.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/documento-abierto.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/linea-editor.js")" asp-append-version="true"></script>
+    @Html.Partial("_TaraCarga")
     <script src="@Url.Content("~/Scripts/app/movimientos.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/ventana-independiente.js")" asp-append-version="true"></script>
     <script>window.movimientoStockDestinoConfig = { url: '@Url.Action("ExistenciaPorSucursales", "Stock")' };</script>

@@ -436,6 +436,7 @@ namespace Datos
                     p.AddWithValue("@noContado", oCorteE.NoContado);
                 }
             );
+            TaraLineasSql.Compra.Guardar(_empresa, oCorteE.compra.IdCompra, oCorteE.corte.idCorte, oCorteE.TaraKg);
         }
 
         public void limpiarCortesPorCompra(int idCompra)
@@ -480,12 +481,22 @@ namespace Datos
 
         public DataTable obtenerCortesPorCompra(int idCompra)
         {
-            return Db.DataTable(
+            DataTable lineas = Db.DataTable(
                 _empresa,
                 "obtenerCortesPorCompra",
                 CommandType.StoredProcedure,
                 p => p.AddWithValue("@idCompra", idCompra)
             );
+
+            // La tara de cada linea se lee aparte (el SP no la devuelve) y se suma como columna.
+            Dictionary<int, decimal> taras = TaraLineasSql.Compra.Leer(_empresa, idCompra);
+            if (taras.Count > 0 && lineas.Columns.Contains("idCortePorCompra"))
+            {
+                lineas.Columns.Add("taraKg", typeof(decimal));
+                foreach (DataRow row in lineas.Rows)
+                    if (taras.TryGetValue(Convert.ToInt32(row["idCortePorCompra"]), out decimal tara)) row["taraKg"] = tara;
+            }
+            return lineas;
         }
 
         public DataTable obtenerMediasPorCompra(int idCompra)

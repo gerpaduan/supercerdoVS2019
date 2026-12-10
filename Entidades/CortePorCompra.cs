@@ -109,5 +109,7 @@ namespace Entidades
         public float Desc_recargo { get => desc_recargo; set => desc_recargo = value; }
         public float Iva_compra { get => iva_compra; set => iva_compra = value; }
         public bool NoContado { get; set; }
+        // Tara de balanza con que se peso la linea (docs/DECISIONS.md "Taras de balanza"); null = sin tara o no pesada.
+        public decimal? TaraKg { get; set; }
     }
 }

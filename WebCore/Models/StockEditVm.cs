@@ -121,6 +121,9 @@ namespace WebCore.Models
 
         public bool Balanza { get; set; }
 
+        // Tara de balanza de la linea en gramos (0 = sin tara). Entero para que viaje sin depender de la coma decimal.
+        public int TaraGramos { get; set; }
+
         public string CreadoTexto { get; set; } = "";
 
         public bool Pesable { get; set; }

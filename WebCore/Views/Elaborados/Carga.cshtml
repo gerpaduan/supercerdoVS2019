@@ -242,6 +242,7 @@
                         <div class="pt-sec-head pt-sec-ing">
                             <span class="pt-sec-num">2</span>
                             <span class="pt-sec-tit">Ingredientes</span>
+                            <span class="tara-chip js-tara-chip d-none"></span>
                             <span class="pt-sec-sub">con lo que se fabrica</span>
                             @* Cantidad de ingredientes y kilos cargados: lo actualiza renderLineas() en elaborados-carga.js. *@
                             <span class="pt-sec-info" id="lblResumenIngredientes">0 ingredientes · 0,000 kg</span>
@@ -250,6 +251,7 @@
                             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
                                 <h6 class="font-weight-bold text-uppercase text-muted mb-0 elaborados-section-title">Ingredientes manuales</h6>
                                 <div class="d-flex flex-wrap align-items-center gap-3">
+                                    <span class="tara-chip tara-chip-barra js-tara-chip d-none"></span>
                                     @* Balanza (2026-11-13): icono verde (activada) / gris (desactivada) con «Balanza» en chiquito; mismo checkbox
                                        (#chkBalanzaIngrediente, elaborados-carga.js). La tecla * la activa o desactiva y el cursor va a Cantidad. *@
                                     <div class="pt-balanza-toggle mr-2">
@@ -800,6 +802,7 @@
     <script src="@Url.Content("~/Scripts/app/orden-tabla.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/acumulados-detalle.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/linea-editor.js")" asp-append-version="true"></script>
+    @Html.Partial("_TaraCarga")
     <script src="@Url.Content("~/Scripts/app/elaborados-carga.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/pantalla-completa.js")" asp-append-version="true"></script>
     <link rel="stylesheet" href="@Url.Content("~/Content/css/numeric-keypad.css")" />
