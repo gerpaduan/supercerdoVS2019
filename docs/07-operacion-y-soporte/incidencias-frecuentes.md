@@ -18,7 +18,7 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - **Síntoma:** «La balanza tiene una tara de 1,595 kg» (y esa tara en cada renglón del carrito) cuando la real es 1,040 kg.
 - **Causa probable:** el POS deduce la tara (la balanza no la informa) y no la corregía: tarar un recipiente más liviano con el visor en negativo, o un borrado que no vio, dejaba el valor viejo y le sumaba el nuevo; sacar un producto de golpe podía contar como tarar.
 - **Verificaciones:** vaciar el plato: el negativo que muestra la balanza es la tara real; compararlo con el aviso del POS.
-- **Resolución:** `carnisys-tara.js` (2026-12-10) corrige la tara con ese negativo, resta al tarar desde negativo y no cuenta como tara un cero inestable. Pruebas en `carnisys-tara.test.js`. PENDIENTE: publicar y probar con la balanza real. Las líneas ya guardadas conservan la tara equivocada.
+- **Resolución:** `carnisys-tara.js` (2026-12-10) corrige la tara con ese negativo, toma un negativo que pasa de golpe a cero como tara quitada (queda en 0) y no cuenta como tara un cero inestable. Pruebas en `carnisys-tara.test.js`. PENDIENTE: publicar y probar con la balanza real. Las líneas ya guardadas conservan la tara equivocada.
 
 ---
 

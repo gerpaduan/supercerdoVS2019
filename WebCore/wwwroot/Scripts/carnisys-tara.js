@@ -7,8 +7,10 @@
 // La balanza NO informa la tara (captura real 2026-12-08: el cero con y sin tara es la misma trama). Se deduce:
 //  - Tarar: un peso quieto W (dos lecturas estables iguales) que pasa DIRECTO a un cero estable en una lectura. La tara
 //    guardada pasa a ser la anterior + W (si ya habia tara, como en el flujo habitual: la bolsa con el producto 1 adentro
-//    se vuelve a tarar). W puede ser negativo (se taro un recipiente mas liviano que lo tarado): la tara baja.
-//  - Borrar la tara: un salto de una sola lectura igual a la tara guardada (-A -> 0 con el plato vacio, o x -> x + A).
+//    se vuelve a tarar).
+//  - Borrar la tara (regla del usuario, 2026-12-10): un negativo quieto que pasa DIRECTO a un cero estable es que se quito
+//    la tara, sea cual sea el negativo. Tambien un salto de una sola lectura igual a la tara guardada con producto arriba
+//    (x -> x + A).
 //  - Corregir la tara (2026-12-10): con el plato vacio la balanza muestra su tara en negativo. El negativo quieto mas hondo
 //    desde la ultima lectura positiva o cero ES la tara y reemplaza al valor deducido (que podia venir sumado de mas).
 //    Sacar o apoyar algo con la mano pasa por lecturas inestables; tarar o borrar no (captura real de la Systel).
@@ -153,16 +155,19 @@
                 evento = 'TARA_BORRADA';
             }
 
-            // 2) Tara: un peso estable (meseta de 2 lecturas iguales) que pasa directo a un cero estable. Un descenso de a poco,
-            //    o sacar el producto de golpe (el primer cero llega inestable), no es tara. Desde un negativo (recipiente mas
-            //    liviano que la tara) la tara baja; si no queda nada, quedo borrada.
+            // 2) Salto de golpe a cero (regla del usuario, 2026-12-10): un peso quieto (meseta de 2 lecturas iguales) que pasa
+            //    directo a un cero estable. Desde POSITIVO se puso la tara (se suma a la que habia: la balanza tara todo lo que
+            //    tiene arriba); desde NEGATIVO se quito la tara (queda en 0). Un descenso de a poco, o sacar el producto de golpe
+            //    (el primer cero llega inestable), no es tara.
             if (!evento && continua && esCero(peso) && !inestable && !previa.inestable && antePrevia
-                && (previa.t - antePrevia.t) <= cfg.maxHuecoMs && mismoPeso(antePrevia.peso, previa.peso)
-                && (previa.peso >= cfg.taraMinimaKg || (valor > 0 && -previa.peso >= cfg.negativoMinimoKg))) {
-                var nuevaTara = valor + previa.peso;
-                var queda = nuevaTara >= cfg.taraMinimaKg - 0.0005;
-                cambiarTara(t, queda ? nuevaTara : 0);
-                evento = queda ? 'TARA' : 'TARA_BORRADA';
+                && (previa.t - antePrevia.t) <= cfg.maxHuecoMs && mismoPeso(antePrevia.peso, previa.peso)) {
+                if (previa.peso >= cfg.taraMinimaKg) {
+                    cambiarTara(t, valor + previa.peso);
+                    evento = 'TARA';
+                } else if (valor > 0 && -previa.peso >= cfg.negativoMinimoKg) {
+                    cambiarTara(t, 0);
+                    evento = 'TARA_BORRADA';
+                }
             }
 
             // 3) Movimiento de la bolsa tarada: baja de la base (negativo, se estacione o no en cero) y vuelve a positivo.

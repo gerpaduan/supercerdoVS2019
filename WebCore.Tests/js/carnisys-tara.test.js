@@ -309,11 +309,16 @@ test('captura real Systel SL: dos taras de 0,555 y el retiro y apoyo dentro de l
 });
 
 // Valor de la tara (2026-12-10, reporte del usuario: "queda fijo un valor de tara anterior" / "suma en vez de reiniciar").
-test('tarar un recipiente mas liviano desde negativo reemplaza la tara anterior (1,595 -> 1,040)', () => {
+test('regla del usuario: de positivo a cero de golpe se puso la tara; de negativo a cero de golpe se quito', () => {
     const e = crear();
-    e.leer('1.0i', 1.595, 1.595, 0);                         // tara de 1,595
+    e.leer('1.0i', 1.595, 1.595, 0);                         // positivo -> 0: tara de 1,595
+    assert.equal(e.eventos.at(-1), 'TARA');
+    assert.equal(e.det.estado().taraKg, 1.595);
     e.leer('-0.8i', -1.595, -1.595);                         // se saca todo: plato vacio
-    e.leer('-1.0i', '-0.6i', -0.555, -0.555, 0);             // recipiente de 1,040 y TARA (el visor estaba en -0,555)
+    e.leer('-1.0i', '-0.6i', -0.555, -0.555, 0);             // negativo -> 0 (cualquier negativo): tara quitada
+    assert.equal(e.eventos.at(-1), 'TARA_BORRADA');
+    assert.equal(e.det.estado().taraKg, 0);
+    e.leer(1.04, 1.04, 0);                                   // con el recipiente arriba se vuelve a tarar: 1,040
     assert.equal(e.det.estado().taraKg, 1.04);
 });
 

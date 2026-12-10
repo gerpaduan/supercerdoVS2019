@@ -1,7 +1,7 @@
 ## 2026-12-10 - Taras de balanza: el negativo del plato vacío manda sobre la tara deducida
 
 - **Reporte del usuario:** el aviso y el carrito mostraban 1,595 kg con una tara real de 1,040 kg («suma en vez de reiniciar»).
-- **Decisión** (`carnisys-tara.js`): (1) el negativo quieto más hondo desde la última lectura quieta en cero o positiva ES la tara y reemplaza al valor deducido (desde 0,010, para no seguir la deriva de un paso); (2) tarar con el visor en negativo suma ese negativo (la tara baja); (3) tarar o borrar exige que el cero llegue **estable**: en la captura real los 5 saltos de tecla son estable → estable, y sacar algo con la mano pasa por inestables.
+- **Decisión** (`carnisys-tara.js`): (1) el negativo quieto más hondo desde la última lectura quieta en cero o positiva ES la tara y reemplaza al valor deducido (desde 0,010, para no seguir la deriva de un paso); (2) regla del usuario: un peso quieto que pasa **de golpe** a cero es tecla de tara: desde positivo se **puso** la tara (se suma a la que había, porque la balanza tara todo lo que tiene arriba), desde negativo (desde 0,010) se **quitó** (queda en 0); (3) tarar o borrar exige que el cero llegue **estable**: en la captura real los 5 saltos de tecla son estable → estable, y sacar algo con la mano pasa por inestables.
 - **Límites:** con la tara que cree el POS en 0 no se adopta un negativo; sacar de la bolsa solo una parte de lo tarado baja el valor hasta que se vacíe el plato; sacar el plato de la balanza (limpieza) con tara se leería como una tara grande. Las líneas ya guardadas no se corrigen.
 - **Descartado:** solo reiniciar la tara al empezar cada venta (la balanza sigue tarada: se mostraría 0 con tara puesta); pedirle la tara a la Systel (la trama no la trae).
 
