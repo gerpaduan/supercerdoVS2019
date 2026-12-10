@@ -9,13 +9,20 @@ param(
     [Parameter(Mandatory = $true)][string]$Zip,
     [string]$ArchivoHost = (Join-Path $HOME 'hosts\servidorsm.env'),
     [string]$CarpetaRemota = 'C:\WebCore_upload',
-    [switch]$BorrarSobrantes
+    [switch]$BorrarSobrantes,
+    # Script SQL (aditivo e idempotente) que se aplica en SM ANTES de publicar, con la cuenta de Windows de la sesion SSH.
+    # Si falla, no se publica.
+    [string]$ScriptSql,
+    [string]$InstanciaSql = '.\SQLEXPRESS',
+    [string]$BaseSql = 'SuperCerdo'
 )
 
 $ErrorActionPreference = 'Stop'
 
 $scriptPublicar = Join-Path $PSScriptRoot 'publicar-webcore-sm.ps1'
-foreach ($archivo in @($Zip, $scriptPublicar, $ArchivoHost)) {
+$aSubir = @($Zip, $scriptPublicar)
+if ($ScriptSql) { $aSubir += $ScriptSql }
+foreach ($archivo in ($aSubir + $ArchivoHost)) {
     if (-not (Test-Path -LiteralPath $archivo -PathType Leaf)) { throw "No existe $archivo" }
 }
 
@@ -33,15 +40,22 @@ $nombreZip = Split-Path -Leaf $Zip
 if ($nombreZip -match '\s') { throw 'El nombre del zip no puede tener espacios' }
 $hashZip = (Get-FileHash -LiteralPath $Zip -Algorithm SHA256).Hash
 
-Write-Host "1/2 Subiendo $nombreZip (SHA256 $hashZip). Va a pedir la clave." -ForegroundColor Cyan
-& scp -P $conexion['SSH_PORT'] $Zip $scriptPublicar "${destinoSsh}:$($CarpetaRemota.Replace('\', '/'))/"
+Write-Host "Subiendo $nombreZip (SHA256 $hashZip). Va a pedir la clave." -ForegroundColor Cyan
+& scp -P $conexion['SSH_PORT'] @aSubir "${destinoSsh}:$($CarpetaRemota.Replace('\', '/'))/"
 if ($LASTEXITCODE -ne 0) { throw "scp fallo (codigo $LASTEXITCODE): no se publico nada" }
+
+if ($ScriptSql) {
+    $nombreSql = Split-Path -Leaf $ScriptSql
+    Write-Host "Aplicando $nombreSql en la base $BaseSql. Va a pedir la clave." -ForegroundColor Cyan
+    & ssh -p $conexion['SSH_PORT'] $destinoSsh "sqlcmd -S $InstanciaSql -E -b -d $BaseSql -i $CarpetaRemota\$nombreSql"
+    if ($LASTEXITCODE -ne 0) { throw "El script SQL fallo (codigo $LASTEXITCODE): no se publico el codigo. Correrlo a mano en SSMS y repetir sin -ScriptSql." }
+}
 
 $comando = "powershell -NoProfile -ExecutionPolicy Bypass -File $CarpetaRemota\publicar-webcore-sm.ps1 " +
     "-Zip $CarpetaRemota\$nombreZip -Sha256 $hashZip"
 if ($BorrarSobrantes) { $comando += ' -BorrarSobrantes' }
 
-Write-Host '2/2 Publicando en el servidor. Va a pedir la clave otra vez.' -ForegroundColor Cyan
+Write-Host 'Publicando en el servidor. Va a pedir la clave otra vez.' -ForegroundColor Cyan
 & ssh -p $conexion['SSH_PORT'] $destinoSsh $comando
 $resultado = $LASTEXITCODE
 if ($resultado -eq 0) { Write-Host 'Listo: publicado.' -ForegroundColor Green }

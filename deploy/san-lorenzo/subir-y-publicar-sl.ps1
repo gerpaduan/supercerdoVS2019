@@ -24,7 +24,8 @@ $aSubir = @(
     (Join-Path $PSScriptRoot 'publicar-webcore-sl.ps1'),
     (Join-Path $deploy 'servidor-sm\chequeo-base-sm.sql'),
     (Join-Path $raiz 'Datos\DB-Procedures\20261126-Create_PosClaveUnica_Alter_agregarVenta.sql'),
-    (Join-Path $raiz 'Datos\DB-Procedures\20261127-Create_FormatosCodigoBarras_SuperCerdo.sql')
+    (Join-Path $raiz 'Datos\DB-Procedures\20261127-Create_FormatosCodigoBarras_SuperCerdo.sql'),
+    (Join-Path $raiz 'Datos\DB-Procedures\20261208-Create_EgresosCaja_Atencion.sql')
 )
 foreach ($archivo in ($aSubir + $ArchivoHost)) {
     if (-not (Test-Path -LiteralPath $archivo -PathType Leaf)) { throw "No existe $archivo" }
