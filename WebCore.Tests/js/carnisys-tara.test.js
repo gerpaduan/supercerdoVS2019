@@ -62,12 +62,12 @@ test('ejemplo 1: sin tara nunca advierte', () => {
     assert.deepEqual(e.registrar(), { regla: '', taraKg: 0 });
 });
 
-test('ejemplo 2 y caso A: tarar y registrar no advierte; sacar el producto dejando la bolsa y poner otro sin tarar advierte', () => {
+test('ejemplo 2 y caso A: tarar y registrar el primero advierte por ser el primero; sacar el producto dejando la bolsa y poner otro sin tarar advierte', () => {
     const e = crear();
     tararBolsa(e);
     assert.equal(e.det.estado().taraKg, 0.01);
     e.leer('0.4i', 0.8, 0.8);
-    assert.deepEqual(e.registrar(), { regla: '', taraKg: 0.01 });
+    assert.deepEqual(e.registrar(), { regla: 'TARA_VENTA_ANTERIOR', taraKg: 0.01 });
     // Se saca la carne: baja de a poco hasta cero (la bolsa queda). No es movimiento: nunca paso a negativo.
     e.leer('0.5i', '0.1i', 0, 0);
     e.leer('0.3i', 0.6, 0.6);
@@ -78,7 +78,7 @@ test('ejemplo 4b (flujo habitual): el producto queda en la bolsa y se vuelve a t
     const e = crear();
     tararBolsa(e);
     e.leer('0.4i', 0.8, 0.8);
-    assert.equal(e.registrar().regla, '');
+    assert.equal(e.registrar().regla, 'TARA_VENTA_ANTERIOR');
     // Se vuelve a tarar con el producto 1 adentro: la tara pasa a 0,810.
     e.leer(0.8, 0);
     assert.equal(e.det.estado().taraKg, 0.81);
@@ -165,6 +165,7 @@ test('caso D: la bolsa estuvo afuera mas que la ventana -> advierte por tiempo',
 
 test('caso C: tara y registro pasada la ventana -> TARA_VENCIDA (la ventana es configurable)', () => {
     const e = crear();
+    e.registrar();              // la venta ya tiene una linea pesada (sin tara): no aplica la regla 5
     tararBolsa(e);
     e.esperar(90000);
     e.leer('0.4i', 0.8, 0.8);
@@ -173,37 +174,50 @@ test('caso C: tara y registro pasada la ventana -> TARA_VENCIDA (la ventana es c
     assert.ok(ev.segundos >= 90);
 
     const e30 = crear({ ventanaMs: 30000 });
+    e30.registrar();
     tararBolsa(e30);
     e30.esperar(40000);
     e30.leer('0.4i', 0.8, 0.8);
     assert.equal(e30.registrar().regla, 'TARA_VENCIDA');
 });
 
-test('caso E: venta nueva con la balanza tarada -> advierte el primer producto; tarar de nuevo lo evita', () => {
+test('caso E / regla 5: el primer producto pesado de cada venta con tara advierte, venga de donde venga la tara', () => {
+    // Tara que quedo de la venta anterior (mover la bolsa no alcanza).
     const e = crear();
     tararBolsa(e);
     e.leer('0.4i', 0.8, 0.8);
     e.registrar();
     e.det.nuevaVenta();
-    e.leer('0.2i', -0.01, '0.3i', 0.5, 0.5);   // mover la bolsa no alcanza: la tara sigue siendo la de la venta anterior
+    e.leer('0.2i', -0.01, '0.3i', 0.5, 0.5);
     assert.equal(e.registrar().regla, 'TARA_VENTA_ANTERIOR');
 
+    // Tara hecha recien en la venta nueva: tambien advierte; el segundo producto, vuelto a tarar, ya no.
     const e2 = crear();
-    tararBolsa(e2);
     e2.det.nuevaVenta();
-    e2.leer('0.4i', 0.8, 0.8, 0);               // tara nueva (0,810) en la venta nueva
+    tararBolsa(e2);
+    e2.leer('0.4i', 0.8, 0.8);
+    assert.equal(e2.registrar().regla, 'TARA_VENTA_ANTERIOR');
+    e2.leer(0.8, 0);
     e2.leer('0.3i', 0.5, 0.5);
     assert.equal(e2.registrar().regla, '');
 
-    // Venta nueva sin tara: nada.
+    // Advertido pero no agregado (sin registrarLinea): sigue siendo el primero.
     const e3 = crear();
-    e3.det.nuevaVenta();
+    tararBolsa(e3);
     e3.leer('0.4i', 0.8, 0.8);
-    assert.equal(e3.registrar().regla, '');
+    assert.equal(e3.det.evaluarRegistro().regla, 'TARA_VENTA_ANTERIOR');
+    assert.equal(e3.det.evaluarRegistro().regla, 'TARA_VENTA_ANTERIOR');
+
+    // Venta nueva sin tara: nada.
+    const e4 = crear();
+    e4.det.nuevaVenta();
+    e4.leer('0.4i', 0.8, 0.8);
+    assert.equal(e4.registrar().regla, '');
 });
 
 test('regla 6: cero, negativos y fluctuaciones con la tara sin cambios no disparan nada', () => {
     const e = crear();
+    e.registrar();              // ya hay una linea pesada: no aplica la regla 5
     tararBolsa(e);
     e.leer(0, -0.005, 0, '0.005i', 0, -0.01, 0, 0);
     assert.equal(e.det.estado().taraKg, 0.01);
@@ -220,7 +234,7 @@ test('tara borrada con un producto arriba (salto x -> x + tara): vuelve a cero y
     assert.equal(e.registrar().regla, '');
 });
 
-test('recarga del POS: la tara vigente se restaura como heredada; vencida o sin tara, no', () => {
+test('recarga del POS: la tara vigente se restaura y el primer producto advierte; vencida o sin tara, no', () => {
     const storage = almacen();
     const reloj = { t: 1000, epoch: 1_800_000_000_000 };
     const e = crear({ storage }, reloj);
@@ -270,6 +284,7 @@ test('captura real Systel SL: dos taras de 0,555 y el retiro y apoyo dentro de l
     const det = window.CarnisysTara.create({ ahora: () => reloj.t });
     const eventos = [];
     const registros = [];
+    det.registrarLinea();   // la venta ya tiene una linea pesada: aca se prueban las demas reglas, no la 5
     let i = 0;
     for (let t = tramas[0].ms; t <= tramas[tramas.length - 1].ms; t += PASO_MS) {
         while (i + 1 < tramas.length && tramas[i + 1].ms <= t) i++;
@@ -291,4 +306,40 @@ test('captura real Systel SL: dos taras de 0,555 y el retiro y apoyo dentro de l
         assert.equal(r.taraKg, 0.555);
     });
     assert.equal(det.estado().taraKg, 0);
+});
+
+// Valor de la tara (2026-12-10, reporte del usuario: "queda fijo un valor de tara anterior" / "suma en vez de reiniciar").
+test('tarar un recipiente mas liviano desde negativo reemplaza la tara anterior (1,595 -> 1,040)', () => {
+    const e = crear();
+    e.leer('1.0i', 1.595, 1.595, 0);                         // tara de 1,595
+    e.leer('-0.8i', -1.595, -1.595);                         // se saca todo: plato vacio
+    e.leer('-1.0i', '-0.6i', -0.555, -0.555, 0);             // recipiente de 1,040 y TARA (el visor estaba en -0,555)
+    assert.equal(e.det.estado().taraKg, 1.04);
+});
+
+test('una tara de mas se corrige sola al vaciar el plato (el negativo es la tara real)', () => {
+    const e = crear();
+    e.leer('0.3i', 0.555, 0.555, 0);                         // tara de 0,555
+    e.leer('-0.3i', '0i', '0.6i', 1.04, 1.04, 0);            // la balanza la borro sin que el POS lo viera y se taro 1,040
+    assert.equal(e.det.estado().taraKg, 1.595);
+    e.leer('-0.5i', -1.04, -1.04);                           // plato vacio: la balanza muestra su tara
+    assert.equal(e.det.estado().taraKg, 1.04);
+    e.leer(0);                                               // TARA con el plato vacio: se borra
+    assert.equal(e.det.estado().taraKg, 0);
+});
+
+test('sacar el producto de golpe (el cero llega inestable) no es tarar: no suma', () => {
+    const e = crear();
+    tararBolsa(e);
+    e.leer('0.4i', 0.555, 0.555, '0i', 0);
+    assert.equal(e.det.estado().taraKg, 0.01);
+});
+
+test('un negativo a medio levantar no baja la tara si despues se ve el plato vacio, ni un paso de 5 g la toca', () => {
+    const e = crear();
+    e.leer('0.5i', 0.8, 0.8, 0);
+    e.leer('-0.1i', -0.3, -0.3, '-0.6i', -0.8, -0.8, '-0.4i', 0, 0);
+    assert.equal(e.det.estado().taraKg, 0.8);
+    e.leer(-0.005, -0.005, -0.005, 0);
+    assert.equal(e.det.estado().taraKg, 0.8);
 });

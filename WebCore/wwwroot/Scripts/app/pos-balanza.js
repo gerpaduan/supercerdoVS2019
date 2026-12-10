@@ -10,8 +10,8 @@
 // detector compartido Scripts/carnisys-tara.js con cada lectura y, debajo de Cantidad:
 //  - con la balanza tarada muestra un aviso informativo «La balanza tiene una tara de X kg» y, al elegir un producto pesable
 //    (Enter en el codigo), suena el pitido de tara (BusquedaFeedback.beepTara);
-//  - si el producto rompe una regla (tara usada, repetida, vencida o de la venta anterior), Enter NO registra: aviso ambar y
-//    pitido de error; se registra igual con la barra espaciadora o el boton «Registrar igual». Tarar de nuevo o mover la bolsa
+//  - si el producto rompe una regla (primer producto de la venta con tara, tara usada, repetida o vencida), Enter NO
+//    registra: aviso ambar y pitido de error; se registra igual con la barra espaciadora o el boton «Registrar igual». Tarar de nuevo o mover la bolsa
 //    borra el aviso. Cada advertencia resuelta (confirmada o descartada) va al registro del admin (pos-tara-registro.js).
 (function (window, $) {
     'use strict';
@@ -33,7 +33,7 @@
         };
 
         // sessionStorage de la pestana: la tara guardada sobrevive a la recarga del POS ("Nueva venta", F5). Si el navegador
-        // lo bloquea se sigue sin memoria (solo se pierde la regla "tara de la venta anterior" tras recargar).
+        // lo bloquea se sigue sin memoria (solo se pierde la tara guardada tras recargar).
         function almacenamientoPestana() {
             try { return window.sessionStorage || null; } catch (e) { return null; }
         }
@@ -126,13 +126,13 @@
         // Texto de la advertencia segun la regla que rompio el producto (ver carnisys-tara.js evaluarRegistro).
         function textoAdvertencia(adv) {
             var kg = formatKg(adv.taraKg);
-            if (adv.regla === 'TARA_VENTA_ANTERIOR') return 'La balanza tiene una tara de ' + kg + ' kg de la venta anterior.';
+            if (adv.regla === 'TARA_VENTA_ANTERIOR') return 'Primer producto de la venta y la balanza tiene una tara de ' + kg + ' kg.';
             if (adv.regla === 'TARA_VENCIDA') return 'Pasaron más de ' + ventanaTaraSegundos + ' s desde que se taró (' + kg + ' kg).';
             return 'La tara de ' + kg + ' kg ya se usó en el producto anterior. Volvé a tarar.';
         }
 
         // Arma el aviso debajo de Cantidad segun prioridad: advertencia de tara (ambar, con boton) > peso inestable >
-        // informacion de la tara guardada (gris, no frena).
+        // informacion de la tara guardada (tambien ambar, sin boton; no frena).
         function calcularAviso() {
             if (state.advertenciaTara) {
                 return { clase: 'advertencia', texto: textoAdvertencia(state.advertenciaTara), detalle: mensajes.taraConfirmar };
@@ -235,7 +235,7 @@
             }
         }
 
-        // Venta nueva: si la balanza sigue tarada, el primer producto advierte (regla "tara de la venta anterior").
+        // Venta nueva: si la balanza esta tarada, el primer producto pesado advierte (regla 5 de carnisys-tara.js).
         function nuevaVentaTara() {
             if (state.advertenciaTara) resolverAdvertencia('DESCARTADA');
             if (detectorTara) detectorTara.nuevaVenta();

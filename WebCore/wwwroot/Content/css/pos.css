@@ -4098,14 +4098,11 @@
         color: #9ca3af;
     }
 
-    /* Informativo: no frena, solo muestra la tara que tiene la balanza. */
+    /* Informativo: no frena, solo muestra la tara que tiene la balanza. Usa el mismo ambar que la advertencia (el color
+       base de .pos-aviso-cantidad) para que se vea; se distingue de ella por el icono, la letra sin negrita y porque no
+       trae boton. */
     .pos-aviso-cantidad.pos-aviso-tara-info {
-        color: #4b5563;
         font-weight: 400;
-    }
-
-    html.dark-mode .pos-aviso-cantidad.pos-aviso-tara-info {
-        color: #9ca3af;
     }
 
     .pos-aviso-cantidad .pos-aviso-tara-detalle {

@@ -13,6 +13,15 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 ---
 
+## 2026-12-10 - El POS muestra una tara distinta de la de la balanza (quedó sumada o vieja)
+
+- **Síntoma:** «La balanza tiene una tara de 1,595 kg» (y esa tara en cada renglón del carrito) cuando la real es 1,040 kg.
+- **Causa probable:** el POS deduce la tara (la balanza no la informa) y no la corregía: tarar un recipiente más liviano con el visor en negativo, o un borrado que no vio, dejaba el valor viejo y le sumaba el nuevo; sacar un producto de golpe podía contar como tarar.
+- **Verificaciones:** vaciar el plato: el negativo que muestra la balanza es la tara real; compararlo con el aviso del POS.
+- **Resolución:** `carnisys-tara.js` (2026-12-10) corrige la tara con ese negativo, resta al tarar desde negativo y no cuenta como tara un cero inestable. Pruebas en `carnisys-tara.test.js`. PENDIENTE: publicar y probar con la balanza real. Las líneas ya guardadas conservan la tara equivocada.
+
+---
+
 ## 2026-12-10 - El agente de impresión deja de responder (ticket-print.js imprime con el diálogo del navegador) aunque el proceso sigue abierto
 - **Síntoma**: `curl http://127.0.0.1:18777/status` no contesta (timeout), el proceso `CarniSys.PrintAgent` está vivo y `netstat` muestra varias conexiones a 18777 en `CLOSE_WAIT`/`ESTABLISHED`.
 - **Causa**: `LocalPrintServer` atendía una conexión por vez y sin timeout de lectura; Chrome abre conexiones de preconexión que nunca mandan el pedido, y la primera de esas dejaba al agente esperando para siempre. Se volvió frecuente al consultar el agente desde toda la app (`agentes-locales.js`).

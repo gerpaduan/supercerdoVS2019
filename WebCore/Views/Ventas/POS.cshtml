@@ -4389,7 +4389,7 @@ else
                 // 5) Forma de pago (Finalizar habilitado, sin preseleccion; la vuelve a ofrecer si hay precios por forma de pago)
                 //    y aviso de salida de la pestaña otra vez activo.
                 window.reiniciarFormaPagoParaNuevaVenta?.();
-                // Taras de balanza: venta nueva; si la balanza sigue tarada, el primer producto advierte (tara de la venta anterior).
+                // Taras de balanza: venta nueva; si la balanza esta tarada, el primer producto pesado advierte.
                 posBalanza?.nuevaVentaTara?.();
                 window.__pvbFacturaResultado = null;
                 window.activarAvisoSalidaPOS?.();

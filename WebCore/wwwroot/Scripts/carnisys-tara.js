@@ -5,9 +5,13 @@
 // Tests: WebCore.Tests/js/carnisys-tara.test.js (incluye la captura real de la Systel de San Lorenzo).
 //
 // La balanza NO informa la tara (captura real 2026-12-08: el cero con y sin tara es la misma trama). Se deduce:
-//  - Tarar: un peso quieto W (dos lecturas estables iguales) que pasa DIRECTO a cero en una lectura. La tara guardada pasa a
-//    ser la anterior + W (si ya habia tara, como en el flujo habitual: la bolsa con el producto 1 adentro se vuelve a tarar).
+//  - Tarar: un peso quieto W (dos lecturas estables iguales) que pasa DIRECTO a un cero estable en una lectura. La tara
+//    guardada pasa a ser la anterior + W (si ya habia tara, como en el flujo habitual: la bolsa con el producto 1 adentro
+//    se vuelve a tarar). W puede ser negativo (se taro un recipiente mas liviano que lo tarado): la tara baja.
 //  - Borrar la tara: un salto de una sola lectura igual a la tara guardada (-A -> 0 con el plato vacio, o x -> x + A).
+//  - Corregir la tara (2026-12-10): con el plato vacio la balanza muestra su tara en negativo. El negativo quieto mas hondo
+//    desde la ultima lectura positiva o cero ES la tara y reemplaza al valor deducido (que podia venir sumado de mas).
+//    Sacar o apoyar algo con la mano pasa por lecturas inestables; tarar o borrar no (captura real de la Systel).
 //
 // Reglas (ventana unica `ventanaMs`, por defecto 60 s; todo se evalua contra la tara guardada, nunca contra la lectura en vivo):
 //  1. Una tara sirve para UN producto: al registrarlo queda consumida; el siguiente advierte (TARA_CONSUMIDA).
@@ -15,7 +19,9 @@
 //  3. Eventos de reloj: (a) cambia la tara; (b) movimiento de la bolsa: la lectura pasa a negativo (con o sin quedarse en cero)
 //     y vuelve a positivo, si estuvo afuera menos que la ventana. Ambos dejan la tara sin consumir.
 //  4. Misma tara que la ya consumida, sin evento de reloj dentro de la ventana desde el consumo: advierte (TARA_REPETIDA).
-//  5. Venta nueva con la balanza tarada: el primer producto advierte (TARA_VENTA_ANTERIOR), salvo que se cambie la tara.
+//  5. Primer producto pesado de cada venta con la balanza tarada: advierte siempre, aunque se haya tarado recien en esa
+//     venta (desde 2026-12-10; antes solo si la tara venia de la venta anterior). El codigo sigue siendo TARA_VENTA_ANTERIOR
+//     porque la base lo restringe con un CHECK. Los productos que no salen de la balanza no cuentan.
 //  6. Cero, negativos y fluctuaciones por si solos no disparan nada.
 // Limites: una tara hecha con el POS cerrado no se ve; una bolsa por debajo de `taraMinimaKg` tampoco.
 (function (window) {
@@ -24,6 +30,7 @@
     var DEFAULTS = {
         taraMinimaKg: 0.005,        // la Systel pesa de a 5 g: un paso ya cuenta como tara (bolsas livianas)
         ceroKg: 0.005,              // |peso| menor a esto es "cero"
+        negativoMinimoKg: 0.01,     // negativo desde el que corrige la tara: un solo paso de 5 g puede ser deriva
         toleranciaKg: 0.004,        // para comparar pesos entre si (meseta, salto igual a la tara, misma tara)
         maxHuecoMs: 2000,           // si entre dos lecturas paso mas que esto no se puede decir que hubo un "salto"
         ventanaMs: 60000,           // ventana unica de las reglas de tiempo (BalanzaTara:VentanaTaraSegundos)
@@ -59,8 +66,9 @@
         var consumida = false;         // taraConsumida
         var ultimaConsumida = null;    // ultimaTaraConsumida (kg)
         var tConsumo = null;           // cuando se consumio
-        var heredada = false;          // la tara viene de la venta anterior (regla 5)
+        var primerPesado = true;       // la venta todavia no tiene ninguna linea pesada en la balanza (regla 5)
         var negativoDesde = null;      // inicio de la excursion por debajo de la base (bolsa levantada)
+        var negativoHondo = 0;         // negativo quieto mas hondo (kg, en positivo) de la excursion en curso
 
         function esCero(peso) { return Math.abs(peso) < cfg.ceroKg; }
         function esPositivo(peso) { return peso >= cfg.ceroKg; }
@@ -77,11 +85,11 @@
                     cfg.storage.removeItem(cfg.storageKey);
                 }
             } catch (e) {
-                // Almacenamiento lleno o bloqueado: se sigue sin memoria entre recargas (solo se pierde la regla 5 tras recargar).
+                // Almacenamiento lleno o bloqueado: se sigue sin memoria entre recargas (solo se pierde la tara al recargar).
             }
         }
 
-        // Al cargar: si quedo una tara vigente de antes de la recarga, se toma como heredada de la venta anterior.
+        // Al cargar: recupera la tara vigente de antes de la recarga (la pagina nueva arranca sin lineas pesadas: regla 5).
         function restaurar() {
             if (!cfg.storage) return;
             var guardado = null;
@@ -99,7 +107,6 @@
             valor = redondear3(guardado.v);
             ultimaConsumida = guardado.u != null ? Number(guardado.u) : null;
             tEvento = reloj();
-            heredada = true;
         }
 
         function persistirVacio() {
@@ -111,7 +118,6 @@
             valor = redondear3(Math.max(0, nuevoValor));
             tEvento = t;
             consumida = false;
-            heredada = false;
             negativoDesde = null;
             persistir();
         }
@@ -127,20 +133,36 @@
             var evento = null;
             var continua = previa && (t - previa.t) <= cfg.maxHuecoMs;
 
+            // 0) Plato vacio con tara: el negativo quieto mas hondo de la excursion es la tara real. Apoyar despues algo mas
+            //    liviano (lectura menos negativa) no la baja.
+            if (valor > 0 && continua && !inestable && !previa.inestable && mismoPeso(previa.peso, peso)
+                && -peso >= cfg.negativoMinimoKg && -peso > negativoHondo) {
+                negativoHondo = -peso;
+                if (!mismoPeso(valor, negativoHondo)) {
+                    valor = redondear3(negativoHondo);
+                    persistir();
+                }
+            }
+
             // 1) Tara borrada: salto de una sola lectura, desde un peso quieto (meseta de 2 lecturas), igual a la tara guardada.
             //    La meseta evita que una lectura suelta de ruido (-5 g -> 0 con una bolsa de 5 g) parezca una tara borrada.
-            if (valor > 0 && continua && !previa.inestable && peso > previa.peso && mismoPeso(peso - previa.peso, valor)
+            if (valor > 0 && continua && !inestable && !previa.inestable && peso > previa.peso && mismoPeso(peso - previa.peso, valor)
                 && !esCero(previa.peso) && antePrevia && (previa.t - antePrevia.t) <= cfg.maxHuecoMs
                 && mismoPeso(antePrevia.peso, previa.peso)) {
                 cambiarTara(t, 0);
                 evento = 'TARA_BORRADA';
             }
 
-            // 2) Tara: un peso estable (meseta de 2 lecturas iguales) que pasa directo a cero. Un descenso de a poco no es tara.
-            if (!evento && continua && esCero(peso) && previa.peso >= cfg.taraMinimaKg && !previa.inestable && antePrevia
-                && (previa.t - antePrevia.t) <= cfg.maxHuecoMs && mismoPeso(antePrevia.peso, previa.peso)) {
-                cambiarTara(t, valor + previa.peso);
-                evento = 'TARA';
+            // 2) Tara: un peso estable (meseta de 2 lecturas iguales) que pasa directo a un cero estable. Un descenso de a poco,
+            //    o sacar el producto de golpe (el primer cero llega inestable), no es tara. Desde un negativo (recipiente mas
+            //    liviano que la tara) la tara baja; si no queda nada, quedo borrada.
+            if (!evento && continua && esCero(peso) && !inestable && !previa.inestable && antePrevia
+                && (previa.t - antePrevia.t) <= cfg.maxHuecoMs && mismoPeso(antePrevia.peso, previa.peso)
+                && (previa.peso >= cfg.taraMinimaKg || (valor > 0 && -previa.peso >= cfg.negativoMinimoKg))) {
+                var nuevaTara = valor + previa.peso;
+                var queda = nuevaTara >= cfg.taraMinimaKg - 0.0005;
+                cambiarTara(t, queda ? nuevaTara : 0);
+                evento = queda ? 'TARA' : 'TARA_BORRADA';
             }
 
             // 3) Movimiento de la bolsa tarada: baja de la base (negativo, se estacione o no en cero) y vuelve a positivo.
@@ -158,13 +180,16 @@
                 }
             }
 
+            // La excursion negativa termina recien con una lectura QUIETA en cero o positiva (un rebote al apoyar no cuenta).
+            if (!inestable && !esNegativo(peso)) negativoHondo = 0;
+
             antePrevia = previa;
             previa = { t: t, peso: peso, inestable: inestable };
             return { evento: evento };
         }
 
         // Se llama ANTES de agregar una linea pesada en balanza. Devuelve { advertir, regla, taraKg, segundos }.
-        // Prioridad: venta anterior > consumida > repetida > vencida.
+        // Prioridad: primer producto de la venta > consumida > repetida > vencida.
         function evaluarRegistro() {
             if (!(valor > 0)) return { advertir: false, regla: '', taraKg: 0, segundos: 0 };
             var t = reloj();
@@ -172,7 +197,7 @@
             var resultado = { advertir: true, regla: '', taraKg: valor, segundos: segundos };
             var eventoTrasConsumo = tConsumo !== null && tEvento !== null && tEvento > tConsumo && (tEvento - tConsumo) <= cfg.ventanaMs;
 
-            if (heredada) {
+            if (primerPesado) {
                 resultado.regla = 'TARA_VENTA_ANTERIOR';
             } else if (consumida) {
                 resultado.regla = 'TARA_CONSUMIDA';
@@ -188,22 +213,22 @@
 
         // Se agrego una linea pesada en balanza: consume la tara. Devuelve { taraKg } (la tara con la que se peso, 0 = sin tara).
         function registrarLinea() {
+            primerPesado = false;
             if (!(valor > 0)) return { taraKg: 0 };
             consumida = true;
             ultimaConsumida = valor;
             tConsumo = reloj();
-            heredada = false;
             persistir();
             return { taraKg: valor };
         }
 
-        // Empieza una venta nueva: si la balanza sigue tarada, esa tara no vale para el primer producto (regla 5).
+        // Empieza una venta nueva: el proximo producto pesado vuelve a ser el primero (regla 5).
         function nuevaVenta() {
-            heredada = valor > 0;
+            primerPesado = true;
         }
 
         function estado() {
-            return { taraKg: valor, heredada: heredada, consumida: consumida };
+            return { taraKg: valor, primerPesado: primerPesado, consumida: consumida };
         }
 
         restaurar();

@@ -26,8 +26,7 @@ namespace WebCore.Helpers
         // levantada y vuelta a apoyar dentro de este tiempo reinicia el reloj.
         public static int VentanaTaraSegundos => LeerEntero("BalanzaTara:VentanaTaraSegundos", VentanaTaraSegundosDefault, 10, 600);
 
-        // Cuanto recuerda la pestana del POS la tara guardada despues de recargar (sessionStorage); vuelve como "tara de la
-        // venta anterior".
+        // Cuanto recuerda la pestana del POS la tara guardada despues de recargar (sessionStorage).
         public static int MinutosTaraRecordada => LeerEntero("BalanzaTara:MinutosTaraRecordada", MinutosTaraRecordadaDefault, 1, 240);
 
         // Desde que fecha lineaventa.pesobalanza / lineaexpendio.pesobalanza dicen de verdad si el peso salio de la balanza.

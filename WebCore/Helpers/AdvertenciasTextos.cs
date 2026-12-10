@@ -52,7 +52,7 @@ namespace WebCore.Helpers
         {
             switch (tipo)
             {
-                case Entidades.TaraBalanzaEpisodio.TipoTaraVentaAnterior: return "la balanza tenía la tara de la venta anterior";
+                case Entidades.TaraBalanzaEpisodio.TipoTaraVentaAnterior: return "era el primer producto de la venta y la balanza estaba tarada";
                 case Entidades.TaraBalanzaEpisodio.TipoTaraConsumida: return "la tara ya se había usado en el producto anterior";
                 case Entidades.TaraBalanzaEpisodio.TipoTaraRepetida: return "se volvió a tarar con el mismo valor sin mover la bolsa";
                 case Entidades.TaraBalanzaEpisodio.TipoTaraVencida: return "pasó demasiado tiempo desde que se taró";

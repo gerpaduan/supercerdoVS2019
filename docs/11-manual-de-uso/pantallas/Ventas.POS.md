@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 0
 permiso: PENDIENTE (no se verificó en esta revisión qué permiso exige la pantalla)
-revisada: 2026-12-09
+revisada: 2026-12-10
 ---
 ## Para qué sirve
 Registrar ventas en el mostrador. **Esta ayuda cubre solo lo que se agregó el 2026-10-19: el saldo de cuenta corriente del cliente y su opción en el ticket, y la opción de no imprimir el nombre de la empresa en el ticket no fiscal; y, desde el 2026-10-20, qué muestra **Mis ventas** (F6); y, desde el 2026-10-21, cobrar el saldo del cliente junto con la venta («El cliente paga ahora»). y, desde el 2026-10-29, el filtro «Persona» del modal Expendios; y, desde el 2026-11-02, el tema gris del POS; y, desde el 2026-11-03, el aviso «Tu sesión se cerró» del POS bloqueado; y, desde el 2026-11-09, la ventana «Venta completada», los atajos, la ventana «Línea de venta» (cantidad, eliminar, bonificar) y los videos tutoriales; y, desde el 2026-11-10, el aviso «Peso inestable» debajo de Cantidad; y, desde el 2026-11-11, qué pasa si te cierran la caja con el POS abierto, el tema gris más oscuro y el botón de brillo de pantalla; y, desde el 2026-11-13, el botón de tamaño de letra del carrito; y, desde el 2026-11-26, vender sin conexión; y, desde el 2026-12-03, la fecha al modificar una venta; y, desde el 2026-12-07, el aviso de tara de la balanza.** El resto del POS (formas de pago, apertura de caja, borradores) está pendiente de documentar.
@@ -262,14 +262,16 @@ Igual en el POS de Ventas y en el de los puntos de expendio, con la balanza cone
 
 **La regla:** una tara sirve para **un solo producto**, y dentro de **60 segundos** (configurable) desde que se taró o se movió la bolsa. El POS no ve la tara en la balanza: la deduce porque, al tarar, el peso pasa **directo a cero**.
 
-- **Aviso gris (solo informa):** con la balanza tarada, debajo de Cantidad aparece «La balanza tiene una tara de 0,010 kg» y, al elegir un producto pesable, suena un pitido corto. No frena nada. Abajo, junto al estado de la balanza, se lee «Tara 0,010 kg».
+**Si el valor no coincide con la balanza:** vaciá el plato. La balanza muestra su tara en negativo (por ejemplo −1,040) y el POS toma ese valor (desde 2026-12-10). Los renglones ya cargados conservan la tara con la que se registraron.
+
+- **Aviso informativo (no frena):** con la balanza tarada, debajo de Cantidad aparece «La balanza tiene una tara de 0,010 kg», en **ámbar** igual que la advertencia (desde 2026-12-10; antes gris) pero sin negrita ni botón, y al elegir un producto pesable suena un pitido corto. No frena nada. Abajo, junto al estado de la balanza, se lee «Tara 0,010 kg».
 - **Aviso ámbar (frena):** al apretar **Enter** (o **Agregar**) el producto **no se agrega**, suena el pitido de error y el aviso parpadea, en estos casos:
   - «La tara de X kg ya se usó en el producto anterior. Volvé a tarar.»: se pesó un producto con esa tara y se quiere pesar otro encima **sin volver a tarar**. También si, pasado más de un minuto desde ese producto, se vuelve a tarar y queda la misma tara que ya se usó.
   - «Pasaron más de 60 s desde que se taró (X kg).»: la tara quedó puesta más de un minuto sin que se moviera la bolsa.
-  - «La balanza tiene una tara de X kg de la venta anterior.»: empezó una venta nueva (o se recargó la página) y la balanza sigue tarada. Pasa con el **primer** producto.
+  - «Primer producto de la venta y la balanza tiene una tara de X kg.» (desde 2026-12-10): es el **primer producto pesado** de la venta y la balanza está tarada. Avisa **siempre**, aunque hayas tarado la bolsa recién. Los productos que no se pesan (por unidad o con el peso escrito a mano) no cuentan.
 - **Para registrar igual:** si estás seguro, presioná la **barra espaciadora** o tocá el botón **Registrar igual** del aviso (sirve en pantallas táctiles o si el teclado no responde). Queda registrado para el administrador cómo se confirmó.
 - **El aviso se borra solo** si volvés a tarar, levantás y apoyás la bolsa, o elegís otro producto.
-- **Lo habitual no avisa:** tarar la bolsa, pesar el producto 1, **volver a tarar** con el producto 1 adentro y pesar el producto 2. Levantar la bolsa y volver a apoyarla dentro del minuto también reinicia el reloj.
+- **En una venta con bolsa:** tarar, pesar el producto 1 (avisa por ser el primero: Espacio o **Registrar igual**), **volver a tarar** con el producto 1 adentro y pesar el producto 2, que ya no avisa. Levantar la bolsa y volver a apoyarla dentro del minuto también reinicia el reloj.
 - **La tara queda en cada renglón:** en el carrito, junto a la cantidad, se ve «tara 0,010». El dibujo de balanza en cada renglón pesable es **verde** si el peso se leyó de la balanza, **gris apagado** si se escribió a mano o vino de un código de balanza, y **ámbar** si se registró igual pese a un aviso.
 - El pitido solo suena después de haber tocado una tecla o hecho clic en la pantalla (regla del navegador) y su volumen depende de los parlantes y del volumen de Windows.
 - Una tara hecha con el POS cerrado no se ve. Una bandeja muy liviana (menos de 5 gramos) tampoco cuenta como tara.

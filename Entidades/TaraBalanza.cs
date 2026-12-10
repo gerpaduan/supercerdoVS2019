@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Entidades
 {
     // Advertencia de tara de balanza registrada por el POS (tabla ventataraepisodio, ver docs/DECISIONS.md "Taras de balanza").
-    // Desde 2026-12-09 cada fila es una advertencia de las reglas de tara (tara usada, repetida, vencida o de la venta anterior)
+    // Desde 2026-12-09 cada fila es una advertencia de las reglas de tara (primer producto con tara, tara usada, repetida o vencida)
     // y como la resolvio el cajero (registro igual, la descarto o cerro la pantalla). Las filas del 2026-12-07 (episodios de
     // negativo y cruce) se siguen leyendo con sus tipos viejos. Es una ADVERTENCIA para el admin, no una acusacion.
     public class TaraBalanzaEpisodio
@@ -13,7 +13,7 @@ namespace Entidades
         public const string PantallaExpendio = "EXPENDIO";
 
         // Reglas de tara (2026-12-09, Scripts/carnisys-tara.js evaluarRegistro).
-        public const string TipoTaraVentaAnterior = "TARA_VENTA_ANTERIOR";   // la balanza seguia tarada de la venta anterior
+        public const string TipoTaraVentaAnterior = "TARA_VENTA_ANTERIOR";   // primer producto pesado de la venta con tara (nombre previo al 2026-12-10)
         public const string TipoTaraConsumida = "TARA_CONSUMIDA";            // la tara ya se uso en el producto anterior
         public const string TipoTaraRepetida = "TARA_REPETIDA";              // se volvio a tarar con el mismo valor sin mover nada
         public const string TipoTaraVencida = "TARA_VENCIDA";                // paso la ventana desde que se taro o se movio la bolsa

@@ -1,3 +1,17 @@
+## 2026-12-10 - Taras de balanza: el negativo del plato vacío manda sobre la tara deducida
+
+- **Reporte del usuario:** el aviso y el carrito mostraban 1,595 kg con una tara real de 1,040 kg («suma en vez de reiniciar»).
+- **Decisión** (`carnisys-tara.js`): (1) el negativo quieto más hondo desde la última lectura quieta en cero o positiva ES la tara y reemplaza al valor deducido (desde 0,010, para no seguir la deriva de un paso); (2) tarar con el visor en negativo suma ese negativo (la tara baja); (3) tarar o borrar exige que el cero llegue **estable**: en la captura real los 5 saltos de tecla son estable → estable, y sacar algo con la mano pasa por inestables.
+- **Límites:** con la tara que cree el POS en 0 no se adopta un negativo; sacar de la bolsa solo una parte de lo tarado baja el valor hasta que se vacíe el plato; sacar el plato de la balanza (limpieza) con tara se leería como una tara grande. Las líneas ya guardadas no se corrigen.
+- **Descartado:** solo reiniciar la tara al empezar cada venta (la balanza sigue tarada: se mostraría 0 con tara puesta); pedirle la tara a la Systel (la trama no la trae).
+
+## 2026-12-10 - Taras de balanza: el primer producto pesado de cada venta con tara advierte siempre
+
+- **Pedido del usuario:** «para toda venta nueva que sea el primer registro y tenga tara, poner la advertencia con el botón de registrar igual». Reemplaza la regla 5 del 2026-12-09 (advertía solo si la tara venía de la venta anterior): ahora también advierte una tara hecha recién en la venta. Vale para Ventas y Expendios.
+- **«Primer registro»** = la primera línea pesada en la balanza de esa venta (supuesto: lo que se vende por unidad o con el peso escrito a mano no tiene tara y no cuenta). Si la primera pesada fue sin tara, una tara posterior no advierte por esta regla.
+- **Costo aceptado:** en toda venta con bolsa tarada, el primer producto pide barra espaciadora o «Registrar igual», y queda una advertencia para el admin en Actividades.
+- **Sin cambio de esquema:** se reusa el código `TARA_VENTA_ANTERIOR` (lo restringe un CHECK de `ventataraepisodio`) y cambia su texto en el POS, en Actividades y en la ayuda. **Descartado:** un código nuevo (exige otra migración) y no registrar la advertencia para el admin (el 2026-12-09 se decidió que el admin ve las advertencias).
+
 ## 2026-12-09 - Regla: los números que vienen de la base se convierten sin pasarlos por texto (`NumeroDesdeBase`)
 
 - **Regla (WebCore):** un número con decimales leído de la base (`DataRow`) se convierte con `NumeroDesdeBase.ADecimal` / `TryADecimal`, nunca con `ToString()` o `Convert.ToString` + `Parse`. Ejemplo: `NumeroDesdeBase.ADecimal(row["total"])`, no `decimal.TryParse(row["total"].ToString(), ...)`. Enteros y fechas quedan fuera de la regla.
@@ -28,12 +42,12 @@
 - **Pedido del usuario** («Tarea: evitar errores de tara en el punto de venta»): una tara sirve para **un** producto; ventana `VentanaTaraSegundos` = 60 configurable; el reloj se reinicia al cambiar la tara (3a) o al mover la bolsa (3b: pasa a negativo y vuelve a positivo, aunque no pare en cero); misma tara repetida advierte (4); venta nueva con la balanza tarada advierte en el primer producto (5); las fluctuaciones no disparan nada (6). Además: «registrar en los productos pesados que la balanza tenía tara, cuál fue esa tara en cada línea», en SQL Server y Postgres. Reemplaza el aviso de **cruce sin cero** de 2026-12-07 (f), que deja de existir.
 - **Decisiones del usuario (2026-12-08/09):**
   - «La tara se debe comportar igual para cualquier peso»: no hay excepción por peso del producto ni de la bolsa.
-  - Siempre se **informa** la tara que tiene la balanza (aviso gris «La balanza tiene una tara de X kg», no frena) y suena un pitido propio (`beepTara`, `busqueda-feedback.js`) al elegir un producto pesable con la balanza tarada.
+  - Siempre se **informa** la tara que tiene la balanza (aviso «La balanza tiene una tara de X kg», no frena; desde 2026-12-10 en el mismo ámbar que la advertencia, a pedido del usuario, porque en gris no resaltaba; se distingue por no llevar negrita ni botón) y suena un pitido propio (`beepTara`, `busqueda-feedback.js`) al elegir un producto pesable con la balanza tarada.
   - Con una regla rota, **Enter no registra** (pitido de error y el aviso parpadea). Se registra igual con la **barra espaciadora** o con el botón **«Registrar igual»** (por si el teclado físico no anda o la pantalla es táctil). Se descartó el doble Enter: «si se siguen cometiendo errores más adelante forzamos la advertencia».
   - Para el admin, **solo las advertencias** (no cada tara ni cada línea con tara).
 - **Cómo funciona** (`WebCore/wwwroot/Scripts/carnisys-tara.js`, reescrito; detalle en su cabecera):
   - La Systel no informa la tara (captura real, ver 2026-12-07 (f) «Fase 0»): **tarar** = un peso quieto W (2 lecturas estables iguales) que salta a 0 en una lectura; la tara guardada pasa a ser la anterior + W (flujo habitual: con el producto 1 en la bolsa se vuelve a tarar). **Borrar la tara** = salto de una lectura igual a la tara guardada.
-  - Prioridad de reglas: venta anterior (`TARA_VENTA_ANTERIOR`) > consumida (`TARA_CONSUMIDA`) > repetida (`TARA_REPETIDA`) > vencida (`TARA_VENCIDA`).
+  - Prioridad de reglas: venta anterior (`TARA_VENTA_ANTERIOR`) > consumida (`TARA_CONSUMIDA`) > repetida (`TARA_REPETIDA`) > vencida (`TARA_VENCIDA`). Desde 2026-12-10 `TARA_VENTA_ANTERIOR` es «primer producto pesado de la venta con tara» (entrada de ese día).
   - Estado en `sessionStorage` (`carnisys-tara-<pantalla>`), con vigencia `BalanzaTara:MinutosTaraRecordada` (15): al recargar el POS la tara vuelve como «de la venta anterior».
   - Volver a tarar, mover la bolsa o cambiar de producto **descarta** la advertencia pendiente (queda DESCARTADA para el admin).
 - **Ejemplos acordados con el usuario antes de codificar:** bolsa tarada → producto 1 sin aviso; producto 2 encima sin volver a tarar → **advierte** (consumida); volver a tarar con el producto 1 adentro → producto 2 sin aviso; pasaron más de 60 s desde la tara → advierte; levantar la bolsa y volver a apoyarla dentro de los 60 s → reinicia el reloj, sin aviso; venta nueva con la bolsa vacía todavía tarada → el primer producto advierte.

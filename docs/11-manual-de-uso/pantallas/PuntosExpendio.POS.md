@@ -5,7 +5,7 @@ rol: usuario
 modulo: Punto de Expendio
 orden: 1
 permiso: cualquier usuario activo puede operar Expendio (verificado en `PuntosExpendioController.POS`); no pide permiso POS ni apertura de caja
-revisada: 2026-12-09
+revisada: 2026-12-10
 ---
 ## Para qué sirve
 Pantalla de trabajo del **Punto de expendio**: se elige el sector y se cargan los expendios. **Esta ayuda cubre solo cómo usarlo como aplicación instalada (desde 2026-11-17).** El resto de la pantalla está PENDIENTE de documentar.
@@ -41,7 +41,7 @@ Igual que en el POS de Ventas (ver [Punto de venta](ayuda:pantalla/Ventas.POS), 
 - Verificado el 2026-11-20 en el POS de ventas (mismo código de balanza, `pos-balanza.js`) con un agente simulado. PENDIENTE: probarlo en esta pantalla y con una balanza real.
 
 ## Tara de la balanza: aviso al vendedor (desde 2026-12-07, reglas nuevas desde 2026-12-09)
-- Igual que en el POS de Ventas: una tara sirve para un solo producto y dentro de 60 segundos; aviso **gris** que informa la tara; aviso **ámbar** que frena el Enter (se registra igual con la **barra espaciadora** o el botón **Registrar igual**); la tara se ve en cada renglón. Acá el aviso ámbar aparece como un cartel justo debajo de **Cantidad**, tapando **Subtotal** mientras dure. Ver [Punto de venta](ayuda:pantalla/Ventas.POS), sección «Tara de la balanza».
+- Igual que en el POS de Ventas: una tara sirve para un solo producto y dentro de 60 segundos; aviso en **ámbar** que informa la tara sin frenar (hasta 2026-12-10 era gris); advertencia, también **ámbar**, que frena el Enter (desde 2026-12-10, siempre en el primer producto pesado de cada expendio con la balanza tarada) (se registra igual con la **barra espaciadora** o el botón **Registrar igual**); la tara se ve en cada renglón. Acá el aviso ámbar aparece como un cartel justo debajo de **Cantidad**, tapando **Subtotal** mientras dure. Ver [Punto de venta](ayuda:pantalla/Ventas.POS), sección «Tara de la balanza».
 - Las advertencias quedan en **Actividades** para el administrador (filtro «Solo taras de balanza»), por operador, sucursal y hora: todavía no se enlazan con el expendio guardado.
 - Verificado el 2026-12-09 en la pantalla real con una balanza simulada. PENDIENTE: probarlo con una balanza Systel real.
 

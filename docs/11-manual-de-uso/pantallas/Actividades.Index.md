@@ -5,7 +5,7 @@ rol: admin
 modulo: Ventas
 orden: 9
 permiso: solo administradores (verificado en `ActividadesController.Index`: sin `Admin` muestra "Acceso denegado")
-revisada: 2026-12-09
+revisada: 2026-12-10
 ---
 ## Para qué sirve
 Ver en una sola lista, ordenada por fecha, lo que pasó en el negocio que conviene revisar (cambios de precio, anulaciones, bonificaciones, gastos de caja, movimientos de stock, advertencias del POS). **Esta ayuda cubre solo los cambios en egresos de caja y el filtro de taras de balanza.** El resto de la pantalla está PENDIENTE de documentar.
@@ -14,7 +14,7 @@ Ver en una sola lista, ordenada por fecha, lo que pasó en el negocio que convie
 Las filas **Cambio en egreso** muestran quién modificó un egreso (y qué cambió), lo marcó o le quitó el atendido, cambió la fecha de atención o lo eliminó (con el motivo). Las correcciones que hace el sistema al corregir una compra o un pago figuran como automáticas. El detalle de un egreso puntual está en su **Historial** ([Egresos de caja](ayuda:pantalla/Cajas.EgresosCaja)).
 
 ## Solo taras de balanza (desde 2026-12-07; advertencias nuevas desde 2026-12-09)
-- Tildá **Solo taras de balanza** (al lado de *Solo anomalías*) y tocá el botón de buscar: la lista muestra solo las **advertencias de tara** del POS de Ventas o del de los puntos de expendio: la tara ya se había usado en el producto anterior, se repitió, pasó más de un minuto o venía de la venta anterior (ver [Punto de venta](ayuda:pantalla/Ventas.POS), «Tara de la balanza»).
+- Tildá **Solo taras de balanza** (al lado de *Solo anomalías*) y tocá el botón de buscar: la lista muestra solo las **advertencias de tara** del POS de Ventas o del de los puntos de expendio: la tara ya se había usado en el producto anterior, se repitió, pasó más de un minuto o era el primer producto pesado de la venta con la balanza tarada (ver [Punto de venta](ayuda:pantalla/Ventas.POS), «Tara de la balanza»).
 - La casilla aparece solo con la base Postgres y el registro de taras prendido (configuración, ver [Configuraciones](ayuda:referencia/configuraciones)).
 - Estos casos **no** van a la campanita ni a las últimas actividades del Inicio: solo se ven acá.
 - Arriba de la lista, **¿Cómo funcionan las advertencias de tara de balanza?** explica cada tipo con los números de la configuración vigente.

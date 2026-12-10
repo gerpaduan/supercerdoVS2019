@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-10 - Taras de balanza: advertencia en el primer producto de cada venta y aviso en ámbar
+
+- En Ventas y Expendios, el primer producto pesado de cada venta con la balanza tarada advierte y pide barra espaciadora o «Registrar igual», aunque la tara sea recién hecha (`carnisys-tara.js`, regla 5; `docs/DECISIONS.md` 2026-12-10).
+- El aviso informativo «La balanza tiene una tara de X kg» pasa de gris al mismo ámbar que la advertencia (`pos.css`).
+- **Corregido:** el POS podía quedar con una tara vieja o sumada (1,595 en vez de 1,040). El negativo del plato vacío corrige el valor (`docs/07-operacion-y-soporte/incidencias-frecuentes.md`, 2026-12-10).
+- **Verificado:** pruebas de JavaScript 324/324 y `dotnet test WebCore.Tests` 515/515. **Pendiente:** verlo en el POS con la balanza real y desplegar.
+
 ## 2026-12-09 - Corregido: cantidades y totales corridos en el modal Expendios del POS
 
 - Los números de la base se convierten sin pasar por texto (`WebCore/Helpers/NumeroDesdeBase`); causa y detalle en `docs/07-operacion-y-soporte/incidencias-frecuentes.md`.
