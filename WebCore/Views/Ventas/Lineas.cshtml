@@ -203,7 +203,7 @@
                             <select name="tara" id="filtroTaraVentasLineas" class="form-control js-filtro-vivo" data-live-filter="tara">
                                 <option value="">Todas</option>
                                 <option value="con" selected="@(Model.FiltroTara == "con" ? "selected" : null)">Con tara</option>
-                                <option value="confirmada" selected="@(Model.FiltroTara == "confirmada" ? "selected" : null)">Solo confirmadas</option>
+                                <option value="confirmada" selected="@(Model.FiltroTara == "confirmada" ? "selected" : null)">Con advertencia</option>
                             </select>
                         </div>
                     }
@@ -351,7 +351,7 @@
                                         }
                                         @if (linea.Tara != "")
                                         {
-                                            <span class="vl-marca vl-marca-tara-@linea.Tara" title="Vendida con una tara de @linea.TaraKg.ToString("N3") kg puesta en la balanza">Tara @(linea.Tara == "confirmada" ? "confirmada" : "posible")</span>
+                                            <span class="vl-marca vl-marca-tara-@linea.Tara" title="Pesada con una tara de @linea.TaraKg.ToString("N3") kg en la balanza@(linea.Tara == "confirmada" ? "; se registró pese a la advertencia" : "")">@(linea.Tara == "confirmada" ? "Tara advertida" : (linea.Tara == "con" ? "tara " + linea.TaraKg.ToString("N3") : "Tara posible"))</span>
                                         }
                                     </td>
                                     <td class="text-right lc-kg">
@@ -512,6 +512,7 @@
     /* Taras de balanza: confirmada (roja) / posible (ambar); icono de peso verde = balanza, gris apagado = a mano. */
     [data-lineas-agrupadas-page="ventas"] .vl-marca-tara-confirmada { color: #b91c1c; }
     [data-lineas-agrupadas-page="ventas"] .vl-marca-tara-posible { color: #b45309; }
+    [data-lineas-agrupadas-page="ventas"] .vl-marca-tara-con { color: #6b7280; }
     [data-lineas-agrupadas-page="ventas"] .vl-peso { font-size: .78rem; margin-right: .25rem; }
     [data-lineas-agrupadas-page="ventas"] .vl-peso-bal { color: #15803d; }
     [data-lineas-agrupadas-page="ventas"] .vl-peso-mano { color: #a3abb5; }

@@ -3,19 +3,35 @@ using System.Collections.Generic;
 
 namespace Entidades
 {
-    // Episodio de tara de balanza registrado por el POS (tabla ventataraepisodio, ver docs/DECISIONS.md "Taras de balanza"):
-    // desde que la balanza marca negativo (se retiro lo tarado) hasta que vuelve a cero. Es una ADVERTENCIA para el admin,
-    // no una acusacion: una bandeja tarada y retirada a proposito tambien lo dispara. Las horas las fija la base.
+    // Advertencia de tara de balanza registrada por el POS (tabla ventataraepisodio, ver docs/DECISIONS.md "Taras de balanza").
+    // Desde 2026-12-09 cada fila es una advertencia de las reglas de tara (tara usada, repetida, vencida o de la venta anterior)
+    // y como la resolvio el cajero (registro igual, la descarto o cerro la pantalla). Las filas del 2026-12-07 (episodios de
+    // negativo y cruce) se siguen leyendo con sus tipos viejos. Es una ADVERTENCIA para el admin, no una acusacion.
     public class TaraBalanzaEpisodio
     {
         public const string PantallaVenta = "VENTA";
         public const string PantallaExpendio = "EXPENDIO";
 
-        // Tipos (el detector del navegador elige el mas grave del episodio).
+        // Reglas de tara (2026-12-09, Scripts/carnisys-tara.js evaluarRegistro).
+        public const string TipoTaraVentaAnterior = "TARA_VENTA_ANTERIOR";   // la balanza seguia tarada de la venta anterior
+        public const string TipoTaraConsumida = "TARA_CONSUMIDA";            // la tara ya se uso en el producto anterior
+        public const string TipoTaraRepetida = "TARA_REPETIDA";              // se volvio a tarar con el mismo valor sin mover nada
+        public const string TipoTaraVencida = "TARA_VENCIDA";                // paso la ventana desde que se taro o se movio la bolsa
+
+        // Tipos viejos (2026-12-07): solo lectura de filas ya guardadas.
         public const string TipoCruceSinCero = "CRUCE_SIN_CERO";                  // el peso paso de negativo a positivo sin parar en cero
         public const string TipoVentaPreviaANegativo = "VENTA_PREVIA_A_NEGATIVO"; // ventas pesadas con la tara puesta antes del negativo
         public const string TipoTaraQuitadaEnNegativo = "TARA_QUITADA_EN_NEGATIVO"; // la tara se borro antes de que el negativo llegara a la tara
 
+        // Como termino la advertencia (2026-12-09).
+        public const string MotivoConfirmada = "CONFIRMADA";   // el cajero registro igual (Espacio o boton)
+        public const string MotivoDescartada = "DESCARTADA";   // volvio a tarar, movio la bolsa o cambio de producto
+
+        // Como confirmo el cajero (solo con MotivoConfirmada).
+        public const string ConfirmacionEspacio = "ESPACIO";
+        public const string ConfirmacionBoton = "BOTON";
+
+        // Motivos viejos (2026-12-07), salvo CIERRE_PESTANA que sigue vigente.
         public const string MotivoCero = "CERO";
         public const string MotivoTaraBorrada = "TARA_BORRADA";
         public const string MotivoCierrePestana = "CIERRE_PESTANA";
@@ -36,6 +52,7 @@ namespace Entidades
         public Guid IdEpisodio { get; set; }
         public string Tipo { get; set; }
         public string MotivoCierre { get; set; }
+        public string Confirmacion { get; set; }   // ESPACIO | BOTON | null
         public decimal TaraKg { get; set; }
         public bool TaraObservada { get; set; }
         public decimal NegativoMaxKg { get; set; }
@@ -71,8 +88,8 @@ namespace Entidades
     // Linea vendida con la tara del episodio (tabla ventataralinea).
     public class TaraBalanzaLinea
     {
-        public const string EstadoConfirmada = "CONFIRMADA"; // agregada con el peso ya cruzado de negativo a positivo
-        public const string EstadoPosible = "POSIBLE";       // pesada antes del negativo, probablemente con la tara puesta
+        public const string EstadoConfirmada = "CONFIRMADA"; // registrada pese a la advertencia (2026-12-07: con el peso cruzado)
+        public const string EstadoPosible = "POSIBLE";       // solo filas viejas (2026-12-07): pesada antes del negativo
 
         public int Id { get; set; }
         public int IdEpisodio { get; set; }

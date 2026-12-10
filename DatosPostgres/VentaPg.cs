@@ -765,9 +765,9 @@ namespace DatosPostgres
         {
             const string sql = @"
                 INSERT INTO lineaventa (idventa, idcorte, idanulado, idlineaventaanulado, cantkg, kgsajustetarj,
-                    porckgsajustetarj, idalicuotaiva, alicuotaiva, preciokg, ajusteprecio, pesobalanza, bonificacion, idempresa)
+                    porckgsajustetarj, idalicuotaiva, alicuotaiva, preciokg, ajusteprecio, pesobalanza, bonificacion, tarakg, idempresa)
                 VALUES (@idVenta, @idCorte, @idAnulado, @idLineaVentaAnulado, @cantKg, @kgsAjusteTarj,
-                    @porcKgsAjusteTarj, @idAlicuotaIva, @alicuotaIva, @precioKg, @ajustePrecio, @pesoBalanza, @bonificacion, @idEmpresa)
+                    @porcKgsAjusteTarj, @idAlicuotaIva, @alicuotaIva, @precioKg, @ajustePrecio, @pesoBalanza, @bonificacion, @taraKg, @idEmpresa)
                 RETURNING idlineaventa;";
 
             Action<NpgsqlParameterCollection> setParams = p =>
@@ -785,6 +785,7 @@ namespace DatosPostgres
                 p.AddWithValue("ajustePrecio", Math.Round(oLineaE.AjustePrecio, 2));
                 p.AddWithValue("pesoBalanza", oLineaE.PesoBalanza);
                 p.AddWithValue("bonificacion", oLineaE.Bonificacion);
+                p.Add(ParametroTara(oLineaE.TaraKg));
                 p.AddWithValue("idEmpresa", _idEmpresa);
             };
 
@@ -863,7 +864,7 @@ namespace DatosPostgres
         // buscarCorteById con maestro (que ya venia en false aca, asi que CorteMaestro
         // nunca se poblaba -- sin cambio de comportamiento en ese punto).
         private const string SelectLineasVenta = @"SELECT lv.idlineaventa, lv.idventa, lv.idcorte, lv.cantkg, lv.idalicuotaiva, lv.alicuotaiva, lv.preciokg,
-                    lv.kgsajustetarj, lv.bonificacion, lv.idlineaventaanulado, lv.pesobalanza, lv.idanulado, lv.ajusteprecio,
+                    lv.kgsajustetarj, lv.bonificacion, lv.idlineaventaanulado, lv.pesobalanza, lv.idanulado, lv.ajusteprecio, lv.tarakg,
                     " + ColumnasCorteJoin + @"
                   FROM lineaventa lv
                   INNER JOIN corte c ON lv.idcorte = c.idcorte
@@ -899,6 +900,7 @@ namespace DatosPostgres
             oLinea.KgsTotalCalculado = oLinea.CantKg;
             oLinea.PrecioKgOriginal = oLinea.PrecioKg;
             oLinea.PesoBalanza = dr["pesobalanza"] != DBNull.Value && Convert.ToBoolean(dr["pesobalanza"]);
+            oLinea.TaraKg = LeerTaraKg(dr);
             // idanulado GUARDA el Estado tal cual (agregarLineaVenta hace
             // AddWithValue("idAnulado", oLineaE.Estado) -- 0=activa, 1=anulada, ver
             // Entidades.LineaVenta.estados). Antes se leia "no es NULL -> 1", lo que
@@ -1319,14 +1321,15 @@ namespace DatosPostgres
                     foreach (var linea in lineas ?? new List<Entidades.LineaVenta>())
                     {
                         using (var cmd = new NpgsqlCommand(@"
-                            INSERT INTO lineaexpendio (idexpendio, idcorte, cantkg, preciokg, pesobalanza, idempresa)
-                            VALUES (@idExpendio, @idCorte, @cantKg, @precioKg, @pesoBalanza, @idEmpresa);", con, tx))
+                            INSERT INTO lineaexpendio (idexpendio, idcorte, cantkg, preciokg, pesobalanza, tarakg, idempresa)
+                            VALUES (@idExpendio, @idCorte, @cantKg, @precioKg, @pesoBalanza, @taraKg, @idEmpresa);", con, tx))
                         {
                             cmd.Parameters.AddWithValue("idExpendio", oVentaE.IdExpendio);
                             cmd.Parameters.AddWithValue("idCorte", linea.Corte.idCorte);
                             cmd.Parameters.AddWithValue("cantKg", Math.Round(linea.CantKg, 3));
                             cmd.Parameters.AddWithValue("precioKg", Math.Round(linea.PrecioKg, 2));
                             cmd.Parameters.AddWithValue("pesoBalanza", linea.PesoBalanza);
+                            cmd.Parameters.Add(ParametroTara(linea.TaraKg));
                             cmd.Parameters.AddWithValue("idEmpresa", _idEmpresa);
                             cmd.ExecuteNonQuery();
                         }
@@ -1346,8 +1349,8 @@ namespace DatosPostgres
         public Entidades.LineaVenta agregarLineaExprendio(Entidades.LineaVenta oLineaE)
         {
             object scalar = DbPg.Scalar(_connectionString, _idEmpresa, @"
-                INSERT INTO lineaexpendio (idexpendio, idcorte, cantkg, preciokg, pesobalanza, idempresa)
-                VALUES (@idExpendio, @idCorte, @cantKg, @precioKg, @pesoBalanza, @idEmpresa)
+                INSERT INTO lineaexpendio (idexpendio, idcorte, cantkg, preciokg, pesobalanza, tarakg, idempresa)
+                VALUES (@idExpendio, @idCorte, @cantKg, @precioKg, @pesoBalanza, @taraKg, @idEmpresa)
                 RETURNING idlineaexpendio;",
                 p =>
                 {
@@ -1356,6 +1359,7 @@ namespace DatosPostgres
                     p.AddWithValue("cantKg", Math.Round(oLineaE.CantKg, 3));
                     p.AddWithValue("precioKg", Math.Round(oLineaE.PrecioKg, 2));
                     p.AddWithValue("pesoBalanza", oLineaE.PesoBalanza);
+                    p.Add(ParametroTara(oLineaE.TaraKg));
                     p.AddWithValue("idEmpresa", _idEmpresa);
                 });
 
@@ -1540,7 +1544,7 @@ namespace DatosPostgres
         private List<Entidades.LineaVenta> GetLineasExpendio(int idExpendio)
         {
             return DbPg.Reader(_connectionString, _idEmpresa,
-                @"SELECT le.idlineaexpendio, le.idcorte, le.cantkg, le.preciokg, le.pesobalanza,
+                @"SELECT le.idlineaexpendio, le.idcorte, le.cantkg, le.preciokg, le.pesobalanza, le.tarakg,
                     " + ColumnasCorteJoin + @"
                   FROM lineaexpendio le
                   LEFT JOIN corte c ON le.idcorte = c.idcorte
@@ -1554,9 +1558,27 @@ namespace DatosPostgres
                         : null,
                     CantKg = dr["cantkg"] == DBNull.Value ? 0 : Convert.ToSingle(dr["cantkg"]),
                     PrecioKg = dr["preciokg"] == DBNull.Value ? 0 : Convert.ToSingle(dr["preciokg"]),
-                    PesoBalanza = GetBool(dr, "pesobalanza")
+                    PesoBalanza = GetBool(dr, "pesobalanza"),
+                    TaraKg = LeerTaraKg(dr)
                 },
                 p => p.AddWithValue("idExpendio", idExpendio));
+        }
+
+        // Tara de balanza de la linea (2026-12-09, docs/DECISIONS.md "Taras de balanza"; migracion
+        // 20261209-Alter_ventatara_reglas_y_tarakg.sql). Sin tara (o 0) se guarda NULL.
+        private static NpgsqlParameter ParametroTara(decimal? taraKg)
+        {
+            return new NpgsqlParameter("taraKg", NpgsqlTypes.NpgsqlDbType.Numeric)
+            {
+                Value = taraKg.HasValue && taraKg.Value > 0m ? (object)Math.Round(taraKg.Value, 3) : DBNull.Value
+            };
+        }
+
+        private static decimal? LeerTaraKg(NpgsqlDataReader dr)
+        {
+            if (!ColumnaExiste(dr, "tarakg")) return null;
+            object valor = dr["tarakg"];
+            return valor == DBNull.Value ? (decimal?)null : Convert.ToDecimal(valor);
         }
 
         // Remitos (2026-09-26, ver Negocio.NroRemito): mayor correlativo ya usado en la sucursal

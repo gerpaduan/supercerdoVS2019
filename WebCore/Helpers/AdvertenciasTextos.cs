@@ -52,6 +52,10 @@ namespace WebCore.Helpers
         {
             switch (tipo)
             {
+                case Entidades.TaraBalanzaEpisodio.TipoTaraVentaAnterior: return "la balanza tenía la tara de la venta anterior";
+                case Entidades.TaraBalanzaEpisodio.TipoTaraConsumida: return "la tara ya se había usado en el producto anterior";
+                case Entidades.TaraBalanzaEpisodio.TipoTaraRepetida: return "se volvió a tarar con el mismo valor sin mover la bolsa";
+                case Entidades.TaraBalanzaEpisodio.TipoTaraVencida: return "pasó demasiado tiempo desde que se taró";
                 case Entidades.TaraBalanzaEpisodio.TipoCruceSinCero: return "se pesó con la tara puesta (el peso pasó de negativo a positivo sin parar en cero)";
                 case Entidades.TaraBalanzaEpisodio.TipoVentaPreviaANegativo: return "productos pesados con la tara puesta antes de que apareciera el negativo";
                 case Entidades.TaraBalanzaEpisodio.TipoTaraQuitadaEnNegativo: return "se quitó la tara cuando el negativo todavía no llegaba a la tara";
@@ -64,11 +68,24 @@ namespace WebCore.Helpers
         {
             switch (motivo)
             {
+                case Entidades.TaraBalanzaEpisodio.MotivoConfirmada: return "el cajero registró el producto igual";
+                case Entidades.TaraBalanzaEpisodio.MotivoDescartada: return "el cajero volvió a tarar, movió la bolsa o cambió de producto";
                 case Entidades.TaraBalanzaEpisodio.MotivoCero: return "la balanza volvió a cero";
                 case Entidades.TaraBalanzaEpisodio.MotivoTaraBorrada: return "se borró la tara estando en negativo";
                 case Entidades.TaraBalanzaEpisodio.MotivoCierrePestana: return "se cerró la pantalla con la tara puesta";
                 case Entidades.TaraBalanzaEpisodio.MotivoSalida: return "se salió de la pantalla con la tara puesta";
                 default: return motivo ?? "";
+            }
+        }
+
+        // Como confirmo el cajero una advertencia de tara (2026-12-09).
+        public static string ConfirmacionTara(string confirmacion)
+        {
+            switch (confirmacion)
+            {
+                case Entidades.TaraBalanzaEpisodio.ConfirmacionEspacio: return "con la barra espaciadora";
+                case Entidades.TaraBalanzaEpisodio.ConfirmacionBoton: return "con el botón Registrar igual";
+                default: return "";
             }
         }
 

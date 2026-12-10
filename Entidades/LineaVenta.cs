@@ -80,6 +80,10 @@ namespace Entidades
              set { idLineaVenta = value; }
          }
 
+         // Tara que tenia la balanza al pesar la linea en el POS de WebCore (2026-12-09, docs/DECISIONS.md "Taras de balanza").
+         // null = sin tara, tipeada, de etiqueta o linea anterior al cambio. Tambien se usa para las lineas de expendio.
+         public decimal? TaraKg { get; set; }
+
          public bool PesoBalanza
          {
              get { return pesoBalanza; }

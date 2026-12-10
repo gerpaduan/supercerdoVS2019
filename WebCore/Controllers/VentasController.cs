@@ -1795,7 +1795,9 @@ namespace WebCore.Controllers
                 // Sin lineas cargadas (rango anterior a la fecha de corte) igual vale la tara registrada.
                 string tara = marcas.ConTaraConfirmada || (tarasVenta?.Any(t => t.Estado == Entidades.TaraBalanzaLinea.EstadoConfirmada) ?? false)
                     ? LineasVentaClasificacion.TaraConfirmada
-                    : (marcas.ConTara || tarasVenta != null ? LineasVentaClasificacion.TaraPosible : "");
+                    : (marcas.Lineas.Values.Any(m => m.Tara == LineasVentaClasificacion.TaraLinea)
+                        ? LineasVentaClasificacion.TaraLinea
+                        : (marcas.ConTara || tarasVenta != null ? LineasVentaClasificacion.TaraPosible : ""));
                 if (tara == "" && !marcas.ConLineasAMano) continue;
                 resultado[venta.IdVenta] = new LineasVentaMarcaVenta { Tara = tara, ConLineasAMano = marcas.ConLineasAMano };
             }
@@ -1886,7 +1888,9 @@ namespace WebCore.Controllers
                 FiltroPeso = filtroPeso,
                 FiltroTara = filtroTara,
                 MostrarFiltroPeso = WebCore.Helpers.BalanzaTaraSettings.FechaInicioMarcaBalanza.HasValue,
+                // Con la tara guardada en la linea (2026-12-09) el filtro sirve en los dos motores desde la fecha de marca.
                 MostrarFiltroTara = WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado
+                    || WebCore.Helpers.BalanzaTaraSettings.FechaInicioMarcaBalanza.HasValue
             };
 
             // Taras de balanza registradas por el POS para estas ventas (solo Postgres; ver docs/DECISIONS.md "Taras de balanza").
@@ -2988,6 +2992,7 @@ namespace WebCore.Controllers
                     Bonificacion = l.Bonificacion,
                     Estado = l.Estado,
                     Balanza = l.PesoBalanza,
+                    TaraKg = l.TaraKg,
                     IndexAnulado = l.IndexAnulado,
                 });
             }
@@ -5138,7 +5143,9 @@ namespace WebCore.Controllers
                         precioListaActual = precioListaActual,
                         cambioPrecio = cambioPrecio,
                         bonificacion = l.Bonificacion,
-                        balanza = l.PesoBalanza
+                        balanza = l.PesoBalanza,
+                        // La tara del expendio pasa a la venta (pos-cart.js la manda de vuelta al finalizar).
+                        taraKg = l.TaraKg
                     };
                 }).ToList()
             });
@@ -5180,6 +5187,13 @@ namespace WebCore.Controllers
             return value == null || value == DBNull.Value ? "" : value.ToString();
         }
 
+        // Tara que informa el POS para una linea: entre 0 y 1000 kg (tope de Negocio.TaraBalanza), 3 decimales; fuera de eso null.
+        internal static decimal? TaraKgValida(decimal? taraKg)
+        {
+            if (!taraKg.HasValue || taraKg.Value <= 0m || taraKg.Value > Negocio.TaraBalanza.MaximoKg) return null;
+            return Math.Round(taraKg.Value, 3, MidpointRounding.AwayFromZero);
+        }
+
         private List<Entidades.LineaVenta> ConstruirLineasVentaDesdeRequest(FinalizarVentaRequest request)
         {
             var lineasVenta = new List<Entidades.LineaVenta>();
@@ -5196,6 +5210,8 @@ namespace WebCore.Controllers
                     Estado = l.Estado,
                     IndexAnulado = l.IndexAnulado,
                     PesoBalanza = l.Balanza,
+                    // Solo con el peso leido de la balanza; el navegador no decide la tara de una linea tipeada.
+                    TaraKg = l.Balanza ? TaraKgValida(l.TaraKg) : null,
                     IdExpendio = l.IdExpendio
                 };
 

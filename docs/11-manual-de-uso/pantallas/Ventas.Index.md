@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 1
 permiso: Venta.VerVentas (sin el permiso se muestra "Acceso denegado"; a los usuarios de producción les pide elegir el operador de Ventas antes de entrar)
-revisada: 2026-12-07
+revisada: 2026-12-09
 ---
 ## Para qué sirve
 Ver las **ventas de un período**, agrupadas por día, con la cantidad y el total de lo que se está mostrando. Tocando una venta se **despliega** su detalle sin salir de la lista.
@@ -24,7 +24,7 @@ Ver las **ventas de un período**, agrupadas por día, con la cantidad y el tota
 - **Vendedor** y **Cliente**: escribiendo buscás por letras; con la **lupa** (o **F9** vendedor, **F10** cliente) elegís de una lista, de a uno o varios, y filtra **exacto** por esas personas. Ver [cómo funciona el selector](ayuda:concepto/selector-cliente-vendedor-proveedor). Cliente busca por razón social o identificación.
 - **Forma de pago** y **Tipo comprobante**: se tildan en el desplegable.
 - Vendedor, Cliente, Forma de pago y Tipo comprobante se aplican **en el momento** sobre lo ya cargado y recalculan **Cant.** y **Total**. Los filtros quedan recordados en la sesión del navegador (al volver a la pantalla siguen puestos).
-- **Balanza** (desde 2026-12-07; aparece si está cargada la fecha desde la que se marca el peso de balanza o si está prendido el registro de taras, ver [Configuraciones](ayuda:referencia/configuraciones)): **Con taras** (ventas con alguna línea vendida con una tara de la balanza puesta, confirmada o posible), **Solo taras confirmadas** y **Con líneas a mano** (algún producto pesable con la cantidad escrita a mano). Se aplica en el momento, como Vendedor y Cliente, pero **no** queda recordado al volver a la pantalla. Cada venta lleva la marca **Tara confirmada**, **Tara posible** o **Peso a mano**; el detalle de cada tara está en **Actividades** (filtro «Solo taras de balanza») y por línea en [Líneas de venta](ayuda:pantalla/Ventas.Lineas).
+- **Balanza** (desde 2026-12-07; aparece si está cargada la fecha desde la que se marca el peso de balanza o si está prendido el registro de taras, ver [Configuraciones](ayuda:referencia/configuraciones)): **Con tara** (ventas con alguna línea pesada con la balanza tarada), **Con advertencia de tara** (alguna línea registrada igual pese al aviso de tara del POS) y **Con líneas a mano** (algún producto pesable con la cantidad escrita a mano). Se aplica en el momento, como Vendedor y Cliente, pero **no** queda recordado al volver a la pantalla. Cada venta lleva la marca **Con tara**, **Tara advertida** (o **Tara posible**, en ventas del 2026-12-07 y 08) o **Peso a mano**; el detalle de cada tara está en **Actividades** (filtro «Solo taras de balanza») y por línea en [Líneas de venta](ayuda:pantalla/Ventas.Lineas).
 
 ## Aviso de búsqueda pesada
 Antes de cargar un período grande (desde **5.000 ventas**, configurable) aparece *Esta búsqueda puede demorar* con la cantidad.

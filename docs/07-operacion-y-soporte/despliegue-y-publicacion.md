@@ -1230,7 +1230,18 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Después de publicar:** marcar en *Tipos Egresos* los tipos que requieren atención (ninguno viene marcado).
 - Estado 2026-12-08: aplicado en las bases locales (Postgres y SQL Server). PENDIENTE en VPS luden, SM y San Lorenzo.
 
-## Taras de balanza en el POS (2026-12-07) -- orden de despliegue (VPS luden: desplegado el 2026-12-08; SM y San Lorenzo: PENDIENTE)
+## Reglas de tara y tara por línea (2026-12-09) -- orden de despliegue (PENDIENTE en VPS luden, SM y San Lorenzo)
+
+Ver `docs/DECISIONS.md` 2026-12-09. Reemplaza el aviso de cruce sin cero de la sección siguiente. **Los scripts de base van ANTES del código en los tres destinos:** el código nuevo escribe la tara de cada línea pesada y, sin la columna, **la venta da error** al guardar (SQL Server: el `UPDATE ... SET taraKg` posterior al SP; Postgres: el `INSERT` con `tarakg`).
+
+1. **VPS luden (Postgres)**: `DatosPostgres/DB-Migrations/20261209-Alter_ventatara_reglas_y_tarakg.sql`, como `carnisys_admin` (`psql -v ON_ERROR_STOP=1`). Requiere la `20261207-Create_ventatara.sql` (ya aplicada en la VPS el 2026-12-08). Aditiva e idempotente: amplía los CHECK de `ventataraepisodio` (conserva los valores viejos), agrega `ventataraepisodio.confirmacion`, `lineaventa.tarakg` y `lineaexpendio.tarakg`. Aplicada en la base local el 2026-12-09.
+2. **Servidor SM y San Lorenzo (SQL Server)**: `Datos/DB-Procedures/20261209-Alter_LineaVenta_LineaExpendio_add_TaraKg.sql` sobre `SuperCerdo` (agrega `taraKg decimal(10,3) NULL` a `LineaVenta` y `LineaExpendio` si no existe; no toca SP). SM: con `-ScriptSql` en `subir-y-publicar-sm.ps1`; SL: `subir-y-publicar-sl.ps1 -Modo Publicar -AplicarSql` (con respaldo de la base). Aplicado en el SQL Server local (2022) el 2026-12-09. PENDIENTE: probarlo en SQL Server 2008 (SM y SL); `ALTER TABLE ... ADD` de una columna NULL es compatible, pero no está ensayado ahí. Agregar la columna no cambia lo que lee o escribe el CarniSys de escritorio.
+3. **Config en `WebCore.dll.config`** (opcional; todas tienen default): `BalanzaTara:VentanaTaraSegundos` (60) y `BalanzaTara:MinutosTaraRecordada` (15) son nuevas; `BalanzaTara:TaraMinimaGramos` baja su default de 20 a 5. Si en algún config quedaron `BalanzaTara:PausaCeroMs`, `BalanzaTara:MinutosRetroactivos` o `BalanzaTara:MinutosHistorial`, se ignoran (se pueden borrar). Sigue haciendo falta `BalanzaTara:FechaInicioMarcaBalanza` para el ícono verde/gris y los filtros.
+4. **Código**: el deploy de siempre de cada destino. Sin dependencias nuevas.
+5. **Verificar**: en el POS con balanza, tarar una bolsa (aviso gris «La balanza tiene una tara de X kg»), pesar un producto, pesar otro encima sin volver a tarar -> aviso ámbar y Enter no agrega; barra espaciadora o «Registrar igual» lo agregan. En el detalle de la venta, «tara X» en las líneas pesadas. En Postgres, como admin, `/Actividades` con «Solo taras de balanza» muestra la advertencia y cómo se confirmó.
+6. **Rollback**: código anterior. Las columnas `tarakg`/`taraKg` y `confirmacion` quedan sobrantes y el código viejo las ignora; los CHECK ampliados aceptan también lo viejo. No hace falta tocar la base. Apagar las reglas: `BalanzaTara:AvisoHabilitado=false` y reiniciar; apaga el detector entero (sin avisos, sin registro y sin tara en las líneas nuevas).
+
+## Taras de balanza en el POS (2026-12-07) -- orden de despliegue (VPS luden: desplegado el 2026-12-08; SM y San Lorenzo: PENDIENTE) -- el aviso de cruce sin cero lo reemplaza la sección anterior (2026-12-09)
 
 Ver `docs/DECISIONS.md` 2026-12-07 (f). El aviso al vendedor y la marca de peso de balanza funcionan con ambos motores; el registro para el admin (Actividades, filtro «Tara de balanza» de Líneas de venta) solo con Postgres.
 

@@ -14,14 +14,14 @@ namespace WebCore.Services
     public static class GenerarExcelCore
     {
         // Cantidad de columnas de la hoja: A (codigo), B (producto), C (cantidad/kg), D (precio), E (total linea).
-        private const int ColumnasHoja = 5;
+        private const int ColumnasHoja = 6;
 
         // Formatos de celda (culturalmente neutros: Excel los muestra segun la region de quien abre el archivo).
         private const string FormatoKg = "#,##0.000";
         private const string FormatoImporte = "#,##0.00";
         private const string FormatoMoneda = "\"$\" #,##0.00";
 
-        // Linea de datos de la venta (A:E combinadas, texto de 9 pt con ajuste): Excel no autoajusta la altura de las
+        // Linea de datos de la venta (A:F combinadas, texto de 9 pt con ajuste): Excel no autoajusta la altura de las
         // celdas combinadas, asi que se estima cuantos renglones ocupa el texto y se fija la altura. Es una
         // aproximacion (el ancho real depende de las letras): si queda corta, el texto se recorta, no se pierde.
         private const int CaracteresPorRenglonDatosVenta = 130;
@@ -47,8 +47,9 @@ namespace WebCore.Services
             hoja.Column(1).Width = 16;
             hoja.Column(2).Width = 44;
             hoja.Column(3).Width = 16;
-            hoja.Column(4).Width = 16;
-            hoja.Column(5).Width = 18;
+            hoja.Column(4).Width = 12;   // tara de balanza de la linea (2026-12-09)
+            hoja.Column(5).Width = 16;
+            hoja.Column(6).Width = 18;
 
             int fila = 1;
 
@@ -102,7 +103,7 @@ namespace WebCore.Services
                     hoja.Row(fila).Height = renglonesDatosVenta * AlturaRenglonDatosVenta;
                 fila++;
 
-                // Titulos de columna (los 3 ultimos, numericos, alineados a la derecha).
+                // Titulos de columna (los 4 ultimos, numericos, alineados a la derecha).
                 string[] titulos = LineasVentaExportHelper.EncabezadosColumnas;
                 for (int i = 0; i < titulos.Length; i++)
                 {
@@ -129,8 +130,10 @@ namespace WebCore.Services
                     hoja.Cell(fila, 2).Value = linea.Producto ?? "";
 
                     EscribirNumero(hoja.Cell(fila, 3), linea.CantidadKg, FormatoKg);
-                    EscribirNumero(hoja.Cell(fila, 4), linea.Precio, FormatoImporte);
-                    EscribirNumero(hoja.Cell(fila, 5), linea.Total, FormatoImporte);
+                    // Tara de balanza: celda vacia si la linea se peso sin tara o a mano.
+                    if (linea.TaraKg > 0m) EscribirNumero(hoja.Cell(fila, 4), linea.TaraKg, FormatoKg);
+                    EscribirNumero(hoja.Cell(fila, 5), linea.Precio, FormatoImporte);
+                    EscribirNumero(hoja.Cell(fila, 6), linea.Total, FormatoImporte);
 
                     var bordeFila = hoja.Range(fila, 1, fila, ColumnasHoja).Style.Border;
                     bordeFila.BottomBorder = XLBorderStyleValues.Hair;
@@ -154,7 +157,7 @@ namespace WebCore.Services
                 hoja.Range(fila, 1, fila, 2).Merge();
                 hoja.Cell(fila, 1).Value = "TOTAL GENERAL";
                 EscribirNumero(hoja.Cell(fila, 3), totales.TotalKg, FormatoKg);
-                EscribirNumero(hoja.Cell(fila, 5), totales.TotalPesos, FormatoMoneda);
+                EscribirNumero(hoja.Cell(fila, 6), totales.TotalPesos, FormatoMoneda);
                 fila++;
 
                 TextoCombinado(hoja, fila, LineasVentaExportHelper.ResumenCantidades(totales.CantidadLineas, totales.CantidadRegistros))
@@ -166,7 +169,7 @@ namespace WebCore.Services
             return salida.ToArray();
         }
 
-        // Escribe un texto en toda la fila (A:E combinadas) y devuelve el rango para darle estilo.
+        // Escribe un texto en toda la fila (A:F combinadas) y devuelve el rango para darle estilo.
         private static IXLRange TextoCombinado(IXLWorksheet hoja, int fila, string texto)
         {
             var rango = hoja.Range(fila, 1, fila, ColumnasHoja);

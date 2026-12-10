@@ -1576,15 +1576,15 @@ html.pos-gris .pos-expendio-page .zona-total {
     border-color: var(--pos-gris-borde);
 }
 
-/* Taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): en Expendios el recuadro de Cantidad es una fila
-   de alto fijo (la columna recorta lo que sobra), asi que el aviso rojo de cruce sin cero quedaba al costado del peso,
-   cortado y encimado sobre Subtotal. Con el cruce activo el aviso sale como cartel debajo de Cantidad, tapando Subtotal
-   (que en ese momento muestra el importe con la tara descontada), sin mover el resto de la pantalla. */
-.pos-expendio-page .pos-product-metric-cantidad.pos-cantidad-tara-cruce {
+/* Taras de balanza (2026-12-07, ajustado 2026-12-09; ver docs/DECISIONS.md "Taras de balanza"): en Expendios el recuadro de
+   Cantidad es una fila de alto fijo (la columna recorta lo que sobra), asi que el aviso de tara (texto + boton "Registrar
+   igual") quedaba al costado del peso, cortado y encimado sobre Subtotal. Con la advertencia activa sale como cartel ambar
+   debajo de Cantidad, tapando Subtotal, sin mover el resto de la pantalla. */
+.pos-expendio-page .pos-product-metric-cantidad.pos-cantidad-tara {
     position: relative;
 }
 
-.pos-expendio-page .pos-product-metric-cantidad .pos-aviso-cantidad.pos-aviso-tara-cruce {
+.pos-expendio-page .pos-product-metric-cantidad .pos-aviso-cantidad.pos-aviso-tara {
     position: absolute;
     top: calc(100% + 2px);
     left: -2px;
@@ -1594,16 +1594,16 @@ html.pos-gris .pos-expendio-page .zona-total {
     padding: .3rem .5rem;
     text-align: left;
     line-height: 1.25;
-    background: #fef2f2;
-    border: 2px solid #dc2626;
+    background: #fffbeb;
+    border: 2px solid #d97706;
     border-radius: .5rem;
     box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
 }
 
-html.dark-mode .pos-expendio-page .pos-product-metric-cantidad .pos-aviso-cantidad.pos-aviso-tara-cruce {
-    background: #3b0d0d;
+html.dark-mode .pos-expendio-page .pos-product-metric-cantidad .pos-aviso-cantidad.pos-aviso-tara {
+    background: #3a2a06;
 }
 
-html.pos-gris .pos-expendio-page .pos-product-metric-cantidad .pos-aviso-cantidad.pos-aviso-tara-cruce {
-    background: #fde8e8;
+html.pos-gris .pos-expendio-page .pos-product-metric-cantidad .pos-aviso-cantidad.pos-aviso-tara {
+    background: #fdf3dc;
 }

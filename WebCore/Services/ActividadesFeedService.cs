@@ -347,9 +347,9 @@ namespace WebCore.Services
             }
         }
 
-        // Taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): una fila por episodio (negativo en la
-        // balanza hasta volver a cero) con lo vendido con la tara puesta. Advertencia: puede ser una bandeja tarada a
-        // proposito. Una falla de la consulta no rompe la pantalla: se omite y se deja el resto.
+        // Taras de balanza (2026-12-07, reglas 2026-12-09; ver docs/DECISIONS.md "Taras de balanza"): una fila por advertencia
+        // resuelta en el POS (o por episodio de negativo, en las filas anteriores al 2026-12-09). Advertencia: puede estar
+        // justificada. Una falla de la consulta no rompe la pantalla: se omite y se deja el resto.
         private void AgregarTarasBalanza(List<Models.ActividadItemVm> items, DateTime desde, DateTime hasta,
             Func<string, object, string?>? urlDetalle)
         {
@@ -360,6 +360,8 @@ namespace WebCore.Services
                 {
                     string quien = string.IsNullOrWhiteSpace(t.NombreOperador) ? "Un cajero" : t.NombreOperador;
                     string tara = (t.TaraObservada ? "" : "al menos ") + t.TaraKg.ToString("N3", es) + " kg";
+                    // Solo los episodios anteriores al 2026-12-09 tienen negativo; las advertencias de reglas guardan 0.
+                    string negativo = t.NegativoMaxKg > 0m ? ", negativo hasta −" + t.NegativoMaxKg.ToString("N3", es) + " kg" : "";
                     string lineas = t.CantLineas > 0
                         ? " · " + t.CantLineas + " línea(s) por $ " + t.Importe.ToString("N2", es) + " (posible diferencia $ " + t.Diferencia.ToString("N2", es) + ")"
                         : "";
@@ -369,7 +371,7 @@ namespace WebCore.Services
                         Tipo = "Tara de balanza",
                         Descripcion = quien + " (" + WebCore.Helpers.AdvertenciasTextos.PantallaTara(t.Pantalla) + ") — "
                             + WebCore.Helpers.AdvertenciasTextos.TipoTaraBalanza(t.Tipo) + ". Tara de " + tara
-                            + ", negativo hasta −" + t.NegativoMaxKg.ToString("N3", es) + " kg" + lineas,
+                            + negativo + lineas,
                         EsAdvertencia = true,
                         EsAnomalia = true,
                         EsTaraBalanza = true,

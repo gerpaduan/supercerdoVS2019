@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 4
 permiso: a los usuarios de producción les pide elegir el operador de Ventas antes de entrar (no en el modal de Mis ventas); las acciones Modificar venta y Cambiar forma de pago aparecen solo si corresponden (ver abajo). PENDIENTE: no se verificó el permiso de menú de esta pantalla.
-revisada: 2026-12-07
+revisada: 2026-12-09
 ---
 ## Para qué sirve
 Ver **una venta completa**: a quién, cuándo, con qué forma de pago, cada artículo y el total, y desde ahí **facturar o imprimir**, **modificarla** o **cambiarle la forma de pago**. También se ve dentro de otras pantallas: **Mis ventas** (modal del POS y de Cajas Abiertas) y, debajo de la factura, en el [detalle de la factura](ayuda:pantalla/Ventas.Facturas).
@@ -21,7 +21,7 @@ Ver **una venta completa**: a quién, cuándo, con qué forma de pago, cada art�
 - **Factura asociada: sí** y el link a la **nota de crédito**, si la venta las tiene.
 - **Comentario** de la venta, si lo tiene.
 - **Artículos**: cada uno con número, nombre y código, **cantidad × precio** y el **subtotal** a la derecha. Si tiene bonificación o recargo aparece como una marca (**Bonif. 27,07%** / **Recargo x%**) junto a la cuenta. Abajo, el **Total**.
-- **Origen del peso** (desde 2026-12-07): en los productos pesables, junto a la cantidad, un dibujo de balanza **verde** si el peso se leyó de la balanza o **gris apagado** si se escribió a mano. Solo en ventas desde la fecha configurada como inicio de la marca (ver [Configuraciones](ayuda:referencia/configuraciones)); las ventas anteriores no lo muestran porque ese dato no era confiable. Lo mismo se ve en el detalle desplegado de [Ventas](ayuda:pantalla/Ventas.Index). Si la línea se vendió con una tara de la balanza puesta, se ve en [Líneas de venta](ayuda:pantalla/Ventas.Lineas) y en **Actividades**, no acá.
+- **Origen del peso** (desde 2026-12-07): en los productos pesables, junto a la cantidad, un dibujo de balanza **verde** si el peso se leyó de la balanza o **gris apagado** si se escribió a mano. Solo en ventas desde la fecha configurada como inicio de la marca (ver [Configuraciones](ayuda:referencia/configuraciones)); las ventas anteriores no lo muestran porque ese dato no era confiable. Lo mismo se ve en el detalle desplegado de [Ventas](ayuda:pantalla/Ventas.Index). Desde el 2026-12-09, si la línea se pesó con la balanza tarada, al lado de la cantidad se lee «tara 0,010» (la tara que tenía la balanza). Las advertencias de tara se ven en [Líneas de venta](ayuda:pantalla/Ventas.Lineas) y en **Actividades**.
 
 ## Acciones (abajo, dentro de la tarjeta)
 - **Factura / Imprimir**: abre el comprobante para imprimir el ticket, mandarlo por email o facturar.

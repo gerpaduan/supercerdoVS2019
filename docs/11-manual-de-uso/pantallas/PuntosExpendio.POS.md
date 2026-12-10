@@ -5,7 +5,7 @@ rol: usuario
 modulo: Punto de Expendio
 orden: 1
 permiso: cualquier usuario activo puede operar Expendio (verificado en `PuntosExpendioController.POS`); no pide permiso POS ni apertura de caja
-revisada: 2026-12-08
+revisada: 2026-12-09
 ---
 ## Para qué sirve
 Pantalla de trabajo del **Punto de expendio**: se elige el sector y se cargan los expendios. **Esta ayuda cubre solo cómo usarlo como aplicación instalada (desde 2026-11-17).** El resto de la pantalla está PENDIENTE de documentar.
@@ -40,10 +40,10 @@ Igual que en el POS de Ventas (ver [Punto de venta](ayuda:pantalla/Ventas.POS), 
 - Si vuelve a pasar que el peso no se actualiza, ver `docs/07-operacion-y-soporte/incidencias-frecuentes.md` (2026-11-20). Detalle técnico: `docs/DECISIONS.md` (2026-11-20, «Balanza: lectura vigente»).
 - Verificado el 2026-11-20 en el POS de ventas (mismo código de balanza, `pos-balanza.js`) con un agente simulado. PENDIENTE: probarlo en esta pantalla y con una balanza real.
 
-## Tara de la balanza: aviso al vendedor (desde 2026-12-07)
-- Igual que en el POS de Ventas: aviso **rojo** con pitido fuerte y doble Enter cuando el peso pasa de negativo a positivo sin quedarse medio segundo en cero; aviso **amarillo** con la tara puesta; dibujo de balanza **verde** (peso de la balanza), **gris** (a mano) o **ámbar** (con tara) en cada renglón pesable. Acá el aviso rojo aparece como un cartel justo debajo de **Cantidad**, tapando **Subtotal** mientras dure (el subtotal en ese momento está calculado con la tara descontada). Ver [Punto de venta](ayuda:pantalla/Ventas.POS), sección «Tara de la balanza».
-- Lo detectado queda en **Actividades** para el administrador (filtro «Solo taras de balanza»), por operador, sucursal y hora: todavía no se enlaza con el expendio guardado.
-- Verificado el 2026-12-07 con una balanza simulada. PENDIENTE: probarlo con una balanza Systel real.
+## Tara de la balanza: aviso al vendedor (desde 2026-12-07, reglas nuevas desde 2026-12-09)
+- Igual que en el POS de Ventas: una tara sirve para un solo producto y dentro de 60 segundos; aviso **gris** que informa la tara; aviso **ámbar** que frena el Enter (se registra igual con la **barra espaciadora** o el botón **Registrar igual**); la tara se ve en cada renglón. Acá el aviso ámbar aparece como un cartel justo debajo de **Cantidad**, tapando **Subtotal** mientras dure. Ver [Punto de venta](ayuda:pantalla/Ventas.POS), sección «Tara de la balanza».
+- Las advertencias quedan en **Actividades** para el administrador (filtro «Solo taras de balanza»), por operador, sucursal y hora: todavía no se enlazan con el expendio guardado.
+- Verificado el 2026-12-09 en la pantalla real con una balanza simulada. PENDIENTE: probarlo con una balanza Systel real.
 
 ## Leer el código con la cámara (2026-11-20)
 El recuadro de la cámara es más alto (120 px) y muestra el **centro** de la imagen, que es lo que se lee; el celular además aplica un zoom moderado si lo permite. **No cambia** la pausa: el mismo código no se vuelve a cargar antes de 2 s, y el alta rápida de un producto nuevo solo se ofrece con la segunda lectura igual. Detalle y consejos: concepto «Leer códigos de barra con la cámara del celular» (`conceptos/lectura-codigo-barra-camara.md`).

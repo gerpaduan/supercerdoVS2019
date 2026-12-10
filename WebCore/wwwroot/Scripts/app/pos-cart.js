@@ -384,14 +384,14 @@
             };
 
             POSState.addLinea(linea);
-            // Taras de balanza: la linea pesada en balanza se anota en el detector; si se vendio con una tara activa
-            // (cruce de negativo a positivo) queda marcada para el icono ambar. Va despues de addLinea para que el
-            // clientId de la venta ya contemple esta linea.
+            // Taras de balanza (2026-12-09): la linea pesada en balanza consume la tara del detector y guarda con que tara se
+            // peso (viaja a lineaventa.tarakg / lineaexpendio.tarakg). taraAdvertida = se registro igual pese a una advertencia
+            // (icono ambar). Va despues de addLinea para que el clientId de la venta ya contemple esta linea.
             if (typeof options.registrarLineaBalanza === 'function') {
                 const marcaTara = options.registrarLineaBalanza(linea);
-                if (marcaTara && marcaTara.estado === 'CONFIRMADA') {
-                    linea.taraEstado = marcaTara.estado;
+                if (marcaTara && marcaTara.taraKg > 0) {
                     linea.taraKg = marcaTara.taraKg;
+                    linea.taraAdvertida = marcaTara.advertida === true;
                 }
             }
             // Vigilancia de "producto sin agregar": agregar es el camino normal, cancela el pendiente.
@@ -470,10 +470,11 @@
                 const codigoLinea = (l.codigo === undefined || l.codigo === null) ? "" : String(l.codigo).trim();
                 const etiquetaCodigo = codigoLinea ? `<span class="pos-linea-cod">cód ${codigoLinea}</span>` : "";
                 // Origen del peso (2026-12-07, docs/DECISIONS.md "Taras de balanza"): solo en productos pesables. Verde = leido de
-                // la balanza, gris = a mano; ambar = pesado con una tara activa (lo marca carnisys-tara.js via linea.taraKg).
+                // la balanza, gris = a mano; ambar = registrado igual pese a una advertencia de tara. Con tara se agrega el valor.
+                const taraLinea = Number(l.taraKg) > 0 ? ` <span class="pos-linea-tara">tara ${fmtCant(Number(l.taraKg))}</span>` : "";
                 const iconoPeso = l.pesable
-                    ? (l.taraKg > 0
-                        ? `<i class="fas fa-balance-scale pos-linea-peso pos-linea-peso-tara" role="img" aria-label="Pesado con tara activa" title="Pesado con una tara de ${fmtCant(Number(l.taraKg))} kg activa"></i> `
+                    ? (l.taraAdvertida
+                        ? `<i class="fas fa-balance-scale pos-linea-peso pos-linea-peso-tara" role="img" aria-label="Registrado con advertencia de tara" title="Registrado igual pese a la advertencia de tara"></i> `
                         : (l.balanza
                             ? `<i class="fas fa-balance-scale pos-linea-peso pos-linea-peso-on" role="img" aria-label="Peso de balanza" title="Peso leído de la balanza"></i> `
                             : `<i class="fas fa-balance-scale pos-linea-peso pos-linea-peso-off" role="img" aria-label="Peso a mano" title="Peso cargado a mano"></i> `))
@@ -486,7 +487,7 @@
                             </div>
                             ${detalleExpendio}
                             <div class="d-flex justify-content-between item-detalle">
-                                <span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${iconoPeso}${cantTexto} x ${fmtMoneda(l.precio)} ${bonificacion}${cambioPrecioBadge}</span>
+                                <span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${iconoPeso}${cantTexto}${taraLinea} x ${fmtMoneda(l.precio)} ${bonificacion}${cambioPrecioBadge}</span>
                                 <span class="fw-bold">${fmtMoneda(l.subtotal)}</span>
                             </div>
                         </td>

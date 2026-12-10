@@ -44,6 +44,8 @@ namespace WebCore.Models
         public float CantKg { get; set; }
         public float PrecioKg { get; set; }
         public bool PesoBalanza { get; set; }
+        // Tara de balanza con que se peso la linea (2026-12-09, docs/DECISIONS.md "Taras de balanza"); null = sin tara.
+        public decimal? TaraKg { get; set; }
         public float Total { get; set; }
     }
 

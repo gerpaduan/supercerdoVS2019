@@ -1,31 +1,37 @@
-// Detector de taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"). Modulo puro, sin DOM ni red: recibe
-// las lecturas de la balanza (peso NETO que muestra el visor) y las lineas pesadas, y deduce cuando se taro y cuando se vendio
-// con una tara puesta. Lo usa el POS (Ventas y Expendios) via pos-balanza.js; esta pensado para sumarlo despues a Movimientos,
-// Stock, Elaborados y Compras. Tests: WebCore.Tests/js/carnisys-tara.test.js.
+// Reglas de tara de balanza (2026-12-09, reemplaza el "cruce sin cero" del 2026-12-07; ver docs/DECISIONS.md "Taras de balanza").
+// Modulo puro, sin DOM ni red: recibe las lecturas de la balanza (peso NETO del visor) y las lineas pesadas, deduce la tara
+// guardada en la balanza y dice si el producto que se quiere registrar merece una advertencia. Lo usa el POS (Ventas y
+// Expendios) via pos-balanza.js; esta pensado para sumarlo despues a Movimientos, Stock, Elaborados y Compras.
+// Tests: WebCore.Tests/js/carnisys-tara.test.js (incluye la captura real de la Systel de San Lorenzo).
 //
-// Como se comporta la balanza (dato del usuario, a confirmar con tramas reales en la "Fase 0"):
-//  - Al TARAR el peso pasa DIRECTO a cero (de una lectura a la siguiente, sin valores intermedios).
-//  - Al RETIRAR o cambiar un producto el peso DESCIENDE de a poco desde el ultimo valor.
-//  - Con una tara puesta, si se retira lo tarado el visor marca NEGATIVO (-tara con el plato vacio).
-//  - Error principal: estando en negativo se apoya un producto y el peso cruza a positivo SIN quedarse un rato en cero
-//    -> ese producto se esta pesando con la tara descontada ("cruce sin cero"). Para cerrar la tara la balanza tiene que
-//    quedarse en cero `pausaCeroMs` seguidos (se repuso lo tarado o se borro la tara).
+// La balanza NO informa la tara (captura real 2026-12-08: el cero con y sin tara es la misma trama). Se deduce:
+//  - Tarar: un peso quieto W (dos lecturas estables iguales) que pasa DIRECTO a cero en una lectura. La tara guardada pasa a
+//    ser la anterior + W (si ya habia tara, como en el flujo habitual: la bolsa con el producto 1 adentro se vuelve a tarar).
+//  - Borrar la tara: un salto de una sola lectura igual a la tara guardada (-A -> 0 con el plato vacio, o x -> x + A).
 //
-// Limites: solo ve lo que el navegador alcanza a leer (cada ~250 ms y solo con la balanza activa en la pantalla); recargar la
-// pagina borra el historial. Una tara con bandeja que queda arriba no deja rastro (el peso neto es correcto).
+// Reglas (ventana unica `ventanaMs`, por defecto 60 s; todo se evalua contra la tara guardada, nunca contra la lectura en vivo):
+//  1. Una tara sirve para UN producto: al registrarlo queda consumida; el siguiente advierte (TARA_CONSUMIDA).
+//  2. Registrar pasada la ventana desde el ultimo evento de reloj advierte (TARA_VENCIDA).
+//  3. Eventos de reloj: (a) cambia la tara; (b) movimiento de la bolsa: la lectura pasa a negativo (con o sin quedarse en cero)
+//     y vuelve a positivo, si estuvo afuera menos que la ventana. Ambos dejan la tara sin consumir.
+//  4. Misma tara que la ya consumida, sin evento de reloj dentro de la ventana desde el consumo: advierte (TARA_REPETIDA).
+//  5. Venta nueva con la balanza tarada: el primer producto advierte (TARA_VENTA_ANTERIOR), salvo que se cambie la tara.
+//  6. Cero, negativos y fluctuaciones por si solos no disparan nada.
+// Limites: una tara hecha con el POS cerrado no se ve; una bolsa por debajo de `taraMinimaKg` tampoco.
 (function (window) {
     'use strict';
 
     var DEFAULTS = {
-        taraMinimaKg: 0.020,        // por debajo es ruido de la balanza (o una bolsa): no cuenta como tara ni como negativo
+        taraMinimaKg: 0.005,        // la Systel pesa de a 5 g: un paso ya cuenta como tara (bolsas livianas)
         ceroKg: 0.005,              // |peso| menor a esto es "cero"
-        pausaCeroMs: 500,           // cero sostenido que cierra la tara (confirmado por el usuario)
-        toleranciaKg: 0.010,        // para comparar pesos entre si (meseta, salto igual a la tara)
+        toleranciaKg: 0.004,        // para comparar pesos entre si (meseta, salto igual a la tara, misma tara)
         maxHuecoMs: 2000,           // si entre dos lecturas paso mas que esto no se puede decir que hubo un "salto"
-        minutosHistorial: 15,       // cuanto se recuerda de taras y lineas
-        minutosRetroactivos: 10,    // si no se vio la tara, cuanto hacia atras se miran las lineas al aparecer el negativo
-        ahora: null,                // reloj (ms, monotonico); por defecto performance.now()
-        onEvento: null              // fn(evento) al cerrarse un episodio con algo que revisar
+        ventanaMs: 60000,           // ventana unica de las reglas de tiempo (BalanzaTara:VentanaTaraSegundos)
+        minutosTaraRecordada: 15,   // cuanto vale la tara guardada en sessionStorage al recargar el POS
+        storage: null,              // { getItem, setItem, removeItem } para sobrevivir a la recarga (sessionStorage)
+        storageKey: 'carnisys-tara',
+        ahora: null,                // reloj monotonico (ms); por defecto performance.now()
+        ahoraEpoch: null            // reloj de pared (ms) solo para la vigencia de lo guardado; por defecto Date.now()
     };
 
     function relojPorDefecto() {
@@ -42,223 +48,172 @@
             cfg[clave] = opciones && opciones[clave] != null ? opciones[clave] : DEFAULTS[clave];
         });
         var reloj = typeof cfg.ahora === 'function' ? cfg.ahora : relojPorDefecto;
+        var relojEpoch = typeof cfg.ahoraEpoch === 'function' ? cfg.ahoraEpoch : function () { return Date.now(); };
 
         // Ultimas dos lecturas (para detectar saltos y mesetas).
         var previa = null;
         var antePrevia = null;
-        // Inicio de la racha actual de lecturas en cero (null = no estamos en cero).
-        var ceroDesde = null;
-        // Taras observadas: { t, kg } (salto de un peso estable a cero).
-        var taras = [];
-        // Lineas pesadas en balanza: { t, codigo, kg, precio, clientId, ref, reportada }.
-        var lineas = [];
-        // Episodio de tara activa (abre con un negativo, cierra con cero sostenido o con la tara borrada).
-        var episodio = null;
-        var secuenciaEpisodio = 0;
+        // Estado de la tara guardada (por venta).
+        var valor = 0;                 // valorTaraGuardado (kg); 0 = sin tara
+        var tEvento = null;            // instanteUltimoEvento (cambio de tara o vuelta a positivo tras mover la bolsa)
+        var consumida = false;         // taraConsumida
+        var ultimaConsumida = null;    // ultimaTaraConsumida (kg)
+        var tConsumo = null;           // cuando se consumio
+        var heredada = false;          // la tara viene de la venta anterior (regla 5)
+        var negativoDesde = null;      // inicio de la excursion por debajo de la base (bolsa levantada)
 
         function esCero(peso) { return Math.abs(peso) < cfg.ceroKg; }
-        function esNegativo(peso) { return peso <= -cfg.taraMinimaKg; }
-        function esPositivo(peso) { return peso >= cfg.taraMinimaKg; }
+        function esPositivo(peso) { return peso >= cfg.ceroKg; }
+        function esNegativo(peso) { return peso <= -cfg.ceroKg; }
+        function mismoPeso(a, b) { return Math.abs(a - b) <= cfg.toleranciaKg; }
 
-        function podar(t) {
-            var limite = t - cfg.minutosHistorial * 60000;
-            taras = taras.filter(function (x) { return x.t >= limite; });
-            lineas = lineas.filter(function (x) { return x.t >= limite || (episodio && x.episodio === episodio.id); });
-        }
-
-        // Tara de referencia del episodio: la ultima tara vista antes del primer negativo que alcanza para explicarlo. Si el
-        // vendedor corto el negativo antes de llegar a la tara real (ej. -0,565 con tara 1,000), la tara real sale de aca.
-        function taraDeReferencia(ep) {
-            for (var i = taras.length - 1; i >= 0; i--) {
-                var tara = taras[i];
-                if (tara.t <= ep.tNegativo && tara.kg >= ep.negativoMaxKg - cfg.toleranciaKg) return tara;
+        // Guarda el estado en la pestana para que una recarga ("Nueva venta", F5) no olvide la tara puesta.
+        function persistir() {
+            if (!cfg.storage) return;
+            try {
+                if (valor > 0) {
+                    cfg.storage.setItem(cfg.storageKey, JSON.stringify({ v: valor, u: ultimaConsumida, e: relojEpoch() }));
+                } else {
+                    cfg.storage.removeItem(cfg.storageKey);
+                }
+            } catch (e) {
+                // Almacenamiento lleno o bloqueado: se sigue sin memoria entre recargas (solo se pierde la regla 5 tras recargar).
             }
-            return null;
         }
 
-        function taraEstimadaKg(ep) {
-            var ref = taraDeReferencia(ep);
-            return ref ? Math.max(ref.kg, ep.negativoMaxKg) : ep.negativoMaxKg;
-        }
-
-        function abrirEpisodio(t, peso) {
-            secuenciaEpisodio += 1;
-            episodio = {
-                id: secuenciaEpisodio,
-                tNegativo: t,
-                negativoMaxKg: -peso,
-                cruces: 0,
-                tUltimoCruce: null,
-                cruceActivo: false,
-                ultimoSigno: 'neg',
-                taraBorrada: false,
-                confirmadas: []
-            };
-        }
-
-        // Arma el evento del episodio (si hay algo que revisar) y lo entrega. tFin = cuando la tara dejo de estar activa.
-        function cerrarEpisodio(tFin, motivo) {
-            var ep = episodio;
-            episodio = null;
-            if (!ep) return null;
-
-            var ref = taraDeReferencia(ep);
-            var taraKg = taraEstimadaKg(ep);
-            // Lineas anteriores al negativo pesadas con la tara ya puesta (punto 4: se cambiaba un producto por otro sin dejar
-            // el plato vacio y el negativo aparecio recien al final). Desde la tara vista o, si no se vio, una ventana de minutos.
-            var desde = ref ? ref.t : ep.tNegativo - cfg.minutosRetroactivos * 60000;
-            var posibles = lineas.filter(function (l) {
-                return !l.reportada && l.episodio == null && l.t >= desde && l.t < ep.tNegativo;
-            });
-            posibles.forEach(function (l) { l.reportada = true; });
-
-            var cortadaAntes = ref ? (ep.negativoMaxKg < ref.kg - cfg.toleranciaKg) : false;
-            var hayQueRevisar = ep.confirmadas.length > 0 || posibles.length > 0 || ep.cruces > 0 || (ep.taraBorrada && cortadaAntes);
-            if (!hayQueRevisar) return null;
-
-            var tipo = ep.cruces > 0 || ep.confirmadas.length > 0
-                ? 'CRUCE_SIN_CERO'
-                : (posibles.length > 0 ? 'VENTA_PREVIA_A_NEGATIVO' : 'TARA_QUITADA_EN_NEGATIVO');
-
-            function aLinea(l, estado) {
-                return { estado: estado, t: l.t, codigo: l.codigo, kg: l.kg, precio: l.precio, clientId: l.clientId, ref: l.ref };
+        // Al cargar: si quedo una tara vigente de antes de la recarga, se toma como heredada de la venta anterior.
+        function restaurar() {
+            if (!cfg.storage) return;
+            var guardado = null;
+            try {
+                guardado = JSON.parse(cfg.storage.getItem(cfg.storageKey) || 'null');
+            } catch (e) {
+                guardado = null;
             }
-
-            var evento = {
-                id: ep.id,
-                tipo: tipo,
-                motivoCierre: motivo,
-                taraKg: redondear3(taraKg),
-                taraObservada: !!ref,
-                tTara: ref ? ref.t : null,
-                negativoMaxKg: redondear3(ep.negativoMaxKg),
-                cortadaAntesDeLaTara: cortadaAntes,
-                taraBorradaEnNegativo: ep.taraBorrada,
-                tNegativo: ep.tNegativo,
-                tFin: tFin,
-                cruces: ep.cruces,
-                tPrimerCruce: ep.tPrimerCruce || null,
-                lineas: ep.confirmadas.map(function (l) { return aLinea(l, 'CONFIRMADA'); })
-                    .concat(posibles.map(function (l) { return aLinea(l, 'POSIBLE'); }))
-            };
-
-            if (typeof cfg.onEvento === 'function') {
-                try { cfg.onEvento(evento); } catch (e) { /* el detector nunca debe romper la pantalla */ }
+            if (!guardado || !(Number(guardado.v) > 0)) return;
+            var edadMs = relojEpoch() - Number(guardado.e);
+            if (!(edadMs >= 0 && edadMs <= cfg.minutosTaraRecordada * 60000)) {
+                persistirVacio();
+                return;
             }
-            return evento;
+            valor = redondear3(guardado.v);
+            ultimaConsumida = guardado.u != null ? Number(guardado.u) : null;
+            tEvento = reloj();
+            heredada = true;
+        }
+
+        function persistirVacio() {
+            try { cfg.storage.removeItem(cfg.storageKey); } catch (e) { /* sin almacenamiento: nada que borrar */ }
+        }
+
+        // Evento 3a: cambio del valor de la tara (tara nueva, tara sobre tara o tara borrada).
+        function cambiarTara(t, nuevoValor) {
+            valor = redondear3(Math.max(0, nuevoValor));
+            tEvento = t;
+            consumida = false;
+            heredada = false;
+            negativoDesde = null;
+            persistir();
         }
 
         // Recibe una lectura VALIDA de la balanza (peso neto en kg, puede ser negativo) y actualiza el estado.
-        // Devuelve { cruceNuevo } = true justo cuando el peso cruzo de negativo a positivo sin pausa en cero (para el pitido).
+        // Devuelve { evento: 'TARA' | 'TARA_BORRADA' | 'MOVIMIENTO' | null } para que la pantalla descarte una confirmacion
+        // pendiente y refresque el aviso informativo.
         function registrarLectura(lectura) {
             var t = reloj();
             var peso = Number(lectura && lectura.peso);
-            if (!isFinite(peso)) return { cruceNuevo: false };
+            if (!isFinite(peso)) return { evento: null };
             var inestable = !!(lectura && lectura.inestable);
-            var actual = { t: t, peso: peso, inestable: inestable };
-            var resultado = { cruceNuevo: false };
-
+            var evento = null;
             var continua = previa && (t - previa.t) <= cfg.maxHuecoMs;
 
-            // 1) Tara: un peso estable (meseta de 2 lecturas iguales) que pasa directo a cero. Un descenso de a poco no es tara.
-            if (continua && esCero(peso) && previa && esPositivo(previa.peso) && !previa.inestable && antePrevia
-                && Math.abs(antePrevia.peso - previa.peso) <= cfg.toleranciaKg && (previa.t - antePrevia.t) <= cfg.maxHuecoMs) {
-                taras.push({ t: t, kg: redondear3(previa.peso) });
+            // 1) Tara borrada: salto de una sola lectura, desde un peso quieto (meseta de 2 lecturas), igual a la tara guardada.
+            //    La meseta evita que una lectura suelta de ruido (-5 g -> 0 con una bolsa de 5 g) parezca una tara borrada.
+            if (valor > 0 && continua && !previa.inestable && peso > previa.peso && mismoPeso(peso - previa.peso, valor)
+                && !esCero(previa.peso) && antePrevia && (previa.t - antePrevia.t) <= cfg.maxHuecoMs
+                && mismoPeso(antePrevia.peso, previa.peso)) {
+                cambiarTara(t, 0);
+                evento = 'TARA_BORRADA';
             }
 
-            // 2) Tara borrada a mitad del negativo: salto en una sola lectura de un negativo a ~cero/positivo igual a la tara.
-            if (episodio && continua && previa && esNegativo(previa.peso)) {
-                var ref = taraDeReferencia(episodio);
-                var salto = peso - previa.peso;
-                if (ref && Math.abs(salto - ref.kg) <= cfg.toleranciaKg) {
-                    episodio.taraBorrada = true;
-                    cerrarEpisodio(t, 'TARA_BORRADA');
+            // 2) Tara: un peso estable (meseta de 2 lecturas iguales) que pasa directo a cero. Un descenso de a poco no es tara.
+            if (!evento && continua && esCero(peso) && previa.peso >= cfg.taraMinimaKg && !previa.inestable && antePrevia
+                && (previa.t - antePrevia.t) <= cfg.maxHuecoMs && mismoPeso(antePrevia.peso, previa.peso)) {
+                cambiarTara(t, valor + previa.peso);
+                evento = 'TARA';
+            }
+
+            // 3) Movimiento de la bolsa tarada: baja de la base (negativo, se estacione o no en cero) y vuelve a positivo.
+            if (!evento && valor > 0) {
+                if (esNegativo(peso)) {
+                    if (negativoDesde === null) negativoDesde = t;
+                } else if (esPositivo(peso) && negativoDesde !== null) {
+                    // Si la bolsa estuvo afuera mas que la ventana no reinicia: el proximo producto advierte por tiempo.
+                    if (t - negativoDesde <= cfg.ventanaMs) {
+                        tEvento = t;
+                        consumida = false;
+                        evento = 'MOVIMIENTO';
+                    }
+                    negativoDesde = null;
                 }
             }
 
-            // 3) Negativo: abre (o alimenta) el episodio de tara activa. Cuenta aunque la lectura sea inestable.
-            if (esNegativo(peso)) {
-                if (!episodio) abrirEpisodio(t, peso);
-                episodio.negativoMaxKg = Math.max(episodio.negativoMaxKg, -peso);
-                episodio.ultimoSigno = 'neg';
-            } else if (episodio && esPositivo(peso) && episodio.ultimoSigno === 'neg') {
-                // 4) Cruce de negativo a positivo sin haber quedado en cero la pausa (si la hubiera, el episodio ya estaria cerrado).
-                episodio.ultimoSigno = 'pos';
-                episodio.cruces += 1;
-                episodio.cruceActivo = true;
-                episodio.tUltimoCruce = t;
-                if (!episodio.tPrimerCruce) episodio.tPrimerCruce = t;
-                resultado.cruceNuevo = true;
-            }
-
-            // 5) Cero sostenido: cierra la tara.
-            if (esCero(peso)) {
-                if (ceroDesde === null) ceroDesde = t;
-                if (episodio && t - ceroDesde >= cfg.pausaCeroMs) cerrarEpisodio(ceroDesde, 'CERO');
-            } else {
-                ceroDesde = null;
-            }
-
             antePrevia = previa;
-            previa = actual;
-            podar(t);
+            previa = { t: t, peso: peso, inestable: inestable };
+            return { evento: evento };
+        }
+
+        // Se llama ANTES de agregar una linea pesada en balanza. Devuelve { advertir, regla, taraKg, segundos }.
+        // Prioridad: venta anterior > consumida > repetida > vencida.
+        function evaluarRegistro() {
+            if (!(valor > 0)) return { advertir: false, regla: '', taraKg: 0, segundos: 0 };
+            var t = reloj();
+            var segundos = tEvento === null ? 0 : Math.max(0, Math.round((t - tEvento) / 1000));
+            var resultado = { advertir: true, regla: '', taraKg: valor, segundos: segundos };
+            var eventoTrasConsumo = tConsumo !== null && tEvento !== null && tEvento > tConsumo && (tEvento - tConsumo) <= cfg.ventanaMs;
+
+            if (heredada) {
+                resultado.regla = 'TARA_VENTA_ANTERIOR';
+            } else if (consumida) {
+                resultado.regla = 'TARA_CONSUMIDA';
+            } else if (ultimaConsumida !== null && mismoPeso(valor, ultimaConsumida) && !eventoTrasConsumo) {
+                resultado.regla = 'TARA_REPETIDA';
+            } else if (tEvento === null || t - tEvento > cfg.ventanaMs) {
+                resultado.regla = 'TARA_VENCIDA';
+            } else {
+                resultado.advertir = false;
+            }
             return resultado;
         }
 
-        // Se agrego una linea cuyo peso salio de la balanza. Devuelve { estado: 'CONFIRMADA' | '', taraKg } para marcarla.
-        function registrarLinea(linea) {
-            var t = reloj();
-            var registro = {
-                t: t,
-                codigo: linea && linea.codigo != null ? String(linea.codigo) : '',
-                kg: Number(linea && linea.kg) || 0,
-                precio: Number(linea && linea.precio) || 0,
-                clientId: linea && linea.clientId ? String(linea.clientId) : null,
-                ref: linea ? linea.ref : null,
-                reportada: false,
-                episodio: null
-            };
-
-            // Con tara activa y el peso positivo (cruzo desde el negativo): se esta vendiendo con la tara descontada.
-            if (episodio && episodio.ultimoSigno === 'pos') {
-                registro.episodio = episodio.id;
-                registro.reportada = true;
-                episodio.confirmadas.push(registro);
-                lineas.push(registro);
-                return { estado: 'CONFIRMADA', taraKg: redondear3(taraEstimadaKg(episodio)) };
-            }
-
-            lineas.push(registro);
-            return { estado: '', taraKg: 0 };
+        // Se agrego una linea pesada en balanza: consume la tara. Devuelve { taraKg } (la tara con la que se peso, 0 = sin tara).
+        function registrarLinea() {
+            if (!(valor > 0)) return { taraKg: 0 };
+            consumida = true;
+            ultimaConsumida = valor;
+            tConsumo = reloj();
+            heredada = false;
+            persistir();
+            return { taraKg: valor };
         }
 
-        // Estado para la pantalla: si hay una tara activa (negativo visto y sin cero sostenido), si el peso cruzo a positivo
-        // sin pasar por cero (aviso fuerte) y la tara estimada.
+        // Empieza una venta nueva: si la balanza sigue tarada, esa tara no vale para el primer producto (regla 5).
+        function nuevaVenta() {
+            heredada = valor > 0;
+        }
+
         function estado() {
-            if (!episodio) {
-                return { taraActiva: false, enNegativo: false, cruceSinCero: false, taraKg: 0, taraObservada: false, negativoMaxKg: 0 };
-            }
-            return {
-                taraActiva: true,
-                enNegativo: !!(previa && esNegativo(previa.peso)),
-                cruceSinCero: episodio.cruceActivo === true,
-                taraKg: redondear3(taraEstimadaKg(episodio)),
-                taraObservada: !!taraDeReferencia(episodio),
-                negativoMaxKg: redondear3(episodio.negativoMaxKg)
-            };
+            return { taraKg: valor, heredada: heredada, consumida: consumida };
         }
 
-        // Cierra el episodio abierto (si lo hay) y entrega su evento: al cerrar la pantalla, para no perder lo registrado.
-        function cerrarPendiente(motivo) {
-            if (!episodio) return null;
-            return cerrarEpisodio(reloj(), motivo || 'SALIDA');
-        }
+        restaurar();
 
         return {
             registrarLectura: registrarLectura,
+            evaluarRegistro: evaluarRegistro,
             registrarLinea: registrarLinea,
+            nuevaVenta: nuevaVenta,
             estado: estado,
-            cerrarPendiente: cerrarPendiente,
             config: function () { return cfg; }
         };
     }

@@ -277,7 +277,7 @@
             esCantidadDeBalanza: function (producto, cantidad) {
                 return posBalanza ? posBalanza.esCantidadDeBalanza(normalizarProductoParaBalanza(producto), cantidad) : false;
             },
-            // Taras de balanza: anota la linea en el detector. Expendios no tiene borrador de venta (sin clientId).
+            // Taras de balanza: consume la tara en el detector y devuelve la tara de la linea. Expendios no tiene borrador (sin clientId).
             registrarLineaBalanza: function (linea) {
                 return posBalanza ? posBalanza.registrarLineaBalanza(linea, null) : null;
             }
@@ -293,7 +293,7 @@
             showNotice: mostrarAvisoBalanzaDiscreto,
             tara: window.POSTaraConfig
         });
-        // Al cerrar la pestana se entrega la tara que estaba en curso (registro silencioso para el admin).
+        // Al cerrar la pestana se entrega la advertencia de tara pendiente (registro silencioso para el admin).
         if (window.POSTaraConfig) window.POSTaraConfig.registro.engancharCierre(posBalanza.cerrarTaraPendiente);
 
         posProduct.init();
@@ -770,7 +770,9 @@
                         PrecioKg: parseMoney(linea.precio),
                         Importe: parseMoney(linea.subtotal),
                         Estado: 0,
-                        Balanza: linea.balanza === true
+                        Balanza: linea.balanza === true,
+                        // Tara de balanza con que se peso (2026-12-09, docs/DECISIONS.md "Taras de balanza"); null sin tara.
+                        TaraKg: Number(linea.taraKg) > 0 ? Number(linea.taraKg) : null
                     };
                 });
 
@@ -1136,6 +1138,8 @@
                 posCart.updateSaleState();
                 posComment.updateButtonState();
                 posProduct.showWaiting();
+                // Taras de balanza: registro nuevo; si la balanza sigue tarada, el primer producto advierte.
+                if (posBalanza && posBalanza.nuevaVentaTara) posBalanza.nuevaVentaTara();
                 posKeyboard.focusCodigo();
             });
         });

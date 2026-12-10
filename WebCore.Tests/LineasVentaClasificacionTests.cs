@@ -126,6 +126,29 @@ namespace WebCore.Tests
         }
 
         [Fact]
+        public void Tara_GuardadaEnLaLineaMarcaConTaraYAdvertenciaMantieneConfirmada()
+        {
+            // 2026-12-09: lineaventa.tarakg marca "con" (los dos motores); con advertencia registrada sigue "confirmada"
+            // y el valor sale de la columna.
+            var conTara = Pesada(1, 10, 0.8f, balanza: true);
+            conTara.TaraKg = 0.010m;
+            var advertida = Pesada(2, 11, 0.5f, balanza: true);
+            advertida.TaraKg = 0.810m;
+            var sinTara = Pesada(3, 12, 0.3f, balanza: true);
+
+            var marcas = LineasVentaClasificacion.Clasificar(new[] { conTara, advertida, sinTara }, true,
+                new List<TaraBalanzaLinea> { Tara(11, 0.5m, TaraBalanzaLinea.EstadoConfirmada) });
+
+            Assert.Equal("con", marcas.Lineas[conTara].Tara);
+            Assert.Equal(0.010m, marcas.Lineas[conTara].TaraKg);
+            Assert.Equal("confirmada", marcas.Lineas[advertida].Tara);
+            Assert.Equal(0.810m, marcas.Lineas[advertida].TaraKg);
+            Assert.Equal("", marcas.Lineas[sinTara].Tara);
+            Assert.True(LineasVentaClasificacion.Coincide(marcas.Lineas[conTara], false, "", "", "", "con"));
+            Assert.False(LineasVentaClasificacion.Coincide(marcas.Lineas[conTara], false, "", "", "", "confirmada"));
+        }
+
+        [Fact]
         public void Tara_SeEnlazaPorProductoYKgPrefiriendoLaLineaDeBalanza()
         {
             var otra = Pesada(1, 10, 0.1f, balanza: false);

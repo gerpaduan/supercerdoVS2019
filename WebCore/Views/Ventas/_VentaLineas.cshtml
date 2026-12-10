@@ -44,6 +44,11 @@
                         {
                             <i class="fas fa-balance-scale vl-peso @(linea.PesoBalanza ? "vl-peso-on" : "vl-peso-off")" role="img"
                                aria-label="@(linea.PesoBalanza ? "Peso de balanza" : "Peso a mano")" title="@(linea.PesoBalanza ? "Peso leído de la balanza" : "Peso cargado a mano")"></i>
+                            @if (linea.TaraKg.HasValue && linea.TaraKg.Value > 0m)
+                            {
+                                @* Tara con que se peso (2026-12-09, docs/DECISIONS.md "Taras de balanza"). *@
+                                <span class="text-muted small" title="Tara que tenía la balanza al pesar">tara @linea.TaraKg.Value.ToString("N3", new System.Globalization.CultureInfo("es-AR"))</span>
+                            }
                         }
                         @linea.CantKg.ToString("0.###") × @linea.PrecioKg.ToString("C")
                         @if (!string.IsNullOrEmpty(marcaBonificacion))

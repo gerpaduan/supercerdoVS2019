@@ -10,6 +10,13 @@
     var es = new CultureInfo("es-AR");
     string tara = (Model.TaraObservada ? "" : "al menos ") + Model.TaraKg.ToString("N3", es) + " kg";
     string quien = string.IsNullOrWhiteSpace(Model.NombreOperador) ? ("Usuario #" + Model.IdOperador) : Model.NombreOperador;
+    // Desde 2026-12-09 cada fila es una advertencia de las reglas de tara; las filas viejas (episodios de negativo) siguen
+    // mostrandose con su formato de antes.
+    bool esRegla = Model.Tipo == Entidades.TaraBalanzaEpisodio.TipoTaraVentaAnterior
+        || Model.Tipo == Entidades.TaraBalanzaEpisodio.TipoTaraConsumida
+        || Model.Tipo == Entidades.TaraBalanzaEpisodio.TipoTaraRepetida
+        || Model.Tipo == Entidades.TaraBalanzaEpisodio.TipoTaraVencida;
+    string confirmacion = AdvertenciasTextos.ConfirmacionTara(Model.Confirmacion);
 }
 
 <div class="mb-2">
@@ -20,6 +27,27 @@
     </div>
 </div>
 
+@if (esRegla)
+{
+    <div class="alert alert-warning">
+        <b>Qué pasó:</b> @AdvertenciasTextos.TipoTaraBalanza(Model.Tipo). La balanza tenía una tara de <b>@tara</b>.
+        <br /><b>Qué hizo el cajero:</b> @AdvertenciasTextos.MotivoCierreTara(Model.MotivoCierre)@(confirmacion.Length > 0 ? " " + confirmacion : "").
+    </div>
+    <h6>Línea de tiempo</h6>
+    <ul class="small mb-3">
+        @if (Model.HoraTara.HasValue)
+        {
+            <li>@Model.HoraTara.Value.ToString("HH:mm:ss", es) — último cambio de tara o movimiento de la bolsa</li>
+        }
+        <li>@Model.HoraNegativo.ToString("HH:mm:ss", es) — el POS advirtió al cajero</li>
+        @foreach (var l in Model.Lineas)
+        {
+            <li>@l.Hora.ToString("HH:mm:ss", es) — se registró @l.Producto @l.CantKg.ToString("N3", es) kg igual</li>
+        }
+    </ul>
+}
+else
+{
 <div class="alert alert-warning">
     <b>Qué pasó:</b> @AdvertenciasTextos.TipoTaraBalanza(Model.Tipo).
     Tara de <b>@tara</b>; la balanza llegó a <b>−@Model.NegativoMaxKg.ToString("N3", es) kg</b>.
@@ -79,6 +107,7 @@
     }
     <li>@Model.HoraFin.ToString("HH:mm:ss", es) — @AdvertenciasTextos.MotivoCierreTara(Model.MotivoCierre)</li>
 </ul>
+}
 
 @if (Model.Lineas.Count > 0)
 {

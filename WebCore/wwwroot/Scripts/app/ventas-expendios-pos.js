@@ -665,6 +665,8 @@
                 anulado: false,
                 indexAnulado: -1,
                 balanza: detalle.balanza === true,
+                // Tara con que se peso en Expendios (2026-12-09): se muestra en el carrito y se guarda en la linea de la venta.
+                taraKg: Number(detalle.taraKg) > 0 ? Number(detalle.taraKg) : null,
                 // Los expendios siempre se cargan por peso (cantKg), no hay
                 // variante "por unidad" para este flujo.
                 pesable: true,

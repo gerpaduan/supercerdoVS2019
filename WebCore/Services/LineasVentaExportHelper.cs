@@ -35,8 +35,9 @@ namespace WebCore.Services
         public const string Titulo = "Líneas de venta";
         public const string MensajeSinVentas = "No se encontraron ventas con líneas para los filtros seleccionados.";
 
-        // Titulos de la tabla de lineas: los mismos que muestra la pantalla (en mayusculas por CSS).
-        public static readonly string[] EncabezadosColumnas = { "CODIGO PRODUCTO", "PRODUCTO", "CANTIDAD / KG", "PRECIO", "TOTAL LINEA" };
+        // Titulos de la tabla de lineas: los mismos que muestra la pantalla (en mayusculas por CSS), mas la tara de balanza
+        // de cada linea (2026-12-09, docs/DECISIONS.md "Taras de balanza"; vacia si se peso sin tara o a mano).
+        public static readonly string[] EncabezadosColumnas = { "CODIGO PRODUCTO", "PRODUCTO", "CANTIDAD / KG", "TARA KG", "PRECIO", "TOTAL LINEA" };
 
         // "Período: 05/10/2026 00:00 a 06/10/2026 23:59  ·  Sucursal: Todas"
         public static string Periodo(VentaLineasIndexVm model, string sucursalNombre)
@@ -78,7 +79,7 @@ namespace WebCore.Services
             if (model.FiltroPeso == LineasVentaClasificacion.PesoBalanza) partes.Add("Peso: De balanza");
             else if (model.FiltroPeso == LineasVentaClasificacion.PesoAMano) partes.Add("Peso: A mano");
             if (model.FiltroTara == LineasVentaClasificacion.FiltroConTara) partes.Add("Tara de balanza: Con tara");
-            else if (model.FiltroTara == LineasVentaClasificacion.FiltroTaraConfirmada) partes.Add("Tara de balanza: Solo confirmadas");
+            else if (model.FiltroTara == LineasVentaClasificacion.FiltroTaraConfirmada) partes.Add("Tara de balanza: Con advertencia");
 
             return partes.Count == 0 ? "" : "Filtros: " + string.Join(Separador, partes);
         }
@@ -117,6 +118,9 @@ namespace WebCore.Services
 
         // Formatos de texto (PDF). El Excel no los usa: escribe numeros reales con formato de celda.
         public static string Kg(decimal valor) => valor.ToString("N3", CulturaAr);
+
+        // Tara de la linea para el PDF: vacia si no hubo tara.
+        public static string TaraKg(decimal valor) => valor > 0m ? Kg(valor) : "";
 
         public static string Importe(decimal valor) => valor.ToString("N2", CulturaAr);
 

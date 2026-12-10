@@ -958,6 +958,7 @@ namespace WebCore.Controllers
                     CantKg = linea.CantKg,
                     PrecioKg = linea.PrecioKg,
                     PesoBalanza = linea.Balanza,
+                    TaraKg = linea.Balanza ? VentasController.TaraKgValida(linea.TaraKg) : null,
                     Total = linea.Importe
                 });
             }
@@ -1066,6 +1067,7 @@ namespace WebCore.Controllers
                         KgsTotalCalculado = linea.CantKg,
                         PrecioKg = linea.PrecioKg,
                         PesoBalanza = linea.PesoBalanza,
+                        TaraKg = linea.TaraKg,
                         Estado = Entidades.LineaVenta.getIdEstado(Entidades.LineaVenta.estados.NoAnulado),
                         IndexAnulado = Entidades.LineaVenta.getIdEstado(Entidades.LineaVenta.estados.NoAnulado)
                     };

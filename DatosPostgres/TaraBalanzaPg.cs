@@ -7,13 +7,13 @@ using NpgsqlTypes;
 namespace DatosPostgres
 {
     // Implementacion Postgres de Contratos.ITaraBalanzaRepository: ventataraepisodio y ventataralinea (taras de balanza del
-    // POS, ver migracion 20261207-Create_ventatara.sql y docs/DECISIONS.md "Taras de balanza"). RLS por empresa: DbPg setea
+    // POS, ver migraciones 20261207-Create_ventatara.sql y 20261209-Alter_ventatara_reglas_y_tarakg.sql y docs/DECISIONS.md "Taras de balanza"). RLS por empresa: DbPg setea
     // el tenant en cada operacion. Las horas se calculan con now() de la BASE menos las duraciones del navegador.
     public class TaraBalanzaPg : Contratos.ITaraBalanzaRepository
     {
         private const string ColumnasEpisodio =
             "e.id, e.idempresa, e.idsucursal, s.sucursal AS nombresucursal, e.idoperador, u.nombre AS nombreoperador, e.idusuariosesion, " +
-            "e.pantalla, e.posinstanceid, e.idepisodio, e.tipo, e.motivocierre, e.tarakg, e.taraobservada, e.negativomaxkg, e.cortadaantes, " +
+            "e.pantalla, e.posinstanceid, e.idepisodio, e.tipo, e.motivocierre, e.confirmacion, e.tarakg, e.taraobservada, e.negativomaxkg, e.cortadaantes, " +
             "e.taraborrada, e.cruces, e.horatara, e.horanegativo, e.horaprimercruce, e.horafin, e.cantlineas, e.importe, e.diferencia, " +
             "e.creado, e.revision, e.revisadapor, r.nombre AS nombrerevisor, e.revisadaen, e.comentariorevision";
 
@@ -68,6 +68,7 @@ namespace DatosPostgres
                 IdEpisodio = (Guid)dr["idepisodio"],
                 Tipo = Convert.ToString(dr["tipo"]),
                 MotivoCierre = Convert.ToString(dr["motivocierre"]),
+                Confirmacion = Texto(dr, "confirmacion"),
                 TaraKg = Convert.ToDecimal(dr["tarakg"]),
                 TaraObservada = Convert.ToBoolean(dr["taraobservada"]),
                 NegativoMaxKg = Convert.ToDecimal(dr["negativomaxkg"]),
@@ -135,11 +136,11 @@ namespace DatosPostgres
                 WITH ep AS (
                     INSERT INTO ventataraepisodio
                         (idempresa, idsucursal, idoperador, idusuariosesion, pantalla, posinstanceid, idepisodio, tipo, motivocierre,
-                         tarakg, taraobservada, negativomaxkg, cortadaantes, taraborrada, cruces,
+                         confirmacion, tarakg, taraobservada, negativomaxkg, cortadaantes, taraborrada, cruces,
                          horatara, horanegativo, horaprimercruce, horafin, cantlineas, importe, diferencia, creado)
                     VALUES
                         (@idEmpresa, @idSucursal, @idOperador, @idUsuarioSesion, @pantalla, @posInstanceId, @idEpisodio, @tipo, @motivo,
-                         @taraKg, @taraObservada, @negativoMaxKg, @cortadaAntes, @taraBorrada, @cruces,
+                         @confirmacion, @taraKg, @taraObservada, @negativoMaxKg, @cortadaAntes, @taraBorrada, @cruces,
                          now() - (@segTara * interval '1 second'),
                          now() - (@segNegativo * interval '1 second'),
                          now() - (@segCruce * interval '1 second'),
@@ -171,6 +172,7 @@ namespace DatosPostgres
                     p.Add(new NpgsqlParameter("idEpisodio", NpgsqlDbType.Uuid) { Value = episodio.IdEpisodio });
                     p.AddWithValue("tipo", episodio.Tipo);
                     p.AddWithValue("motivo", episodio.MotivoCierre);
+                    p.Add(new NpgsqlParameter("confirmacion", NpgsqlDbType.Varchar) { Value = (object)episodio.Confirmacion ?? DBNull.Value });
                     p.AddWithValue("taraKg", episodio.TaraKg);
                     p.AddWithValue("taraObservada", episodio.TaraObservada);
                     p.AddWithValue("negativoMaxKg", episodio.NegativoMaxKg);

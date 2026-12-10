@@ -137,7 +137,7 @@
                                 <div class="venta-id venta-marcas-balanza">
                                     @if (marcaBalanza.Tara != "")
                                     {
-                                        <span class="venta-marca-tara venta-marca-tara-@marcaBalanza.Tara"><i class="fas fa-balance-scale mr-1"></i>Tara @marcaBalanza.Tara</span>
+                                        <span class="venta-marca-tara venta-marca-tara-@marcaBalanza.Tara"><i class="fas fa-balance-scale mr-1"></i>@(marcaBalanza.Tara == "confirmada" ? "Tara advertida" : (marcaBalanza.Tara == "con" ? "Con tara" : "Tara posible"))</span>
                                     }
                                     @if (marcaBalanza.ConLineasAMano)
                                     {

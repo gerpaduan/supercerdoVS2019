@@ -347,7 +347,7 @@ namespace Datos
                     SELECT lv.idLineaVenta, lv.idVenta, lv.idCorte, lv.cantKg, lv.kgsAjusteTarj,
                            lv.idAlicuotaIva, lv.alicuotaIva, lv.precioKg, lv.bonificacion, lv.pesoBalanza,
                            CASE WHEN lv.idAnulado = 0 THEN '' ELSE 'Anulado' END AS estado,
-                           lv.idLineaVentaAnulado, lv.ajustePrecio
+                           lv.idLineaVentaAnulado, lv.ajustePrecio, lv.taraKg
                     FROM dbo.LineaVenta lv
                     INNER JOIN dbo.Corte c ON lv.idCorte = c.idCorte
                     WHERE lv.idVenta IN (" + string.Join(",", nombres) + @")
@@ -635,7 +635,44 @@ namespace Datos
             );
 
             oLineaE.IdLineaVenta = (scalar == null || scalar == DBNull.Value) ? 0 : Convert.ToInt32(scalar);
+            guardarTaraLinea("LineaVenta", "idLineaVenta", oLineaE.IdLineaVenta, oLineaE.TaraKg);
             return oLineaE;
+        }
+
+        // Tara de balanza de la linea (2026-12-09, docs/DECISIONS.md "Taras de balanza"): los SP agregarLineaVenta /
+        // agregarLineaExpendio no se tocan (los usa el escritorio), asi que la tara se completa despues por id. Sin tara no
+        // hace nada. Requiere Datos/DB-Procedures/20261209-Alter_LineaVenta_LineaExpendio_add_TaraKg.sql.
+        // tabla/columnaId son constantes de este archivo, nunca datos del usuario.
+        private void guardarTaraLinea(string tabla, string columnaId, int idLinea, decimal? taraKg, SqlConnection con = null, SqlTransaction tx = null)
+        {
+            if (idLinea <= 0 || !taraKg.HasValue || taraKg.Value <= 0m) return;
+            string sql = "UPDATE dbo." + tabla + " SET taraKg = @taraKg WHERE " + columnaId + " = @id;";
+            if (con != null)
+            {
+                using (var cmd = new SqlCommand(sql, con, tx))
+                {
+                    cmd.Parameters.AddWithValue("@taraKg", Math.Round(taraKg.Value, 3));
+                    cmd.Parameters.AddWithValue("@id", idLinea);
+                    cmd.ExecuteNonQuery();
+                }
+                return;
+            }
+            Db.NonQuery(_empresa, sql, CommandType.Text, p =>
+            {
+                p.AddWithValue("@taraKg", Math.Round(taraKg.Value, 3));
+                p.AddWithValue("@id", idLinea);
+            });
+        }
+
+        // Lee taraKg si la consulta la trae (el SP obtenerLineasVenta no la devuelve).
+        private static decimal? leerTaraKg(IDataRecord dr)
+        {
+            for (int i = 0; i < dr.FieldCount; i++)
+            {
+                if (!string.Equals(dr.GetName(i), "taraKg", StringComparison.OrdinalIgnoreCase)) continue;
+                return dr.IsDBNull(i) ? (decimal?)null : Convert.ToDecimal(dr.GetValue(i));
+            }
+            return null;
         }
 
         // Corrige la alicuota de una linea recien insertada: agregarLineaVenta siempre la toma
@@ -703,13 +740,35 @@ namespace Datos
         {
             var oCorteD = new Datos.Corte(_empresa, _param);
 
-            return Db.Reader(
+            var lineas = Db.Reader(
                 _empresa,
                 "obtenerLineasVenta",
                 CommandType.StoredProcedure,
                 dr => MapLineaVenta(dr, idCorte => oCorteD.findCorteById(idCorte, false)),
                 p => p.AddWithValue("@idVenta", idVenta)
             );
+
+            // Tara de balanza por linea (2026-12-09, docs/DECISIONS.md "Taras de balanza"): el SP obtenerLineasVenta no la
+            // devuelve y no se toca (lo usa el escritorio), asi que se lee aparte y se une por idLineaVenta. Requiere
+            // Datos/DB-Procedures/20261209-Alter_LineaVenta_LineaExpendio_add_TaraKg.sql (igual que la consulta por lotes).
+            if (lineas.Count > 0)
+            {
+                var taras = Db.Reader(
+                    _empresa,
+                    "SELECT idLineaVenta, taraKg FROM dbo.LineaVenta WHERE idVenta = @idVenta AND taraKg IS NOT NULL;",
+                    CommandType.Text,
+                    dr => new KeyValuePair<int, decimal>(Convert.ToInt32(dr["idLineaVenta"]), Convert.ToDecimal(dr["taraKg"])),
+                    p => p.AddWithValue("@idVenta", idVenta)
+                );
+                var taraPorLinea = new Dictionary<int, decimal>();
+                foreach (var tara in taras) taraPorLinea[tara.Key] = tara.Value;
+                foreach (var linea in lineas)
+                {
+                    if (taraPorLinea.TryGetValue(linea.IdLineaVenta, out decimal taraKg)) linea.TaraKg = taraKg;
+                }
+            }
+
+            return lineas;
         }
 
         // Arma una LineaVenta desde una fila del SP obtenerLineasVenta o de la consulta de
@@ -745,6 +804,7 @@ namespace Datos
                 if (!dr.IsDBNull(i)) oLinea.AjustePrecio = Convert.ToSingle(dr.GetValue(i));
                 break;
             }
+            oLinea.TaraKg = leerTaraKg(dr);
 
             return oLinea;
         }
@@ -998,7 +1058,9 @@ namespace Datos
                             cmd.Parameters.AddWithValue("@pesoBalanza", linea.PesoBalanza);
                             cmd.Parameters.AddWithValue("@cantKg", Math.Round(linea.CantKg, 3));
                             cmd.Parameters.AddWithValue("@precioKg", Math.Round(linea.PrecioKg, 2));
-                            cmd.ExecuteScalar();
+                            object idLinea = cmd.ExecuteScalar();
+                            if (idLinea != null && idLinea != DBNull.Value)
+                                guardarTaraLinea("LineaExpendio", "idLineaExpendio", Convert.ToInt32(idLinea), linea.TaraKg, con, tx);
                         }
                     }
 
@@ -1030,6 +1092,7 @@ namespace Datos
             );
 
             oLineaE.IdLineaVenta = (scalar == null || scalar == DBNull.Value) ? 0 : Convert.ToInt32(scalar);
+            guardarTaraLinea("LineaExpendio", "idLineaExpendio", oLineaE.IdLineaVenta, oLineaE.TaraKg);
             return oLineaE;
         }
 
@@ -1437,7 +1500,8 @@ namespace Datos
                         Corte = oCorteD.findCorteById(Convert.ToInt32(dr["idCorte"]), false),
                         CantKg = dr["cantKg"] == DBNull.Value ? 0 : Convert.ToSingle(dr["cantKg"]),
                         PrecioKg = dr["precioKg"] == DBNull.Value ? 0 : Convert.ToSingle(dr["precioKg"]),
-                        PesoBalanza = dr["pesoBalanza"] != DBNull.Value && Convert.ToBoolean(dr["pesoBalanza"])
+                        PesoBalanza = dr["pesoBalanza"] != DBNull.Value && Convert.ToBoolean(dr["pesoBalanza"]),
+                        TaraKg = leerTaraKg(dr)
                     };
                 },
                 p => p.AddWithValue("@idExpendio", idExpendio)

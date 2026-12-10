@@ -1,6 +1,6 @@
-// Configuracion de la deteccion de taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"), leida de App.config
-// (appSettings, claves "BalanzaTara:*"). El aviso al vendedor (borde rojo, pitido, doble Enter) funciona con cualquier motor; el
-// registro para el admin (tablas ventataraepisodio/ventataralinea, Actividades) solo existe en Postgres.
+// Configuracion de las reglas de tara de balanza (2026-12-07, reglas 2026-12-09; ver docs/DECISIONS.md "Taras de balanza"), leida
+// de App.config (appSettings, claves "BalanzaTara:*"). El aviso al vendedor (ambar, Espacio o "Registrar igual") funciona con
+// cualquier motor; el registro para el admin (tablas ventataraepisodio/ventataralinea, Actividades) solo existe en Postgres.
 using System;
 using System.Globalization;
 
@@ -8,29 +8,27 @@ namespace WebCore.Helpers
 {
     public static class BalanzaTaraSettings
     {
-        private const int TaraMinimaGramosDefault = 20;
-        private const int PausaCeroMsDefault = 500;          // confirmado por el usuario (2026-12-07)
-        private const int MinutosRetroactivosDefault = 10;
-        private const int MinutosHistorialDefault = 15;
+        private const int TaraMinimaGramosDefault = 5;       // un paso de la Systel: cuentan las bolsas livianas (2026-12-09)
+        private const int VentanaTaraSegundosDefault = 60;   // pedido del usuario (2026-12-09)
+        private const int MinutosTaraRecordadaDefault = 15;
 
-        // Aviso al vendedor en el POS cuando el peso cruza de negativo a positivo sin quedarse en cero.
+        // Aviso al vendedor en el POS cuando el producto rompe una regla de tara (y el aviso informativo de la tara guardada).
         public static bool AvisoHabilitado => LeerBool("BalanzaTara:AvisoHabilitado", true);
 
         // Registro silencioso para el admin. Solo Postgres (mismo criterio que "producto sin agregar").
         public static bool RegistroHabilitado =>
             PosBorradorSettings.SoportaNotificaciones && LeerBool("BalanzaTara:RegistroHabilitado", true);
 
-        // Por debajo de este peso (en gramos) una lectura negativa o una tara se toma como ruido de la balanza.
+        // Por debajo de este peso (en gramos) una tara se toma como ruido de la balanza.
         public static int TaraMinimaGramos => LeerEntero("BalanzaTara:TaraMinimaGramos", TaraMinimaGramosDefault, 5, 500);
 
-        // Milisegundos seguidos en cero que cierran la tara (se repuso lo tarado o se borro la tara).
-        public static int PausaCeroMs => LeerEntero("BalanzaTara:PausaCeroMs", PausaCeroMsDefault, 200, 5000);
+        // Ventana de la tara: pasado este tiempo desde que se taro (o desde que se movio la bolsa) el producto advierte; una bolsa
+        // levantada y vuelta a apoyar dentro de este tiempo reinicia el reloj.
+        public static int VentanaTaraSegundos => LeerEntero("BalanzaTara:VentanaTaraSegundos", VentanaTaraSegundosDefault, 10, 600);
 
-        // Si no se vio el momento de la tara, cuantos minutos hacia atras se revisan las lineas pesadas al aparecer el negativo.
-        public static int MinutosRetroactivos => LeerEntero("BalanzaTara:MinutosRetroactivos", MinutosRetroactivosDefault, 1, 120);
-
-        // Cuanto recuerda el POS de taras y lineas pesadas (en memoria del navegador).
-        public static int MinutosHistorial => LeerEntero("BalanzaTara:MinutosHistorial", MinutosHistorialDefault, 2, 240);
+        // Cuanto recuerda la pestana del POS la tara guardada despues de recargar (sessionStorage); vuelve como "tara de la
+        // venta anterior".
+        public static int MinutosTaraRecordada => LeerEntero("BalanzaTara:MinutosTaraRecordada", MinutosTaraRecordadaDefault, 1, 240);
 
         // Desde que fecha lineaventa.pesobalanza / lineaexpendio.pesobalanza dicen de verdad si el peso salio de la balanza.
         // Antes el POS de Ventas siempre guardaba false y Expendios guardaba "producto pesable": esas lineas no muestran el

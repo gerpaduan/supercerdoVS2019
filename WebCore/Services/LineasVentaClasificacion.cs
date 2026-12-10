@@ -21,7 +21,8 @@ namespace WebCore.Services
         public bool SoloAnulado { get; set; }
         // "bal" = peso leido de la balanza, "mano" = cargado a mano, "" = sin dato confiable (venta vieja o no pesable).
         public string Peso { get; set; } = "";
-        // "confirmada" / "posible" = vendida con una tara de balanza puesta (registro del POS); "" = sin tara.
+        // "confirmada" = registrada pese a una advertencia de tara (registro del POS, Postgres); "con" = pesada con tara
+        // (lineaventa.tarakg, los dos motores, desde 2026-12-09); "posible" = filas viejas del registro 2026-12-07; "" = sin tara.
         public string Tara { get; set; } = "";
         public decimal TaraKg { get; set; }
     }
@@ -39,7 +40,7 @@ namespace WebCore.Services
         public Dictionary<LineaVenta, LineaVentaMarcas> Lineas { get; } = new Dictionary<LineaVenta, LineaVentaMarcas>();
     }
 
-    // Marca de una venta entera para el filtro "Balanza" de Ventas (listado): tara ("confirmada" / "posible" / "") y
+    // Marca de una venta entera para el filtro "Balanza" de Ventas (listado): tara ("confirmada" / "con" / "posible" / "") y
     // si tiene lineas pesables cargadas a mano.
     public class LineasVentaMarcaVenta
     {
@@ -60,7 +61,8 @@ namespace WebCore.Services
         public const string PesoAMano = "mano";
         public const string TaraConfirmada = "confirmada";
         public const string TaraPosible = "posible";
-        // Valores del filtro "Tara de balanza": cualquier tara o solo las confirmadas.
+        public const string TaraLinea = "con";
+        // Valores del filtro "Tara de balanza": cualquier tara o solo las registradas con advertencia.
         public const string FiltroConTara = "con";
         public const string FiltroTaraConfirmada = "confirmada";
 
@@ -153,6 +155,14 @@ namespace WebCore.Services
                     resultado.Lineas[linea].Peso = linea.PesoBalanza ? PesoBalanza : PesoAMano;
             }
             AsignarTaras(lineas, resultado, taras);
+            // Tara guardada en la linea (2026-12-09): manda su valor; si no hubo advertencia, la linea queda como "con tara".
+            foreach (var linea in lineas)
+            {
+                if (!linea.TaraKg.HasValue || linea.TaraKg.Value <= 0m || LineaVenta.esAnulado(linea.Estado)) continue;
+                var marcas = resultado.Lineas[linea];
+                marcas.TaraKg = linea.TaraKg.Value;
+                if (marcas.Tara == "") marcas.Tara = TaraLinea;
+            }
 
             resultado.ConTara = resultado.Lineas.Values.Any(m => m.Tara != "");
             resultado.ConTaraConfirmada = resultado.Lineas.Values.Any(m => m.Tara == TaraConfirmada);

@@ -26,13 +26,14 @@ namespace WebCore.Tests
             IdOperador = 2,
             IdUsuarioSesion = 2,
             Pantalla = Entidades.TaraBalanzaEpisodio.PantallaVenta,
-            Tipo = Entidades.TaraBalanzaEpisodio.TipoCruceSinCero,
-            MotivoCierre = Entidades.TaraBalanzaEpisodio.MotivoCero,
+            // Advertencia confirmada con la barra espaciadora (reglas 2026-12-09).
+            Tipo = Entidades.TaraBalanzaEpisodio.TipoTaraVencida,
+            MotivoCierre = Entidades.TaraBalanzaEpisodio.MotivoConfirmada,
+            Confirmacion = Entidades.TaraBalanzaEpisodio.ConfirmacionEspacio,
             TaraKg = 1.0m,
-            NegativoMaxKg = 1.0m,
-            Cruces = 1,
-            SegundosDesdeNegativo = 40,
-            SegundosDesdeFin = 2,
+            SegundosDesdeTara = 95,
+            SegundosDesdeNegativo = 3,
+            SegundosDesdeFin = 0,
             Lineas = new List<Entidades.TaraBalanzaLinea>
             {
                 new() { Estado = Entidades.TaraBalanzaLinea.EstadoConfirmada, CantKg = 0.1m, PrecioKg = 9000m, SegundosAtras = 20 }
@@ -69,7 +70,7 @@ namespace WebCore.Tests
         {
             var repo = new RepoFalso();
             var episodio = EpisodioValido();
-            episodio.Lineas.Add(new Entidades.TaraBalanzaLinea { Estado = Entidades.TaraBalanzaLinea.EstadoPosible, CantKg = 0.5m, PrecioKg = 1000m, SegundosAtras = 60 });
+            episodio.Lineas.Add(new Entidades.TaraBalanzaLinea { Estado = Entidades.TaraBalanzaLinea.EstadoConfirmada, CantKg = 0.5m, PrecioKg = 1000m, SegundosAtras = 60 });
 
             int id = new Negocio.TaraBalanza(repo).Registrar(episodio);
 
@@ -88,6 +89,10 @@ namespace WebCore.Tests
         [InlineData("kg")]
         [InlineData("segundos")]
         [InlineData("tara")]
+        [InlineData("confirmacion")]
+        [InlineData("tipoViejo")]
+        [InlineData("posible")]
+        [InlineData("lineasDescartada")]
         public void Registrar_RechazaDatosFueraDeRango(string campo)
         {
             var episodio = EpisodioValido();
@@ -100,11 +105,32 @@ namespace WebCore.Tests
                 case "kg": episodio.Lineas[0].CantKg = 0m; break;
                 case "segundos": episodio.SegundosDesdeNegativo = -1; break;
                 case "tara": episodio.TaraKg = 5000m; break;
+                case "confirmacion": episodio.Confirmacion = "TECLA"; break;
+                // Los tipos y estados del 2026-12-07 solo se leen; ya no se aceptan altas nuevas.
+                case "tipoViejo": episodio.Tipo = Entidades.TaraBalanzaEpisodio.TipoCruceSinCero; break;
+                case "posible": episodio.Lineas[0].Estado = Entidades.TaraBalanzaLinea.EstadoPosible; break;
+                // Una advertencia descartada no registro ninguna linea.
+                case "lineasDescartada": episodio.MotivoCierre = Entidades.TaraBalanzaEpisodio.MotivoDescartada; break;
             }
 
             var repo = new RepoFalso();
             Assert.Throws<ArgumentException>(() => new Negocio.TaraBalanza(repo).Registrar(episodio));
             Assert.Null(repo.Guardado);
+        }
+
+        [Fact]
+        public void Registrar_DescartadaSinLineasNoGuardaConfirmacion()
+        {
+            var repo = new RepoFalso();
+            var episodio = EpisodioValido();
+            episodio.MotivoCierre = Entidades.TaraBalanzaEpisodio.MotivoDescartada;
+            episodio.Lineas.Clear();
+
+            new Negocio.TaraBalanza(repo).Registrar(episodio);
+
+            Assert.NotNull(repo.Guardado);
+            Assert.Null(repo.Guardado!.Confirmacion);
+            Assert.Equal(0, repo.Guardado.CantLineas);
         }
 
         [Fact]

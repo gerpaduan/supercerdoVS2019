@@ -1379,8 +1379,9 @@ namespace WebCore.Services
                                 tabla.ColumnsDefinition(c =>
                                 {
                                     c.RelativeColumn(2.6f);
-                                    c.RelativeColumn(5.6f);
+                                    c.RelativeColumn(5.0f);
                                     c.RelativeColumn(2.2f);
+                                    c.RelativeColumn(1.8f);
                                     c.RelativeColumn(2.2f);
                                     c.RelativeColumn(2.6f);
                                 });
@@ -1393,7 +1394,7 @@ namespace WebCore.Services
                                 tabla.Header(h =>
                                 {
                                     // Banda: fecha y Venta ID a la izquierda, total (de toda la venta) a la derecha.
-                                    h.Cell().ColumnSpan(5).Background("#F0F0F0").Padding(5).Row(fila =>
+                                    h.Cell().ColumnSpan(6).Background("#F0F0F0").Padding(5).Row(fila =>
                                     {
                                         fila.RelativeItem().Column(izquierda =>
                                         {
@@ -1407,10 +1408,10 @@ namespace WebCore.Services
                                     });
 
                                     // Datos de la venta (los que la pantalla oculta tras "Ver detalles").
-                                    h.Cell().ColumnSpan(5).PaddingHorizontal(5).PaddingVertical(2)
+                                    h.Cell().ColumnSpan(6).PaddingHorizontal(5).PaddingVertical(2)
                                         .Text(LineasVentaExportHelper.DatosVenta(venta, textos.EtiquetasDatos)).FontSize(8).FontColor(Colors.Grey.Darken2);
 
-                                    // Titulos de columna (las 3 ultimas son numericas: alineadas a la derecha).
+                                    // Titulos de columna (las 4 ultimas son numericas: alineadas a la derecha).
                                     string[] titulos = LineasVentaExportHelper.EncabezadosColumnas;
                                     for (int i = 0; i < titulos.Length; i++)
                                     {
@@ -1426,6 +1427,7 @@ namespace WebCore.Services
                                     tabla.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(3).Text(linea.Codigo ?? "");
                                     tabla.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(3).Text(linea.Producto ?? "");
                                     tabla.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(3).AlignRight().Text(LineasVentaExportHelper.Kg(linea.CantidadKg));
+                                    tabla.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(3).AlignRight().Text(LineasVentaExportHelper.TaraKg(linea.TaraKg));
                                     tabla.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(3).AlignRight().Text(LineasVentaExportHelper.Importe(linea.Precio));
                                     tabla.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(3).AlignRight().Text(LineasVentaExportHelper.Importe(linea.Total));
                                 }

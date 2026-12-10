@@ -18,17 +18,17 @@ namespace Negocio
 
         private static readonly HashSet<string> Tipos = new HashSet<string>
         {
-            Entidades.TaraBalanzaEpisodio.TipoCruceSinCero,
-            Entidades.TaraBalanzaEpisodio.TipoVentaPreviaANegativo,
-            Entidades.TaraBalanzaEpisodio.TipoTaraQuitadaEnNegativo
+            Entidades.TaraBalanzaEpisodio.TipoTaraVentaAnterior,
+            Entidades.TaraBalanzaEpisodio.TipoTaraConsumida,
+            Entidades.TaraBalanzaEpisodio.TipoTaraRepetida,
+            Entidades.TaraBalanzaEpisodio.TipoTaraVencida
         };
 
         private static readonly HashSet<string> Motivos = new HashSet<string>
         {
-            Entidades.TaraBalanzaEpisodio.MotivoCero,
-            Entidades.TaraBalanzaEpisodio.MotivoTaraBorrada,
-            Entidades.TaraBalanzaEpisodio.MotivoCierrePestana,
-            Entidades.TaraBalanzaEpisodio.MotivoSalida
+            Entidades.TaraBalanzaEpisodio.MotivoConfirmada,
+            Entidades.TaraBalanzaEpisodio.MotivoDescartada,
+            Entidades.TaraBalanzaEpisodio.MotivoCierrePestana
         };
 
         private readonly Contratos.ITaraBalanzaRepository oTaraD;
@@ -66,6 +66,17 @@ namespace Negocio
                 throw new ArgumentException("Pantalla desconocida.", nameof(episodio));
             if (!Tipos.Contains(episodio.Tipo ?? "")) throw new ArgumentException("Tipo de episodio desconocido.", nameof(episodio));
             if (!Motivos.Contains(episodio.MotivoCierre ?? "")) throw new ArgumentException("Motivo de cierre desconocido.", nameof(episodio));
+            // Solo una advertencia confirmada dice como se confirmo (Espacio o boton); las demas no llevan confirmacion ni lineas.
+            bool confirmada = episodio.MotivoCierre == Entidades.TaraBalanzaEpisodio.MotivoConfirmada;
+            if (confirmada)
+            {
+                if (episodio.Confirmacion != Entidades.TaraBalanzaEpisodio.ConfirmacionEspacio && episodio.Confirmacion != Entidades.TaraBalanzaEpisodio.ConfirmacionBoton)
+                    throw new ArgumentException("Confirmacion desconocida.", nameof(episodio));
+            }
+            else
+            {
+                episodio.Confirmacion = null;
+            }
             if (!KgValido(episodio.TaraKg) || !KgValido(episodio.NegativoMaxKg))
                 throw new ArgumentException("Tara o negativo fuera de rango.", nameof(episodio));
             if (episodio.Cruces < 0 || episodio.Cruces > 10000) throw new ArgumentException("Cantidad de cruces fuera de rango.", nameof(episodio));
@@ -76,9 +87,10 @@ namespace Negocio
 
             var lineas = episodio.Lineas ?? new List<Entidades.TaraBalanzaLinea>();
             if (lineas.Count > MaximoLineas) throw new ArgumentException("Demasiadas lineas en el episodio.", nameof(episodio));
+            if (!confirmada && lineas.Count > 0) throw new ArgumentException("Solo una advertencia confirmada lleva lineas.", nameof(episodio));
             foreach (var linea in lineas)
             {
-                if (linea.Estado != Entidades.TaraBalanzaLinea.EstadoConfirmada && linea.Estado != Entidades.TaraBalanzaLinea.EstadoPosible)
+                if (linea.Estado != Entidades.TaraBalanzaLinea.EstadoConfirmada)
                     throw new ArgumentException("Estado de linea desconocido.", nameof(episodio));
                 if (!(linea.CantKg > 0m) || linea.CantKg > MaximoKg || linea.PrecioKg < 0m)
                     throw new ArgumentException("Cantidad o precio de linea fuera de rango.", nameof(episodio));

@@ -6,9 +6,13 @@
 // presente en Ventas/POS y PuntosExpendio/POS) y el cursor queda en Cantidad para reintentar con Enter.
 // 2026-11-20: Cantidad en modo balanza muestra y valida SOLO la lectura vigente (CarnisysBalanza.lecturaVigente): una lectura
 // congelada, con error o sin respuesta del agente deja de verse al vencer (docs/DECISIONS.md "Balanza: lectura vigente").
-// 2026-12-07: taras de balanza (docs/DECISIONS.md "Taras de balanza"). Alimenta el detector compartido Scripts/carnisys-tara.js con
-// cada lectura y avisa debajo de Cantidad: rojo + pitido fuerte si el peso cruzo de negativo a positivo sin parar en cero (el
-// primer Enter no agrega, el segundo si), ambar si hay una tara puesta. El aviso rojo se borra solo con 500 ms de cero.
+// 2026-12-09: reglas de tara (docs/DECISIONS.md "Taras de balanza", reemplaza el cruce sin cero del 2026-12-07). Alimenta el
+// detector compartido Scripts/carnisys-tara.js con cada lectura y, debajo de Cantidad:
+//  - con la balanza tarada muestra un aviso informativo «La balanza tiene una tara de X kg» y, al elegir un producto pesable
+//    (Enter en el codigo), suena el pitido de tara (BusquedaFeedback.beepTara);
+//  - si el producto rompe una regla (tara usada, repetida, vencida o de la venta anterior), Enter NO registra: aviso ambar y
+//    pitido de error; se registra igual con la barra espaciadora o el boton «Registrar igual». Tarar de nuevo o mover la bolsa
+//    borra el aviso. Cada advertencia resuelta (confirmada o descartada) va al registro del admin (pos-tara-registro.js).
 (function (window, $) {
     'use strict';
 
@@ -23,21 +27,30 @@
             balanzaConectada: false,
             avisoAgenteMostrado: false,
             avisoInestable: '',                 // texto del aviso de peso inestable (lo prende el Enter, lo apaga estabilizar)
-            confirmacionTaraPendiente: false,   // ya se freno un Enter por el cruce sin cero: el siguiente agrega igual
+            advertenciaTara: null,              // regla de tara que freno el ultimo Enter: { regla, taraKg, segundos, t }
+            confirmacionTara: '',               // 'ESPACIO' | 'BOTON': el vendedor eligio registrar igual
             avisoPintado: null                  // ultimo aviso dibujado (evita rehacer el DOM en cada lectura de 250 ms)
         };
 
+        // sessionStorage de la pestana: la tara guardada sobrevive a la recarga del POS ("Nueva venta", F5). Si el navegador
+        // lo bloquea se sigue sin memoria (solo se pierde la regla "tara de la venta anterior" tras recargar).
+        function almacenamientoPestana() {
+            try { return window.sessionStorage || null; } catch (e) { return null; }
+        }
+
         // Detector de taras (Scripts/carnisys-tara.js). Sin el script o con el aviso apagado por config, el POS sigue como antes.
         var taraCfg = options.tara || {};
+        var ventanaTaraSegundos = Number(taraCfg.ventanaTaraSegundos) || 60;
         var detectorTara = (window.CarnisysTara && taraCfg.avisoHabilitado !== false)
             ? window.CarnisysTara.create({
                 taraMinimaKg: taraCfg.taraMinimaKg,
-                pausaCeroMs: taraCfg.pausaCeroMs,
-                minutosRetroactivos: taraCfg.minutosRetroactivos,
-                minutosHistorial: taraCfg.minutosHistorial,
-                onEvento: typeof taraCfg.onEvento === 'function' ? taraCfg.onEvento : null
+                ventanaMs: ventanaTaraSegundos * 1000,
+                minutosTaraRecordada: taraCfg.minutosTaraRecordada,
+                storage: almacenamientoPestana(),
+                storageKey: 'carnisys-tara-' + (taraCfg.pantalla || 'VENTA')
             })
             : null;
+        var onAdvertenciaTara = typeof taraCfg.onAdvertencia === 'function' ? taraCfg.onAdvertencia : null;
 
         var mensajes = {
             sinAgente: 'No se detectó el agente local de balanza. Puede continuar con carga manual.',
@@ -45,7 +58,7 @@
             perdida: 'Se perdió la conexión con la balanza. Cargue la cantidad a mano o vuelva a activarla con *.',
             inestable: 'Peso inestable, espere y presione Enter',
             pesoCero: 'No se puede registrar un peso menor o igual a cero.',
-            taraCruceDetalle: 'Retirá el producto y poné la balanza en cero. Enter de nuevo para agregar igual.'
+            taraConfirmar: 'Si estás seguro, presioná la barra espaciadora o tocá Registrar igual.'
         };
 
         // Payload del agente normalizado (marca 'vencida' y la trata como no conectada). Sin el cliente, se usa tal cual.
@@ -104,33 +117,32 @@
             return detectorTara ? detectorTara.estado() : null;
         }
 
-        function pitarAlarma() {
-            if (window.BusquedaFeedback && typeof window.BusquedaFeedback.beepAlarma === 'function') {
-                window.BusquedaFeedback.beepAlarma();
+        function pitar(nombre) {
+            if (window.BusquedaFeedback && typeof window.BusquedaFeedback[nombre] === 'function') {
+                window.BusquedaFeedback[nombre]();
             }
         }
 
-        // Arma el aviso debajo de Cantidad segun prioridad: cruce sin cero (rojo) > peso inestable > tara puesta (ambar).
+        // Texto de la advertencia segun la regla que rompio el producto (ver carnisys-tara.js evaluarRegistro).
+        function textoAdvertencia(adv) {
+            var kg = formatKg(adv.taraKg);
+            if (adv.regla === 'TARA_VENTA_ANTERIOR') return 'La balanza tiene una tara de ' + kg + ' kg de la venta anterior.';
+            if (adv.regla === 'TARA_VENCIDA') return 'Pasaron más de ' + ventanaTaraSegundos + ' s desde que se taró (' + kg + ' kg).';
+            return 'La tara de ' + kg + ' kg ya se usó en el producto anterior. Volvé a tarar.';
+        }
+
+        // Arma el aviso debajo de Cantidad segun prioridad: advertencia de tara (ambar, con boton) > peso inestable >
+        // informacion de la tara guardada (gris, no frena).
         function calcularAviso() {
-            var tara = estadoTara();
-            if (tara && tara.cruceSinCero) {
-                return {
-                    clase: 'cruce',
-                    texto: 'Pasó de ' + formatKg(-tara.negativoMaxKg) + ' a positivo sin parar en cero: la balanza tiene una tara de '
-                        + (tara.taraObservada ? '' : 'al menos ') + formatKg(tara.taraKg) + ' kg',
-                    // Con el cruce activo el aviso de inestable va como detalle, para que se entienda por que el Enter no agrego.
-                    detalle: state.avisoInestable ? state.avisoInestable + '. ' + mensajes.taraCruceDetalle : mensajes.taraCruceDetalle
-                };
+            if (state.advertenciaTara) {
+                return { clase: 'advertencia', texto: textoAdvertencia(state.advertenciaTara), detalle: mensajes.taraConfirmar };
             }
             if (state.avisoInestable) {
                 return { clase: 'inestable', texto: state.avisoInestable, detalle: '' };
             }
-            if (tara && tara.taraActiva) {
-                return {
-                    clase: 'tara',
-                    texto: 'Hay una tara de ' + (tara.taraObservada ? '' : 'al menos ') + formatKg(tara.taraKg) + ' kg puesta en la balanza',
-                    detalle: ''
-                };
+            var tara = estadoTara();
+            if (tara && tara.taraKg > 0) {
+                return { clase: 'info', texto: 'La balanza tiene una tara de ' + formatKg(tara.taraKg) + ' kg', detalle: '' };
             }
             return null;
         }
@@ -150,17 +162,31 @@
 
             $aviso.empty();
             if (aviso) {
-                $aviso.append($('<i class="fas fa-exclamation-triangle" aria-hidden="true"></i>'), document.createTextNode(' ' + aviso.texto));
+                var icono = aviso.clase === 'info' ? 'fa-balance-scale' : 'fa-exclamation-triangle';
+                $aviso.append($('<i class="fas ' + icono + '" aria-hidden="true"></i>'), document.createTextNode(' ' + aviso.texto));
                 if (aviso.detalle) {
                     $aviso.append($('<span class="pos-aviso-tara-detalle"></span>').text(aviso.detalle));
                 }
+                if (aviso.clase === 'advertencia') {
+                    // Para pantallas tactiles o teclados sin barra espaciadora a mano: hace lo mismo que Espacio.
+                    $aviso.append($('<button type="button" class="btn btn-sm btn-warning pos-aviso-tara-registrar">Registrar igual</button>'));
+                }
             }
-            var esCruce = !!(aviso && aviso.clase === 'cruce');
-            $aviso.toggleClass('pos-aviso-tara-cruce', esCruce);
+            var esAdvertencia = !!(aviso && aviso.clase === 'advertencia');
+            var esInfo = !!(aviso && aviso.clase === 'info');
+            $aviso.toggleClass('pos-aviso-tara', esAdvertencia).toggleClass('pos-aviso-tara-info', esInfo);
             $aviso.closest('.pos-product-metric-cantidad')
-                .toggleClass('pos-cantidad-inestable', !!aviso && !esCruce)
-                .toggleClass('pos-cantidad-tara-cruce', esCruce);
+                .toggleClass('pos-cantidad-inestable', !!aviso && !esInfo)
+                .toggleClass('pos-cantidad-tara', esAdvertencia);
             return true;
+        }
+
+        // Enter con la advertencia ya puesta: vuelve a sonar y el aviso parpadea (no registra).
+        function sacudirAviso() {
+            var $aviso = $('#avisoCantidadPOS');
+            $aviso.removeClass('pos-aviso-tara-parpadeo');
+            if ($aviso[0]) void $aviso[0].offsetWidth; // fuerza el reflow para reiniciar la animacion
+            $aviso.addClass('pos-aviso-tara-parpadeo');
         }
 
         // Muestra (msg) o borra ('') el aviso de peso inestable debajo de Cantidad (convive con el de tara).
@@ -169,25 +195,59 @@
             return pintarAvisoCantidad();
         }
 
-        // Pie de la balanza: con una tara activa se agrega para que el cajero la vea aunque no haya producto.
+        // Pie de la balanza: con una tara guardada se agrega para que el cajero la vea aunque no haya producto.
         function textoPieTara() {
             var tara = estadoTara();
-            return tara && tara.taraActiva ? 'Tara activa ' + formatKg(tara.taraKg) + ' kg' : '';
+            return tara && tara.taraKg > 0 ? 'Tara ' + formatKg(tara.taraKg) + ' kg' : '';
         }
 
-        // Cada lectura valida (estable o no, negativa incluida) pasa por el detector. Al cruzar de negativo a positivo
-        // sin parar en cero suena la alarma en el momento, sin esperar el Enter.
+        // Entrega al registro del admin una advertencia resuelta. motivo: CONFIRMADA (con la linea) | DESCARTADA | CIERRE_PESTANA.
+        function resolverAdvertencia(motivo, linea) {
+            var adv = state.advertenciaTara;
+            state.advertenciaTara = null;
+            var confirmacion = state.confirmacionTara;
+            state.confirmacionTara = '';
+            if (!adv) return null;
+            var evento = {
+                regla: adv.regla,
+                motivo: motivo,
+                confirmacion: motivo === 'CONFIRMADA' ? (confirmacion || 'ESPACIO') : '',
+                taraKg: adv.taraKg,
+                segundosDesdeEvento: adv.segundos,
+                t: adv.t,
+                linea: linea || null
+            };
+            if (onAdvertenciaTara) {
+                try { onAdvertenciaTara(evento); } catch (e) { /* el registro nunca debe romper la pantalla */ }
+            }
+            return evento;
+        }
+
+        // Cada lectura valida (estable o no, negativa incluida) pasa por el detector. Tarar de nuevo, borrar la tara o mover
+        // la bolsa descartan la advertencia pendiente: es justo lo que se le pidio al vendedor.
         function alimentarDetectorTara(data) {
             if (!detectorTara) return;
-            var antes = detectorTara.estado();
+            var antes = detectorTara.estado().taraKg;
             var resultado = detectorTara.registrarLectura({ peso: data.peso, inestable: data.inestable === true });
-            var despues = detectorTara.estado();
-            if (resultado.cruceNuevo) pitarAlarma();
-            // El aviso se borro (cero sostenido): el proximo cruce vuelve a pedir el doble Enter.
-            if (!despues.cruceSinCero) state.confirmacionTaraPendiente = false;
-            if (antes.taraActiva !== despues.taraActiva && state.balanzaConectada) {
+            if (resultado.evento && state.advertenciaTara) resolverAdvertencia('DESCARTADA');
+            if (antes !== detectorTara.estado().taraKg && state.balanzaConectada) {
                 options.showNotice(textoPieTara());
             }
+        }
+
+        // Venta nueva: si la balanza sigue tarada, el primer producto advierte (regla "tara de la venta anterior").
+        function nuevaVentaTara() {
+            if (state.advertenciaTara) resolverAdvertencia('DESCARTADA');
+            if (detectorTara) detectorTara.nuevaVenta();
+            pintarAvisoCantidad();
+        }
+
+        // Espacio o boton «Registrar igual»: marca la confirmacion y reintenta el agregado como si fuera Enter.
+        function confirmarTara(via) {
+            if (!state.advertenciaTara) return false;
+            state.confirmacionTara = via;
+            $('#inputCantidad').trigger($.Event('keydown', { key: 'Enter' }));
+            return true;
         }
 
         // Marca el bloque de Cantidad cuando el valor viene de la balanza: el CSS muestra ahi el icono de balanza
@@ -336,8 +396,8 @@
 
         function onProductoChanged(producto) {
             state.productoActual = producto || null;
-            // Cada producto nuevo vuelve a pedir el doble Enter mientras siga el cruce sin cero.
-            state.confirmacionTaraPendiente = false;
+            // Cambiar de producto descarta la advertencia de tara pendiente (el proximo Enter se vuelve a evaluar).
+            if (state.advertenciaTara) resolverAdvertencia('DESCARTADA');
             setAvisoCantidad('');
             state.ultimaLectura = window.CarnisysBalanza ? normalizar(window.CarnisysBalanza.ultimo()) : null;
 
@@ -388,6 +448,11 @@
 
             state.lecturaSuspendida = false;
             intentarModoBalanza();
+
+            // Enter en el codigo con la balanza tarada: pitido de tara (distinto de los demas) para que el vendedor note que
+            // va a pesar con tara. No frena nada; el aviso informativo queda debajo de Cantidad.
+            var tara = estadoTara();
+            if (tara && tara.taraKg > 0) pitar('beepTara');
         }
 
         // Corte automatico: la balanza se cae con la lectura activa (sin que el operador haga nada). Se pasa a manual,
@@ -532,35 +597,56 @@
 
             setAvisoCantidad('');
 
-            // Cruce de negativo a positivo sin parar en cero: el producto se esta pesando con la tara descontada. El primer
-            // Enter no agrega (vuelve a sonar la alarma); el segundo agrega igual y la linea queda CONFIRMADA en el registro.
-            var tara = estadoTara();
-            if (tara && tara.cruceSinCero && !state.confirmacionTaraPendiente && $('#avisoCantidadPOS').length) {
-                state.confirmacionTaraPendiente = true;
-                pitarAlarma();
-                pintarAvisoCantidad();
-                return { ok: false, inline: true, message: calcularAviso().texto };
+            // Reglas de tara (solo con la cantidad leida de la balanza y el aviso en la vista). Con la advertencia puesta, Enter
+            // no registra: suena el error y el aviso parpadea. Espacio o «Registrar igual» marcan confirmacionTara y reintentan.
+            if (detectorTara && $('#avisoCantidadPOS').length && esCantidadDeBalanza(productoSeleccionado, cantidad)) {
+                if (state.advertenciaTara && state.confirmacionTara) {
+                    return { ok: true };
+                }
+                var evaluacion = detectorTara.evaluarRegistro();
+                if (evaluacion.advertir) {
+                    var yaEstaba = !!state.advertenciaTara;
+                    state.advertenciaTara = {
+                        regla: evaluacion.regla,
+                        taraKg: evaluacion.taraKg,
+                        segundos: evaluacion.segundos,
+                        t: yaEstaba ? state.advertenciaTara.t : Date.now()
+                    };
+                    pitar('beepError');
+                    pintarAvisoCantidad();
+                    if (yaEstaba) sacudirAviso();
+                    return { ok: false, inline: true, message: textoAdvertencia(state.advertenciaTara) };
+                }
+                // La regla dejo de aplicar (ej. se volvio a tarar sin que el detector lo viera como evento): se descarta.
+                if (state.advertenciaTara) resolverAdvertencia('DESCARTADA');
             }
             return { ok: true };
         }
 
-        // pos-cart avisa cada linea agregada. Si el peso salio de la balanza la anota en el detector (para marcarla si se
-        // vendio con tara) y devuelve { estado: 'CONFIRMADA' | '', taraKg } para el icono ambar del carrito.
+        // pos-cart avisa cada linea agregada. Si el peso salio de la balanza consume la tara en el detector y devuelve
+        // { taraKg, advertida }: la tara con la que se peso (se guarda en la linea) y si se registro pese a una advertencia
+        // (icono ambar). Una advertencia confirmada va al registro del admin con la linea.
         function registrarLineaBalanza(linea, clientId) {
-            state.confirmacionTaraPendiente = false;
-            if (!detectorTara || !linea || linea.balanza !== true) return { estado: '', taraKg: 0 };
-            return detectorTara.registrarLinea({
-                codigo: linea.codigo,
-                kg: Number(linea.cant),
-                precio: Number(String(linea.precio || '').replace(/[^0-9.\-]/g, '')),
-                clientId: clientId || null,
-                ref: linea.index
-            });
+            if (!detectorTara || !linea || linea.balanza !== true) {
+                if (state.advertenciaTara) resolverAdvertencia('DESCARTADA');
+                return { taraKg: 0, advertida: false };
+            }
+            var marca = detectorTara.registrarLinea();
+            var advertida = !!(state.advertenciaTara && state.confirmacionTara);
+            if (advertida) {
+                resolverAdvertencia('CONFIRMADA', {
+                    codigo: linea.codigo,
+                    kg: Number(linea.cant),
+                    clientId: clientId || null
+                });
+            }
+            pintarAvisoCantidad();
+            return { taraKg: marca.taraKg, advertida: advertida };
         }
 
-        // Al cerrar la pantalla: entrega el episodio abierto (si lo hay) para no perderlo. Devuelve el evento o null.
+        // Al cerrar la pantalla: entrega la advertencia pendiente (si la hay) para no perderla. Devuelve el evento o null.
         function cerrarTaraPendiente(motivo) {
-            return detectorTara ? detectorTara.cerrarPendiente(motivo) : null;
+            return state.advertenciaTara ? resolverAdvertencia(motivo || 'CIERRE_PESTANA') : null;
         }
 
         // La cantidad que se va a agregar salio de la balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): producto
@@ -574,6 +660,18 @@
         }
 
         function bindKeyboardShortcut() {
+            // Registrar igual con la advertencia de tara puesta: barra espaciadora en Cantidad o el boton del aviso.
+            $(document).on('keydown.pos-balanza-tara', '#inputCantidad', function (e) {
+                if ((e.key === ' ' || e.code === 'Space') && state.advertenciaTara) {
+                    e.preventDefault();
+                    confirmarTara('ESPACIO');
+                }
+            });
+            $(document).on('click.pos-balanza-tara', '.pos-aviso-tara-registrar', function (e) {
+                e.preventDefault();
+                confirmarTara('BOTON');
+            });
+
             $(document).on('keydown.pos-balanza', function (e) {
                 if (e.key !== '*' && e.code !== 'NumpadMultiply') {
                     return;
@@ -635,6 +733,7 @@
             esCantidadDeBalanza: esCantidadDeBalanza,
             registrarLineaBalanza: registrarLineaBalanza,
             cerrarTaraPendiente: cerrarTaraPendiente,
+            nuevaVentaTara: nuevaVentaTara,
             estadoTara: estadoTara,
             activarModoManual: activarModoManual,
             alternarDesdeAsterisco: alternarDesdeAsterisco,

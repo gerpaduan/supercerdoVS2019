@@ -843,6 +843,8 @@ function finalizarVenta(data) {
         Estado: (esLineaAnuladaPOS(l) ? 1 : 0),
         IndexAnulado: Number.isFinite(parseInt(l.indexAnulado, 10)) ? parseInt(l.indexAnulado, 10) : -1,
         Balanza: l.balanza,
+        // Tara de balanza con que se peso (2026-12-09, docs/DECISIONS.md "Taras de balanza"); null sin tara.
+        TaraKg: Number(l.taraKg) > 0 ? Number(l.taraKg) : null,
         IdExpendio: parseInt(l.idExpendio, 10) || 0
     }));
 

@@ -1,7 +1,8 @@
-// Arma y guarda el registro de una tara de balanza que manda el POS (Ventas y Expendios). Compartido por
+// Arma y guarda el registro de una advertencia de tara de balanza que manda el POS (Ventas y Expendios). Compartido por
 // VentasController.RegistrarTaraBalanzaPOS y PuntosExpendioController.RegistrarTaraBalanzaPOS para no duplicar la
 // validacion. Ver docs/DECISIONS.md "Taras de balanza". Re-resuelve cada producto por codigo con el precio del servidor;
-// lineas con codigo desconocido se descartan (el episodio igual se guarda: la tara en si ya es la advertencia).
+// lineas con codigo desconocido se descartan (la advertencia igual se guarda). Los campos del modelo 2026-12-07 (negativo,
+// cruces) se llenan con valores neutros: la hora de la advertencia va como horanegativo/horafin y la del evento como horatara.
 using System;
 using System.Globalization;
 using System.Linq;
@@ -29,16 +30,19 @@ namespace WebCore.Services
                 IdEpisodio = request.IdEpisodio,
                 Tipo = (request.Tipo ?? "").Trim().ToUpperInvariant(),
                 MotivoCierre = (request.MotivoCierre ?? "").Trim().ToUpperInvariant(),
+                Confirmacion = string.IsNullOrWhiteSpace(request.Confirmacion) ? null : request.Confirmacion.Trim().ToUpperInvariant(),
                 TaraKg = request.TaraKg,
-                TaraObservada = request.TaraObservada,
-                NegativoMaxKg = request.NegativoMaxKg,
-                CortadaAntes = request.CortadaAntesDeLaTara,
-                TaraBorrada = request.TaraBorradaEnNegativo,
-                Cruces = request.Cruces,
-                SegundosDesdeTara = request.SegundosDesdeTara,
-                SegundosDesdeNegativo = request.SegundosDesdeNegativo,
-                SegundosDesdePrimerCruce = request.SegundosDesdePrimerCruce,
-                SegundosDesdeFin = request.SegundosDesdeFin
+                TaraObservada = true,
+                NegativoMaxKg = 0m,
+                CortadaAntes = false,
+                TaraBorrada = false,
+                Cruces = 0,
+                SegundosDesdeTara = request.SegundosDesdeEvento.HasValue
+                    ? request.SegundosDesdeEvento.Value + request.SegundosDesdeAdvertencia
+                    : (double?)null,
+                SegundosDesdeNegativo = request.SegundosDesdeAdvertencia,
+                SegundosDesdePrimerCruce = null,
+                SegundosDesdeFin = 0
             };
 
             // El tope de lineas se valida en Negocio; aca se corta antes para no buscar cientos de productos.

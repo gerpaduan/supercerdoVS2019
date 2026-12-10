@@ -6,6 +6,13 @@
 - **Verificado:** `dotnet test WebCore.Tests` 515/515. **Pendiente:** verlo en pantalla y desplegar.
 - Regla nueva (`docs/DECISIONS.md` 2026-12-09) aplicada también a Inicio, Cajas (controlador y vistas de egresos y cierres) y Stock, que leían el número por texto sin llegar a fallar.
 
+## 2026-12-09 - Taras de balanza: un producto por tara, ventana de 60 s y la tara guardada en cada línea
+
+- **Cambio:** reemplaza el aviso de cruce sin cero del 2026-12-07. El POS (Ventas y Expendios) informa siempre la tara que tiene la balanza (aviso gris y pitido propio al elegir un pesable) y advierte cuando la tara ya se usó en el producto anterior, se repite, pasaron más de 60 s desde que se taró o movió la bolsa, o viene de la venta anterior. Con advertencia, Enter no registra: se registra igual con la barra espaciadora o el botón «Registrar igual». Cada línea pesada guarda la tara (SQL Server y Postgres) y se ve en el carrito, el detalle de venta, Ventas › Líneas y sus exports (columna TARA KG). El admin ve solo las advertencias, en Actividades.
+- **Archivos:** `carnisys-tara.js` (reescrito), `pos-balanza.js`, `pos-cart.js`, `punto-expendio-pos.js`; `Datos/Venta.cs`, `DatosPostgres/VentaPg.cs`; scripts `Datos/DB-Procedures/20261209-Alter_LineaVenta_LineaExpendio_add_TaraKg.sql` y `DatosPostgres/DB-Migrations/20261209-Alter_ventatara_reglas_y_tarakg.sql`. Lista completa en `docs/DECISIONS.md` 2026-12-09.
+- **Verificado:** `node --test` 306/306; `dotnet test WebCore.Tests` 503/503; build; scripts aplicados en las bases locales; lectura de la tara en el detalle contra el SQL Server local; prueba en pantalla con balanza simulada (Ventas, Expendios y admin), que encontró y se corrigieron: las advertencias confirmadas no se guardaban (código como número) y el texto «negativo hasta −0,000» en Actividades.
+- **Pendiente:** desplegar (scripts de base **antes** del código en VPS, SM y SL); tara en el POS sin conexión.
+
 ## 2026-12-08 (f) - Egresos de caja: marcar atendido, historial, eliminación y vista compacta en el celular
 
 - **Cambio:** los tipos de egreso pueden marcarse **Requiere atención**; sus egresos muestran **Marcar atendido** (filtro *Atención* y cartel *Sin atender: N en total*). Historial de cambios en el detalle y en Actividades. Los administradores eliminan egresos sin compra ni cuenta corriente (quedan en Registros eliminados). En el celular, filtros plegados como Movimientos; fechas con hora sin segundos. Ver docs/DECISIONS.md (2026-12-08 (d)).

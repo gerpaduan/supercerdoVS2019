@@ -75,6 +75,8 @@ namespace WebCore.Models.DTO
         public float Bonificacion { get; set; }
         public int Estado { get; set; }
         public bool Balanza { get; set; }
+        // Tara de balanza con que se peso la linea (2026-12-09, docs/DECISIONS.md "Taras de balanza"); null = sin tara.
+        public decimal? TaraKg { get; set; }
         public int IndexAnulado { get; set; } = -1;
         public int IdExpendio { get; set; }
     }
