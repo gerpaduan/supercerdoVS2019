@@ -13,6 +13,13 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 ---
 
+## 2026-12-09 - POS: el modal Expendios mostraba cantidades y totales corridos (0,600 kg como 6,000)
+
+- **Sintoma**: en Ventas > POS > Expendios, una línea de 0,600 kg y $ 5.500,20 se veía como 6,000 kg y $ 55.002,00; otra mostraba $ 8.250.300.000.000.001,00. Al cargar el expendio a la venta los valores salían bien.
+- **Causa**: `VentasController.ToDecimal` pasaba el número de la base por texto con la cultura del servidor (es-AR: `"0,6"`) y lo releía primero como invariante con `NumberStyles.Any`, donde la coma separa miles. `PersonasController.LeerFloat` (bonificación del listado de Personas, que hoy no se muestra) tenía lo mismo. Solo pasa con cultura de coma decimal; `deploy/luden/docker-compose.yml` fija `LC_ALL: es_AR.UTF-8` (PENDIENTE: no comprobado en la VPS).
+- **Verificaciones**: `dotnet test WebCore.Tests --filter NumeroDesdeBase` (corre en es-AR; con la lógica anterior fallaba).
+- **Resolucion**: los dos usan `WebCore/Helpers/NumeroDesdeBase.ADecimal`, que convierte los números sin pasar por texto. Un número que viene de un `DataRow` se convierte así, nunca con `ToString()` + `TryParse`. PENDIENTE de desplegar y de ver en pantalla.
+
 ## 2026-12-08 - VPS luden: despues de publicar, el login se veia con los estilos anteriores
 
 - **Sintoma**: recien publicado, `carnisys.com` entrega la pagina nueva pero `Content/css/carnisys-login.css` viejo (cabecera `cf-cache-status: HIT`); con `?v=algo` devuelve el nuevo.

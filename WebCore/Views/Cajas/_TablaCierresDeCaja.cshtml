@@ -17,15 +17,17 @@
         return DateTime.TryParse(Valor(row, columna), out fecha) ? fecha.ToString("dd/MM/yyyy HH:mm") : Valor(row, columna);
     }
 
+    // Numero de una celda sin pasarlo por texto (docs/DECISIONS.md 2026-12-09). false si la columna no existe o no hay valor.
+    bool Numero(DataRow row, string columna, out decimal numero)
+    {
+        numero = 0m;
+        return row != null && row.Table.Columns.Contains(columna)
+            && WebCore.Helpers.NumeroDesdeBase.TryADecimal(row[columna], out numero);
+    }
+
     string FormatearMonto(DataRow row, string columna)
     {
-        decimal monto;
-        string valor = Valor(row, columna);
-        if (decimal.TryParse(valor, NumberStyles.Any, CultureInfo.CurrentCulture, out monto) ||
-            decimal.TryParse(valor, NumberStyles.Any, CultureInfo.InvariantCulture, out monto))
-            return monto.ToString("N2");
-
-        return valor;
+        return Numero(row, columna, out decimal monto) ? monto.ToString("N2") : Valor(row, columna);
     }
 
     // Avisos del cierre (2026-10-06, ver docs/DECISIONS.md "Cambios en cajas cerradas y reapertura"): cantidad de
@@ -55,16 +57,14 @@
         string fecha = Valor(row, "Conteo_Cajero_Fecha");
         string cuando = DateTime.TryParse(fecha, out DateTime f) ? f.ToString("dd/MM/yyyy HH:mm") : "";
 
-        if (!decimal.TryParse(Valor(row, "Conteo_Cajero"), NumberStyles.Any, CultureInfo.CurrentCulture, out decimal conteo)
-            && !decimal.TryParse(Valor(row, "Conteo_Cajero"), NumberStyles.Any, CultureInfo.InvariantCulture, out conteo))
+        if (!Numero(row, "Conteo_Cajero", out decimal conteo))
             return ("Cargado por el encargado", "badge-secondary", "El cajero no cargó su cierre.");
 
         string conteoTxt = conteo.ToString("N2");
         string encabezado = "El cajero declaró $ " + conteoTxt + (cuando != "" ? " (" + cuando + ")" : "");
         string detalleTooltip = string.IsNullOrWhiteSpace(detalle) ? encabezado : encabezado + "\n" + detalle;
 
-        bool hayCierre = decimal.TryParse(Valor(row, "Caja_Cierre"), NumberStyles.Any, CultureInfo.CurrentCulture, out decimal cierre)
-            || decimal.TryParse(Valor(row, "Caja_Cierre"), NumberStyles.Any, CultureInfo.InvariantCulture, out cierre);
+        bool hayCierre = Numero(row, "Caja_Cierre", out decimal cierre);
 
         return hayCierre && Math.Abs(cierre - conteo) < 0.005m
             ? ("Ingresado por el cajero", "badge-success", detalleTooltip)

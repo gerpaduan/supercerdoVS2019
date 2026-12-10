@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-09 - Corregido: cantidades y totales corridos en el modal Expendios del POS
+
+- Los números de la base se convierten sin pasar por texto (`WebCore/Helpers/NumeroDesdeBase`); causa y detalle en `docs/07-operacion-y-soporte/incidencias-frecuentes.md`.
+- **Verificado:** `dotnet test WebCore.Tests` 515/515. **Pendiente:** verlo en pantalla y desplegar.
+- Regla nueva (`docs/DECISIONS.md` 2026-12-09) aplicada también a Inicio, Cajas (controlador y vistas de egresos y cierres) y Stock, que leían el número por texto sin llegar a fallar.
+
 ## 2026-12-08 (f) - Egresos de caja: marcar atendido, historial, eliminación y vista compacta en el celular
 
 - **Cambio:** los tipos de egreso pueden marcarse **Requiere atención**; sus egresos muestran **Marcar atendido** (filtro *Atención* y cartel *Sin atender: N en total*). Historial de cambios en el detalle y en Actividades. Los administradores eliminan egresos sin compra ni cuenta corriente (quedan en Registros eliminados). En el celular, filtros plegados como Movimientos; fechas con hora sin segundos. Ver docs/DECISIONS.md (2026-12-08 (d)).

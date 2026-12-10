@@ -2080,15 +2080,10 @@ namespace WebCore.Controllers
 
         private bool TieneMovimientoCaja(DataRow row)
         {
-            decimal monto;
-            string valor = ValorString(row, "Monto");
-            if (decimal.TryParse(valor, NumberStyles.Any, CultureInfo.CurrentCulture, out monto) ||
-                decimal.TryParse(valor, NumberStyles.Any, CultureInfo.InvariantCulture, out monto))
-            {
-                return monto != 0;
-            }
-
-            return false;
+            return row != null
+                && row.Table.Columns.Contains("Monto")
+                && WebCore.Helpers.NumeroDesdeBase.TryADecimal(row["Monto"], out decimal monto)
+                && monto != 0;
         }
 
         private decimal CalcularTotalGastosCaja(DataTable dt)
@@ -2102,9 +2097,7 @@ namespace WebCore.Controllers
                 if (!EsGastoCaja(row) && !(EsPagoCobro(row) && TieneMovimientoCaja(row)))
                     continue;
 
-                decimal monto;
-                if (decimal.TryParse(Convert.ToString(row["Monto"]), NumberStyles.Any, CultureInfo.CurrentCulture, out monto) ||
-                    decimal.TryParse(Convert.ToString(row["Monto"]), NumberStyles.Any, CultureInfo.InvariantCulture, out monto))
+                if (WebCore.Helpers.NumeroDesdeBase.TryADecimal(row["Monto"], out decimal monto))
                 {
                     total += monto;
                 }

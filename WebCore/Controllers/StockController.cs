@@ -1752,9 +1752,9 @@ namespace WebCore.Controllers
                     if (!int.TryParse(Convert.ToString(row["idCorte"]), out idCorte) || idCorte <= 0)
                         continue;
 
-                    float diferencia;
-                    if (!TryParseFloatFlexible(Convert.ToString(row["Dif."]), out diferencia))
+                    if (!WebCore.Helpers.NumeroDesdeBase.TryADecimal(row["Dif."], out decimal diferenciaBase))
                         throw new Exception("No se pudo interpretar la diferencia de uno de los productos.");
+                    float diferencia = (float)diferenciaBase;
 
                     var cortePorCompra = new Entidades.CortePorCompra
                     {
@@ -2181,14 +2181,10 @@ namespace WebCore.Controllers
             {
                 if (!string.IsNullOrWhiteSpace(columna)
                     && row.Table.Columns.Contains(columna)
-                    && row[columna] != DBNull.Value)
+                    && row[columna] != DBNull.Value
+                    && WebCore.Helpers.NumeroDesdeBase.TryADecimal(row[columna], out decimal valor))
                 {
-                    float valor;
-                    if (float.TryParse(Convert.ToString(row[columna]), NumberStyles.Any, CultureInfo.CurrentCulture, out valor)
-                        || float.TryParse(Convert.ToString(row[columna]), NumberStyles.Any, CultureInfo.InvariantCulture, out valor))
-                    {
-                        return valor;
-                    }
+                    return (float)valor;
                 }
             }
 

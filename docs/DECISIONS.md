@@ -1,3 +1,10 @@
+## 2026-12-09 - Regla: los números que vienen de la base se convierten sin pasarlos por texto (`NumeroDesdeBase`)
+
+- **Regla (WebCore):** un número con decimales leído de la base (`DataRow`) se convierte con `NumeroDesdeBase.ADecimal` / `TryADecimal`, nunca con `ToString()` o `Convert.ToString` + `Parse`. Ejemplo: `NumeroDesdeBase.ADecimal(row["total"])`, no `decimal.TryParse(row["total"].ToString(), ...)`. Enteros y fechas quedan fuera de la regla.
+- **Por qué:** el mismo error apareció dos veces (modal Expendios del POS y bonificación de Personas): con el servidor en es-AR, 0,6 se escribía «0,6» y se releía como 6 (CLAUDE.md §5.1).
+- **Alternativas descartadas:** releer con la cultura del servidor (funciona solo mientras escritura y lectura usen la misma, que es lo que falló); poner el servidor en cultura invariante (cambiaría el formato de fechas e importes en pantalla).
+- **Aplicada** (usuario, 2026-12-09) a todos los casos encontrados en WebCore: Ventas, Personas, Inicio, Cajas (controlador y las vistas de egresos y cierres) y Stock.
+
 ## 2026-12-08 (d) - Egresos de caja: atencion, historial y eliminacion
 
 **Pedido (del usuario):** controlar que alguien se haya ocupado de ciertos egresos (el dinero queda en un cajón hasta que pasa el responsable), tener historial de cambios a la vista de los administradores, y que estos puedan eliminar egresos sin vinculación. Además, vista compacta en el celular como Movimientos, sin perder el filtro por hora.

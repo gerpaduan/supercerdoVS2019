@@ -104,13 +104,10 @@
 
     string Monto(DataRow row)
     {
-        decimal monto;
-        string valor = Valor(row, "Monto");
-        if (decimal.TryParse(valor, NumberStyles.Any, CultureInfo.CurrentCulture, out monto) ||
-            decimal.TryParse(valor, NumberStyles.Any, CultureInfo.InvariantCulture, out monto))
+        if (row.Table.Columns.Contains("Monto") && WebCore.Helpers.NumeroDesdeBase.TryADecimal(row["Monto"], out decimal monto))
             return monto.ToString("N2");
 
-        return valor;
+        return Valor(row, "Monto");
     }
 
     string Id(DataRow row)
@@ -362,10 +359,7 @@
     {
         foreach (DataRow row in Model.Rows)
         {
-            decimal monto;
-            string valor = Convert.ToString(row["Monto"]) ?? "";
-            if (decimal.TryParse(valor, NumberStyles.Any, CultureInfo.CurrentCulture, out monto) ||
-                decimal.TryParse(valor, NumberStyles.Any, CultureInfo.InvariantCulture, out monto))
+            if (WebCore.Helpers.NumeroDesdeBase.TryADecimal(row["Monto"], out decimal monto))
             {
                 total += monto;
             }

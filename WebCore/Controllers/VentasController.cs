@@ -5165,15 +5165,8 @@ namespace WebCore.Controllers
             return int.TryParse(value.ToString(), out result) ? result : 0;
         }
 
-        private decimal ToDecimal(object value)
-        {
-            if (value == null || value == DBNull.Value) return 0m;
-            decimal result;
-            return decimal.TryParse(value.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out result)
-                || decimal.TryParse(value.ToString(), NumberStyles.Any, CultureInfo.GetCultureInfo("es-AR"), out result)
-                ? result
-                : 0m;
-        }
+        // Numeros de la base sin pasar por texto (ver NumeroDesdeBase: con es-AR se corrian las comas).
+        private decimal ToDecimal(object value) => WebCore.Helpers.NumeroDesdeBase.ADecimal(value);
 
         private DateTime ToDate(object value)
         {

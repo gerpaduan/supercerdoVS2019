@@ -959,10 +959,7 @@ public class HomeController : Controller
             if (!row.Table.Columns.Contains(columna) || row[columna] == DBNull.Value)
                 continue;
 
-            if (decimal.TryParse(Convert.ToString(row[columna]), NumberStyles.Any, CultureInfo.CurrentCulture, out decimal valor))
-                return valor;
-
-            if (decimal.TryParse(Convert.ToString(row[columna]), NumberStyles.Any, CultureInfo.InvariantCulture, out valor))
+            if (WebCore.Helpers.NumeroDesdeBase.TryADecimal(row[columna], out decimal valor))
                 return valor;
         }
 

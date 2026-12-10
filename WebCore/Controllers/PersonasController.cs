@@ -792,12 +792,8 @@ namespace WebCore.Controllers
             if (row == null || row.Table == null || !row.Table.Columns.Contains(columna) || row[columna] == DBNull.Value)
                 return 0f;
 
-            float valor;
-            return float.TryParse(Convert.ToString(row[columna]), NumberStyles.Any, CultureInfo.InvariantCulture, out valor)
-                || float.TryParse(Convert.ToString(row[columna]), NumberStyles.Any, CultureInfo.GetCultureInfo("es-AR"), out valor)
-                || float.TryParse(Convert.ToString(row[columna]), NumberStyles.Any, CultureInfo.CurrentCulture, out valor)
-                ? valor
-                : 0f;
+            // Sin pasar por texto (ver NumeroDesdeBase): con es-AR una bonificacion de 2,5 se leia como 25.
+            return (float)WebCore.Helpers.NumeroDesdeBase.ADecimal(row[columna]);
         }
     }
 }
