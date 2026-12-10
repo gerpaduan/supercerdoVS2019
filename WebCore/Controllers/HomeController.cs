@@ -427,14 +427,16 @@ public class HomeController : Controller
                     "Content/downloads/Carnisys.Balanza.Agent.exe",
                     "Carnisys.Balanza.Agent.exe",
                     "Instalar: baja el archivo y te guía para abrirlo; se instala solo (sin permisos de administrador), busca la balanza y queda junto al reloj. Si ya lo tenés instalado, Actualizar lo hace el propio agente. Si Windows muestra «Windows protegió su PC», tocá «Más información» y «Ejecutar de todas formas»."),
+                // Desde 2026-12-09 (agente 2.0.0) es un .exe que se instala solo, como el de balanza (antes un zip que corria desde
+                // donde se descomprimia). Lo genera scripts/publicar-agente-impresion.ps1.
                 BuildUtilityItem(
-                    null,
+                    "agente-impresion",
                     "Agente de impresión",
                     "Agente local",
-                    "Permite imprimir tickets desde la terminal local sin depender del servidor web.",
-                    "Content/downloads/CarniSys.PrintAgent.zip",
-                    "CarniSys.PrintAgent.zip",
-                    "Instalar en la terminal donde está conectada la impresora térmica.")
+                    "Imprime los tickets en la impresora térmica de esta PC, sin el cuadro de impresión del navegador.",
+                    "Content/downloads/CarniSys.PrintAgent.exe",
+                    "CarniSys.PrintAgent.exe",
+                    "Instalar: baja el archivo y te guía para abrirlo; se instala solo (sin permisos de administrador), conserva la impresora elegida y queda junto al reloj. Para actualizarlo se instala la versión nueva encima.")
             },
             OtrasUtilidades = new System.Collections.Generic.List<UtilityItemVm>
             {
@@ -455,13 +457,20 @@ public class HomeController : Controller
         return View(model);
     }
 
+    // Descarga del agente de impresion (la usa la calculadora de billetes). Desde 2026-12-09 entrega el instalador .exe; el zip viejo
+    // queda solo como respaldo mientras el .exe no este publicado en el servidor.
     public IActionResult DescargarAgenteImpresion()
     {
-        string path = System.IO.Path.Combine(_env.WebRootPath, "Content", "downloads", "CarniSys.PrintAgent.zip");
-        if (!System.IO.File.Exists(path))
+        string carpeta = System.IO.Path.Combine(_env.WebRootPath, "Content", "downloads");
+        string exe = System.IO.Path.Combine(carpeta, "CarniSys.PrintAgent.exe");
+        if (System.IO.File.Exists(exe))
+            return PhysicalFile(exe, "application/octet-stream", "CarniSys.PrintAgent.exe");
+
+        string zip = System.IO.Path.Combine(carpeta, "CarniSys.PrintAgent.zip");
+        if (!System.IO.File.Exists(zip))
             return NotFound();
 
-        return PhysicalFile(path, "application/zip", "CarniSys.PrintAgent.zip");
+        return PhysicalFile(zip, "application/zip", "CarniSys.PrintAgent.zip");
     }
 
     private UtilityItemVm BuildUtilityItem(string codigo, string nombre, string categoria, string descripcion, string relativePath, string archivoNombre, string notaInstalacion)

@@ -5,7 +5,7 @@ rol: usuario
 modulo: Configuración
 orden: 1
 permiso: ninguno (el ítem Utilidades del menú Configuración lo ve todo usuario; verificado en `Views/Shared/_Layout.cshtml`)
-revisada: 2026-11-24
+revisada: 2026-12-10
 ---
 ## Para qué sirve
 Reúne las herramientas auxiliares que cualquier usuario puede necesitar sin entrar a otra pantalla: el **contador de billetes** y la descarga de los **agentes locales** (impresora y balanza) que se instalan en cada PC.
@@ -30,12 +30,32 @@ Reúne las herramientas auxiliares que cualquier usuario puede necesitar sin ent
 - **Cerrar sesión dentro de una app instalada (desde 2026-11-21):** al volver a ingresar en esa ventana se vuelve a la misma app, no a Inicio (ver [Ingreso al sistema](ayuda:pantalla/Login.Index)).
 - Funciona con Chrome o Edge. PENDIENTE: no se probó la instalación real en producción ni el clic derecho en Chrome real.
 
-## Agentes locales
-Cada tarjeta muestra el agente (impresión, balanza), su versión y un botón **Descargar**; la nota de la tarjeta dice dónde instalarlo. Debajo, el sector **Más herramientas** queda reservado para sumar utilidades.
+## Agentes de esta PC (desde 2026-12-09)
+La tarjeta **Agentes de esta PC** muestra los dos agentes (balanza e impresión), cada uno con un botón que se adapta a tu PC: **Instalar**, **Actualizar** o **Reinstalar** (ver abajo). Debajo, el sector **Más herramientas** queda reservado para sumar utilidades.
+
+### Preparar esta PC (asistente)
+- El botón **Preparar esta PC** (arriba a la derecha de la tarjeta) te guía en 5 pasos cortos. En cualquier paso podés tocar **Salir**.
+  1. **Balanza:** si el agente ya está funcionando lo informa; si no, pregunta «¿Esta PC tiene una balanza conectada?». **Sí, instalar** abre la descarga guiada (la misma de **Instalar**) y espera a que quede instalado; **No, saltar** pasa al paso siguiente.
+  2. **Impresora de tickets:** lo mismo con el agente de impresión.
+  3. **Inicio automático** (solo si quedó algún agente instalado): tocá **Activar**. El navegador pregunta si querés abrir el agente de CarniSys (el nombre que muestra depende del navegador): tildá **«Permitir siempre…»** y tocá **Abrir**. Así, si alguien cierra un agente, CarniSys lo vuelve a abrir al entrar sin preguntar. Si el navegador no pregunta, puede que ya estuviera permitido.
+  4. **Acceso en el escritorio:** **Punto de venta** o **Punto de expendio** abren la ventana chica para instalar esa app (ver «Aplicaciones instalables»); **Saltar** sigue.
+  5. **Resumen:** qué quedó listo, qué se saltó y qué falta (si un agente no se detectó, volvé a intentar con su botón **Instalar**).
+- **Aviso en las otras pantallas:** en una PC con Windows donde nunca se instaló un agente, al entrar a CarniSys aparece abajo a la derecha, una vez por sesión, «¿Esta PC pesa con balanza o imprime tickets? Prepará la PC en 2 minutos». **Preparar esta PC** trae a esta pantalla y abre el asistente; **Esta PC no los usa** no lo vuelve a mostrar en esa PC (en ese navegador). No aparece en celulares ni tablets.
+
+### Los agentes se abren solos (desde 2026-12-09)
+- Una vez instalados, los agentes se abren al prender la PC y además Windows revisa cada 2 minutos que estén abiertos.
+- Si en esta PC ya se usó un agente y al entrar a CarniSys no responde, CarniSys lo abre solo (si en el paso 3 no se tildó «Permitir siempre», el navegador pregunta). Si a los pocos segundos sigue sin responder, aparece abajo a la derecha «El agente de … de esta PC no está abierto» con **Iniciar agentes** (vuelve a intentar) y **Cómo instalarlo** (abre el asistente). Si CarniSys ya intentó abrirlo hace menos de 10 minutos, no vuelve a intentar solo: muestra directamente ese aviso.
+- **Salir** en el menú del ícono del agente (junto al reloj) ahora pregunta antes de cerrar: sin el agente el POS no pesa o no imprime. Aunque lo cierres, se vuelve a abrir solo a los pocos minutos o al entrar a CarniSys. Para quitarlo del todo hay que desinstalarlo (lo hace soporte).
+- Al **Actualizar** un agente que no se actualiza solo (o si falla la actualización automática), la guía espera a que responda la versión nueva antes de decir **Listo** (desde 2026-12-10).
+- PENDIENTE: no se probó con Chrome real que el navegador abra el agente sin un clic (si no lo hace, queda el botón **Iniciar agentes**) ni en una PC con un usuario de Windows sin permisos de administrador.
+
+### Agente de impresión (desde 2026-12-09, versión 2.0.0)
+- Igual que el de balanza: **Instalar** baja `CarniSys.PrintAgent.exe` con la descarga guiada; al abrirlo se instala solo (sin permisos de administrador), cierra la versión anterior (la del zip), conserva la impresora elegida y queda junto al reloj. Si no había impresora elegida, abre su ventana de configuración.
+- **Actualizar** aparece si la PC tiene la versión anterior (la del zip) o una más vieja que la publicada: abre la misma descarga guiada (este agente todavía no se actualiza solo).
 
 ### Agente de balanza (desde 2026-11-20)
 - **La tarjeta se adapta a tu PC.** Al abrir Utilidades revisa si el agente está instalado en esa computadora y en qué versión, y muestra un solo botón: **Instalar** (no está instalado), **Actualizar** (hay una versión más nueva) o **Reinstalar** (ya está al día).
-- **Instalar:** tocá **Instalar**. Se descarga `Carnisys.Balanza.Agent.exe` y aparece una guía. El navegador no deja ejecutar el archivo solo: abrilo con el botón **Abrir** de la barra de descargas (o desde Descargas). Se abre una ventana azul «Instalar agente de balanza» con cuatro pasos (cerrar la versión anterior, copiar el agente, iniciar solo al prender la PC y buscar la balanza). No pide permisos de administrador. Al terminar dice **Listo**, el agente queda junto al reloj de Windows y la guía de la pantalla lo detecta sola («Agente de balanza instalado»). También podés bajar solo el archivo con **Descargar solo el archivo**.
+- **Instalar:** tocá **Instalar** (o usá **Preparar esta PC**). Se descarga `Carnisys.Balanza.Agent.exe` y aparece una guía. El navegador no deja ejecutar el archivo solo: abrilo con el botón **Abrir** de la barra de descargas (o desde Descargas). Se abre una ventana azul «Instalar agente de balanza» con cuatro pasos (cerrar la versión anterior, copiar el agente, iniciar solo al prender la PC y buscar la balanza). No pide permisos de administrador. Al terminar dice **Listo**, el agente queda junto al reloj de Windows y la guía de la pantalla lo detecta sola («Agente de balanza instalado»). También podés bajar solo el archivo con **Descargar solo el archivo**.
 - **Aviso de Windows:** como el archivo no está firmado digitalmente, Windows puede mostrar «Windows protegió su PC». Tocá **Más información** y después **Ejecutar de todas formas**.
 - **Actualizar:** tocá **Actualizar**. El propio agente baja la versión nueva, comprueba que es auténtica (está firmada por CarniSys) y se reemplaza solo: aparece un cartel de progreso, la ventana azul se abre unos segundos y se cierra sola, y al final dice **Agente actualizado**. No hay que abrir ningún archivo. Conserva el puerto y la marca elegidos. Si la versión instalada es anterior a esta función, o el sistema no está autorizado a actualizarla (por ejemplo una instalación en red local), la pantalla te lo avisa y pasa a la descarga guiada de Instalar. Es una vez: después se actualiza sola.
 - **Si no encuentra la balanza:** se abre la ventana de configuración para elegirla a mano (balanza prendida y con el cable conectado).

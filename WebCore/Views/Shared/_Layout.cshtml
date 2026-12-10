@@ -1149,6 +1149,10 @@
        window.jQuery apenas se ejecuta, no espera a ningun evento de carga. *@
     <script src="~/Scripts/app/print-agent.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/ticket-print.js" asp-append-version="true"></script>
+    @* Agentes locales (2026-12-09): levanta los agentes de balanza/impresion que esta PC ya tuvo (enlace carnisys-agentes://) o sugiere
+       «Preparar esta PC». Aca solo consulta 127.0.0.1 si la PC ya tuvo un agente (ver la cabecera del script). *@
+    <script src="~/Scripts/app/agentes-locales.js" asp-append-version="true"
+            data-url-preparar="@Url.Action("Utilidades", "Home", new { preparar = 1 })"></script>
     @if (WebCore.Helpers.PasskeySettings.Habilitado)
     {
         <script src="~/Scripts/app/passkey.js" asp-append-version="true"></script>

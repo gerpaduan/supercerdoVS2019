@@ -513,6 +513,11 @@
        que en el POS window.CarniSysPrintAgent nunca existia aunque el agente estuviera corriendo. *@
     <script src="~/Scripts/app/print-agent.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/ticket-print.js" asp-append-version="true"></script>
+    @* Agentes locales (2026-12-09): en el POS siempre consulta los agentes al abrir y, si la PC ya los tuvo y no responden, los levanta
+       con el enlace carnisys-agentes://. Ver la cabecera de agentes-locales.js. *@
+    <script src="~/Scripts/app/agentes-locales.js" asp-append-version="true"
+            data-sondear-siempre="true"
+            data-url-preparar="@Url.Action("Utilidades", "Home", new { preparar = 1 })"></script>
 
     <script>
         window.buscarProductoUrl = '@Url.Action("BuscarProducto", "Ventas")';

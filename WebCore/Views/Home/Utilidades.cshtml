@@ -102,40 +102,56 @@
         </div>
     </div>
 
-    <div class="row">
-        @foreach (var item in Model.Agentes)
+    @* Agentes de esta PC (2026-12-09): una tarjeta con «Preparar esta PC» (asistente paso a paso, agentes-preparar-pc.js; tambien se abre
+       solo con ?preparar=1 desde el aviso de agentes-locales.js) y una fila por agente con Instalar / Actualizar / Reinstalar segun lo
+       que detecta agente-instalador.js en esta PC. Puertos y rutas: los del contrato de cada agente (balanza 5100 /status; impresion
+       18777 /status desde 2.0.0 y /health en las versiones anteriores). Ver docs/06-datos-e-integraciones/balanzas-e-impresoras.md. *@
+    @{
+        var datosAgente = new System.Collections.Generic.Dictionary<string, (string Clave, string Titulo, string Api, string Rutas, string Manifiesto, bool Actualizable)>
         {
-            <div class="col-12 col-lg-6 mb-4">
-                <div class="card shadow-sm h-100 border-left-@(item.Disponible ? "success" : "secondary")">
-                    <div class="card-body d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div>
-                                <div class="text-xs font-weight-bold text-uppercase text-muted mb-1">@item.Categoria</div>
-                                <h5 class="mb-1">@item.Nombre</h5>
-                            </div>
+            ["agente-balanza"] = ("balanza", "agente de balanza", "http://127.0.0.1:5100", "/status", "~/Content/downloads/Carnisys.Balanza.Agent.json", true),
+            ["agente-impresion"] = ("impresion", "agente de impresión", "http://127.0.0.1:18777", "/status,/health", "~/Content/downloads/CarniSys.PrintAgent.json", false)
+        };
+    }
+    <div class="card shadow-sm mb-4" id="agentesEstaPc">
+        <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold text-primary">Agentes de esta PC</h6>
+            <button type="button" class="btn btn-primary btn-sm" id="btnPrepararPc">
+                <i class="fas fa-magic mr-1"></i> Preparar esta PC
+            </button>
+        </div>
+        <div class="card-body">
+            <p class="text-muted mb-3">Programas chicos que quedan junto al reloj de Windows y conectan CarniSys con la balanza y la impresora de tickets de esta PC. «Preparar esta PC» te guía paso a paso: instala lo que haga falta, deja que se abran solos y agrega el punto de venta al escritorio. Una vez instalados, se abren solos al prender la PC y, si alguien los cierra, al entrar a CarniSys.</p>
+            <div class="row">
+            @foreach (var item in Model.Agentes)
+            {
+                var tieneDatos = item.Codigo != null && datosAgente.ContainsKey(item.Codigo);
+                var datos = tieneDatos ? datosAgente[item.Codigo] : default;
+                <div class="col-12 col-lg-6 mb-3">
+                    <div class="border rounded p-3 h-100 d-flex flex-column border-left-@(item.Disponible ? "success" : "secondary")">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="mb-1">@item.Nombre</h5>
                             <span class="badge badge-@(item.Disponible ? "success" : "secondary")">@item.Estado</span>
                         </div>
 
-                        <p class="text-muted mb-3">@item.Descripcion</p>
-
-                        <div class="small text-muted mb-1">Archivo: <strong>@item.ArchivoNombre</strong></div>
-                        <div class="small text-muted mb-1">Tamaño: <strong>@item.ArchivoTamano</strong></div>
-                        <div class="small text-muted mb-3">Última actualización: <strong>@item.Version</strong></div>
-
-                        <div class="alert alert-light border small mb-3">
-                            @item.NotaInstalacion
-                        </div>
+                        <p class="text-muted mb-2">@item.Descripcion</p>
+                        <div class="small text-muted mb-2">Archivo: <strong>@item.ArchivoNombre</strong> · @item.ArchivoTamano · actualizado @item.Version</div>
+                        <div class="alert alert-light border small mb-3">@item.NotaInstalacion</div>
 
                         <div class="mt-auto">
-                            @if (item.Disponible && item.Codigo == "agente-balanza")
+                            @if (item.Disponible && tieneDatos)
                             {
-                                @* Instalar / Actualizar / Reinstalar segun lo que detecta utilidades-agente-balanza.js en esta PC. *@
-                                <div id="agenteBalanza"
-                                     data-manifiesto="@Url.Content("~/Content/downloads/Carnisys.Balanza.Agent.json")"
+                                <div class="js-agente-instalador"
+                                     data-clave="@datos.Clave"
+                                     data-titulo="@datos.Titulo"
+                                     data-api="@datos.Api"
+                                     data-rutas="@datos.Rutas"
+                                     data-manifiesto="@Url.Content(datos.Manifiesto)"
+                                     data-actualizable="@(datos.Actualizable ? "true" : "false")"
                                      data-exe="@item.ArchivoUrl"
                                      data-nombre-exe="@item.ArchivoNombre">
-                                    <div id="agenteBalanzaEstado" class="small text-muted mb-2" aria-live="polite">Buscando el agente en esta PC…</div>
-                                    <button type="button" id="btnAgenteBalanza" class="btn btn-primary btn-sm" disabled>
+                                    <div class="small text-muted mb-2 js-agente-estado" aria-live="polite">Buscando el agente en esta PC…</div>
+                                    <button type="button" class="btn btn-primary btn-sm js-agente-boton" id="btnAgente-@datos.Clave" disabled>
                                         <i class="fas fa-download mr-1"></i><span class="agente-btn-texto">Instalar</span>
                                     </button>
                                     <a class="btn btn-link btn-sm" href="@item.ArchivoUrl" download>Descargar solo el archivo</a>
@@ -156,8 +172,9 @@
                         </div>
                     </div>
                 </div>
+            }
             </div>
-        }
+        </div>
     </div>
 
     <div class="card shadow-sm">
@@ -186,7 +203,8 @@
 
 @section Scripts {
     <script src="~/Scripts/app/utilidades-instalar-apps.js" asp-append-version="true"></script>
-    <script src="~/Scripts/app/utilidades-agente-balanza.js" asp-append-version="true"></script>
+    <script src="~/Scripts/app/agente-instalador.js" asp-append-version="true"></script>
+    <script src="~/Scripts/app/agentes-preparar-pc.js" asp-append-version="true"></script>
 }
 
 <style>

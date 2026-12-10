@@ -13,6 +13,9 @@
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Ícono del .exe (Descargas, Escritorio, Explorador). Sale del mismo dibujo que la bandeja:
+         se regenera con Scripts\generar-icono-agente.ps1 -Agente balanza si cambia BrandUi.Dibujar. -->
+    <ApplicationIcon>agente-balanza.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -48,6 +51,10 @@
     <Reference Include="System.Data.DataSetExtensions" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Arranque compartido con el agente de impresion (enlace, vigilante, modo asegurar). -->
+    <Compile Include="..\AgentesComun\ArranqueAgentes.cs">
+      <Link>AgentesComun\ArranqueAgentes.cs</Link>
+    </Compile>
     <Compile Include="ActualizacionClave.cs" />
     <Compile Include="Actualizador.cs" />
     <Compile Include="AgentApplicationContext.cs" />
@@ -80,6 +87,7 @@
   <ItemGroup>
     <None Include="App.config" />
     <None Include="app.manifest" />
+    <None Include="agente-balanza.ico" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

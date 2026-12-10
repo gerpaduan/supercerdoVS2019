@@ -1,13 +1,80 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 
 namespace CarniSys.PrintAgent
 {
+    // Arma el ticket en comandos ESC/POS y lo manda crudo a la impresora (RawPrinterHelper). Tambien arma el ticket de prueba de la
+    // ventana de configuracion y del menu de la bandeja.
     internal static class EscPosTicketPrinter
     {
+        // Columnas de texto por renglon en la letra comun (Font A) de las termicas: 32 en papel de 58 mm, 48 en 80 mm.
+        private const int Columnas58 = 32;
+        private const int Columnas80 = 48;
+
+        // Un ticket a la vez: los pedidos de la web (varias conexiones en paralelo) y la prueba no se mezclan en la impresora.
+        private static readonly object Bloqueo = new object();
+
+        // Imprime el ticket. Si el pedido trae impresora usa esa; si no, la configurada. Lanza InvalidOperationException si no sale.
         public static void Print(TicketPrintRequest request, AgentConfig config)
+        {
+            lock (Bloqueo)
+            {
+                Imprimir(request, config);
+            }
+        }
+
+        // Ticket corto para probar la impresora elegida (sin guardar la configuracion).
+        public static void ImprimirPrueba(string impresora, int ticketMm)
+        {
+            int columnas = ticketMm == 80 ? Columnas80 : Columnas58;
+            string linea = new string('-', columnas);
+            var renglones = new List<string>
+            {
+                Centrar("CarniSys", columnas),
+                Centrar("Prueba de impresión", columnas),
+                linea
+            };
+            renglones.AddRange(Cortar("Impresora: " + impresora, columnas));
+            renglones.Add("Papel: " + (ticketMm == 80 ? 80 : 58) + " mm");
+            renglones.Add("Fecha: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
+            renglones.Add("Agente: versión " + AgentPaths.Version());
+            renglones.Add(linea);
+            renglones.AddRange(Cortar("Si podés leer este ticket, la impresora está lista para CarniSys.", columnas));
+
+            Print(new TicketPrintRequest { PrinterName = impresora, TicketMm = ticketMm, TicketLines = renglones }, null);
+        }
+
+        private static string Centrar(string texto, int columnas)
+        {
+            return texto.Length >= columnas ? texto : new string(' ', (columnas - texto.Length) / 2) + texto;
+        }
+
+        // Corta un texto en renglones del ancho del papel, por palabras (una palabra mas larga que el renglon se parte).
+        private static IEnumerable<string> Cortar(string texto, int columnas)
+        {
+            var renglones = new List<string>();
+            var actual = new StringBuilder();
+            foreach (string palabra in texto.Split(' '))
+            {
+                string resto = palabra;
+                while (resto.Length > columnas)
+                {
+                    if (actual.Length > 0) { renglones.Add(actual.ToString()); actual.Clear(); }
+                    renglones.Add(resto.Substring(0, columnas));
+                    resto = resto.Substring(columnas);
+                }
+                if (actual.Length > 0 && actual.Length + 1 + resto.Length > columnas) { renglones.Add(actual.ToString()); actual.Clear(); }
+                if (actual.Length > 0) actual.Append(' ');
+                actual.Append(resto);
+            }
+            if (actual.Length > 0) renglones.Add(actual.ToString());
+            return renglones;
+        }
+
+        private static void Imprimir(TicketPrintRequest request, AgentConfig config)
         {
             if (request == null)
             {

@@ -6,7 +6,16 @@
     <RootNamespace>CarniSys.PrintAgent</RootNamespace>
     <AssemblyName>CarniSys.PrintAgent</AssemblyName>
     <LangVersion>latest</LangVersion>
+    <!-- 2.0.0: instalador de un solo archivo, carpeta fija, instancia unica, /status, enlace carnisys-agentes y vigilante (2026-12-09). -->
+    <Version>2.1.0</Version>
+    <!-- Ícono del .exe (Descargas, Escritorio, Explorador). Sale del mismo dibujo que la bandeja:
+         se regenera con Scripts\generar-icono-agente.ps1 -Agente impresion si cambia BrandUi.Dibujar. -->
+    <ApplicationIcon>agente-impresion.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Arranque compartido con el agente de balanza (enlace, vigilante, modo asegurar). -->
+    <Compile Include="..\AgentesComun\ArranqueAgentes.cs" Link="AgentesComun\ArranqueAgentes.cs" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Management" />

@@ -15,7 +15,18 @@ namespace CarniSys.PrintAgent
 {
     internal sealed class LocalPrintServer : IDisposable
     {
-        private readonly Action<string> _notify;
+        // Puerto fijo del agente: lo usan ticket-print.js y la deteccion de agentes de WebCore.
+        public const int Puerto = 18777;
+
+        // Timeout de lectura/escritura por conexion. 2026-12-10: Chrome abre conexiones que nunca mandan el pedido (preconexion);
+        // con un solo hilo y sin timeout, una de esas dejaba el agente colgado para siempre. Mismo arreglo que el agente de balanza (2026-11-20).
+        private const int ClienteTimeoutMs = 2000;
+
+        // Las conexiones se atienden en paralelo; la config se guarda de a una (los tickets van de a uno por EscPosTicketPrinter).
+        private readonly object _bloqueoImpresora = new object();
+
+        // Avisa al contexto de la bandeja si cada ticket salio (true) o no (false, con el motivo): colorea el icono.
+        private readonly Action<bool, string, string> _alImprimir;
         private readonly Func<AgentConfig> _getConfig;
         private readonly Action<AgentConfig> _saveConfig;
         private readonly JavaScriptSerializer _serializer;
@@ -23,9 +34,9 @@ namespace CarniSys.PrintAgent
         private bool _running;
         private Thread _worker;
 
-        public LocalPrintServer(Action<string> notify, Func<AgentConfig> getConfig, Action<AgentConfig> saveConfig)
+        public LocalPrintServer(Action<bool, string, string> alImprimir, Func<AgentConfig> getConfig, Action<AgentConfig> saveConfig)
         {
-            _notify = notify;
+            _alImprimir = alImprimir;
             _getConfig = getConfig;
             _saveConfig = saveConfig;
             _serializer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
@@ -33,7 +44,7 @@ namespace CarniSys.PrintAgent
 
         public void Start()
         {
-            _listener = new TcpListener(IPAddress.Loopback, 18777);
+            _listener = new TcpListener(IPAddress.Loopback, Puerto);
             _listener.Start();
             _running = true;
             _worker = new Thread(ListenLoop);
@@ -90,27 +101,44 @@ namespace CarniSys.PrintAgent
                 {
                     client = _listener.AcceptTcpClient();
                 }
-                catch
+                catch (Exception ex)
                 {
                     if (!_running) break;
+                    AgentLog.Warn("HTTP: fallo al aceptar una conexion: " + ex.Message);
                     continue;
                 }
 
-                using (client)
+                client.ReceiveTimeout = ClienteTimeoutMs;
+                client.SendTimeout = ClienteTimeoutMs;
+                ThreadPool.QueueUserWorkItem(AtenderCliente, client);
+            }
+        }
+
+        // Atiende una conexion (en un hilo del ThreadPool). Un pedido que no llega a tiempo corta por ReceiveTimeout y se descarta.
+        private void AtenderCliente(object estado)
+        {
+            var client = (TcpClient)estado;
+            using (client)
+            {
+                try
                 {
+                    HandleClient(client);
+                }
+                catch (IOException ex)
+                {
+                    // Timeout o cliente que corto la conexion (preconexion de Chrome, pestaña cerrada): no hay a quien responder.
+                    AgentLog.Warn("HTTP: conexion descartada: " + ex.Message);
+                }
+                catch (Exception ex)
+                {
+                    AgentLog.Error("HTTP: error atendiendo un pedido.", ex);
                     try
                     {
-                        HandleClient(client);
+                        WriteJson(client.GetStream(), new { ok = false, message = ex.Message }, 500);
                     }
-                    catch (Exception ex)
+                    catch (Exception exRespuesta)
                     {
-                        try
-                        {
-                            WriteJson(client.GetStream(), new { ok = false, message = ex.Message }, 500);
-                        }
-                        catch
-                        {
-                        }
+                        AgentLog.Warn("HTTP: no se pudo enviar el error al cliente: " + exRespuesta.Message);
                     }
                 }
             }
@@ -180,6 +208,14 @@ namespace CarniSys.PrintAgent
                 return;
             }
 
+            // Deteccion del agente (misma forma que el de balanza): la usan Utilidades y agentes-locales.js para saber si esta
+            // instalado y en que version. /health se mantiene igual porque lo usa ticket-print.js.
+            if (path == "/status")
+            {
+                WriteJson(stream, new { ok = true, app = "CarniSys.PrintAgent", version = AgentPaths.Version() });
+                return;
+            }
+
             if (path == "/health")
             {
                 var config = _getConfig();
@@ -234,7 +270,10 @@ namespace CarniSys.PrintAgent
                     PrinterName = req != null ? req.PrinterName : "",
                     TicketMm = req != null && req.TicketMm == 80 ? 80 : 58
                 };
-                _saveConfig(config);
+                lock (_bloqueoImpresora)
+                {
+                    _saveConfig(config);
+                }
                 WriteJson(stream, new { ok = true });
                 return;
             }
@@ -243,8 +282,18 @@ namespace CarniSys.PrintAgent
             {
                 var req = Deserialize<TicketPrintRequest>(body);
                 var config = _getConfig();
-                EscPosTicketPrinter.Print(req, config);
-                _notify("Ticket impreso correctamente.");
+                string impresora = req != null && !string.IsNullOrWhiteSpace(req.PrinterName) ? req.PrinterName : config != null ? config.PrinterName : null;
+                try
+                {
+                    EscPosTicketPrinter.Print(req, config);
+                }
+                catch (Exception ex)
+                {
+                    // Se avisa a la bandeja y se propaga: AtenderCliente lo loguea y responde 500 a la web (que cae al dialogo del navegador).
+                    _alImprimir(false, impresora, ex.Message);
+                    throw;
+                }
+                _alImprimir(true, impresora, null);
                 WriteJson(stream, new { ok = true });
                 return;
             }
@@ -276,6 +325,8 @@ namespace CarniSys.PrintAgent
                 "Access-Control-Allow-Origin: *\r\n" +
                 "Access-Control-Allow-Headers: Content-Type\r\n" +
                 "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n" +
+                // Chrome pide este permiso para que un sitio publico (https) hable con 127.0.0.1 (Private Network Access).
+                "Access-Control-Allow-Private-Network: true\r\n" +
                 "Content-Length: " + bodyBytes.Length + "\r\n" +
                 "Connection: close\r\n\r\n";
 

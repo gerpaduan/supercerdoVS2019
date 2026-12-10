@@ -277,9 +277,22 @@ namespace Carnisys.Balanza.Agent
             RestartServerIfNeeded(previous, _config);
         }
 
+        // «Salir» desde la bandeja pide confirmacion: cerrar el agente deja al POS sin peso. El cierre que pide el instalador
+        // (evento Salir) no pasa por aca.
         private void OnExit(object sender, EventArgs e)
         {
-            ExitThread();
+            var respuesta = MessageBox.Show(
+                "Si cerrás el agente, el POS no va a poder pesar con la balanza.\n\n" +
+                "Se vuelve a abrir solo en unos minutos o al abrir CarniSys.\n\n¿Cerrar igual?",
+                "CarniSys Balanza",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2);
+            if (respuesta == DialogResult.Yes)
+            {
+                AgentLog.Info("Cerrado por el usuario desde la bandeja.");
+                ExitThread();
+            }
         }
 
         protected override void ExitThreadCore()

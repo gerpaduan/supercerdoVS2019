@@ -13,12 +13,26 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 ---
 
+## 2026-12-10 - El agente de impresión deja de responder (ticket-print.js imprime con el diálogo del navegador) aunque el proceso sigue abierto
+- **Síntoma**: `curl http://127.0.0.1:18777/status` no contesta (timeout), el proceso `CarniSys.PrintAgent` está vivo y `netstat` muestra varias conexiones a 18777 en `CLOSE_WAIT`/`ESTABLISHED`.
+- **Causa**: `LocalPrintServer` atendía una conexión por vez y sin timeout de lectura; Chrome abre conexiones de preconexión que nunca mandan el pedido, y la primera de esas dejaba al agente esperando para siempre. Se volvió frecuente al consultar el agente desde toda la app (`agentes-locales.js`).
+- **Fix**: agente de impresión 2.0.0 recompilado 2026-12-10: cada conexión en el ThreadPool con timeout de 2 s (igual que el de balanza desde 2026-11-20) y los tickets a la impresora de a uno (`lock`). Probado: con 3 conexiones mudas abiertas `/status` responde en 57 ms. Instalar el .exe publicado; mientras tanto, cerrar y abrir el agente lo destraba.
+
 ## 2026-12-09 - POS: el modal Expendios mostraba cantidades y totales corridos (0,600 kg como 6,000)
 
 - **Sintoma**: en Ventas > POS > Expendios, una línea de 0,600 kg y $ 5.500,20 se veía como 6,000 kg y $ 55.002,00; otra mostraba $ 8.250.300.000.000.001,00. Al cargar el expendio a la venta los valores salían bien.
 - **Causa**: `VentasController.ToDecimal` pasaba el número de la base por texto con la cultura del servidor (es-AR: `"0,6"`) y lo releía primero como invariante con `NumberStyles.Any`, donde la coma separa miles. `PersonasController.LeerFloat` (bonificación del listado de Personas, que hoy no se muestra) tenía lo mismo. Solo pasa con cultura de coma decimal; `deploy/luden/docker-compose.yml` fija `LC_ALL: es_AR.UTF-8` (PENDIENTE: no comprobado en la VPS).
 - **Verificaciones**: `dotnet test WebCore.Tests --filter NumeroDesdeBase` (corre en es-AR; con la lógica anterior fallaba).
 - **Resolucion**: los dos usan `WebCore/Helpers/NumeroDesdeBase.ADecimal`, que convierte los números sin pasar por texto. Un número que viene de un `DataRow` se convierte así, nunca con `ToString()` + `TryParse`. PENDIENTE de desplegar y de ver en pantalla.
+
+## 2026-12-09 - El agente de balanza o de impresión no está levantado (el POS pasa a carga manual o imprime con el diálogo del navegador)
+
+- **Sintoma**: el POS dice «Agente no detectado» o los tickets salen por el diálogo de impresión del navegador; no hay ícono del agente junto al reloj.
+- **Causa probable**: alguien eligió «Salir»; el agente de impresión del zip viejo corría desde una carpeta que Windows limpió (Descargas, temporal); el inicio estaba desactivado en Administrador de tareas › Inicio; otro usuario de Windows.
+- **Verificaciones**: `http://127.0.0.1:5100/status` (balanza) y `http://127.0.0.1:18777/status` (impresión, 2.0.0+); `schtasks /Query /TN "CarniSys\Vigilante de agentes"`; log en `%LocalAppData%\CarniSys\<BalanzaAgent|PrintAgent>\logs`.
+- **Resolucion**: desde 2026-12-09 los agentes se levantan solos (vigilante cada 2 min y enlace `carnisys-agentes://` al abrir CarniSys). Si el agente de impresión es anterior a 2.0.0, instalar el .exe nuevo (`despliegue-y-publicacion.md`, «Agente de impresión»). Detalle: `balanzas-e-impresoras.md`, «Arranque de los agentes».
+
+---
 
 ## 2026-12-08 - VPS luden: despues de publicar, el login se veia con los estilos anteriores
 

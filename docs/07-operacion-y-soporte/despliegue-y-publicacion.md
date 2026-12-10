@@ -1258,8 +1258,29 @@ Ver `docs/DECISIONS.md` 2026-12-07 (f). El aviso al vendedor y la marca de peso 
 2. En cada PC con balanza: Utilidades → tarjeta del agente de balanza → **Instalar** (descarga el `.exe` y guía: Abrir en la barra de descargas; se instala solo, sin administrador, cierra el agente anterior y conserva la configuración) o, si ya tiene un agente con auto-actualización (2.0.0 o posterior), **Actualizar**: el agente se actualiza solo. Si Windows muestra «Windows protegió su PC»: Más información → Ejecutar de todas formas. Si no encuentra la balanza abre la ventana de configuración. Los agentes anteriores a 2.0.0 se pasan a mano una vez.
 3. Verificar en esa PC: el ícono de balanza junto al reloj (verde con la balanza conectada); `http://127.0.0.1:5100/peso` trae `edadMs` < 1000; en Elaborados/Carga el peso cambia solo al poner y sacar mercadería. Versión instalada: «Estado» del menú del ícono o pie de la ventana de configuración (2.0.0).
 4. Rollback: ejecutar el .exe anterior (`cmd /c "git show <commit-anterior>:WebCore/wwwroot/Content/downloads/Carnisys.Balanza.Agent.exe > agente-anterior.exe"`; con `cmd` porque la redirección de PowerShell 5.1 corrompe binarios): como es el instalador, reemplaza al nuevo (los commits anteriores al 2026-11-20 traen un zip con `Instalar-Local.cmd` en vez del .exe).
-5. Desinstalar (no hay desinstalador, PENDIENTE): salir desde el ícono de la bandeja, borrar `%LocalAppData%\CarniSys\BalanzaAgent` y la clave `Carnisys.Balanza.Agent` de `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
+5. Desinstalar: ver «Agentes locales: desinstalar a mano» (más abajo).
 - **PENDIENTE**: no se actualizó ninguna PC todavía (2026-11-20).
+
+## Agente de impresión: instalar o actualizar (2026-12-09, agente 2.0.0)
+
+0. Versión nueva: subir `<Version>` en `PrintAgent/CarniSys.PrintAgent.csproj` y correr `powershell -ExecutionPolicy Bypass -File scripts\publicar-agente-impresion.ps1`; `git add -f WebCore/wwwroot/Content/downloads/CarniSys.PrintAgent.exe WebCore/wwwroot/Content/downloads/CarniSys.PrintAgent.json`, commit.
+1. Deploy normal de WebCore.
+2. En cada PC que imprime tickets: descargar `CarniSys.PrintAgent.exe` desde Utilidades y abrirlo (SmartScreen: Más información → Ejecutar de todas formas). Se instala solo en `%LocalAppData%\CarniSys\PrintAgent`, cierra el agente del zip viejo y conserva la impresora elegida; si no había, abre la configuración. Ejecutar el .exe del zip viejo después de esto lo vuelve a dejar fuera de la carpeta fija: no hacerlo.
+3. Verificar: `http://127.0.0.1:18777/status` trae `"version":"2.0.0"`; `Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run` muestra `CarniSys.PrintAgent` apuntando a `%LocalAppData%\CarniSys\PrintAgent\CarniSys.PrintAgent.exe`; existe `HKCU:\Software\Classes\carnisys-agentes` y `schtasks /Query /TN "CarniSys\Vigilante de agentes"`. Imprimir un ticket de prueba.
+4. Rollback: ejecutar el .exe anterior (igual que el de balanza, con `cmd /c "git show <commit>:... > anterior.exe"`). Las versiones anteriores a 2.0.0 eran un zip: se descomprime y se ejecuta; queda fuera de la carpeta fija.
+- **PENDIENTE**: no se instaló en ninguna PC todavía (2026-12-09).
+
+## Agentes locales: desinstalar a mano (balanza e impresión, 2026-12-09)
+
+No hay desinstalador. Con el vigilante activo, hay que borrar la tarea **primero** (si no, el agente vuelve a los 2 minutos). En PowerShell, como el usuario de Windows del POS:
+
+1. `schtasks /Delete /TN "CarniSys\Vigilante de agentes" /F`
+2. «Salir» en el ícono de cada agente junto al reloj (confirmar «Sí»).
+3. `Remove-Item -Recurse HKCU:\Software\Classes\carnisys-agentes`
+4. `Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name Carnisys.Balanza.Agent, CarniSys.PrintAgent`
+5. Borrar `%LocalAppData%\CarniSys\BalanzaAgent` y/o `%LocalAppData%\CarniSys\PrintAgent` (se pierde su `config.json`).
+
+Si se desinstala uno solo, no borrar la tarea ni el enlace: el agente que queda los vuelve a registrar apuntando a sí mismo cuando el exe del otro ya no existe.
 
 ## Redeploy WebCore + 1 script SQL en Servidor SM -- 2026-11-27 (commit `5702f0b0`, corrido por el usuario)
 

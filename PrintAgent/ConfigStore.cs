@@ -6,12 +6,17 @@ namespace CarniSys.PrintAgent
 {
     internal static class ConfigStore
     {
-        private static readonly string BasePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "CarniSys",
-            "PrintAgent");
+        // Misma carpeta donde se instala el agente (%LocalAppData%\CarniSys\PrintAgent, o la de prueba): la configuracion de las
+        // versiones en zip ya vivia ahi, asi que se conserva al pasar al instalador.
+        private static string BasePath
+        {
+            get { return AgentPaths.Carpeta; }
+        }
 
-        private static readonly string ConfigPath = Path.Combine(BasePath, "config.json");
+        private static string ConfigPath
+        {
+            get { return Path.Combine(BasePath, "config.json"); }
+        }
 
         public static AgentConfig Load()
         {
