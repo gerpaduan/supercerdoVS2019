@@ -939,6 +939,9 @@
         };
     </script>
 <script src="@Url.Content("~/Scripts/app/money-input-mask.js")" asp-append-version="true"></script>
+@* Lo usa el formulario de Tipos Egresos (modal cargado por AJAX), que no puede traerlo el mismo: sin esto
+   el boton Modificar no hace nada. *@
+<script src="@Url.Content("~/Scripts/app/edit-readonly.js")" asp-append-version="true"></script>
 <script src="@Url.Content("~/Scripts/app/egresos-caja.js")" asp-append-version="true"></script>
 <script src="@Url.Content("~/Scripts/app/egresos-atencion.js")" asp-append-version="true"></script>
 }

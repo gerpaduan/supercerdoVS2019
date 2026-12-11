@@ -33,7 +33,8 @@
     </div>
 
     <div class="d-flex justify-content-between align-items-center">
-        <button type="button" class="btn btn-outline-secondary" id="btnVolverTiposEgresoCaja">
+        @* data-edit-readonly-ignore: Volver no edita nada, tiene que seguir activo con el tipo en solo lectura. *@
+        <button type="button" class="btn btn-outline-secondary" id="btnVolverTiposEgresoCaja" data-edit-readonly-ignore="true">
             Volver
         </button>
         <div>
@@ -53,7 +54,8 @@
     </div>
 </form>
 
-<script src="@Url.Content("~/Scripts/app/edit-readonly.js")" asp-append-version="true"></script>
+@* Este parcial entra por AJAX y renderConScripts (egresos-caja.js) solo ejecuta scripts en linea: edit-readonly.js
+   se carga en la pantalla que lo hospeda (EgresosCaja.cshtml). *@
 <script>
     (function () {
         if (window.EgresosCaja && typeof window.EgresosCaja.bindTipoForm === "function") {

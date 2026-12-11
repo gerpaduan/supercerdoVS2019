@@ -13,6 +13,12 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 ---
 
+## 2026-12-10 - Egresos de caja: en Tipos Egresos, el botón Modificar no hacía nada
+
+- **Síntoma:** al editar un tipo de egreso se abre el formulario, pero tocar **Modificar** no hace nada y no aparece **Guardar cambios**.
+- **Causa:** `EgresosCaja.cshtml` no cargaba `edit-readonly.js`; el `<script src>` estaba en el parcial `_AddOrEditTipoEgresoCaja`, y `renderConScripts` (`egresos-caja.js`) solo ejecuta scripts en línea.
+- **Fix:** la pantalla carga `edit-readonly.js` y **Volver** queda excluido del solo lectura. Un script que necesite un parcial cargado por AJAX va en la pantalla que lo hospeda. PENDIENTE de publicar.
+
 ## 2026-12-10 - El POS muestra una tara distinta de la de la balanza (quedó sumada o vieja)
 
 - **Síntoma:** «La balanza tiene una tara de 1,595 kg» (y esa tara en cada renglón del carrito) cuando la real es 1,040 kg.

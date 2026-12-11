@@ -5,7 +5,7 @@ rol: usuario
 modulo: Caja
 orden: 1
 permiso: EgresoCaja.VerEgresosCaja (ver el listado y marcar atendido) / EgresoCaja.AddOrEditEgresoCaja (cargar). Desde el POS no pide el permiso de carga. Eliminar: solo administradores
-revisada: 2026-12-08
+revisada: 2026-12-10
 ---
 
 ## Para qué sirve
@@ -18,6 +18,9 @@ Registrar la **salida de dinero de la caja** (gastos, retiros, etc.) y consultar
 4. **Cargar en Lote** (interruptor a la izquierda de **Guardar egreso**, solo en un egreso nuevo): con el interruptor prendido, al guardar **no** se abre el comprobante ni se cierra la ventana; aparece un aviso corto («Egreso guardado») y vuelve el formulario vacío para el próximo, con la **fecha y hora del último egreso cargado** y el cursor en **Sucursal** (si el formulario la muestra) o, si no, en **Fecha**. Para terminar, cerrá la ventana. Los egresos cargados en lote se pueden imprimir después desde el listado. El interruptor vuelve a quedar apagado cada vez que abrís **Nuevo Egreso**. **PENDIENTE:** el recorrido completo no se probó todavía en el navegador.
 5. El formulario de nuevo egreso y el de **Calcular comisiones electrónicas** usan letra y campos compactos (mismo tamaño que el resto de las pantallas).
 6. **Calcular comisiones electrónicas** tiene dos filas de campos: **Sucursal, Desde, Hasta y Fecha del egreso**; y debajo **Tipo de egreso, % para todas, Aplicar y Recalcular**. Si tu usuario tiene sucursal fija, el campo Sucursal muestra el nombre sin desplegable. **PENDIENTE:** el aspecto en pantalla no se verificó todavía en el navegador.
+
+## Tipos de egreso
+Con **Tipos Egresos** se ve la lista y se crean tipos (**Nuevo**). **Editar** (o doble clic en la fila) abre el tipo **en solo lectura**: tocá **Modificar** para cambiarlo y después **Guardar cambios**. **Volver** regresa a la lista. Los tipos marcados **Sistema** no se editan ni se eliminan.
 
 ## Marcar atendido (desde 2026-12-08)
 Sirve para controlar que alguien se haya ocupado de un egreso (por ejemplo, que se retiró el dinero guardado en el cajón).
