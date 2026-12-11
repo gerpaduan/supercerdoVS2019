@@ -39,11 +39,20 @@ function Stop-WebCore {
     if ($SinTareas) { return }
     Disable-ScheduledTask -TaskName $TareaWatchdog | Out-Null
     Stop-ScheduledTask -TaskName $TareaApp
-    # La tarea no siempre mata el proceso: se cierra el WebCore.exe que corre desde la carpeta de destino.
-    Get-Process -Name WebCore -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -and $_.Path.StartsWith($Destino + '\', [StringComparison]::OrdinalIgnoreCase) } |
-        Stop-Process -Force
-    Start-Sleep -Seconds 3
+    # La tarea no siempre mata el proceso: se cierra el WebCore.exe que corre desde la carpeta de destino. Se busca por
+    # CIM (2026-12-11): el proceso corre como SYSTEM y Get-Process puede devolverle la ruta vacia; con eso no se cerraba
+    # y la copia fallaba con WebCore.dll/WebCore.exe en uso (ver docs/07-operacion-y-soporte/incidencias-frecuentes.md).
+    $prefijo = $Destino.TrimEnd('\') + '\'
+    foreach ($intento in 1..15) {
+        $vivos = @(Get-CimInstance Win32_Process -Filter "Name='WebCore.exe'" |
+            Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($prefijo, [StringComparison]::OrdinalIgnoreCase) })
+        if ($vivos.Count -eq 0) { break }
+        $vivos | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 2
+    }
+    if ($vivos.Count -gt 0) { throw "WebCore.exe sigue corriendo (Id $($vivos.ProcessId -join ', ')): no se pudo detener" }
+    # Margen para que Windows suelte los archivos del proceso cerrado.
+    Start-Sleep -Seconds 2
 }
 
 function Start-WebCore {
@@ -125,7 +134,8 @@ try {
 }
 catch {
     Write-Host "FALLO: $($_.Exception.Message). Volviendo a $respaldo" -ForegroundColor Red
-    Stop-WebCore
+    # Aunque no se pueda detener, se sigue: la vuelta atras tiene que terminar y dejar el watchdog encendido.
+    try { Stop-WebCore } catch { Write-Host "  $($_.Exception.Message)" -ForegroundColor Red }
     Invoke-Robocopy @($respaldo, $Destino, '/MIR', '/XD', 'AFIP')
     Start-WebCore
     $volvio = Test-WebCore

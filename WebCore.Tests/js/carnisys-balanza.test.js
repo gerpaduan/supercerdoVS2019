@@ -220,3 +220,43 @@ test('status de un agente con la lectura congelada se muestra como no conectada'
     assert.equal(n.vencida, true);
     assert.equal(n.conectada, false);
 });
+
+test('lectura de fondo (POS, 2026-12-11): con la lectura apagada y la balanza conectada, /peso va solo a onPesoFondo', async () => {
+    const env = crearEntorno();
+    const peso = [];
+    const fondo = [];
+    env.api.start({ onPeso: (d) => peso.push(d), onPesoFondo: (d) => fondo.push(d), onStatus: () => { }, onError: () => { } });
+    await env.responderTodo();                     // /status: conectada
+    const timerPeso = env.intervalos[1];
+    timerPeso();
+    await env.responderTodo();
+    assert.equal(fondo.length, 1);
+    assert.equal(peso.length, 0);
+    assert.equal(env.api.lecturaVigente(), null);  // nunca llega a Cantidad ni a la validacion
+    // Con la lectura activa, el fondo no recibe nada (llega por onPeso).
+    env.api.activar();
+    await env.responderTodo();
+    timerPeso();
+    await env.responderTodo();
+    assert.equal(fondo.length, 1);
+    assert.ok(peso.length >= 1);
+});
+
+test('lectura de fondo: no pide /peso si la balanza no esta conectada o si la pantalla no la pidio', async () => {
+    const env = crearEntorno();
+    env.agente.responder = (url) => url.includes('/status') ? { ok: true, conectada: false } : { ok: true, conectada: true, peso: 1 };
+    const fondo = [];
+    env.api.start({ onPesoFondo: (d) => fondo.push(d), onStatus: () => { }, onError: () => { } });
+    await env.responderTodo();
+    env.intervalos[1]();
+    await env.responderTodo();
+    assert.equal(fondo.length, 0);
+    assert.equal(env.agente.pedidos.filter((u) => u.includes('/peso')).length, 0);
+
+    const otro = crearEntorno();
+    otro.api.start({ onStatus: () => { }, onError: () => { } });
+    await otro.responderTodo();
+    otro.intervalos[1]();
+    await otro.responderTodo();
+    assert.equal(otro.agente.pedidos.filter((u) => u.includes('/peso')).length, 0);
+});

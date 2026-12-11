@@ -14,6 +14,8 @@
 //    registra: aviso ambar y pitido de error; se registra igual con la barra espaciadora o el boton «Registrar igual». Tarar de nuevo o mover la bolsa
 //    borra el aviso. Cada advertencia resuelta (confirmada o descartada) va al registro del admin (pos-tara-registro.js).
 //  - 2026-12-11: los dos avisos traen el boton «No hay tara» para borrarla a mano si el sistema no vio que se quito.
+//  - 2026-12-11: con la lectura apagada (manual, producto por unidad) la balanza se sigue leyendo para la tara
+//    (onPesoFondo de carnisys.balanza.js); la tara se ve con la balanza conectada aunque el producto sea por unidad.
 (function (window, $) {
     'use strict';
 
@@ -438,7 +440,8 @@
             }
 
             if (!esPesable(producto)) {
-                options.showNotice('');
+                // Producto por unidad: el pie sigue mostrando la tara de la balanza (2026-12-11; antes se borraba).
+                options.showNotice(textoPieTara());
                 $('#inputCantidad').val('');
                 setInputManual(true);
                 return;
@@ -574,6 +577,17 @@
             pintarAvisoCantidad();
 
             aplicarLectura(data);
+        }
+
+        // Lectura de fondo (2026-12-11): con la lectura apagada (cantidad en manual, producto por unidad) la balanza se sigue
+        // leyendo SOLO para la tara: alimenta el detector y repinta el aviso y el pie. No toca Cantidad, el estado de la
+        // balanza ni el corte automatico.
+        function onPesoFondo(payload) {
+            if (!payload || (window.CarnisysBalanza && window.CarnisysBalanza.estaActiva())) return;
+            var data = normalizar(payload);
+            if (!data || data.conectada !== true || data.tienePesoValido === false) return;
+            alimentarDetectorTara(data);
+            pintarAvisoCantidad();
         }
 
         function validarAntesDeAgregar(productoSeleccionado, cantidad) {
@@ -744,6 +758,7 @@
                         pesoIntervalMs: options.pesoIntervalMs,
                         onStatus: onStatus,
                         onPeso: onPeso,
+                        onPesoFondo: onPesoFondo,
                         onError: function () {
                             if (!state.agenteDetectado) {
                                 setEstado('Agente no detectado', 10, 'bg-danger');

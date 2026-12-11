@@ -13,6 +13,18 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 ---
 
+## 2026-12-11 - Servidor SM: publicar falla con WebCore.dll/WebCore.exe «en uso» y vuelve solo a la versión anterior
+
+- **Síntoma:** `subir-y-publicar-sm.ps1` muestra `ERROR 32 ... siendo utilizado por otro proceso` al copiar `WebCore.dll` y `WebCore.exe`, `robocopy fallo (codigo 11)` y «Version anterior restaurada».
+- **Causa:** `WebCore.exe` corre como `SYSTEM` (tarea `WebCoreApp`) y `Get-Process` no le devolvía la ruta a la sesión SSH, así que `Stop-WebCore` no lo cerraba.
+- **Fix:** `publicar-webcore-sm.ps1` lo busca con `Get-CimInstance Win32_Process` (`ExecutablePath`), espera hasta 30 s a que termine y aborta antes de copiar si sigue vivo. Diagnóstico: listar `WebCore.exe` con usuario y ruta por CIM.
+
+## 2026-12-11 - Taras de balanza: la balanza tiene tara y el POS no muestra la etiqueta
+
+- **Síntoma:** la balanza está tarada y el POS no muestra «La balanza tiene una tara» ni «Tara X kg» (visto con el código vacío o con un producto por unidad).
+- **Causa:** el POS solo pedía el peso con la lectura de balanza activa; en manual (`*`) o con un producto por unidad la apagaba, y una tara puesta en ese momento no se veía (el 0 de después es igual con o sin tara). Además, con un producto por unidad el pie se borraba.
+- **Fix:** lectura de fondo solo para la tara (`onPesoFondo`, 2026-12-11) y el pie conserva la tara. Una tara puesta con el POS cerrado sigue sin verse: «No hay tara» o volver a tarar.
+
 ## 2026-12-11 - Taras de balanza: se quitó la tara y el POS la sigue mostrando
 
 - **Síntoma:** la balanza vuelve a 0 desde negativo (tara quitada) y el POS sigue con «La balanza tiene una tara de X kg» y advierte al registrar.

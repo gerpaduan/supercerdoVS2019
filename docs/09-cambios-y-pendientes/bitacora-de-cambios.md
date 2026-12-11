@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-11 - Taras de balanza: el POS ve la tara aunque la cantidad esté en manual o el producto sea por unidad
+
+- **Cambio:** con la balanza conectada, el POS (Ventas y Expendios) sigue leyendo la balanza para la tara aunque la lectura esté apagada; la etiqueta «Tara X kg» del pie ya no se borra con un producto por unidad. `docs/DECISIONS.md` 2026-12-11.
+- **Archivos:** `Scripts/carnisys.balanza.js` (`onPesoFondo`), `app/pos-balanza.js`, `WebCore.Tests/js/carnisys-balanza.test.js`.
+- **Verificado:** pruebas de JavaScript 340/340. **Pendiente:** verlo en el POS con la balanza real y publicarlo en SM.
+
 ## 2026-12-11 - Taras de balanza: la tara quitada se reconoce aunque haya lecturas inestables; botón «No hay tara»
 
 - **Cambio:** el POS y las cargas reconocen que se quitó la tara aunque la balanza marque un instante inestable o el negativo oscile 5 g. Para los casos que no se ven (por ejemplo, cantidad en manual), botón «No hay tara» en el aviso y la etiqueta de tara tocable. `docs/DECISIONS.md` 2026-12-11; incidencia en `docs/07-operacion-y-soporte/incidencias-frecuentes.md`.

@@ -19,7 +19,11 @@
         vigenciaMs: LECTURA_VIGENCIA_MS,
         onPeso: null,
         onStatus: null,
-        onError: null
+        onError: null,
+        // Lectura de fondo (2026-12-11, POS): con la lectura apagada (carga manual, producto por unidad) se sigue pidiendo
+        // /peso y se entrega SOLO a este callback, para que la pantalla no pierda una tara que se pone o se quita en ese
+        // momento. No toca la ultima lectura ni su vigencia: nunca llega a Cantidad. null = sin lectura de fondo.
+        onPesoFondo: null
     };
 
     var mensajes = {
@@ -45,7 +49,9 @@
         pesoEnVuelo: false,
         // Orden de las respuestas: una respuesta mas vieja que la ultima aplicada se descarta (no pisa un peso nuevo con uno viejo).
         pesoSeq: 0,
-        pesoSeqAplicada: 0
+        pesoSeqAplicada: 0,
+        // Un solo /peso de fondo en vuelo (ver onPesoFondo).
+        fondoEnVuelo: false
     };
 
     function normalizeOptions(options) {
@@ -388,6 +394,23 @@
             });
     }
 
+    // Lectura de fondo con la lectura apagada: solo si la pantalla pidio onPesoFondo y el agente informa la balanza conectada.
+    // La respuesta se descarta si mientras tanto se activo la lectura (esa lectura ya llega por onPeso, en orden).
+    function pollPesoFondo() {
+        if (!state.started || !state.options || typeof state.options.onPesoFondo !== 'function') return;
+        if (state.fondoEnVuelo || !state.available || !normalizePayload(state.lastStatus).conectada) return;
+        state.fondoEnVuelo = true;
+        requestJson('GET', sinCache(state.options.baseUrl + '/peso'), null, state.options.timeoutMs)
+            .then(function (data) {
+                state.fondoEnVuelo = false;
+                if (!state.active) safeCallback('onPesoFondo', data);
+            })
+            .catch(function () {
+                // Sin respuesta: la lectura de fondo no avisa nada (el corte de la balanza lo informa /status).
+                state.fondoEnVuelo = false;
+            });
+    }
+
     function startTimers() {
         state.statusTimer = clearTimer(state.statusTimer);
         state.pesoTimer = clearTimer(state.pesoTimer);
@@ -397,7 +420,10 @@
         }, state.options.statusIntervalMs);
 
         state.pesoTimer = window.setInterval(function () {
-            if (!state.active) return;
+            if (!state.active) {
+                pollPesoFondo();
+                return;
+            }
             if (state.pesoEnVuelo) {
                 avisarSiVencio();
                 return;

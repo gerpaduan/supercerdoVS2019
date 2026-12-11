@@ -1220,6 +1220,15 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Rollback:** volver al build anterior; la tabla queda sobrante y el código viejo la ignora (las modificaciones registradas dejan de verse). No hace falta tocar la base.
 - Estado 2026-11-10: **aplicada en la base local** (`carnisys`, como `carnisys_admin`; verificado RLS activo, `carnisys_user`/`cs_admin_pg` solo SELECT/INSERT, segunda corrida sin error). PENDIENTE en la VPS luden.
 
+## Servidor SM con la tara quitada y «No hay tara» -- 2026-12-11 (commit `f577b7be`; paquete `WebCore-sm-20261211b.zip`; PUBLICADO en SM el 2026-12-11 a las 12:23)
+
+- **Estado previo encontrado en SM** (diagnóstico de solo lectura): `C:\WebCore\WebCore.dll` `C2528FF874B4` escrito el 2026-12-11 10:25, respaldo `C:\WebCore_backup_20261211-1030`: el paquete `WebCore-sm-20261211.zip` (`5171ea8d`) ya se había publicado a las 10:30 sin dejarlo anotado acá. San Lorenzo sigue PENDIENTE.
+- **Paquete:** `git archive f577b7be` + `dotnet publish WebCore/WebCore.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false`, sin `App.config`/`WebCore.dll.config`; 124.519.714 bytes, SHA256 `2A36141EE874014D048DD2DAB797E835423F3A64E415018D9DD3FF5D8DA03E29`, `WebCore.dll` `19C7C48F796F`, `web.config` `1A53F7CBEC6C` (sin cambios). Contra `WebCore-sm-20261211.zip` no falta ningún archivo (sobran 6 entradas de carpeta del zip).
+- **Base:** `deploy/servidor-sm/20261211-sql-sm.sql` con `sqlcmd -U sa` (la clave la escribió el usuario): respaldo `SuperCerdo-pre-20261211.bak` (41.081 páginas) y los cuatro controles `OK`.
+- **Código:** `deploy\servidor-sm\subir-y-publicar-sm.ps1 -Zip WebCore-sm-20261211b.zip`. **1.er intento (11:45) falló y volvió solo:** `WebCore.dll`/`WebCore.exe` en uso (robocopy error 32): `publicar-webcore-sm.ps1` buscaba el proceso con `Get-Process`, que no le daba la ruta del `WebCore.exe` que corre como `SYSTEM`, y no lo cerraba. Corregido (busca por CIM, espera hasta 30 s y aborta si sigue vivo; la vuelta atrás no se corta). **2.º intento (12:23):** «Publicado OK», respaldo `C:\WebCore_backup_20261211-1222`.
+- **Verificado desde afuera:** `https://sm.carnisys.com/Login` 200; `Scripts/carnisys-tara.js` y `Scripts/app/pos-balanza.js` servidos con el mismo hash que el commit. PENDIENTE: probar en el POS con la balanza real. (`http://192.168.0.151:5250` no responde desde la LAN: escucha solo en el servidor.)
+- **Rollback:** en SM, como administrador: deshabilitar `WebCoreAppWatchdog`, detener `WebCoreApp` y `WebCore.exe`, `robocopy C:\WebCore_backup_20261211-1222 C:\WebCore /MIR /XD AFIP`, arrancar `WebCoreApp` y habilitar el watchdog. Las columnas nuevas quedan sobrantes.
+
 ## Eliminar ventas (2026-12-10) -- PENDIENTE de desplegar
 
 - **Orden: script de base ANTES que el código.** Sin él, eliminar una venta falla y no borra nada (la restricción de `auditoriaeliminaciones` no admite el módulo `VENTA`); el resto de la app no se ve afectado.
