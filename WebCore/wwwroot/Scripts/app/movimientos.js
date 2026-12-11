@@ -939,10 +939,8 @@
             renderBalanzaStatus(payload);
             registrarChequeoBalanza(normalized.conectada === true);
             // El detector ve todas las lecturas, tambien sin producto o con uno no pesable: la tara se suele poner antes.
-            if (tara) {
-                if ($balanza.is(':checked') && !balanzaManualDesactivada) tara.lectura(normalized);
-                else tara.pausar();
-            }
+            // 2026-12-11: con la balanza conectada la tara se detecta y se muestra siempre, use o no la balanza para los kilos.
+            if (tara) tara.lectura(normalized);
 
             var hayProducto = toInt($productoId.val()) > 0;
             if (!$balanza.is(':checked') || balanzaManualDesactivada || (hayProducto && !productoEsPesable())) {
@@ -993,6 +991,9 @@
                     },
                     onPeso: function (data) {
                         aplicarLecturaBalanza(data);
+                    },
+                    onPesoFondo: function (data) {
+                        if (tara) tara.lecturaFondo(data);
                     },
                     onError: function () {
                         setBalanzaDisponible(false);
@@ -1883,7 +1884,7 @@
                 if (window.CarnisysBalanza) {
                     window.CarnisysBalanza.desactivar();
                 }
-                if (tara) tara.pausar();
+                // La tara se sigue viendo: la lectura de fondo (onPesoFondo) la mantiene al dia.
                 // Al dejar de leer la balanza Kgs. se vacia (no queda el ultimo peso leido para guardar por error).
                 $cantKgs.val('');
                 validarRelacionCantidadKilos();

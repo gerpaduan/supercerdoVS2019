@@ -662,10 +662,11 @@
         try { cfg = JSON.parse(window.localStorage.getItem('carnisys-tara-config') || '{}') || {}; } catch (e) { cfg = {}; }
         if (cfg.avisoHabilitado === false) return null;
         var almacen = null;
-        try { almacen = window.sessionStorage || null; } catch (e) { almacen = null; }
+        try { almacen = window.localStorage || null; } catch (e) { almacen = null; }
         return window.CarnisysTara.create({
             taraMinimaKg: cfg.taraMinimaKg, minutosTaraRecordada: cfg.minutosTaraRecordada,
-            storage: almacen, storageKey: 'carnisys-tara-VENTA' // la misma del POS con conexion en la pestaña
+            // La misma tara que el POS con conexion y las pantallas de carga de la PC (2026-12-11).
+            storage: almacen, storageKey: window.CarnisysTara.CLAVE_COMPARTIDA || 'carnisys-tara-balanza'
         });
     }
     var detectorTara = crearDetectorTara();

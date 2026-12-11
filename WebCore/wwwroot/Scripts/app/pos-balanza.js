@@ -35,10 +35,12 @@
             avisoPintado: null                  // ultimo aviso dibujado (evita rehacer el DOM en cada lectura de 250 ms)
         };
 
-        // sessionStorage de la pestana: la tara guardada sobrevive a la recarga del POS ("Nueva venta", F5). Si el navegador
-        // lo bloquea se sigue sin memoria (solo se pierde la tara guardada tras recargar).
+        // La tara guardada sobrevive a la recarga del POS ("Nueva venta", F5). Si el navegador bloquea el almacenamiento se
+        // sigue sin memoria (solo se pierde la tara guardada tras recargar).
+        // 2026-12-11: localStorage con la clave comun de la balanza (CarnisysTara.CLAVE_COMPARTIDA): la tara es de la balanza de
+        // la PC, asi que la ven igual Ventas, Expendios y las pantallas de carga, en cualquier pestana.
         function almacenamientoPestana() {
-            try { return window.sessionStorage || null; } catch (e) { return null; }
+            try { return window.localStorage || null; } catch (e) { return null; }
         }
 
         // Detector de taras (Scripts/carnisys-tara.js). Sin el script o con el aviso apagado por config, el POS sigue como antes.
@@ -50,9 +52,21 @@
                 ventanaMs: ventanaTaraSegundos * 1000,
                 minutosTaraRecordada: taraCfg.minutosTaraRecordada,
                 storage: almacenamientoPestana(),
-                storageKey: 'carnisys-tara-' + (taraCfg.pantalla || 'VENTA')
+                storageKey: window.CarnisysTara.CLAVE_COMPARTIDA
             })
             : null;
+
+        // Otra pantalla o pestana de la PC cambio la tara: se toma y se repintan el aviso y el pie.
+        if (detectorTara) {
+            window.addEventListener('storage', function (e) {
+                if (e.key !== window.CarnisysTara.CLAVE_COMPARTIDA) return;
+                var resultado = detectorTara.sincronizar();
+                if (!resultado.evento) return;
+                if (state.advertenciaTara) resolverAdvertencia('DESCARTADA');
+                pintarAvisoCantidad();
+                if (state.balanzaConectada) options.showNotice(textoPieTara());
+            });
+        }
         var onAdvertenciaTara = typeof taraCfg.onAdvertencia === 'function' ? taraCfg.onAdvertencia : null;
 
         var mensajes = {
@@ -255,6 +269,22 @@
             state.confirmacionTara = via;
             $('#inputCantidad').trigger($.Event('keydown', { key: 'Enter' }));
             return true;
+        }
+
+        // Archivo de texto con las ultimas lecturas (ms, peso, e/i, tara guardada, evento); ver carnisys-tara.js diagnostico().
+        function descargarDiagnosticoTara() {
+            var encabezado = 'Diagnostico de tara ' + new Date().toISOString() + ' | modo ' + state.modoCantidad
+                + ' | balanza ' + (state.balanzaConectada ? 'conectada' : 'no conectada')
+                + ' | lectura ' + (window.CarnisysBalanza && window.CarnisysBalanza.estaActiva() ? 'activa' : 'de fondo')
+                + ' | tara ' + formatKg(detectorTara.estado().taraKg) + ' kg\nms\tpeso\te/i\ttara\tevento\n';
+            var archivo = new Blob([encabezado + detectorTara.diagnostico() + '\n'], { type: 'text/plain;charset=utf-8' });
+            var enlace = document.createElement('a');
+            enlace.href = URL.createObjectURL(archivo);
+            enlace.download = 'tara-balanza-' + Date.now() + '.txt';
+            document.body.appendChild(enlace);
+            enlace.click();
+            document.body.removeChild(enlace);
+            setTimeout(function () { URL.revokeObjectURL(enlace.href); }, 1000);
         }
 
         // Boton «No hay tara» (2026-12-11): el vendedor avisa que la balanza no tiene tara (la quito con la pantalla sin
@@ -702,6 +732,13 @@
             $(document).on('click.pos-balanza-tara', '.pos-aviso-tara-registrar', function (e) {
                 e.preventDefault();
                 confirmarTara('BOTON');
+            });
+            // Ctrl+Alt+T (2026-12-11): descarga las ultimas lecturas de la balanza y la tara que dedujo el POS, para revisar
+            // una balanza que no se comporta como la Systel de la captura. Solo lectura: no cambia nada.
+            $(document).on('keydown.pos-balanza-tara-diag', function (e) {
+                if (!e.ctrlKey || !e.altKey || String(e.key).toLowerCase() !== 't' || !detectorTara) return;
+                e.preventDefault();
+                descargarDiagnosticoTara();
             });
             // El mousedown no saca el foco de Cantidad (el vendedor sigue con Enter despues de tocar «No hay tara»).
             $(document).on('mousedown.pos-balanza-tara', '.pos-aviso-tara-quitar', function (e) {

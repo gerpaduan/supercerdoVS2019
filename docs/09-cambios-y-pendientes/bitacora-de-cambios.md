@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-11 - Taras de balanza: la tara se ve siempre que la balanza esté conectada, en todas las pantallas
+
+- **Cambio:** sin tara guardada, el negativo quieto del plato vacío se toma como la tara (aunque no se haya visto tarar); el POS, Expendios, las cargas y el POS sin conexión comparten una sola tara por PC; las cargas leen la tara con el ícono de balanza apagado; Ctrl+Alt+T en el POS descarga las últimas lecturas para diagnóstico. `docs/DECISIONS.md` 2026-12-11.
+- **Archivos:** `Scripts/carnisys-tara.js`, `app/pos-balanza.js`, `app/tara-carga.js`, `app/pos-offline-app.js`, `app/movimientos.js`, `app/stock.js`, `app/elaborados-carga.js`, `app/elaborados-rapido.js`, tests `carnisys-tara.test.js` y `tara-carga.test.js`.
+- **Verificado:** pruebas de JavaScript 345/345; arnés con el POS real y balanza simulada (código vacío, manual con `*`, producto por unidad, tara no vista y adoptada al levantar la bolsa). **Pendiente:** publicar en Servidor SM y verlo con la balanza real.
+
 ## 2026-12-11 - Taras de balanza: el POS ve la tara aunque la cantidad esté en manual o el producto sea por unidad
 
 - **Cambio:** con la balanza conectada, el POS (Ventas y Expendios) sigue leyendo la balanza para la tara aunque la lectura esté apagada; la etiqueta «Tara X kg» del pie ya no se borra con un producto por unidad. `docs/DECISIONS.md` 2026-12-11.

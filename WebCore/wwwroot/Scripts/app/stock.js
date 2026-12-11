@@ -2460,10 +2460,8 @@
         renderBalanzaStatus($form, payload);
         registrarChequeoBalanza($form, normalized.conectada === true);
         // El detector ve todas las lecturas, tambien sin producto o con uno no pesable: la tara se suele poner antes.
-        if (state.tara) {
-            if ($form.find('#chkBalanzaLinea').is(':checked') && !state.balanzaDesactivadaManual) state.tara.lectura(normalized);
-            else state.tara.pausar();
-        }
+        // 2026-12-11: con la balanza conectada la tara se detecta y se muestra siempre, use o no la balanza para los kilos.
+        if (state.tara) state.tara.lectura(normalized);
 
         var hayProducto = !!$.trim($form.find('#txtProductoId').val() || '');
         if (!$form.find('#chkBalanzaLinea').is(':checked') || state.balanzaDesactivadaManual || (hayProducto && !esPesableActual($form))) {
@@ -2518,6 +2516,10 @@
             },
             onPeso: function (data) {
                 aplicarLecturaBalanza($form, data);
+            },
+            onPesoFondo: function (data) {
+                var st = getState($form);
+                if (st.tara) st.tara.lecturaFondo(data);
             },
             onError: function () {
                 setBalanzaDisponible($form, false);
@@ -2612,7 +2614,7 @@
     function desactivarBalanzaManual($form) {
         var state = getState($form);
         state.balanzaDesactivadaManual = true;
-        if (state.tara) state.tara.pausar();
+        // La tara se sigue viendo: la lectura de fondo (onPesoFondo) la mantiene al dia.
         $form.find('#chkBalanzaLinea').prop('checked', false);
         // Al dejar de leer la balanza Cantidad se vacia (no queda el ultimo peso leido para guardar por error).
         $form.find('#txtCantKgs').val('');

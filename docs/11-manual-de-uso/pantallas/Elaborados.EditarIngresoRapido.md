@@ -16,6 +16,7 @@ Al abrir un Ingreso rápido o un Desarme **nuevo**, el cursor queda en **Cantida
 ## Tara de la balanza (desde 2026-12-10)
 - Con la balanza tarada, debajo de la cantidad se lee en ámbar «La balanza tiene una tara de 1,040 kg».
 - **Guardar** (o Enter) con tara muestra una advertencia debajo de la cantidad; para guardar igual: **barra espaciadora** o el botón **Registrar igual**. Volver a tarar borra el aviso.
+- **Siempre visible con la balanza conectada (desde 2026-12-11):** el texto aparece aunque el ícono de balanza esté apagado o no haya producto elegido, y es la misma tara que ven el POS y las otras pantallas de la PC. Una tara que la pantalla no vio poner aparece al levantar la bolsa (el visor la marca en negativo).
 - **«No hay tara» (desde 2026-12-11):** si la balanza ya no tiene tara y la pantalla la sigue mostrando, tocá el texto «La balanza tiene una tara de X kg ×» o el botón **No hay tara** de la advertencia: la tara queda en 0.
 - Esta pantalla no guarda la tara: carga una cantidad total y los ingredientes se calculan con la fórmula.
 

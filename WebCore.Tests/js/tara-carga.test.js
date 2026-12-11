@@ -118,3 +118,13 @@ test('«No hay tara» (tocar la etiqueta o el boton): la tara queda en 0, se cie
     assert.deepStrictEqual({ ...e.tara.registrar(true) }, { taraGramos: 0, advertida: false });
     assert.strictEqual(e.tara.quitarTara(), false);   // sin tara no hace nada
 });
+
+// Lectura de fondo (2026-12-11): con el tilde de balanza apagado la pantalla no lee los kilos, pero la tara se sigue viendo.
+test('lecturaFondo: la respuesta cruda del agente pasa por el normalizador y la tara se detecta igual', () => {
+    const e = entorno();
+    e.window.CarnisysBalanzaUtils = { normalize: p => ({ conectada: p.conectada, peso: Number(p.pesoTexto), inestable: !p.estable }) };
+    [1.04, 1.04, 0, 0].forEach(peso => { e.reloj.t += 250; e.tara.lecturaFondo({ conectada: true, pesoTexto: String(peso), estable: true }); });
+    assert.strictEqual(e.ultimo().taraKg, 1.04);
+    e.tara.lecturaFondo({ conectada: false, pesoTexto: '0', estable: true });   // balanza desconectada: se esconde
+    assert.strictEqual(e.ultimo().taraKg, 0);
+});

@@ -409,3 +409,42 @@ test('quitarTara: el operador avisa que no hay tara; queda en 0, se borra del al
     assert.deepEqual(e.registrar(), { regla: '', taraKg: 0 });
     assert.equal(e.det.quitarTara().evento, null);
 });
+
+// Tara que no se vio poner (2026-12-11, Servidor SM): sin tara guardada, el negativo quieto del plato vacio la revela.
+test('sin tara guardada, un negativo quieto (bolsa levantada) se adopta como la tara de la balanza', () => {
+    const e = crear();
+    e.leer(0, 0, '-0.4i', -1.04, -1.04);
+    assert.equal(e.eventos.at(-1), 'TARA');
+    assert.equal(e.det.estado().taraKg, 1.04);
+    e.leer('-0.5i', '0.3i', 0, 0);                 // vuelve a apoyar la bolsa (pasa por intermedios): la tara sigue
+    assert.equal(e.det.estado().taraKg, 1.04);
+});
+
+test('sin tara guardada, un negativo suelto, inestable o de un paso de 5 g no se adopta', () => {
+    const e = crear();
+    e.leer(0, -0.005, -0.005, 0, '-0.3i', '-0.3i', 0, -0.02, 0);
+    assert.equal(e.det.estado().taraKg, 0);
+});
+
+test('sincronizar: la tara que detecta una pantalla la toma otra de la misma PC (misma clave en localStorage)', () => {
+    const almacenamiento = almacen();
+    const reloj = { t: 1000, epoch: 1_800_000_000_000 };
+    const pos = crear({ storage: almacenamiento, storageKey: 'carnisys-tara-balanza' }, reloj);
+    const carga = crear({ storage: almacenamiento, storageKey: 'carnisys-tara-balanza' }, reloj);
+    pos.leer('0.5i', 1.04, 1.04, 0);
+    assert.equal(pos.det.estado().taraKg, 1.04);
+    assert.equal(carga.det.sincronizar().evento, 'TARA');
+    assert.equal(carga.det.estado().taraKg, 1.04);
+    assert.equal(carga.det.sincronizar().evento, null);   // sin cambios no hace nada
+    pos.det.quitarTara();
+    assert.equal(carga.det.sincronizar().evento, 'TARA_BORRADA');
+    assert.equal(carga.det.estado().taraKg, 0);
+});
+
+test('diagnostico: una linea por lectura con peso, estable/inestable, tara guardada y evento', () => {
+    const e = crear({ lecturasDiagnostico: 3 });
+    e.leer('0.5i', 1.04, 1.04, 0);
+    const lineas = e.det.diagnostico().split('\n');
+    assert.equal(lineas.length, 3);
+    assert.equal(lineas.at(-1), '500\t0.000\te\t1.040\tTARA');
+});

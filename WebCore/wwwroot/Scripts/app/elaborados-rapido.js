@@ -380,13 +380,10 @@
             renderBalanzaStatus(payload);
             syncCantidadReadonly();
             registrarChequeoBalanza(normalized.conectada === true);
+            // 2026-12-11: con la balanza conectada la tara se detecta y se muestra siempre, use o no la balanza para los kilos.
             if (tara) {
-                if (usaBalanza()) {
-                    tara.lectura(normalized);
-                    tara.avisarAlPesar(String(config.idCorte || ''));
-                } else {
-                    tara.pausar();
-                }
+                tara.lectura(normalized);
+                if (usaBalanza()) tara.avisarAlPesar(String(config.idCorte || ''));
             }
 
             if (!esPesable() || !$balanza.is(':checked') || state.balanzaDesactivadaManual) {
@@ -591,6 +588,9 @@
                     },
                     onPeso: function (data) {
                         aplicarLecturaBalanza(data);
+                    },
+                    onPesoFondo: function (data) {
+                        if (tara) tara.lecturaFondo(data);
                     },
                     onError: function () {
                         state.balanzaDisponible = false;
@@ -867,7 +867,7 @@
                 if (window.CarnisysBalanza) {
                     window.CarnisysBalanza.desactivar();
                 }
-                if (tara) tara.pausar();
+                // La tara se sigue viendo: la lectura de fondo (onPesoFondo) la mantiene al dia.
                 $alertaBalanza.addClass('d-none').text('');
                 // Al dejar de leer la balanza Cantidad se vacia siempre (no queda el ultimo peso leido para guardar por error).
                 vaciarCantidad();

@@ -19,6 +19,11 @@
 //    cero (estable o no) y llegan dos ceros seguidos con el ultimo estable, se quito la tara. Un valor intermedio (volver a
 //    apoyar la bolsa) o un hueco en las lecturas lo cancela.
 //  - Borrar la tara a mano (2026-12-11): quitarTara(), cuando el operador ve una tara que la balanza no tiene.
+//  - Tara que no se vio poner (2026-12-11): sin tara guardada, un negativo quieto (dos lecturas iguales, desde 10 g) con el
+//    plato vacio ES la tara de la balanza: se adopta (evento TARA). Cubre la tara puesta con la pantalla sin leer o con un
+//    salto a cero que no cumplio la regla 2. Mientras la bolsa siga arriba (visor en 0) no se puede saber.
+//  - Una sola tara por PC (2026-12-11): las pantallas guardan la tara en localStorage con la misma clave y sincronizar() la
+//    toma cuando otra pantalla o pestana la cambia. diagnostico() devuelve las ultimas lecturas (para revisar una balanza).
 //
 // Reglas (ventana unica `ventanaMs`, por defecto 60 s; todo se evalua contra la tara guardada, nunca contra la lectura en vivo):
 //  1. Una tara sirve para UN producto: al registrarlo queda consumida; el siguiente advierte (TARA_CONSUMIDA).
@@ -42,12 +47,16 @@
         toleranciaMesetaKg: 0.006,  // meseta negativa de la tara quitada con inestables: un paso de 5 g de la Systel + margen
         maxHuecoMs: 2000,           // si entre dos lecturas paso mas que esto no se puede decir que hubo un "salto"
         ventanaMs: 60000,           // ventana unica de las reglas de tiempo (BalanzaTara:VentanaTaraSegundos)
-        minutosTaraRecordada: 15,   // cuanto vale la tara guardada en sessionStorage al recargar el POS
-        storage: null,              // { getItem, setItem, removeItem } para sobrevivir a la recarga (sessionStorage)
+        minutosTaraRecordada: 15,   // cuanto vale la tara guardada al abrir o recargar una pantalla
+        storage: null,              // { getItem, setItem, removeItem }: localStorage (compartida entre pantallas) o sessionStorage
+        lecturasDiagnostico: 600,   // cuantas lecturas guarda diagnostico() (~2,5 min a 250 ms)
         storageKey: 'carnisys-tara',
         ahora: null,                // reloj monotonico (ms); por defecto performance.now()
         ahoraEpoch: null            // reloj de pared (ms) solo para la vigencia de lo guardado; por defecto Date.now()
     };
+
+    // Clave unica de la tara en localStorage (2026-12-11): la usan el POS, Expendios, las pantallas de carga y el POS sin conexion.
+    var CLAVE_COMPARTIDA = 'carnisys-tara-balanza';
 
     function relojPorDefecto() {
         return window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now();
@@ -153,6 +162,12 @@
                     valor = redondear3(negativoHondo);
                     persistir();
                 }
+            } else if (!(valor > 0) && continua && !inestable && !previa.inestable && mismoPeso(previa.peso, peso)
+                && -peso >= cfg.negativoMinimoKg) {
+                // 0b) Sin tara guardada y la balanza muestra un negativo quieto: tiene tara y no se vio ponerla. Se adopta.
+                negativoHondo = -peso;
+                cambiarTara(t, -peso);
+                evento = 'TARA';
             }
 
             // 1) Tara borrada: salto de una sola lectura, desde un peso quieto (meseta de 2 lecturas), igual a la tara guardada.
@@ -230,7 +245,45 @@
 
             antePrevia = previa;
             previa = { t: t, peso: peso, inestable: inestable };
+            anotarDiagnostico(t, peso, inestable, evento);
             return { evento: evento };
+        }
+
+        // Ultimas lecturas para revisar una balanza que no se comporta como la Systel de la captura (2026-12-11).
+        var lecturas = [];
+        function anotarDiagnostico(t, peso, inestable, evento) {
+            lecturas.push({ t: Math.round(t), p: peso, i: inestable, ev: evento || '', v: valor });
+            if (lecturas.length > cfg.lecturasDiagnostico) lecturas.shift();
+        }
+
+        // Texto con una lectura por linea: ms desde la primera, peso, e/i (estable/inestable), tara guardada y evento.
+        function diagnostico() {
+            if (!lecturas.length) return '';
+            var t0 = lecturas[0].t;
+            return lecturas.map(function (l) {
+                return (l.t - t0) + '\t' + l.p.toFixed(3) + '\t' + (l.i ? 'i' : 'e') + '\t' + l.v.toFixed(3) + '\t' + l.ev;
+            }).join('\n');
+        }
+
+        // Otra pantalla o pestana de la PC cambio la tara guardada (evento 'storage' de localStorage): se toma su valor.
+        // Devuelve { evento: 'TARA' | 'TARA_BORRADA' | null }.
+        function sincronizar() {
+            if (!cfg.storage) return { evento: null };
+            var guardado = null;
+            try {
+                guardado = JSON.parse(cfg.storage.getItem(cfg.storageKey) || 'null');
+            } catch (e) {
+                guardado = null;
+            }
+            var nuevo = guardado && Number(guardado.v) > 0 ? redondear3(guardado.v) : 0;
+            if (nuevo === valor) return { evento: null };
+            valor = nuevo;
+            tEvento = reloj();
+            consumida = false;
+            negativoDesde = null;
+            candidatoNegativo = null;
+            cerosSeguidos = 0;
+            return { evento: nuevo > 0 ? 'TARA' : 'TARA_BORRADA' };
         }
 
         // Se llama ANTES de agregar una linea pesada en balanza. Devuelve { advertir, regla, taraKg, segundos }.
@@ -295,10 +348,12 @@
             registrarLinea: registrarLinea,
             nuevaVenta: nuevaVenta,
             quitarTara: quitarTara,
+            sincronizar: sincronizar,
+            diagnostico: diagnostico,
             estado: estado,
             config: function () { return cfg; }
         };
     }
 
-    window.CarnisysTara = { create: create };
+    window.CarnisysTara = { create: create, CLAVE_COMPARTIDA: CLAVE_COMPARTIDA };
 })(window);

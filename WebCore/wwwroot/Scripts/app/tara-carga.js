@@ -12,10 +12,12 @@
 //   tara.descartar()                      cambio de producto
 //   tara.pausar()                         se apago o se corto la balanza (esconde la etiqueta hasta la proxima lectura)
 //   tara.quitarTara()                     la balanza no tiene tara (tocar la etiqueta o «No hay tara»; 2026-12-11)
+//   tara.lecturaFondo(payload)            onPesoFondo del cliente de balanza: la tara se ve aunque la pantalla no lea los kilos
 (function (window) {
     'use strict';
 
-    var STORAGE_KEY = 'carnisys-tara-CARGA'; // la tara es la de la balanza: la comparten las pantallas de carga de la pestana
+    // La tara es la de la balanza de la PC: la comparten estas pantallas, el POS y Expendios, en cualquier pestana (2026-12-11).
+    var STORAGE_KEY = (window.CarnisysTara && window.CarnisysTara.CLAVE_COMPARTIDA) || 'carnisys-tara-balanza';
     var ANCHO_ADVERTENCIA_PX = 352;
     var MARGEN_PX = 8;
 
@@ -184,7 +186,7 @@
         var detector = cfg.detector || null;
         if (!detector && window.CarnisysTara && config.avisoHabilitado !== false) {
             var almacen = null;
-            try { almacen = window.sessionStorage || null; } catch (e) { almacen = null; } // bloqueado: sin memoria al recargar
+            try { almacen = window.localStorage || null; } catch (e) { almacen = null; } // bloqueado: sin memoria al recargar
             detector = window.CarnisysTara.create({
                 taraMinimaKg: config.taraMinimaKg,
                 ventanaMs: ventanaSegundos * 1000,
@@ -253,6 +255,23 @@
             pintar();
         }
 
+        // Lectura de fondo (onPesoFondo de carnisys.balanza.js, 2026-12-11): la balanza se sigue leyendo para la tara aunque la
+        // pantalla no la use para los kilos (sin producto, tilde apagado). Recibe la respuesta cruda del agente.
+        function lecturaFondo(payload) {
+            if (!payload || !window.CarnisysBalanzaUtils) return;
+            lectura(window.CarnisysBalanzaUtils.normalize(payload));
+        }
+
+        // Otra pantalla o pestana de la PC cambio la tara (localStorage): se toma y se cierra la advertencia.
+        if (detector && typeof window.addEventListener === 'function') {
+            window.addEventListener('storage', function (e) {
+                if (e.key !== STORAGE_KEY || !detector.sincronizar().evento) return;
+                advertencia = null;
+                confirmada = false;
+                pintar();
+            });
+        }
+
         // Ultimo chequeo antes de agregar. usaBalanza = los kilos de la linea salen de la balanza.
         function antesDeAgregar(usaBalanza) {
             if (!detector || !usaBalanza) return true;
@@ -301,6 +320,7 @@
 
         return {
             lectura: lectura,
+            lecturaFondo: lecturaFondo,
             antesDeAgregar: antesDeAgregar,
             registrar: registrar,
             confirmar: confirmar,

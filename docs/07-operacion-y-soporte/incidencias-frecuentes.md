@@ -11,6 +11,12 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - Verificaciones
 - Resolucion
 
+## 2026-12-11 - Taras de balanza: publicada la lectura de fondo, la etiqueta sigue sin verse en SM
+
+- **Síntoma:** en el POS de Servidor SM, con el código vacío o la cantidad en manual, la balanza tarada y ninguna etiqueta de tara.
+- **Causa probable:** el detector solo reconocía la tara al ver el momento de tarar (peso quieto → 0 quieto); si ese 0 llega inestable, o la tara se puso con la pantalla sin leer, no había forma de saberla.
+- **Fix:** sin tara guardada, el negativo quieto del plato vacío se adopta como tara (se ve al levantar la bolsa); tara compartida entre pantallas (`localStorage` `carnisys-tara-balanza`). **Verificar:** Ctrl+Alt+T en el POS descarga las lecturas reales (peso, e/i, tara, evento) para ver qué marca esa balanza.
+
 ---
 
 ## 2026-12-11 - Servidor SM: publicar falla con WebCore.dll/WebCore.exe «en uso» y vuelve solo a la versión anterior
