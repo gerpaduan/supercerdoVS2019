@@ -35,7 +35,8 @@
         position: fixed;
         left: 0;
         right: 0;
-        bottom: 0;
+        /* arriba de la barra del pie en celular (--menu-pie-alto, menu-pie.css; 0 en escritorio) */
+        bottom: var(--menu-pie-alto, 0px);
         z-index: 1030;
         display: flex;
         flex-wrap: wrap;
@@ -52,7 +53,7 @@
     .ev-barra[hidden] { display: none; }
     .ev-barra .btn { font-size: .8rem; }
     .ev-barra-texto { font-weight: 600; }
-    body.ev-con-barra { padding-bottom: 6rem; }
+    body.ev-con-barra { padding-bottom: calc(6rem + var(--menu-pie-alto, 0px)); }
 </style>
 
 <div id="eliminarVentasToken" class="d-none">@Html.AntiForgeryToken()</div>
