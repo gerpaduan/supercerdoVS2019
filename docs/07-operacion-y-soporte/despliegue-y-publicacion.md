@@ -1220,6 +1220,14 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Rollback:** volver al build anterior; la tabla queda sobrante y el código viejo la ignora (las modificaciones registradas dejan de verse). No hace falta tocar la base.
 - Estado 2026-11-10: **aplicada en la base local** (`carnisys`, como `carnisys_admin`; verificado RLS activo, `carnisys_user`/`cs_admin_pg` solo SELECT/INSERT, segunda corrida sin error). PENDIENTE en la VPS luden.
 
+## Servidor SM con la TARA reconocida aunque la balanza se calle -- 2026-12-11 (commit `e419eaff`; paquete `WebCore-sm-20261211e.zip`; PUBLICADO en SM el 2026-12-11 a las 20:42)
+
+- **Entra:** regla 2c (positivo + 1 a 5 s sin lecturas válidas + 0 estable = tara) y el negativo del plato vacío solo sube la tara. Sacado de la captura real del POS de SM (`WebCore.Tests/js/fixtures/systel-sm-20261211.tsv`). Sin cambios de base.
+- **Paquete:** `git archive e419eaff` + `dotnet publish WebCore/WebCore.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false`, sin `App.config`/`WebCore.dll.config`; 124.530.371 bytes, SHA256 `63ACC2B9CD7302E9C05D1271538D8A6DDC26E34F9036A5E153F4A5E1FB8EFE96`, `WebCore.dll` `8EBDC4D15503`, `web.config` `1A53F7CBEC6C`. Mismas 1262 entradas que `WebCore-sm-20261211d.zip`.
+- **Código:** `deploy\servidor-sm\subir-y-publicar-sm.ps1 -Zip WebCore-sm-20261211e.zip` -> «Publicado OK» al primer intento, respaldo `C:\WebCore_backup_20261211-2042`.
+- **Verificado desde afuera:** `https://sm.carnisys.com/` 200; `carnisys-tara.js` servido con el mismo hash que el commit. PENDIENTE: probar en el POS con la balanza real.
+- **Rollback:** como la sección «tara quitada» más abajo, con `C:\WebCore_backup_20261211-2042` (vuelve a `abe5d50c`).
+
 ## Servidor SM con la tara adoptada y compartida entre pantallas -- 2026-12-11 (commit `abe5d50c`; paquete `WebCore-sm-20261211d.zip`; PUBLICADO en SM el 2026-12-11 a las 20:08)
 
 - **Entra:** sin tara guardada, el negativo quieto del plato vacío se toma como la tara; una sola tara por PC (`localStorage` `carnisys-tara-balanza`) para POS, Expendios, cargas y POS sin conexión; las cargas leen la tara con el ícono de balanza apagado; Ctrl+Alt+T en el POS descarga las últimas lecturas. Sin cambios de base.
