@@ -322,15 +322,66 @@ test('regla del usuario: de positivo a cero de golpe se puso la tara; de negativ
     assert.equal(e.det.estado().taraKg, 1.04);
 });
 
-test('una tara de mas se corrige sola al vaciar el plato (el negativo es la tara real)', () => {
+// Desde 2026-12-11 (captura de SM) el negativo no baja la tara: una tara de mas se corrige con «No hay tara» y levantando la bolsa.
+test('una tara de mas no baja sola con un negativo menor; «No hay tara» y la bolsa levantada la dejan bien', () => {
     const e = crear();
     e.leer('0.3i', 0.555, 0.555, 0);                         // tara de 0,555
     e.leer('-0.3i', '0i', '0.6i', 1.04, 1.04, 0);            // la balanza la borro sin que el POS lo viera y se taro 1,040
     assert.equal(e.det.estado().taraKg, 1.595);
-    e.leer('-0.5i', -1.04, -1.04);                           // plato vacio: la balanza muestra su tara
+    e.leer('-0.5i', -1.04, -1.04);                           // -1,040: igual a levantar una de dos bolsas, no la baja
+    assert.equal(e.det.estado().taraKg, 1.595);
+    e.det.quitarTara();
+    e.leer(-1.04, -1.04);                                    // sin tara guardada, el negativo quieto se adopta
     assert.equal(e.det.estado().taraKg, 1.04);
     e.leer(0);                                               // TARA con el plato vacio: se borra
     assert.equal(e.det.estado().taraKg, 0);
+});
+
+test('levantar una sola de dos bolsas taradas no baja la tara; el negativo mas hondo la sube o la ajusta 5 g', () => {
+    const e = crear();
+    e.leer('0.3i', 0.56, 0.56, 0, '0.3i', 0.555, 0.555, 0);  // dos bolsas taradas: 1,115
+    assert.equal(e.det.estado().taraKg, 1.115);
+    e.leer('-0.3i', -0.56, -0.56, '-0.2i', 0, 0);            // se levanta y se vuelve a apoyar una sola
+    assert.equal(e.det.estado().taraKg, 1.115);
+    e.leer('-0.8i', -1.11, -1.11);                           // plato vacio: ajusta el paso de 5 g de la suma
+    assert.equal(e.det.estado().taraKg, 1.11);
+});
+
+// TARA con la balanza callada (2026-12-11): positivo inestable, 1 a 5 s sin lecturas validas y cero estable.
+test('TARA con la balanza callada: positivo inestable + silencio + cero estable pone la tara', () => {
+    const e = crear();
+    e.leer('0.4i', '0.555i');
+    e.esperar(3250);                                         // la balanza no manda lecturas mientras tara
+    e.leer(0);
+    assert.equal(e.eventos.at(-1), 'TARA');
+    assert.equal(e.det.estado().taraKg, 0.555);
+});
+
+test('silencio de menos de 1 s o de mas de 5 s, o cero inestable despues del silencio: no es tara', () => {
+    for (const [hueco, cero] of [[500, 0], [6000, 0], [3000, '0i']]) {
+        const e = crear();
+        e.leer('0.4i', '0.555i');
+        e.esperar(hueco);
+        e.leer(cero);
+        assert.equal(e.det.estado().taraKg, 0, 'hueco ' + hueco + ' cero ' + cero);
+    }
+});
+
+// Captura real de Servidor SM (Ctrl+Alt+T, 2026-12-11): cada TARA se ve al apretarla y con el valor de la balanza.
+test('captura de Servidor SM: todas las taras al apretar TARA, sin bajar al levantar una de dos bolsas', () => {
+    const lineas = fs.readFileSync(path.join(__dirname, 'fixtures', 'systel-sm-20261211.tsv'), 'utf8').split(/\r?\n/)
+        .filter((l) => /^\d/.test(l)).map((l) => l.split('\t'));
+    const reloj = { t: 0, epoch: 1_800_000_000_000 };
+    const e = crear(null, reloj);
+    const tara = {};
+    lineas.forEach(([ms, peso, ei]) => {
+        reloj.t = 1000 + Number(ms);
+        e.det.registrarLectura({ peso: Number(peso), inestable: ei === 'i' });
+        tara[ms] = e.det.estado().taraKg;
+    });
+    const esperado = { 2973: 0.56, 10977: 1.115, 14991: 1.11, 26482: 1.11, 32722: 1.665, 45232: 1.67, 55481: 0,
+        60237: 0.555, 67727: 1.11, 74230: 1.665, 83221: 1.67, 87734: 0, 92733: 0.555, 97731: 1.11, 105226: 1.67, 113473: 0 };
+    Object.entries(esperado).forEach(([ms, kg]) => assert.equal(tara[ms], kg, 'a los ' + ms + ' ms'));
 });
 
 test('sacar el producto de golpe (el cero llega inestable) no es tarar: no suma', () => {

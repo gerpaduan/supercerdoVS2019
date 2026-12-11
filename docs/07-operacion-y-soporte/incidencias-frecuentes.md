@@ -11,6 +11,12 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - Verificaciones
 - Resolucion
 
+## 2026-12-11 - Taras de balanza: la tara aparece recién al levantar la bolsa (SM)
+
+- **Síntoma:** en SM, apretar TARA enseguida de apoyar la bolsa no mostraba la tara (o mostraba solo la última bolsa); aparecía recién al levantar todo. Levantar una de dos bolsas la bajaba a la mitad.
+- **Causa:** con el peso todavía inestable, la balanza deja de mandar lecturas 1,5 a 3,5 s al tarar y vuelve en 0 estable; el detector exigía un positivo quieto y un hueco ≤ 2 s. La regla «el negativo del plato vacío manda» confundía levantar una bolsa con vaciar el plato.
+- **Fix:** regla 2c (positivo + silencio 1–5 s + 0 estable = tara) y el negativo solo sube la tara. Captura: `WebCore.Tests/js/fixtures/systel-sm-20261211.tsv`. Diagnóstico de otra balanza: Ctrl+Alt+T en el POS.
+
 ## 2026-12-11 - Taras de balanza: publicada la lectura de fondo, la etiqueta sigue sin verse en SM
 
 - **Síntoma:** en el POS de Servidor SM, con el código vacío o la cantidad en manual, la balanza tarada y ninguna etiqueta de tara.

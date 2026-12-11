@@ -19,6 +19,8 @@
 //    cero (estable o no) y llegan dos ceros seguidos con el ultimo estable, se quito la tara. Un valor intermedio (volver a
 //    apoyar la bolsa) o un hueco en las lecturas lo cancela.
 //  - Borrar la tara a mano (2026-12-11): quitarTara(), cuando el operador ve una tara que la balanza no tiene.
+//  - TARA con la balanza callada (2026-12-11, regla 2c): positivo, 1 a 5 s sin lecturas y cero estable = tara puesta.
+//  - El negativo del plato vacio solo sube la tara (2026-12-11): levantar una de dos bolsas taradas no la baja.
 //  - Tara que no se vio poner (2026-12-11): sin tara guardada, un negativo quieto (dos lecturas iguales, desde 10 g) con el
 //    plato vacio ES la tara de la balanza: se adopta (evento TARA). Cubre la tara puesta con la pantalla sin leer o con un
 //    salto a cero que no cumplio la regla 2. Mientras la bolsa siga arriba (visor en 0) no se puede saber.
@@ -46,6 +48,8 @@
         toleranciaKg: 0.004,        // para comparar pesos entre si (meseta, salto igual a la tara, misma tara)
         toleranciaMesetaKg: 0.006,  // meseta negativa de la tara quitada con inestables: un paso de 5 g de la Systel + margen
         maxHuecoMs: 2000,           // si entre dos lecturas paso mas que esto no se puede decir que hubo un "salto"
+        silencioMinMs: 1000,        // regla 2c: la balanza se callo al apretar TARA (en SM, 1,5 a 3,5 s sin lecturas validas)
+        silencioMaxMs: 5000,        // regla 2c: un silencio mas largo ya no se puede atribuir a la tecla
         ventanaMs: 60000,           // ventana unica de las reglas de tiempo (BalanzaTara:VentanaTaraSegundos)
         minutosTaraRecordada: 15,   // cuanto vale la tara guardada al abrir o recargar una pantalla
         storage: null,              // { getItem, setItem, removeItem }: localStorage (compartida entre pantallas) o sessionStorage
@@ -154,11 +158,13 @@
             var continua = previa && (t - previa.t) <= cfg.maxHuecoMs;
 
             // 0) Plato vacio con tara: el negativo quieto mas hondo de la excursion es la tara real. Apoyar despues algo mas
-            //    liviano (lectura menos negativa) no la baja.
+            //    liviano (lectura menos negativa) no la baja. Desde 2026-12-11 (captura de SM) el negativo solo SUBE la tara o la
+            //    ajusta un paso de 5 g: con dos bolsas taradas, levantar una sola marca lo mismo que una bolsa con el plato vacio
+            //    y la bajaba. Una tara de mas se corrige con «No hay tara» y levantando la bolsa (regla 0b).
             if (valor > 0 && continua && !inestable && !previa.inestable && mismoPeso(previa.peso, peso)
                 && -peso >= cfg.negativoMinimoKg && -peso > negativoHondo) {
                 negativoHondo = -peso;
-                if (!mismoPeso(valor, negativoHondo)) {
+                if (!mismoPeso(valor, negativoHondo) && (negativoHondo > valor || mismaMeseta(valor, negativoHondo))) {
                     valor = redondear3(negativoHondo);
                     persistir();
                 }
@@ -192,6 +198,16 @@
                     cambiarTara(t, 0);
                     evento = 'TARA_BORRADA';
                 }
+            }
+
+            // 2c) TARA con la balanza callada (2026-12-11, captura de Servidor SM): al apretar TARA enseguida de apoyar la bolsa
+            //     el peso todavia es "inestable" y la balanza deja de mandar lecturas validas 1,5 a 3,5 s; lo primero que vuelve es
+            //     un cero estable. Ultimo peso positivo (quieto o no) + silencio + cero estable = se puso la tara con ese peso.
+            //     Riesgo aceptado: sacar el producto justo cuando la balanza se calla da una tara falsa («No hay tara»).
+            if (!evento && previa && esCero(peso) && !inestable && previa.peso >= cfg.taraMinimaKg
+                && (t - previa.t) >= cfg.silencioMinMs && (t - previa.t) <= cfg.silencioMaxMs) {
+                cambiarTara(t, valor + previa.peso);
+                evento = 'TARA';
             }
 
             // 2b) Tara quitada con lecturas inestables en el medio (2026-12-11): lo que no ve la regla 2 porque al apretar la tecla

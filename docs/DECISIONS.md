@@ -11,6 +11,9 @@
   - **Cargas** (Movimientos, Stock, Elaborados, Ingreso rápido): el detector recibe todas las lecturas aunque el ícono de balanza esté apagado (antes `pausar()`), y `onPesoFondo` las mantiene llegando con la lectura apagada.
   - **Diagnóstico:** Ctrl+Alt+T en el POS descarga las últimas ~600 lecturas (peso, estable/inestable, tara guardada, evento) para revisar una balanza que no se comporte como la Systel de la captura. Solo lectura.
   - **Riesgo aceptado:** una balanza con el cero corrido 10 g o más hacia abajo (sin tarar) mostraría una tara falsa; se borra con «No hay tara». **Descartado:** tomar como tara el positivo→0 con cero inestable (confunde sacar el producto con tarar).
+- **Captura real de SM (Ctrl+Alt+T, mismo día; `WebCore.Tests/js/fixtures/systel-sm-20261211.tsv`), aprobado por el usuario:**
+  - **TARA con la balanza callada (regla 2c):** al apretar TARA enseguida de apoyar la bolsa (peso todavía inestable) la balanza de SM deja de mandar lecturas válidas 1,5 a 3,5 s y lo primero que vuelve es 0 estable; la regla 2 (positivo quieto, hueco ≤ 2 s) perdía 4 de 7 taras. Ahora: último positivo (quieto o no) + silencio de 1 a 5 s (`silencioMinMs`/`silencioMaxMs`) + 0 estable = tara con ese peso. En la captura de San Lorenzo (puerto directo, sin silencios) no cambia nada. **Riesgo aceptado:** sacar el producto justo cuando la balanza se calla da una tara falsa («No hay tara»).
+  - **El negativo solo sube la tara** (cambia la regla 0 del 2026-12-10): con dos bolsas taradas, levantar una sola marca lo mismo que una bolsa con el plato vacío y la tara bajaba a la mitad. Ahora el negativo quieto sube la tara o la ajusta hasta 6 g (`toleranciaMesetaKg`, el paso de 5 g de la suma), nunca la baja más. **Costo aceptado:** una tara deducida de más ya no se corrige sola al vaciar el plato: «No hay tara» y levantar la bolsa (regla 0b la adopta).
 
 ## 2026-12-10 - Eliminar ventas: solo errores y pruebas, solo administradores, de a una o varias
 

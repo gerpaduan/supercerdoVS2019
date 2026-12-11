@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-11 - Taras de balanza: la tara se ve al apretar TARA aunque la balanza se calle; levantar una bolsa no la baja
+
+- **Cambio:** con la captura real del POS de SM: una TARA apretada con el peso todavía inestable (la balanza deja de mandar lecturas unos segundos) ahora se reconoce; levantar una sola de varias bolsas taradas ya no baja la tara. `docs/DECISIONS.md` 2026-12-11.
+- **Archivos:** `Scripts/carnisys-tara.js` (regla 2c y regla 0), `WebCore.Tests/js/carnisys-tara.test.js`, captura `WebCore.Tests/js/fixtures/systel-sm-20261211.tsv`.
+- **Verificado:** pruebas de JavaScript 349/349 (con las capturas de San Lorenzo y SM). **Pendiente:** publicar en Servidor SM y probarlo con la balanza real.
+
 ## 2026-12-11 - Taras de balanza: la tara se ve siempre que la balanza esté conectada, en todas las pantallas
 
 - **Cambio:** sin tara guardada, el negativo quieto del plato vacío se toma como la tara (aunque no se haya visto tarar); el POS, Expendios, las cargas y el POS sin conexión comparten una sola tara por PC; las cargas leen la tara con el ícono de balanza apagado; Ctrl+Alt+T en el POS descarga las últimas lecturas para diagnóstico. `docs/DECISIONS.md` 2026-12-11.

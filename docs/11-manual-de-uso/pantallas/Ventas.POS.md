@@ -262,9 +262,9 @@ Igual en el POS de Ventas y en el de los puntos de expendio, con la balanza cone
 
 **La regla:** una tara sirve para **un solo producto**, y dentro de **60 segundos** (configurable) desde que se taró o se movió la bolsa. El POS no ve la tara en la balanza: la deduce porque, al tarar, el peso pasa **directo a cero**.
 
-**Cómo la reconoce (desde 2026-12-10):** si el visor pasa **de golpe** de un peso positivo a 0, se puso la tara; si pasa de golpe de un negativo a 0, se quitó. Desde 2026-12-11 lo reconoce aunque la balanza marque un instante «inestable» al apretar la tecla.
+**Cómo la reconoce (desde 2026-12-10):** si el visor pasa **de golpe** de un peso positivo a 0, se puso la tara; si pasa de golpe de un negativo a 0, se quitó. Desde 2026-12-11 lo reconoce aunque la balanza marque un instante «inestable» al apretar la tecla, y aunque aprietes TARA enseguida de apoyar la bolsa (la balanza deja de mandar el peso unos segundos y vuelve en 0).
 
-**Si el valor no coincide con la balanza:** vaciá el plato. La balanza muestra su tara en negativo (por ejemplo −1,040) y el POS toma ese valor (desde 2026-12-10). Los renglones ya cargados conservan la tara con la que se registraron.
+**Si el valor no coincide con la balanza:** vaciá el plato. La balanza muestra su tara en negativo (por ejemplo −1,040): si es **mayor** que la que mostraba el POS, el POS toma ese valor (desde 2026-12-10). Si es **menor**, no la baja (desde 2026-12-11: levantar una de dos bolsas taradas marca lo mismo): tocá **No hay tara** con el plato vacío y el POS toma el negativo. Los renglones ya cargados conservan la tara con la que se registraron.
 
 - **Aviso informativo (no frena):** con la balanza tarada, debajo de Cantidad aparece «La balanza tiene una tara de 0,010 kg», en **ámbar** igual que la advertencia (desde 2026-12-10; antes gris) pero sin negrita ni botón, y al elegir un producto pesable suena un pitido corto. No frena nada. Abajo, junto al estado de la balanza, se lee «Tara 0,010 kg».
 - **Aviso ámbar (frena):** al apretar **Enter** (o **Agregar**) el producto **no se agrega**, suena el pitido de error y el aviso parpadea, en estos casos:
