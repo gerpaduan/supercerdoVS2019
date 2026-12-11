@@ -13,6 +13,7 @@
 //  - si el producto rompe una regla (primer producto de la venta con tara, tara usada, repetida o vencida), Enter NO
 //    registra: aviso ambar y pitido de error; se registra igual con la barra espaciadora o el boton «Registrar igual». Tarar de nuevo o mover la bolsa
 //    borra el aviso. Cada advertencia resuelta (confirmada o descartada) va al registro del admin (pos-tara-registro.js).
+//  - 2026-12-11: los dos avisos traen el boton «No hay tara» para borrarla a mano si el sistema no vio que se quito.
 (function (window, $) {
     'use strict';
 
@@ -171,6 +172,10 @@
                     // Para pantallas tactiles o teclados sin barra espaciadora a mano: hace lo mismo que Espacio.
                     $aviso.append($('<button type="button" class="btn btn-sm btn-warning pos-aviso-tara-registrar">Registrar igual</button>'));
                 }
+                if (aviso.clase === 'advertencia' || aviso.clase === 'info') {
+                    // Borrar la tara a mano (2026-12-11): si el sistema no vio que la balanza la quito (ver quitarTaraManual).
+                    $aviso.append($('<button type="button" tabindex="-1" class="btn btn-sm btn-outline-secondary pos-aviso-tara-quitar" title="Tocar si la balanza no tiene tara">No hay tara</button>'));
+                }
             }
             var esAdvertencia = !!(aviso && aviso.clase === 'advertencia');
             var esInfo = !!(aviso && aviso.clase === 'info');
@@ -248,6 +253,19 @@
             state.confirmacionTara = via;
             $('#inputCantidad').trigger($.Event('keydown', { key: 'Enter' }));
             return true;
+        }
+
+        // Boton «No hay tara» (2026-12-11): el vendedor avisa que la balanza no tiene tara (la quito con la pantalla sin
+        // leer la balanza, o el detector no lo reconocio). La tara queda en 0, la advertencia pendiente se cierra como
+        // DESCARTADA (el admin la sigue viendo en Actividades) y se repintan el aviso y el pie.
+        function quitarTaraManual() {
+            if (!detectorTara) return false;
+            var resultado = detectorTara.quitarTara();
+            if (state.advertenciaTara) resolverAdvertencia('DESCARTADA');
+            pintarAvisoCantidad();
+            if (state.balanzaConectada) options.showNotice(textoPieTara());
+            $('#inputCantidad').trigger('focus');
+            return !!resultado.evento;
         }
 
         // Marca el bloque de Cantidad cuando el valor viene de la balanza: el CSS muestra ahi el icono de balanza
@@ -670,6 +688,14 @@
             $(document).on('click.pos-balanza-tara', '.pos-aviso-tara-registrar', function (e) {
                 e.preventDefault();
                 confirmarTara('BOTON');
+            });
+            // El mousedown no saca el foco de Cantidad (el vendedor sigue con Enter despues de tocar «No hay tara»).
+            $(document).on('mousedown.pos-balanza-tara', '.pos-aviso-tara-quitar', function (e) {
+                e.preventDefault();
+            });
+            $(document).on('click.pos-balanza-tara', '.pos-aviso-tara-quitar', function (e) {
+                e.preventDefault();
+                quitarTaraManual();
             });
 
             $(document).on('keydown.pos-balanza', function (e) {

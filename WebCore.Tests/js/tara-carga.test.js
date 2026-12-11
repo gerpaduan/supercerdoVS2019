@@ -106,3 +106,15 @@ test('htmlLinea solo escribe cuando hubo tara', () => {
     assert.strictEqual(e.window.CarnisysTaraCarga.htmlLinea(0), '');
     assert.match(e.window.CarnisysTaraCarga.htmlLinea(1040), /tara 1,040/);
 });
+
+test('«No hay tara» (tocar la etiqueta o el boton): la tara queda en 0, se cierra la advertencia y la linea va sin tara', () => {
+    const e = entorno();
+    e.leer(1.04, 1.04, 0, 0, 2.35, 2.35);
+    assert.strictEqual(e.tara.antesDeAgregar(true), false);
+    assert.strictEqual(e.tara.quitarTara(), true);
+    assert.strictEqual(e.ultimo().taraKg, 0);
+    assert.strictEqual(e.ultimo().advertencia, '');
+    assert.strictEqual(e.tara.antesDeAgregar(true), true);
+    assert.deepStrictEqual({ ...e.tara.registrar(true) }, { taraGramos: 0, advertida: false });
+    assert.strictEqual(e.tara.quitarTara(), false);   // sin tara no hace nada
+});

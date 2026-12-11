@@ -683,7 +683,15 @@
         if (!(taraKg > 0)) return;
         var chip = document.createElement('span');
         chip.className = 'tara-aviso';
-        chip.textContent = 'Tara ' + textoKg(taraKg) + ' kg';
+        chip.textContent = 'Tara ' + textoKg(taraKg) + ' kg ×';
+        chip.title = 'Tocar si la balanza no tiene tara';
+        // Tocarla borra la tara a mano (2026-12-11). No llega al recuadro, que al tocarlo prende o apaga la balanza.
+        chip.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            detectorTara.quitarTara();
+            pintarBalanza();
+        });
         $('balanzaDetalle').appendChild(document.createTextNode(' '));
         $('balanzaDetalle').appendChild(chip);
     }

@@ -348,3 +348,64 @@ test('un negativo a medio levantar no baja la tara si despues se ve el plato vac
     e.leer(-0.005, -0.005, -0.005, 0);
     assert.equal(e.det.estado().taraKg, 0.8);
 });
+
+// Tara quitada con lecturas inestables en el medio (2026-12-11, caso real de Servidor SM: la tara seguia despues de quitarla).
+// Tara de 1,040 puesta y la bolsa afuera: el plato vacio muestra -1,040.
+function tararYSacarBolsa(e) {
+    e.leer('0.5i', '1.04i', 1.04, 1.04, 1.04, 0, 0, 0);
+    e.leer('0i', '-0.5i', '-1.04i', -1.04, -1.04, -1.04, -1.04);
+    assert.equal(e.det.estado().taraKg, 1.04);
+}
+
+test('tara quitada: el caso limpio (-1,040 quieto -> 0 quieto) la borra', () => {
+    const e = crear();
+    tararYSacarBolsa(e);
+    e.leer(0, 0);
+    assert.equal(e.det.estado().taraKg, 0);
+    assert.equal(e.eventos.at(-1), 'TARA_BORRADA');
+});
+
+test('tara quitada con un instante inestable al apretar la tecla (en el negativo o en el primer cero) la borra igual', () => {
+    for (const secuencia of [['-1.04i', 0, 0, 0], ['0i', 0, 0], ['0i', '0i', 0, 0], ['-1.04i', '0i', 0, 0]]) {
+        const e = crear();
+        tararYSacarBolsa(e);
+        e.leer(...secuencia);
+        assert.equal(e.det.estado().taraKg, 0, JSON.stringify(secuencia));
+        assert.equal(e.eventos.at(-1), 'TARA_BORRADA', JSON.stringify(secuencia));
+    }
+});
+
+test('tara quitada con el negativo oscilando un paso de 5 g la borra', () => {
+    const e = crear();
+    e.leer('0.5i', '1.04i', 1.04, 1.04, 1.04, 0, 0, 0);
+    e.leer('0i', '-1.04i', -1.04, -1.035, -1.04, -1.035, 0, 0);
+    assert.equal(e.det.estado().taraKg, 0);
+});
+
+test('volver a apoyar la bolsa (pasa por pesos intermedios hasta 0) no borra la tara', () => {
+    const e = crear();
+    tararYSacarBolsa(e);
+    e.leer('-0.6i', '0.1i', '0i', 0, 0, 0);
+    assert.equal(e.det.estado().taraKg, 1.04);
+});
+
+test('un hueco en las lecturas (pantalla sin leer la balanza) no se toma como tara quitada', () => {
+    const e = crear();
+    tararYSacarBolsa(e);
+    e.esperar(3000);
+    e.leer(0, 0, 0);
+    assert.equal(e.det.estado().taraKg, 1.04);
+});
+
+test('quitarTara: el operador avisa que no hay tara; queda en 0, se borra del almacenamiento y no advierte', () => {
+    const almacenamiento = almacen();
+    const e = crear({ storage: almacenamiento, storageKey: 'k' });
+    tararYSacarBolsa(e);
+    assert.ok(almacenamiento.datos.k);
+    assert.equal(e.det.quitarTara().evento, 'TARA_BORRADA');
+    assert.equal(e.det.estado().taraKg, 0);
+    assert.equal(almacenamiento.datos.k, undefined);
+    e.leer('0.4i', 0.8, 0.8);
+    assert.deepEqual(e.registrar(), { regla: '', taraKg: 0 });
+    assert.equal(e.det.quitarTara().evento, null);
+});

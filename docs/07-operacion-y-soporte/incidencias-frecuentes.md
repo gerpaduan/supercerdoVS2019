@@ -13,6 +13,13 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 ---
 
+## 2026-12-11 - Taras de balanza: se quitó la tara y el POS la sigue mostrando
+
+- **Síntoma:** la balanza vuelve a 0 desde negativo (tara quitada) y el POS sigue con «La balanza tiene una tara de X kg» y advierte al registrar.
+- **Causa:** (1) en Servidor SM corría `888f56a6`, sin la regla «de negativo a 0 es tara quitada»; (2) aun con ella, solo se reconocía si el negativo y el cero llegaban quietos, sin lecturas inestables en el medio; (3) con la cantidad en manual (`*`) o un producto no pesable el POS no lee la balanza.
+- **Verificar:** el hash de `Scripts/carnisys-tara.js` servido contra el del commit publicado (`despliegue-y-publicacion.md`).
+- **Fix:** regla 2b de `carnisys-tara.js` (2026-12-11) y botón «No hay tara» para borrarla a mano.
+
 ## 2026-12-10 - Egresos de caja: en Tipos Egresos, el botón Modificar no hacía nada
 
 - **Síntoma:** al editar un tipo de egreso se abre el formulario, pero tocar **Modificar** no hace nada y no aparece **Guardar cambios**.

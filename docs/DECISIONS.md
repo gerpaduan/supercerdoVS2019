@@ -1,3 +1,11 @@
+## 2026-12-11 - Taras de balanza: tara quitada con lecturas inestables y botón «No hay tara»
+
+- **Reporte del usuario (Servidor SM, POS de Ventas):** la balanza pasó de negativo a 0 de golpe (tara quitada) y el POS siguió mostrando la tara y advirtiendo. **Causa principal:** SM corría `888f56a6`, sin la regla «de negativo a cero es tara quitada» (`6b844ba2`). Aun con esa regla, solo se reconocía el caso limpio.
+- **Decisión 1** (`carnisys-tara.js`, regla 2b): desde una meseta negativa (dos lecturas a menos de 6 g entre sí, al menos 10 g, con tara puesta), si lo que sigue vale ese negativo o 0 (estable o no) y llegan dos ceros seguidos con el último estable, la tara queda en 0. Cubre el instante «inestable» al apretar la tecla y el negativo que oscila un paso de 5 g. Un valor intermedio o un hueco de más de 2 s cancela. La tolerancia de 4 g de las demás reglas no cambia (`toleranciaMesetaKg` aparte).
+- **Decisión 2:** borrar la tara a mano. Botón «No hay tara» en el aviso del POS (informativo y advertencia) y en la advertencia flotante de las cargas; tocar la etiqueta «Tara X kg» (cargas, Ingreso rápido, POS sin conexión) hace lo mismo. En el POS la advertencia pendiente se cierra como `DESCARTADA` (sigue en Actividades; sin cambios de base).
+- **Riesgo aceptado:** volver a apoyar la bolsa tan rápido que ninguna lectura de 250 ms caiga en un peso intermedio se tomaría como tara quitada (en la captura real de la Systel, apoyar pasa por varias lecturas intermedias).
+- **Límites que cubre el botón:** con la cantidad en manual (`*`) o un producto no pesable el POS no lee la balanza, y una tara quitada en ese momento no se ve; el POS y las cargas guardan la tara por separado (`carnisys-tara-VENTA` / `-CARGA`) hasta 15 min. **Descartado por ahora:** leer la balanza también en manual (toca `aplicarLectura`, que depende de la lectura apagada) y unificar las claves.
+
 ## 2026-12-10 - Eliminar ventas: solo errores y pruebas, solo administradores, de a una o varias
 
 - **Pedido del usuario:** eliminar ventas (una o varias seleccionadas), solo administradores, volviendo a poner la contraseña y, en lote, con advertencia previa. Precisión posterior: **solo** las que no tienen factura electrónica ni están en cuenta corriente (ventas cargadas por error o de prueba); las demás se siguen anulando con la línea opuesta. Motivos predeterminados.

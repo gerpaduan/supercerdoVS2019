@@ -19,6 +19,16 @@
     border-radius: 999px;
 }
 
+/* Tocar la etiqueta (o el texto de Ingreso rapido) borra la tara a mano (2026-12-11); la cruz lo sugiere. */
+.js-tara-chip, .js-tara-info { cursor: pointer; }
+
+.tara-quitar {
+    font-weight: 400;
+    opacity: .7;
+}
+
+.tara-adv .btn.tara-adv-quitar { margin-left: .3rem; }
+
 /* En escritorio la etiqueta va en la franja del titulo (.pt-sec-head, que se ve desde 1200 px); mas angosto, en la fila de botones. */
 @media (min-width: 1200px) {
     .tara-chip.tara-chip-barra { display: none !important; }

@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 2
 permiso: Elaborado.IngresoEmbutido (editar) / Elaborado.VerEmbutidos (solo ver un registro existente)
-revisada: 2026-12-10
+revisada: 2026-12-11
 ---
 ## Para qué sirve
 Registrar un elaborado cargando **a mano los ingredientes** (con su peso). Los ingredientes de la fórmula marcados como *Auto* se agregan solos al guardar, calculados como porcentaje de lo cargado a mano.
@@ -38,6 +38,7 @@ Si escribiste (o escaneaste) un código de ingrediente y no lo agregaste a la ta
 Con la balanza activa, la pantalla reconoce la tara igual que el [POS](ayuda:pantalla/Ventas.POS): al tarar, el peso pasa **directo a cero**.
 - **Etiqueta «Tara 1,040 kg»** en ámbar: en la computadora, en la franja del título; en pantallas más angostas y en el celular, en la fila de botones del cuadro de carga. Sin tara no aparece.
 - **Advertencia (frena el Enter):** un cartel ámbar debajo de **Cantidad** cuando es el primer ingrediente pesado desde que abriste la pantalla y la balanza está tarada, cuando esa tara ya se usó en el anterior, o cuando pasó más de un minuto desde que se taró. Para registrarlo igual: **barra espaciadora** o el botón **Registrar igual**. Volver a tarar borra el aviso.
+- **«No hay tara» (desde 2026-12-11):** si la balanza ya no tiene tara y la pantalla la sigue mostrando, tocá la etiqueta «Tara X kg» (tiene una ×) o el botón **No hay tara** de la advertencia: la tara queda en 0.
 - **Tara de cada línea:** junto a los kilos se ve «tara 1,040» y queda guardada. Si la registraste pese a la advertencia, la balanza de esa línea se ve en **ámbar** hasta que guardes (después no se distingue). Si corregís los kilos a mano, la tara de la línea se quita.
 - Los kilos escritos a mano no advierten ni guardan tara. Estas advertencias no van a Actividades.
 

@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-11 - Taras de balanza: la tara quitada se reconoce aunque haya lecturas inestables; botón «No hay tara»
+
+- **Cambio:** el POS y las cargas reconocen que se quitó la tara aunque la balanza marque un instante inestable o el negativo oscile 5 g. Para los casos que no se ven (por ejemplo, cantidad en manual), botón «No hay tara» en el aviso y la etiqueta de tara tocable. `docs/DECISIONS.md` 2026-12-11; incidencia en `docs/07-operacion-y-soporte/incidencias-frecuentes.md`.
+- **Archivos:** `Scripts/carnisys-tara.js`, `app/pos-balanza.js`, `Content/css/pos.css`, `app/tara-carga.js`, `Content/css/tara-carga.css`, `app/pos-offline-app.js`, tests `WebCore.Tests/js/{carnisys-tara,tara-carga}.test.js`.
+- **Verificado:** pruebas de JavaScript 338/338 y `dotnet test WebCore.Tests` 521/521; diseño del aviso y la etiqueta con los CSS reales en una página suelta (420/340/280 px). **Pendiente:** verlo en el POS real con la balanza y publicarlo (en SM junto con el paquete del 2026-12-11).
+
 ## 2026-12-10 - Eliminar ventas cargadas por error o de prueba
 
 - **Cambio:** un administrador puede eliminar una venta desde su detalle o varias desde Ventas > Seleccionar, con motivo y contraseña. No se eliminan las facturadas ni las de cuenta corriente. Quedan en Registros eliminados. `docs/DECISIONS.md` 2026-12-10.

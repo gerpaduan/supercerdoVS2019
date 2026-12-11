@@ -4117,6 +4117,22 @@
         font-size: .76rem;
     }
 
+    /* «No hay tara» (2026-12-11): chico y discreto; en el informativo va en la misma linea del texto. */
+    .pos-aviso-cantidad .pos-aviso-tara-quitar {
+        margin-left: .35rem;
+        padding: 0 .4rem;
+        font-size: .72rem;
+        line-height: 1.4;
+        vertical-align: baseline;
+    }
+
+    .pos-aviso-cantidad.pos-aviso-tara .pos-aviso-tara-quitar {
+        margin-top: .25rem;
+        padding: .1rem .5rem;
+        font-size: .76rem;
+        line-height: 1.5;
+    }
+
     .pos-product-metric-cantidad.pos-cantidad-tara {
         border: 2px solid #d97706 !important;
         border-radius: .5rem;

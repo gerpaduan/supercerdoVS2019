@@ -11,6 +11,7 @@
 //   tara.registrar(usaBalanza)            al agregar la linea -> { taraGramos, advertida }
 //   tara.descartar()                      cambio de producto
 //   tara.pausar()                         se apago o se corto la balanza (esconde la etiqueta hasta la proxima lectura)
+//   tara.quitarTara()                     la balanza no tiene tara (tocar la etiqueta o «No hay tara»; 2026-12-11)
 (function (window) {
     'use strict';
 
@@ -43,7 +44,7 @@
     // ------------------------------------------------------------------------------------------------------------------
     // Vista sobre el DOM. cfg.campo = selector del input de kilos. Etiquetas: .js-tara-chip; texto bajo el campo: .js-tara-info.
     // ------------------------------------------------------------------------------------------------------------------
-    function crearVista(cfg, confirmar) {
+    function crearVista(cfg, confirmar, quitar) {
         var documento = window.document;
         var pintado = null;
         var tarjeta = null;
@@ -98,10 +99,20 @@
                 e.preventDefault();
                 confirmar('BOTON');
             });
+            // «No hay tara» (2026-12-11): la balanza no tiene tara y el sistema no vio que se quito.
+            var botonQuitar = documento.createElement('button');
+            botonQuitar.type = 'button';
+            botonQuitar.className = 'btn btn-sm btn-outline-secondary tara-adv-quitar';
+            botonQuitar.textContent = 'No hay tara';
+            botonQuitar.addEventListener('click', function (e) {
+                e.preventDefault();
+                quitar();
+            });
             tarjeta.appendChild(icono);
             tarjeta.appendChild(documento.createTextNode(' ' + texto));
             tarjeta.appendChild(detalle);
             tarjeta.appendChild(boton);
+            tarjeta.appendChild(botonQuitar);
             host.appendChild(tarjeta);
             ubicar();
         }
@@ -119,6 +130,13 @@
             confirmar('ESPACIO');
         }, true);
         window.addEventListener('resize', ubicar);
+        // Tocar la etiqueta o el texto de la tara la borra a mano (2026-12-11).
+        documento.addEventListener('click', function (e) {
+            var destino = e.target && e.target.closest ? e.target.closest('.js-tara-chip, .js-tara-info') : null;
+            if (!destino || destino.classList.contains('d-none')) return;
+            e.preventDefault();
+            quitar();
+        });
 
         return {
             // estado = { taraKg, advertencia }. Se llama en cada lectura (250 ms): solo toca el DOM si algo cambio.
@@ -129,14 +147,19 @@
 
                 var hayTara = estado.taraKg > 0;
                 var kg = formatKg(estado.taraKg);
+                var titulo = hayTara ? 'La balanza tiene una tara de ' + kg + ' kg. Tocar si la balanza no tiene tara.' : '';
+                var cruz = ' <span class="tara-quitar" aria-hidden="true">&times;</span>';
                 Array.prototype.forEach.call(documento.querySelectorAll('.js-tara-chip'), function (chip) {
                     chip.classList.toggle('d-none', !hayTara);
-                    chip.title = hayTara ? 'La balanza tiene una tara de ' + kg + ' kg' : '';
-                    chip.innerHTML = hayTara ? '<i class="fas fa-balance-scale" aria-hidden="true"></i> Tara ' + kg + ' kg' : '';
+                    chip.title = titulo;
+                    chip.setAttribute('role', 'button');
+                    chip.innerHTML = hayTara ? '<i class="fas fa-balance-scale" aria-hidden="true"></i> Tara ' + kg + ' kg' + cruz : '';
                 });
                 Array.prototype.forEach.call(documento.querySelectorAll('.js-tara-info'), function (info) {
                     info.classList.toggle('d-none', !hayTara);
-                    info.innerHTML = hayTara ? '<i class="fas fa-balance-scale" aria-hidden="true"></i> La balanza tiene una tara de ' + kg + ' kg' : '';
+                    info.title = titulo;
+                    info.setAttribute('role', 'button');
+                    info.innerHTML = hayTara ? '<i class="fas fa-balance-scale" aria-hidden="true"></i> La balanza tiene una tara de ' + kg + ' kg' + cruz : '';
                 });
 
                 quitarTarjeta();
@@ -175,7 +198,7 @@
         var confirmada = false;   // el usuario eligio registrar igual
         var pitadoPara = null;    // producto para el que ya sono el pitido de tara
         var pausada = false;      // sin balanza no se muestra una tara que puede haber cambiado
-        var vista = detector ? (cfg.vista || crearVista(cfg, confirmar)) : null;
+        var vista = detector ? (cfg.vista || crearVista(cfg, confirmar, quitarTara)) : null;
 
         function pintar() {
             if (!detector) return;
@@ -194,6 +217,16 @@
         function pausar() {
             pausada = true;
             descartar();
+        }
+
+        // Borrar la tara a mano (etiqueta, texto o «No hay tara» de la advertencia): queda en 0 y se cierra la advertencia.
+        function quitarTara() {
+            if (!detector) return false;
+            var resultado = detector.quitarTara();
+            descartar();
+            var input = vista && cfg.campo && window.document ? window.document.querySelector(cfg.campo) : null;
+            if (input && typeof input.focus === 'function') input.focus();
+            return !!resultado.evento;
         }
 
         function confirmar(via) {
@@ -271,6 +304,7 @@
             antesDeAgregar: antesDeAgregar,
             registrar: registrar,
             confirmar: confirmar,
+            quitarTara: quitarTara,
             descartar: descartar,
             pausar: pausar,
             nuevaCarga: nuevaCarga,

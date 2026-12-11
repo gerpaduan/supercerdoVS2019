@@ -14,6 +14,11 @@
 //  - Corregir la tara (2026-12-10): con el plato vacio la balanza muestra su tara en negativo. El negativo quieto mas hondo
 //    desde la ultima lectura positiva o cero ES la tara y reemplaza al valor deducido (que podia venir sumado de mas).
 //    Sacar o apoyar algo con la mano pasa por lecturas inestables; tarar o borrar no (captura real de la Systel).
+//  - Borrar la tara con lecturas inestables en el medio (2026-12-11): al apretar la tecla la balanza puede marcar un instante
+//    "inestable" (en el negativo o en el primer cero). Desde una meseta negativa, si todo lo que sigue vale ese negativo o
+//    cero (estable o no) y llegan dos ceros seguidos con el ultimo estable, se quito la tara. Un valor intermedio (volver a
+//    apoyar la bolsa) o un hueco en las lecturas lo cancela.
+//  - Borrar la tara a mano (2026-12-11): quitarTara(), cuando el operador ve una tara que la balanza no tiene.
 //
 // Reglas (ventana unica `ventanaMs`, por defecto 60 s; todo se evalua contra la tara guardada, nunca contra la lectura en vivo):
 //  1. Una tara sirve para UN producto: al registrarlo queda consumida; el siguiente advierte (TARA_CONSUMIDA).
@@ -34,6 +39,7 @@
         ceroKg: 0.005,              // |peso| menor a esto es "cero"
         negativoMinimoKg: 0.01,     // negativo desde el que corrige la tara: un solo paso de 5 g puede ser deriva
         toleranciaKg: 0.004,        // para comparar pesos entre si (meseta, salto igual a la tara, misma tara)
+        toleranciaMesetaKg: 0.006,  // meseta negativa de la tara quitada con inestables: un paso de 5 g de la Systel + margen
         maxHuecoMs: 2000,           // si entre dos lecturas paso mas que esto no se puede decir que hubo un "salto"
         ventanaMs: 60000,           // ventana unica de las reglas de tiempo (BalanzaTara:VentanaTaraSegundos)
         minutosTaraRecordada: 15,   // cuanto vale la tara guardada en sessionStorage al recargar el POS
@@ -71,11 +77,14 @@
         var primerPesado = true;       // la venta todavia no tiene ninguna linea pesada en la balanza (regla 5)
         var negativoDesde = null;      // inicio de la excursion por debajo de la base (bolsa levantada)
         var negativoHondo = 0;         // negativo quieto mas hondo (kg, en positivo) de la excursion en curso
+        var candidatoNegativo = null;  // meseta negativa (kg, en positivo) desde la que se puede estar borrando la tara
+        var cerosSeguidos = 0;         // ceros seguidos desde esa meseta
 
         function esCero(peso) { return Math.abs(peso) < cfg.ceroKg; }
         function esPositivo(peso) { return peso >= cfg.ceroKg; }
         function esNegativo(peso) { return peso <= -cfg.ceroKg; }
         function mismoPeso(a, b) { return Math.abs(a - b) <= cfg.toleranciaKg; }
+        function mismaMeseta(a, b) { return Math.abs(a - b) <= cfg.toleranciaMesetaKg; }
 
         // Guarda el estado en la pestana para que una recarga ("Nueva venta", F5) no olvide la tara puesta.
         function persistir() {
@@ -170,6 +179,37 @@
                 }
             }
 
+            // 2b) Tara quitada con lecturas inestables en el medio (2026-12-11): lo que no ve la regla 2 porque al apretar la tecla
+            //     la balanza marco un instante "inestable". Solo cuentan el negativo de la meseta y el cero; cualquier otro valor
+            //     (la bolsa que se vuelve a apoyar pasa por intermedios) o un hueco en las lecturas cancela.
+            if (!evento) {
+                if (!continua) {
+                    candidatoNegativo = null;
+                    cerosSeguidos = 0;
+                } else if (candidatoNegativo !== null && esCero(peso)) {
+                    cerosSeguidos += 1;
+                    if (valor > 0 && cerosSeguidos >= 2 && !inestable) {
+                        cambiarTara(t, 0);
+                        evento = 'TARA_BORRADA';
+                    }
+                } else if (candidatoNegativo !== null && mismaMeseta(peso, -candidatoNegativo)) {
+                    cerosSeguidos = 0;
+                } else {
+                    candidatoNegativo = null;
+                    cerosSeguidos = 0;
+                }
+                // Meseta negativa (dos lecturas iguales, al menos una quieta) con la tara puesta: empieza el candidato.
+                if (!evento && valor > 0 && continua && -peso >= cfg.negativoMinimoKg && mismaMeseta(previa.peso, peso)
+                    && (!inestable || !previa.inestable)) {
+                    candidatoNegativo = -peso;
+                    cerosSeguidos = 0;
+                }
+            }
+            if (evento) {
+                candidatoNegativo = null;
+                cerosSeguidos = 0;
+            }
+
             // 3) Movimiento de la bolsa tarada: baja de la base (negativo, se estacione o no en cero) y vuelve a positivo.
             if (!evento && valor > 0) {
                 if (esNegativo(peso)) {
@@ -232,6 +272,17 @@
             primerPesado = true;
         }
 
+        // El operador avisa que la balanza no tiene tara (toco la etiqueta o el boton «No hay tara»): queda en 0 como si la
+        // balanza la hubiera borrado. Devuelve { evento: 'TARA_BORRADA' } o { evento: null } si no habia tara.
+        function quitarTara() {
+            if (!(valor > 0)) return { evento: null };
+            cambiarTara(reloj(), 0);
+            candidatoNegativo = null;
+            cerosSeguidos = 0;
+            negativoHondo = 0;
+            return { evento: 'TARA_BORRADA' };
+        }
+
         function estado() {
             return { taraKg: valor, primerPesado: primerPesado, consumida: consumida };
         }
@@ -243,6 +294,7 @@
             evaluarRegistro: evaluarRegistro,
             registrarLinea: registrarLinea,
             nuevaVenta: nuevaVenta,
+            quitarTara: quitarTara,
             estado: estado,
             config: function () { return cfg; }
         };
