@@ -1220,6 +1220,14 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Rollback:** volver al build anterior; la tabla queda sobrante y el código viejo la ignora (las modificaciones registradas dejan de verse). No hace falta tocar la base.
 - Estado 2026-11-10: **aplicada en la base local** (`carnisys`, como `carnisys_admin`; verificado RLS activo, `carnisys_user`/`cs_admin_pg` solo SELECT/INSERT, segunda corrida sin error). PENDIENTE en la VPS luden.
 
+## Servidor SM con la tara adoptada y compartida entre pantallas -- 2026-12-11 (commit `abe5d50c`; paquete `WebCore-sm-20261211d.zip`; PUBLICADO en SM el 2026-12-11 a las 20:08)
+
+- **Entra:** sin tara guardada, el negativo quieto del plato vacío se toma como la tara; una sola tara por PC (`localStorage` `carnisys-tara-balanza`) para POS, Expendios, cargas y POS sin conexión; las cargas leen la tara con el ícono de balanza apagado; Ctrl+Alt+T en el POS descarga las últimas lecturas. Sin cambios de base.
+- **Paquete:** `git archive abe5d50c` + `dotnet publish WebCore/WebCore.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false`, sin `App.config`/`WebCore.dll.config`; 124.528.950 bytes, SHA256 `6EB31455582309A12CD5F7C6FD340C15DD6192FA0712B99643F3077D3D20446E`, `WebCore.dll` `76C736F81A8C`, `web.config` `1A53F7CBEC6C`. Mismas 1262 entradas que `WebCore-sm-20261211c.zip`.
+- **Código:** `deploy\servidor-sm\subir-y-publicar-sm.ps1 -Zip WebCore-sm-20261211d.zip` -> «Publicado OK» al primer intento, respaldo `C:\WebCore_backup_20261211-2008`.
+- **Verificado desde afuera:** `https://sm.carnisys.com/` 200; `carnisys-tara.js`, `carnisys.balanza.js`, `app/pos-balanza.js`, `app/tara-carga.js`, `app/movimientos.js` y `app/pos-offline-app.js` servidos con el mismo hash que el commit. PENDIENTE: probar en el POS con la balanza real (si no aparece, Ctrl+Alt+T y revisar el archivo).
+- **Rollback:** como la sección «tara quitada» más abajo, con `C:\WebCore_backup_20261211-2008` (vuelve a `407aaa32`).
+
 ## Servidor SM con la tara siempre visible -- 2026-12-11 (commit `407aaa32`; paquete `WebCore-sm-20261211c.zip`; PUBLICADO en SM el 2026-12-11 a las 12:47)
 
 - **Entra:** lectura de fondo para la tara en el POS (`onPesoFondo`) y el pie con «Tara X kg» también con productos por unidad. Sin cambios de base.
