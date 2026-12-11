@@ -1220,6 +1220,14 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Rollback:** volver al build anterior; la tabla queda sobrante y el código viejo la ignora (las modificaciones registradas dejan de verse). No hace falta tocar la base.
 - Estado 2026-11-10: **aplicada en la base local** (`carnisys`, como `carnisys_admin`; verificado RLS activo, `carnisys_user`/`cs_admin_pg` solo SELECT/INSERT, segunda corrida sin error). PENDIENTE en la VPS luden.
 
+## Servidor SM con la tara siempre visible -- 2026-12-11 (commit `407aaa32`; paquete `WebCore-sm-20261211c.zip`; PUBLICADO en SM el 2026-12-11 a las 12:47)
+
+- **Entra:** lectura de fondo para la tara en el POS (`onPesoFondo`) y el pie con «Tara X kg» también con productos por unidad. Sin cambios de base.
+- **Paquete:** `git archive 407aaa32` + `dotnet publish WebCore/WebCore.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false`, sin `App.config`/`WebCore.dll.config`; 124.521.944 bytes, SHA256 `1C033C7C8B3C60E7DBBFDE877A73F7AFA1C800FD74B45D4524156B8D15D9366F`, `WebCore.dll` `FA8AC426A04D`, `web.config` `1A53F7CBEC6C`. Mismos archivos que `WebCore-sm-20261211b.zip`.
+- **Código:** `deploy\servidor-sm\subir-y-publicar-sm.ps1 -Zip WebCore-sm-20261211c.zip` -> «Publicado OK» al primer intento (con el cierre por CIM), respaldo `C:\WebCore_backup_20261211-1247`.
+- **Verificado desde afuera:** `https://sm.carnisys.com/Login` 200; `carnisys.balanza.js`, `app/pos-balanza.js` y `carnisys-tara.js` servidos con el mismo hash que el commit. PENDIENTE: probar en el POS con la balanza real.
+- **Rollback:** como la sección siguiente, con `C:\WebCore_backup_20261211-1247` (vuelve a `f577b7be`).
+
 ## Servidor SM con la tara quitada y «No hay tara» -- 2026-12-11 (commit `f577b7be`; paquete `WebCore-sm-20261211b.zip`; PUBLICADO en SM el 2026-12-11 a las 12:23)
 
 - **Estado previo encontrado en SM** (diagnóstico de solo lectura): `C:\WebCore\WebCore.dll` `C2528FF874B4` escrito el 2026-12-11 10:25, respaldo `C:\WebCore_backup_20261211-1030`: el paquete `WebCore-sm-20261211.zip` (`5171ea8d`) ya se había publicado a las 10:30 sin dejarlo anotado acá. San Lorenzo sigue PENDIENTE.

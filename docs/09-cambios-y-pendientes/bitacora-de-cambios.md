@@ -4,7 +4,7 @@
 
 - **Cambio:** con la balanza conectada, el POS (Ventas y Expendios) sigue leyendo la balanza para la tara aunque la lectura esté apagada; la etiqueta «Tara X kg» del pie ya no se borra con un producto por unidad. `docs/DECISIONS.md` 2026-12-11.
 - **Archivos:** `Scripts/carnisys.balanza.js` (`onPesoFondo`), `app/pos-balanza.js`, `WebCore.Tests/js/carnisys-balanza.test.js`.
-- **Verificado:** pruebas de JavaScript 340/340. **Pendiente:** verlo en el POS con la balanza real y publicarlo en SM.
+- **Verificado:** pruebas de JavaScript 340/340. **Publicado en Servidor SM** el 2026-12-11 a las 12:47 (`docs/07-operacion-y-soporte/despliegue-y-publicacion.md`). **Pendiente:** verlo en el POS con la balanza real; San Lorenzo.
 
 ## 2026-12-11 - Taras de balanza: la tara quitada se reconoce aunque haya lecturas inestables; botón «No hay tara»
 
