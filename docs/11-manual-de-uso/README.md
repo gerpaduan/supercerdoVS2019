@@ -52,7 +52,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Cargar, modificar o eliminar una compra | Compras | `pantallas/Compras.Editar.md` | 2026-12-08 |
 | pantallas | Compras | Compras | `pantallas/Compras.Index.md` | 2026-12-07 |
 | pantallas | Líneas de compra | Compras | `pantallas/Compras.Lineas.md` | 2026-12-07 |
-| pantallas | Registros eliminados | Configuración | `pantallas/RegistrosEliminados.Index.md` | 2026-12-08 |
+| pantallas | Registros eliminados | Configuración | `pantallas/RegistrosEliminados.Index.md` | 2026-12-10 |
 | pantallas | Utilidades (contador de billetes, aplicaciones instalables y agentes locales) | Configuración | `pantallas/Home.Utilidades.md` | 2026-12-10 |
 | pantallas | Editar fórmula | Elaborados | `pantallas/Elaborados.EditarFormula.md` | 2026-11-13 |
 | pantallas | Elaborados | Elaborados | `pantallas/Elaborados.Index.md` | 2026-11-25 |
@@ -80,11 +80,11 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Cargar o modificar un movimiento de stock | Stock | `pantallas/Stock.Editar.md` | 2026-12-10 |
 | pantallas | Líneas de stock | Stock | `pantallas/Stock.Lineas.md` | 2026-12-07 |
 | pantallas | Stock | Stock | `pantallas/Stock.Index.md` | 2026-11-26 |
-| pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-09 |
+| pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-10 |
 | pantallas | Facturas | Ventas | `pantallas/Ventas.Facturas.md` | 2026-12-07 |
 | pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-09 |
 | pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-10 |
-| pantallas | Ventas | Ventas | `pantallas/Ventas.Index.md` | 2026-12-09 |
+| pantallas | Ventas | Ventas | `pantallas/Ventas.Index.md` | 2026-12-10 |
 
 ## Manual del administrador
 

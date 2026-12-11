@@ -1,3 +1,14 @@
+## 2026-12-10 - Eliminar ventas: solo errores y pruebas, solo administradores, de a una o varias
+
+- **Pedido del usuario:** eliminar ventas (una o varias seleccionadas), solo administradores, volviendo a poner la contraseña y, en lote, con advertencia previa. Precisión posterior: **solo** las que no tienen factura electrónica ni están en cuenta corriente (ventas cargadas por error o de prueba); las demás se siguen anulando con la línea opuesta. Motivos predeterminados.
+- **No se elimina:** con factura electrónica o nota de crédito (las de homologación se ignoran donde el resto de la app ya las ignora), en cuenta corriente (marca, forma de pago `CtaCte` o movimiento vigente) o de una cuenta corriente reservada. Se revisa en la vista previa y de nuevo dentro del borrado (la venta se bloquea en la base).
+- **Borrado real con copia** en `auditoriaeliminaciones` (módulo `VENTA`), no una marca «anulada»: muchas consultas no filtran ese estado y la venta seguiría contando. No se recupera (se carga de nuevo en el POS).
+- **Qué deshace, en una sola transacción:** el stock vuelve solo; el cobro electrónico registrado en caja se compensa con un egreso «Anulado:» con la fecha original; los expendios cobrados vuelven a pendientes; la clave del POS sin conexión se conserva (la venta no se vuelve a subir). Si la caja de la venta ya estaba cerrada se pide confirmar y queda el aviso en ese cierre.
+- **Quién:** administrador desde **su** sesión (no la cuenta de producción), solo usuario y contraseña (ni PIN ni huella), igual que egresos de caja.
+- **Lote:** hasta 50 (`MaximoVentasPorLote`), una contraseña y un motivo para todas, **una transacción por venta**: si una falla las demás siguen y se informa cuál. La selección cuenta solo las ventas visibles con los filtros.
+- **Script aparte** (`eliminar-ventas.js`) en vez de extender `eliminar-registro.js`, que es de un solo registro y lo usan cuatro módulos. **Descartado:** casillas siempre visibles (se marcan sin querer) y eliminar desde el POS o «Mis ventas».
+- **Base antes que el código** (los dos motores): `20261210b-Alter_auditoriaeliminaciones_add_venta.sql` / `20261210b-Alter_AuditoriaEliminaciones_add_Venta.sql`.
+
 ## 2026-12-10 - Taras de balanza en las pantallas de carga (Movimientos, Stock, Elaborados) y en el POS sin conexión
 
 - **Pedido del usuario:** «aplicar esto a todas las vistas donde se lea peso de la balanza», sin romper el diseño ajustado. Aprobado sobre las pantallas reales.

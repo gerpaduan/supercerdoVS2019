@@ -820,6 +820,85 @@ namespace DatosPostgres
                 });
         }
 
+        // Ver Contratos.IVentaRepository.eliminarVentaConAuditoria. Sin unidad de trabajo compartida abre la propia: o se hace
+        // todo o no se hace nada.
+        public int eliminarVentaConAuditoria(int idVenta, AuditoriaEliminacion auditoria, bool ignorarFacturasPrueba,
+            Contratos.IUnitOfWork unitOfWork = null)
+        {
+            if (auditoria == null) throw new ArgumentNullException(nameof(auditoria));
+
+            if (unitOfWork != null)
+                return EjecutarEliminarVenta(idVenta, auditoria, ignorarFacturasPrueba, unitOfWork);
+
+            using (var propia = IniciarUnitOfWork())
+            {
+                int idAuditoria = EjecutarEliminarVenta(idVenta, auditoria, ignorarFacturasPrueba, propia);
+                propia.Completar();
+                return idAuditoria;
+            }
+        }
+
+        private int EjecutarEliminarVenta(int idVenta, AuditoriaEliminacion auditoria, bool ignorarFacturasPrueba,
+            Contratos.IUnitOfWork unitOfWork)
+        {
+            Action<NpgsqlParameterCollection> porVenta = p => p.AddWithValue("idVenta", idVenta);
+
+            // 1) Se bloquea la venta repitiendo las condiciones: si entre la lectura y este momento otro la elimino, la paso a
+            // cuenta corriente o le emitio un comprobante, no se escribe nada.
+            var bloqueada = DbPg.Reader(_connectionString, _idEmpresa, @"
+                SELECT v.idventa FROM ventas v
+                WHERE v.idventa = @idVenta AND COALESCE(v.enctacte, false) = false AND COALESCE(v.formapago, '') <> @formaCtaCte
+                  AND NOT EXISTS (SELECT 1 FROM facturaelectronica f WHERE f.idventa = v.idventa AND COALESCE(f.cae, '') <> ''
+                                  AND (NOT @ignorarPrueba OR f.esprueba = false))
+                FOR UPDATE OF v;",
+                dr => Convert.ToInt32(dr["idventa"]), p =>
+                {
+                    p.AddWithValue("idVenta", idVenta);
+                    p.AddWithValue("formaCtaCte", Venta.formaPagoEnum.CtaCte.ToString());
+                    p.AddWithValue("ignorarPrueba", ignorarFacturasPrueba);
+                }, unitOfWork);
+            if (bloqueada.Count == 0) return 0;
+
+            // 2) Cabecera de la auditoria + foto de las lineas (todavia existen).
+            int idAuditoria = AuditoriaEliminacionPg.Insertar(_connectionString, _idEmpresa, auditoria, unitOfWork);
+
+            DbPg.NonQuery(_connectionString, _idEmpresa, @"
+                INSERT INTO auditoriaeliminacionlineas (idempresa, idauditoria, idcorte, codigo, producto, idsucursal, cantkg, cantunidad, preciokg, detalle)
+                SELECT @idEmpresa, @idAuditoria, lv.idcorte, c.codigo, c.corte, v.idsucursal, lv.cantkg, NULL, lv.preciokg,
+                       NULLIF(CONCAT_WS(' | ', CASE WHEN lv.pesobalanza THEN 'Balanza' END, CASE WHEN COALESCE(lv.idanulado, 0) <> 0 THEN 'Anulada' END), '')
+                FROM lineaventa lv
+                INNER JOIN ventas v ON v.idventa = lv.idventa
+                LEFT JOIN corte c ON c.idcorte = lv.idcorte
+                WHERE lv.idventa = @idVenta
+                ORDER BY lv.idlineaventa;", p =>
+            {
+                p.AddWithValue("idEmpresa", _idEmpresa);
+                p.AddWithValue("idAuditoria", idAuditoria);
+                p.AddWithValue("idVenta", idVenta);
+            }, unitOfWork);
+
+            // 3) Caja: si el cobro electronico sigue sumando, se compensa con un solo asiento "Anulado:" copiado del ultimo
+            // (misma fecha, sucursal y cajero), igual que al modificar una venta: la caja de ese dia queda como si no hubiera sido.
+            DbPg.NonQuery(_connectionString, _idEmpresa, @"
+                INSERT INTO egresoscaja (fechahora, idtipoegresocaja, descripcion, detalle, monto, idsucursal,
+                    creado, creadopor, actualizado, actualizadopor, idcompra, esgasto, tabla, idtabla, idempresa)
+                SELECT e.fechahora, e.idtipoegresocaja, 'Anulado:' || e.descripcion, e.detalle, -s.neto, e.idsucursal,
+                    now(), e.creadopor, NULL, NULL, e.idcompra, e.esgasto, e.tabla, e.idtabla, e.idempresa
+                FROM egresoscaja e
+                CROSS JOIN (SELECT COALESCE(SUM(monto), 0) AS neto FROM egresoscaja WHERE tabla = 'Ventas' AND idtabla = @idVenta) s
+                WHERE e.tabla = 'Ventas' AND e.idtabla = @idVenta AND ABS(s.neto) >= 0.01
+                ORDER BY e.id DESC LIMIT 1;", porVenta, unitOfWork);
+
+            // 4) Los expendios cobrados en esta venta vuelven a quedar pendientes.
+            DbPg.NonQuery(_connectionString, _idEmpresa, "UPDATE expendios SET idventa = NULL WHERE idventa = @idVenta;", porVenta, unitOfWork);
+
+            // 5) La venta. posclaveunica NO se toca: sin esa clave el POS sin conexion podria volver a subir la venta.
+            DbPg.NonQuery(_connectionString, _idEmpresa, "DELETE FROM lineaventa WHERE idventa = @idVenta;", porVenta, unitOfWork);
+            DbPg.NonQuery(_connectionString, _idEmpresa, "DELETE FROM ventas WHERE idventa = @idVenta;", porVenta, unitOfWork);
+
+            return idAuditoria;
+        }
+
         public void eliminarLineasVenta(int idVenta)
         {
             DbPg.NonQuery(_connectionString, _idEmpresa,

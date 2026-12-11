@@ -1,0 +1,68 @@
+@* Eliminar ventas (solo administradores, 2026-12-10): token, configuracion, barra de seleccion y script. Lo incluyen
+   Ventas/Index y el detalle completo (DetalleVenta) cuando ViewBag.PuedeEliminarVentas. La ventana la arma
+   wwwroot/Scripts/app/eliminar-ventas.js. Ver docs/DECISIONS.md "Eliminar ventas". *@
+@using Microsoft.AspNetCore.Http
+@inject WebCore.Services.IUsuarioSesionService SesionEliminarVentas
+@{
+    var usuarioEliminarVentas = SesionEliminarVentas.UsuarioActual;
+    var configEliminarVentas = new
+    {
+        urlPrevisualizar = Url.Action("PrevisualizarEliminacionVentas", "Ventas"),
+        urlEliminar = Url.Action("EliminarVentas", "Ventas"),
+        idUsuario = usuarioEliminarVentas.Id,
+        nombreUsuario = usuarioEliminarVentas.Nombre ?? "",
+        motivos = Entidades.AuditoriaEliminacion.MotivosVenta,
+        maximo = Entidades.AuditoriaEliminacion.MaximoVentasPorLote
+    };
+}
+
+<style>
+    #modalEliminarVentas { font-size: .85rem; }
+    #modalEliminarVentas .form-control, #modalEliminarVentas .btn { font-size: .83rem; }
+    #modalEliminarVentas .ev-label { font-size: .8rem; font-weight: 600; color: #6c757d; }
+    #modalEliminarVentas table { font-size: .8rem; }
+    #modalEliminarVentas .ev-resumen td { padding-top: .1rem; padding-bottom: .1rem; }
+    #modalEliminarVentas .ev-caja { max-height: 210px; overflow: auto; }
+
+    .venta-item .venta-check { display: none; margin-right: .6rem; font-size: 1.15rem; color: #6c757d; align-self: center; }
+    #listaVentas.modo-seleccion .venta-check { display: block; }
+    #listaVentas.modo-seleccion .venta-chevron { display: none; }
+    #listaVentas.modo-seleccion .venta-detalle-panel { display: none; }
+    #listaVentas .venta-item.venta-seleccionada { background: rgba(220, 53, 69, .09); }
+    #listaVentas .venta-item.venta-seleccionada .venta-check { color: #dc3545; }
+
+    .ev-barra {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1030;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: .4rem .75rem;
+        padding: .5rem .75rem;
+        font-size: .85rem;
+        background: var(--ui-surface-alt, #f3f4f6);
+        border-top: 1px solid var(--ui-border, #dee2e6);
+        box-shadow: 0 -2px 10px rgba(0, 0, 0, .15);
+    }
+
+    .ev-barra[hidden] { display: none; }
+    .ev-barra .btn { font-size: .8rem; }
+    .ev-barra-texto { font-weight: 600; }
+    body.ev-con-barra { padding-bottom: 6rem; }
+</style>
+
+<div id="eliminarVentasToken" class="d-none">@Html.AntiForgeryToken()</div>
+<div id="eliminarVentasConfig" class="d-none" data-config="@System.Text.Json.JsonSerializer.Serialize(configEliminarVentas)"></div>
+
+<div id="evBarra" class="ev-barra" role="toolbar" aria-label="Ventas seleccionadas" hidden>
+    <span class="ev-barra-texto" aria-live="polite"></span>
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="evBarraTodas">Seleccionar todas</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="evBarraCancelar">Cancelar</button>
+    <button type="button" class="btn btn-sm btn-danger" id="evBarraEliminar" disabled><i class="fas fa-trash-alt mr-1"></i>Eliminar</button>
+</div>
+
+<script src="@Url.Content("~/Scripts/app/eliminar-ventas.js")" asp-append-version="true"></script>

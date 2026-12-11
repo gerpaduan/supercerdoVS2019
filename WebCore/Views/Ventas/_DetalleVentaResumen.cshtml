@@ -105,6 +105,15 @@
                     </a>
                 }
             </div>
+            @if (ViewBag.PuedeEliminarVentas != null && (bool)ViewBag.PuedeEliminarVentas)
+            {
+                @* Solo admin y solo en Ventas (2026-12-10): la ventana y el script los pone _EliminarVentas.cshtml en la pagina. *@
+                <div class="vr-acciones mt-1">
+                    <button type="button" class="btn btn-sm btn-outline-danger js-eliminar-venta" data-id="@Model.IdVenta">
+                        <i class="fas fa-trash-alt"></i> Eliminar
+                    </button>
+                </div>
+            }
             <div class="vr-nota"><i class="fas fa-info-circle"></i> Para facturar, imprimir o enviar por email, abrí el detalle.</div>
         </div>
     </div>

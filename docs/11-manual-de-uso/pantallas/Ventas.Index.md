@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 1
 permiso: Venta.VerVentas (sin el permiso se muestra "Acceso denegado"; a los usuarios de producción les pide elegir el operador de Ventas antes de entrar)
-revisada: 2026-12-09
+revisada: 2026-12-10
 ---
 ## Para qué sirve
 Ver las **ventas de un período**, agrupadas por día, con la cantidad y el total de lo que se está mostrando. Tocando una venta se **despliega** su detalle sin salir de la lista.
@@ -36,6 +36,27 @@ Aparece al tocar *Buscar*, al cambiar la sucursal, al entrar con un período rec
 ## Botones de arriba
 - **Facturas**: abre el listado de [facturas](ayuda:pantalla/Ventas.Facturas) del mismo período y sucursal (no lleva Vendedor ni Cliente).
 - **Ver líneas**: abre las [líneas de venta](ayuda:pantalla/Ventas.Lineas) con los mismos filtros (fechas, sucursal, vendedor, cliente y formas de pago). Si elegiste personas de la lista viajan **esas** personas; si escribiste, viaja el texto.
+
+## Eliminar ventas cargadas por error o de prueba (solo administradores)
+Es para ventas **mal cargadas o de prueba**. Una venta **con factura electrónica** o **en cuenta corriente** no se elimina: se anula como siempre, agregando la línea opuesta.
+
+**Una sola:** tocá la venta y, en el panel (o en el [detalle completo](ayuda:pantalla/Ventas.DetalleVenta)), **Eliminar**.
+
+**Varias:**
+1. Arriba, **Seleccionar**. Cada venta muestra una casilla; tocarla la marca (no se despliega). Abajo aparece la barra con la cantidad y el total, **Seleccionar todas** (las que se ven con los filtros), **Cancelar** y **Eliminar**. Hasta 50 por tanda. Una venta que los filtros ocultan no cuenta.
+2. **Eliminar** muestra la **advertencia**: cuántas ventas, por cuánto, cuáles son y **cuáles quedan afuera y por qué**. Tocá **Continuar**.
+3. Elegí el **motivo**, poné **tu contraseña** y tocá **Eliminar N ventas definitivamente**.
+
+**Motivo** (obligatorio): *Venta de prueba*, *Venta cargada dos veces*, *Error al cargar producto, peso o precio*, *La venta no se concretó* u *Otro* (se escribe, mínimo 10 caracteres). A los cuatro primeros se les puede agregar un detalle.
+
+**Qué pasa al eliminar:**
+- La venta deja de existir: no cuenta en totales, caja ni stock.
+- Si se cobró con tarjeta, QR o transferencia, en la caja queda el asiento **Anulado** con la fecha de la venta.
+- Si cobró **expendios**, vuelven a quedar pendientes.
+- Si la **caja ya estaba cerrada**, pide confirmar (**Eliminar igual**) y deja el aviso en ese cierre.
+- **No se puede deshacer.** Queda la copia completa con quién, cuándo y por qué en **Ver eliminadas** ([Registros eliminados](ayuda:pantalla/RegistrosEliminados.Index)).
+
+Solo con **tu usuario administrador**: con la cuenta compartida de producción no aparece. Tras 5 contraseñas erróneas se bloquea unos minutos.
 
 ## Notas
 - PENDIENTE: no se verificó en esta revisión qué permiso muestra la entrada de esta pantalla en el menú.

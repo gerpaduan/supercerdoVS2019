@@ -1,9 +1,9 @@
-@* Registros eliminados (Compras, Stock, Movimientos y Egresos de caja). Ver docs/DECISIONS.md "Eliminar compras, stock y movimientos". *@
+@* Registros eliminados (Compras, Stock, Movimientos, Egresos de caja y Ventas). Ver docs/DECISIONS.md "Eliminar compras, stock y movimientos". *@
 @model WebCore.Models.RegistrosEliminadosIndexVm
 @{
     ViewData["Title"] = "Registros eliminados";
     var es = new System.Globalization.CultureInfo("es-AR");
-    string Etiqueta(string modulo) => modulo == "COMPRA" ? "Compra" : modulo == "STOCK" ? "Stock" : modulo == "MOVIMIENTO" ? "Movimiento" : modulo == "EGRESO" ? "Egreso de caja" : modulo;
+    string Etiqueta(string modulo) => modulo == "COMPRA" ? "Compra" : modulo == "STOCK" ? "Stock" : modulo == "MOVIMIENTO" ? "Movimiento" : modulo == "EGRESO" ? "Egreso de caja" : modulo == "VENTA" ? "Venta" : modulo;
 }
 
 <style>
@@ -14,7 +14,7 @@
 </style>
 
 <div class="container-fluid reg-elim-page">
-    <p class="text-muted mb-2">Compras, movimientos de stock, movimientos entre sucursales y egresos de caja que se eliminaron: quién, cuándo, por qué y qué tenían.</p>
+    <p class="text-muted mb-2">Compras, movimientos de stock, movimientos entre sucursales, egresos de caja y ventas que se eliminaron: quién, cuándo, por qué y qué tenían.</p>
 
     <div class="card shadow-sm mb-3">
         <div class="card-body py-2">
@@ -43,6 +43,10 @@
                             {
                                 <option value="EGRESO" selected="@(Model.Modulo == "EGRESO")">Egresos de caja</option>
                             }
+                            @if (Model.ModulosPermitidos.Contains("VENTA"))
+                            {
+                                <option value="VENTA" selected="@(Model.Modulo == "VENTA")">Ventas</option>
+                            }
                         </select>
                     </div>
                     <div class="col-6 col-md-2 mb-2">
@@ -55,7 +59,7 @@
                     </div>
                     <div class="col-12 col-md-4 mb-2">
                         <label class="mb-1" for="texto">Buscar</label>
-                        <input type="text" id="texto" name="texto" class="form-control form-control-sm" value="@Model.Texto" placeholder="Motivo, remito, nº de registro, usuario o proveedor" />
+                        <input type="text" id="texto" name="texto" class="form-control form-control-sm" value="@Model.Texto" placeholder="Motivo, remito, nº de registro, usuario, proveedor o cliente" />
                     </div>
                     <div class="col-6 col-md-2 mb-2">
                         <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search mr-1"></i> Buscar</button>
@@ -76,7 +80,7 @@
                             <th class="text-right">Nº</th>
                             <th>Fecha del registro</th>
                             <th>Sucursal</th>
-                            <th>Proveedor / persona</th>
+                            <th>Proveedor / cliente</th>
                             <th class="text-right">Importe</th>
                             <th class="text-right">Líneas</th>
                             <th>Eliminó</th>

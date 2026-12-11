@@ -43,6 +43,15 @@ namespace Contratos
         Entidades.LineaVenta agregarLineaVenta(Entidades.LineaVenta oLineaE, Contratos.IUnitOfWork unitOfWork = null);
         void actualizarAlicuotaLineaVenta(int idLineaVenta, int idAlicuotaIva, float alicuotaIva);
         void eliminarLineasVenta(int idVenta);
+
+        // Elimina DE VERDAD una venta cargada por error o de prueba (2026-12-10, ver docs/DECISIONS.md "Eliminar ventas"), todo
+        // junto: foto en la auditoria, reverso del cobro electronico en caja (asiento "Anulado:" con la fecha original), expendios
+        // otra vez pendientes, lineas y cabecera. La cuenta corriente no se toca: la venta tiene que estar fuera de ella.
+        // Devuelve el id de la auditoria, o 0 sin escribir nada si la venta ya no existe, esta en cuenta corriente o tiene un
+        // comprobante con CAE (ignorarFacturasPrueba: los de homologacion no cuentan; solo Postgres).
+        int eliminarVentaConAuditoria(int idVenta, Entidades.AuditoriaEliminacion auditoria, bool ignorarFacturasPrueba,
+            Contratos.IUnitOfWork unitOfWork = null);
+
         Entidades.Venta getUltimaVentaVendedor(Entidades.CierreCaja oCierreE);
         List<Entidades.LineaVenta> obtenerLineasVenta(int idVenta);
         DataTable obtenerUltimosPreciosPorCliente(int idPersona, int topVentas = 10);

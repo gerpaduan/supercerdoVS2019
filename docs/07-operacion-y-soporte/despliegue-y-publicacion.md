@@ -1220,6 +1220,13 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Rollback:** volver al build anterior; la tabla queda sobrante y el código viejo la ignora (las modificaciones registradas dejan de verse). No hace falta tocar la base.
 - Estado 2026-11-10: **aplicada en la base local** (`carnisys`, como `carnisys_admin`; verificado RLS activo, `carnisys_user`/`cs_admin_pg` solo SELECT/INSERT, segunda corrida sin error). PENDIENTE en la VPS luden.
 
+## Eliminar ventas (2026-12-10) -- PENDIENTE de desplegar
+
+- **Orden: script de base ANTES que el código.** Sin él, eliminar una venta falla y no borra nada (la restricción de `auditoriaeliminaciones` no admite el módulo `VENTA`); el resto de la app no se ve afectado.
+- **Postgres (VPS luden):** `DatosPostgres/DB-Migrations/20261210b-Alter_auditoriaeliminaciones_add_venta.sql` como `carnisys_admin`, con `-v ON_ERROR_STOP=1 --single-transaction`.
+- **SQL Server (Servidor SM y San Lorenzo):** `Datos/DB-Procedures/20261210b-Alter_AuditoriaEliminaciones_add_Venta.sql` con `sqlcmd -d <base>`. Los scripts `publicar-webcore-sl.ps1` / `subir-y-publicar-sl.ps1` todavía **no lo incluyen** en su lista: agregarlo antes de publicar San Lorenzo; en SM va con `-ScriptSql`.
+- **Rollback:** volver al build anterior; no hace falta tocar la base.
+
 ## Egresos de caja: atención, historial y eliminación (2026-12-08) -- VPS luden: desplegado el 2026-12-08; SM y San Lorenzo: PENDIENTE de desplegar
 
 - **Orden: script de base ANTES que el código.** Sin las tablas nuevas fallan el listado de Egresos de caja y las modificaciones de egresos (el historial se graba en la misma transacción). Aditivo e idempotente.

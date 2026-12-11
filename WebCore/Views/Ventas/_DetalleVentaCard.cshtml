@@ -277,6 +277,14 @@
                 <i class="fas fa-sync-alt"></i> Cambiar forma de pago
             </a>
         }
+        @* Solo admin y solo en el detalle completo de Ventas (2026-12-10): DetalleVenta.cshtml incluye _EliminarVentas. *@
+        @if (ViewBag.PuedeEliminarVentas != null && (bool)ViewBag.PuedeEliminarVentas)
+        {
+            <button type="button" class="btn btn-outline-danger dv-accion js-eliminar-venta"
+                    data-id="@Model.IdVenta" data-volver="@returnUrlDetalle">
+                <i class="fas fa-trash-alt"></i> Eliminar
+            </button>
+        }
     </div>
 </div>
 

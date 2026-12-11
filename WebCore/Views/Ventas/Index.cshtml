@@ -38,6 +38,16 @@
                 data-base-url="@Url.Action("Lineas", "Ventas")">
             <i class="fas fa-stream mr-1"></i> Ver lineas
         </button>
+        @if (ViewBag.PuedeEliminarVentas == true)
+        {
+            @* Eliminar ventas cargadas por error o de prueba (2026-12-10, ver _EliminarVentas.cshtml). *@
+            <button type="button" id="btnSeleccionarVentas" class="btn btn-sm btn-outline-danger">
+                <i class="fas fa-check-square mr-1"></i> Seleccionar
+            </button>
+            <a id="btnVerEliminadasVentas" class="btn btn-sm btn-outline-secondary" href="@Url.Action("Index", "RegistrosEliminados", new { modulo = "VENTA" })">
+                <i class="fas fa-trash-alt mr-1"></i> Ver eliminadas
+            </a>
+        }
     </div>
 
     <!-- Filtro por fechas, sucursal y búsqueda rápida -->
@@ -308,5 +318,9 @@
 @Html.Partial("~/Views/Ventas/_VentasFacturasFiltrosScripts.cshtml", "ventas")
 @* Tarjetas expandibles: tocar una venta despliega su detalle en el lugar (docs/DECISIONS.md, 2026-10-28). *@
 <partial name="_VentasExpandible" />
+@if (ViewBag.PuedeEliminarVentas == true)
+{
+    <partial name="_EliminarVentas" />
+}
 
 @Html.Partial("~/Views/Shared/_FiltrosCelular.cshtml")

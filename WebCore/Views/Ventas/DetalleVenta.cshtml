@@ -10,3 +10,7 @@
 }
 
 @await Html.PartialAsync("_DetalleVentaCard", Model)
+@if (ViewBag.PuedeEliminarVentas == true)
+{
+    <partial name="_EliminarVentas" />
+}

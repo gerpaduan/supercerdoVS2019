@@ -701,6 +701,63 @@ namespace Datos
         // Borrado minimo, sin efectos colaterales (no confundir con modificarVenta(eliminarLineas:true),
         // que ademas reversa egresos de caja y resetea la cuenta corriente). Se usa solo para limpiar
         // la linea temporal de una venta manual de factura sin venta asociada, despues de emitido el CAE.
+        // Ver Contratos.IVentaRepository.eliminarVentaConAuditoria. Un solo batch dentro del TransactionScope de Negocio; sin
+        // sintaxis posterior a SQL Server 2008. En SQL Server no hay facturas de prueba separadas: ignorarFacturasPrueba no aplica.
+        public int eliminarVentaConAuditoria(int idVenta, Entidades.AuditoriaEliminacion auditoria, bool ignorarFacturasPrueba,
+            Contratos.IUnitOfWork unitOfWork = null)
+        {
+            if (auditoria == null) throw new ArgumentNullException(nameof(auditoria));
+
+            // Orden: bloquear repitiendo las condiciones, copiar a la auditoria, compensar la caja, liberar expendios y borrar
+            // (las lineas primero: LineaVenta tiene FK a Ventas). PosClaveUnica no se toca (evita que el POS sin conexion la resuba).
+            string sql = @"
+                SET NOCOUNT ON;
+                SET XACT_ABORT ON;
+                IF NOT EXISTS (SELECT 1 FROM dbo.Ventas v WITH (UPDLOCK, HOLDLOCK)
+                               WHERE v.idVenta = @idVentaEliminar AND ISNULL(v.enCtaCte, 0) = 0 AND ISNULL(v.formaPago, '') <> @formaCtaCte
+                                 AND NOT EXISTS (SELECT 1 FROM dbo.FacturaElectronica f WHERE f.idVenta = v.idVenta AND ISNULL(f.CAE, '') <> ''))
+                BEGIN
+                    SELECT CAST(0 AS INT);
+                    RETURN;
+                END
+                " + AuditoriaEliminacionSql.SqlInsertarCabecera + @"
+                INSERT INTO dbo.AuditoriaEliminacionLineas (idEmpresa, idAuditoria, idCorte, codigo, producto, idSucursal, cantKg, cantUnidad, precioKg, detalle)
+                SELECT @idEmpresa, @idAuditoria, lv.idCorte, c.codigo, c.corte, v.idSucursal, lv.cantKg, NULL, lv.precioKg,
+                       CASE WHEN lv.pesoBalanza = 1 AND ISNULL(lv.idAnulado, 0) <> 0 THEN 'Balanza | Anulada'
+                            WHEN lv.pesoBalanza = 1 THEN 'Balanza'
+                            WHEN ISNULL(lv.idAnulado, 0) <> 0 THEN 'Anulada' ELSE NULL END
+                FROM dbo.LineaVenta lv
+                INNER JOIN dbo.Ventas v ON v.idVenta = lv.idVenta
+                LEFT JOIN dbo.Corte c ON c.idCorte = lv.idCorte
+                WHERE lv.idVenta = @idVentaEliminar
+                ORDER BY lv.idLineaVenta;
+
+                DECLARE @netoCaja FLOAT;
+                SELECT @netoCaja = ISNULL(SUM(monto), 0) FROM dbo.EgresosCaja WHERE tabla = 'Ventas' AND idTabla = @idVentaEliminar;
+                IF ABS(@netoCaja) >= 0.01
+                    INSERT INTO dbo.EgresosCaja (fechaHora, idTipoEgresoCaja, descripcion, detalle, monto, idSucursal, creado, creadoPor,
+                                                 actualizado, actualizadoPor, idCompra, esGasto, tabla, idTabla)
+                    SELECT TOP 1 fechaHora, idTipoEgresoCaja, 'Anulado:' + descripcion, detalle, -@netoCaja, idSucursal, SYSDATETIME(), creadoPor,
+                                 NULL, NULL, idCompra, esGasto, tabla, idTabla
+                    FROM dbo.EgresosCaja
+                    WHERE tabla = 'Ventas' AND idTabla = @idVentaEliminar
+                    ORDER BY id DESC;
+
+                UPDATE dbo.Expendios SET idVenta = NULL WHERE idVenta = @idVentaEliminar;
+                DELETE FROM dbo.LineaVenta WHERE idVenta = @idVentaEliminar;
+                DELETE FROM dbo.Ventas WHERE idVenta = @idVentaEliminar;
+                SELECT @idAuditoria;";
+
+            object id = Db.Scalar(_empresa, sql, CommandType.Text, p =>
+            {
+                p.Add("@idVentaEliminar", SqlDbType.Int).Value = idVenta;
+                p.Add("@formaCtaCte", SqlDbType.NVarChar, 50).Value = Entidades.Venta.formaPagoEnum.CtaCte.ToString();
+                AuditoriaEliminacionSql.AgregarParametros(p, _empresa.IdEmpresa, auditoria);
+            });
+
+            return id == null || id == DBNull.Value ? 0 : Convert.ToInt32(id);
+        }
+
         public void eliminarLineasVenta(int idVenta)
         {
             const string sql = @"DELETE FROM LineaVenta WHERE idVenta = @idVenta;";

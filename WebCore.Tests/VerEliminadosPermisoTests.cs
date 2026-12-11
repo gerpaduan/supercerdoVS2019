@@ -33,8 +33,9 @@ namespace WebCore.Tests
 
             var modulos = EliminacionRegistroWeb.ModulosConEliminadosVisibles(admin, CrearUsuarioN());
 
-            Assert.Equal(4, modulos.Count);
+            Assert.Equal(5, modulos.Count);
             Assert.Contains(Entidades.AuditoriaEliminacion.ModuloEgreso, modulos);
+            Assert.Contains(Entidades.AuditoriaEliminacion.ModuloVenta, modulos);
         }
 
         [Fact]

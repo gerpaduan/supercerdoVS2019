@@ -9,6 +9,8 @@
     // Taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): solo Ventas/Index las calcula.
     var marcasBalanza = ViewBag.MarcasBalanzaVentas as Dictionary<int, WebCore.Services.LineasVentaMarcaVenta>
         ?? new Dictionary<int, WebCore.Services.LineasVentaMarcaVenta>();
+    // Casilla para eliminar varias ventas (2026-12-10): solo en Ventas/Index y para el admin; se ve al tocar "Seleccionar".
+    bool puedeSeleccionar = !modoModal && ViewBag.PuedeEliminarVentas != null && (bool)ViewBag.PuedeEliminarVentas;
 }
 
 <ul id="listaVentas" class="list-group list-group-flush">
@@ -64,6 +66,10 @@
                         role="button"
                         tabindex="0"
                         aria-expanded="false">
+                        @if (puedeSeleccionar)
+                        {
+                            <div class="venta-check" aria-hidden="true"><i class="far fa-square"></i></div>
+                        }
                         <div class="venta-icono">
                             @if (!string.IsNullOrEmpty(venta.FormaPago))
                             {

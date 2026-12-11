@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-10 - Eliminar ventas cargadas por error o de prueba
+
+- **Cambio:** un administrador puede eliminar una venta desde su detalle o varias desde Ventas > Seleccionar, con motivo y contraseña. No se eliminan las facturadas ni las de cuenta corriente. Quedan en Registros eliminados. `docs/DECISIONS.md` 2026-12-10.
+- **Archivos:** `Negocio/Venta.Eliminacion.cs`, `DatosPostgres/VentaPg.cs`, `Datos/Venta.cs`, `WebCore/Controllers/VentasController.Eliminar.cs`, `Views/Ventas/_EliminarVentas.cshtml`, `app/eliminar-ventas.js` y las vistas de Ventas y Registros eliminados.
+- **Base:** `20261210b-Alter_auditoriaeliminaciones_add_venta.sql` (Postgres) y `20261210b-Alter_AuditoriaEliminaciones_add_Venta.sql` (SQL Server), **antes** del código.
+
 ## 2026-12-10 - Taras de balanza en Movimientos, Stock y Elaborados
 
 - **Cambio:** las pantallas que leen la balanza muestran la tara, advierten con las reglas del POS («Registrar igual» o barra espaciadora) y guardan la tara de cada línea pesada. El POS sin conexión muestra la etiqueta de tara. `docs/DECISIONS.md` 2026-12-10.

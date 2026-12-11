@@ -11,7 +11,7 @@ using Entidades;
 
 namespace Negocio
 {
-    public class Venta
+    public partial class Venta
     {
         // Datos.Venta (47/47 metodos) esta completo en Contratos.IVentaRepository desde la
         // Etapa 12c -- oVentaD puede ser SQL Server o Postgres segun el constructor usado. Ya

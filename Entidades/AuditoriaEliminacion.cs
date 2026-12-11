@@ -14,9 +14,24 @@ namespace Entidades
         public const string ModuloMovimiento = "MOVIMIENTO";
         // Solo egresos "puros" (sin compra, cuenta corriente ni venta), 2026-12-08.
         public const string ModuloEgreso = "EGRESO";
+        // Ventas cargadas por error o de prueba (sin factura y fuera de cuenta corriente), 2026-12-10.
+        public const string ModuloVenta = "VENTA";
 
         public const int LargoMinimoMotivo = 10;
         public const int LargoMaximoMotivo = 300;
+
+        // Motivos predeterminados para eliminar una venta. La ventana ofrece ademas "Otro" (texto libre); con uno de la lista se
+        // puede agregar un detalle y queda guardado "Motivo: detalle". Todos tienen que superar LargoMinimoMotivo.
+        public static readonly string[] MotivosVenta =
+        {
+            "Venta de prueba",
+            "Venta cargada dos veces",
+            "Error al cargar producto, peso o precio",
+            "La venta no se concretó"
+        };
+
+        // Tope de ventas que se pueden eliminar juntas.
+        public const int MaximoVentasPorLote = 50;
 
         public int Id { get; set; }
         public string Modulo { get; set; }

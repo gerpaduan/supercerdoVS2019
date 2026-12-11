@@ -582,7 +582,8 @@ namespace Negocio
             try
             {
                 string titulo = auditoria.Modulo == Entidades.AuditoriaEliminacion.ModuloCompra ? "Compra eliminada"
-                    : auditoria.Modulo == Entidades.AuditoriaEliminacion.ModuloStock ? "Stock eliminado" : "Movimiento eliminado";
+                    : auditoria.Modulo == Entidades.AuditoriaEliminacion.ModuloStock ? "Stock eliminado"
+                    : auditoria.Modulo == Entidades.AuditoriaEliminacion.ModuloVenta ? "Venta eliminada" : "Movimiento eliminado";
 
                 oCtaCteD.upsertNotificacion(new Entidades.Notificacion
                 {

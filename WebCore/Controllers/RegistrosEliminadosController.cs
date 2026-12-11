@@ -1,4 +1,4 @@
-// Consulta de los registros eliminados (Compras, Stock, Movimientos y Egresos de caja): quien los elimino, cuando, el motivo y todo lo que tenian.
+// Consulta de los registros eliminados (Compras, Stock, Movimientos, Egresos de caja y Ventas): quien los elimino, cuando, el motivo y todo lo que tenian.
 // Solo administradores. La eliminacion en si vive en cada modulo (accion Eliminar). Ver docs/DECISIONS.md
 // "Eliminar compras, stock y movimientos".
 using System;
@@ -23,7 +23,7 @@ namespace WebCore.Controllers
         }
 
         // Cantidad de modulos con eliminados: quien ve todos se resuelve con una sola consulta.
-        private const int TotalModulos = 4;
+        private const int TotalModulos = 5;
 
         // Modulos cuyos eliminados puede ver quien esta logueado: el admin todos; el resto, los de los modulos que puede modificar
         // (todos los eliminados de ese modulo, no solo los suyos). Ver EliminacionRegistroWeb.PuedeVerEliminados.
@@ -52,7 +52,8 @@ namespace WebCore.Controllers
             if (moduloNormalizado != Entidades.AuditoriaEliminacion.ModuloCompra
                 && moduloNormalizado != Entidades.AuditoriaEliminacion.ModuloStock
                 && moduloNormalizado != Entidades.AuditoriaEliminacion.ModuloMovimiento
-                && moduloNormalizado != Entidades.AuditoriaEliminacion.ModuloEgreso)
+                && moduloNormalizado != Entidades.AuditoriaEliminacion.ModuloEgreso
+                && moduloNormalizado != Entidades.AuditoriaEliminacion.ModuloVenta)
                 moduloNormalizado = "";
             // Un modulo que el usuario no puede ver se ignora (como si no se hubiera pedido).
             if (moduloNormalizado != "" && !permitidos.Contains(moduloNormalizado))

@@ -43,7 +43,22 @@ namespace NegocioTests.Fakes
 
         public LineaVenta agregarLineaVenta(LineaVenta oLineaE, Contratos.IUnitOfWork unitOfWork = null) => oLineaE;
 
-        public Venta getVentaById(int idVenta) => throw new NotImplementedException();
+        // Eliminar ventas (EliminarVentaTests): ventas que "existen", comprobantes con CAE y lo que se pidio borrar.
+        public Dictionary<int, Venta> Ventas { get; } = new Dictionary<int, Venta>();
+        public int IdFactura { get; set; }
+        public int IdNotaCredito { get; set; }
+        public bool? UltimoIgnorarPrueba { get; private set; }
+        public int IdAuditoriaADevolver { get; set; } = 100;
+        public List<AuditoriaEliminacion> Eliminadas { get; } = new List<AuditoriaEliminacion>();
+
+        public int eliminarVentaConAuditoria(int idVenta, AuditoriaEliminacion auditoria, bool ignorarFacturasPrueba, Contratos.IUnitOfWork unitOfWork = null)
+        {
+            UltimoIgnorarPrueba = ignorarFacturasPrueba;
+            if (IdAuditoriaADevolver > 0) Eliminadas.Add(auditoria);
+            return IdAuditoriaADevolver;
+        }
+
+        public Venta getVentaById(int idVenta) => Ventas.TryGetValue(idVenta, out var venta) ? venta : null;
         public List<Venta> getAllVentas(DateTime fechaDesde, DateTime fechaHasta, string texto, int? idVendedor, int? idCliente, int? idSucursal, bool soloAnulados, bool cargarLineas) => throw new NotImplementedException();
         public List<Venta> getVentasBalancePeriodo(DateTime fechaDesde, DateTime fechaHasta, int? idSucursal) => throw new NotImplementedException();
         public decimal getTotalKgsPesablesBalancePeriodo(DateTime fechaDesde, DateTime fechaHasta, int? idSucursal, bool incluirVentasCuentaCorriente) => throw new NotImplementedException();
@@ -95,8 +110,8 @@ namespace NegocioTests.Fakes
         public long ultimoCorrelativoRemito(int idSucursal, string prefijo) => OnUltimoCorrelativoRemito != null ? OnUltimoCorrelativoRemito(idSucursal, prefijo) : throw new NotImplementedException();
         public bool existeNroRemito(int idSucursal, string nroRemito) => OnExisteNroRemito != null ? OnExisteNroRemito(idSucursal, nroRemito) : throw new NotImplementedException();
         public int esVentaSinFacturar(int idVenta, bool esNotaCredito, bool ignorarPrueba = false) => throw new NotImplementedException();
-        public int existeFacturaElect(int idVenta, bool ignorarPrueba = false) => throw new NotImplementedException();
-        public int existeNotaCreditoElect(int idVenta, bool ignorarPrueba = false) => throw new NotImplementedException();
+        public int existeFacturaElect(int idVenta, bool ignorarPrueba = false) => IdFactura;
+        public int existeNotaCreditoElect(int idVenta, bool ignorarPrueba = false) => IdNotaCredito;
         public void addOrEditFactuElec(FacturaElectronica oFacturaElectronicaE) => throw new NotImplementedException();
         public FacturaElectronica getFactuElecById(int idFactuElec) => throw new NotImplementedException();
         public List<FacturaElectronica> BuscarFacturasPagina(DateTime fechaDesde, DateTime fechaHasta, int idSucursal, string cliente, string vendedor, List<string> formasPago, List<int> codigosComprobante, int pagina, int cantidad, int cantidadExtra, string entorno = null, RestriccionCtaCteReservada restriccion = null, List<int> idsCliente = null, List<int> idsVendedor = null) => throw new NotImplementedException();

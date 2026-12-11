@@ -1529,6 +1529,8 @@ namespace WebCore.Controllers
             ViewBag.MarcasBalanzaVentas = ObtenerMarcasBalanzaVentas(ventas);
 
             ViewBag.TotalFiltrado = ventas.Sum(v => v.TotalImporte);
+            // Eliminar ventas cargadas por error o de prueba (2026-12-10): "Seleccionar" y "Ver eliminados" solo para el admin.
+            ViewBag.PuedeEliminarVentas = PuedeEliminarVentas();
             return View(ventas);
         }
 
@@ -2047,10 +2049,17 @@ namespace WebCore.Controllers
 
             Entidades.Venta venta = _oVentaN.getVentaById(id);
             if (venta == null)
-                return NotFound();
+            {
+                // Un link guardado a una venta que se elimino: se explica quien, cuando y por que en vez de un 404 mudo.
+                IActionResult eliminada = modal || desdePos ? null : WebCore.Helpers.EliminacionRegistroWeb.ResolverRegistroEliminado(
+                    this, _usuarioActual, _oUsuarioN, WebCore.Infrastructure.NegocioFactory.CrearAuditoriaEliminaciones(_empresa),
+                    Entidades.AuditoriaEliminacion.ModuloVenta, id, "Ventas");
+                return eliminada ?? NotFound();
+            }
 
             ViewBag.ModoModal = modal;
             ViewBag.DesdePOS = desdePos;
+            ViewBag.PuedeEliminarVentas = !modal && !desdePos && PuedeEliminarVentas();
             ViewBag.IdCierreActividad = idCierre;
             // Boton "Volver" siempre visible (quinta ronda de pedidos, 2026-09-10, ver
             // docs/DECISIONS.md "Batch 4: boton Volver siempre visible + recuerda el filtro de
@@ -2118,6 +2127,8 @@ namespace WebCore.Controllers
 
             ViewBag.ModoModal = modal;
             ViewBag.DesdePOS = desdePos;
+            // Eliminar solo desde Ventas (no desde Mis ventas ni el POS).
+            ViewBag.PuedeEliminarVentas = !modal && !desdePos && PuedeEliminarVentas();
             // returnUrl solo se usa para el link "Abrir detalle": se descarta si no es una ruta local (no open redirect).
             ViewBag.ReturnUrlDetalle = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
                 ? returnUrl
