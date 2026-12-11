@@ -25,7 +25,8 @@ $aSubir = @(
     (Join-Path $deploy 'servidor-sm\chequeo-base-sm.sql'),
     (Join-Path $raiz 'Datos\DB-Procedures\20261126-Create_PosClaveUnica_Alter_agregarVenta.sql'),
     (Join-Path $raiz 'Datos\DB-Procedures\20261127-Create_FormatosCodigoBarras_SuperCerdo.sql'),
-    (Join-Path $raiz 'Datos\DB-Procedures\20261208-Create_EgresosCaja_Atencion.sql')
+    (Join-Path $raiz 'Datos\DB-Procedures\20261208-Create_EgresosCaja_Atencion.sql'),
+    (Join-Path $raiz 'Datos\DB-Procedures\20261209-Alter_LineaVenta_LineaExpendio_add_TaraKg.sql')
 )
 foreach ($archivo in ($aSubir + $ArchivoHost)) {
     if (-not (Test-Path -LiteralPath $archivo -PathType Leaf)) { throw "No existe $archivo" }

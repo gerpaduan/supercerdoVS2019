@@ -1227,7 +1227,7 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **SQL Server (Servidor SM y San Lorenzo):** `Datos/DB-Procedures/20261210b-Alter_AuditoriaEliminaciones_add_Venta.sql` con `sqlcmd -d <base>`. Los scripts `publicar-webcore-sl.ps1` / `subir-y-publicar-sl.ps1` todavía **no lo incluyen** en su lista: agregarlo antes de publicar San Lorenzo; en SM va con `-ScriptSql`.
 - **Rollback:** volver al build anterior; no hace falta tocar la base.
 
-## Egresos de caja: atención, historial y eliminación (2026-12-08) -- VPS luden: desplegado el 2026-12-08; SM y San Lorenzo: PENDIENTE de desplegar
+## Egresos de caja: atención, historial y eliminación (2026-12-08) -- desplegado en VPS luden (2026-12-08), SM y San Lorenzo (2026-12-10)
 
 - **Orden: script de base ANTES que el código.** Sin las tablas nuevas fallan el listado de Egresos de caja y las modificaciones de egresos (el historial se graba en la misma transacción). Aditivo e idempotente.
 - **Requisito previo:** la tabla `auditoriaeliminaciones` (`20261022-Create_auditoriaeliminaciones.sql` / `20261022-Create_AuditoriaEliminaciones.sql`).
@@ -1247,7 +1247,7 @@ Ver `docs/DECISIONS.md` 2026-12-10. **Los scripts de base van ANTES del código.
 4. **Verificar**: en Movimientos con balanza, tarar una bolsa (etiqueta «Tara X kg»), pesar un producto -> advertencia; «Registrar igual» -> la línea muestra «tara X»; guardar y reabrir: la tara sigue en la línea.
 5. **Rollback**: código anterior; las columnas quedan sobrantes y se ignoran.
 
-## Reglas de tara y tara por línea (2026-12-09) -- orden de despliegue (PENDIENTE en VPS luden, SM y San Lorenzo)
+## Reglas de tara y tara por línea (2026-12-09) -- orden de despliegue (SM y San Lorenzo: desplegado el 2026-12-10; PENDIENTE en VPS luden)
 
 Ver `docs/DECISIONS.md` 2026-12-09. Reemplaza el aviso de cruce sin cero de la sección siguiente. **Los scripts de base van ANTES del código en los tres destinos:** el código nuevo escribe la tara de cada línea pesada y, sin la columna, **la venta da error** al guardar (SQL Server: el `UPDATE ... SET taraKg` posterior al SP; Postgres: el `INSERT` con `tarakg`).
 
@@ -1258,7 +1258,7 @@ Ver `docs/DECISIONS.md` 2026-12-09. Reemplaza el aviso de cruce sin cero de la s
 5. **Verificar**: en el POS con balanza, tarar una bolsa (aviso ámbar sin botón «La balanza tiene una tara de X kg»), pesar un producto -> aviso ámbar por ser el primero de la venta (desde 2026-12-10); registrarlo igual y pesar otro encima sin volver a tarar -> aviso ámbar y Enter no agrega; barra espaciadora o «Registrar igual» lo agregan. En el detalle de la venta, «tara X» en las líneas pesadas. En Postgres, como admin, `/Actividades` con «Solo taras de balanza» muestra la advertencia y cómo se confirmó.
 6. **Rollback**: código anterior. Las columnas `tarakg`/`taraKg` y `confirmacion` quedan sobrantes y el código viejo las ignora; los CHECK ampliados aceptan también lo viejo. No hace falta tocar la base. Apagar las reglas: `BalanzaTara:AvisoHabilitado=false` y reiniciar; apaga el detector entero (sin avisos, sin registro y sin tara en las líneas nuevas).
 
-## Taras de balanza en el POS (2026-12-07) -- orden de despliegue (VPS luden: desplegado el 2026-12-08; SM y San Lorenzo: PENDIENTE) -- el aviso de cruce sin cero lo reemplaza la sección anterior (2026-12-09)
+## Taras de balanza en el POS (2026-12-07) -- orden de despliegue (VPS luden: desplegado el 2026-12-08; SM y San Lorenzo: 2026-12-10) -- el aviso de cruce sin cero lo reemplaza la sección anterior (2026-12-09)
 
 Ver `docs/DECISIONS.md` 2026-12-07 (f). El aviso al vendedor y la marca de peso de balanza funcionan con ambos motores; el registro para el admin (Actividades, filtro «Tara de balanza» de Líneas de venta) solo con Postgres.
 
@@ -1314,7 +1314,24 @@ Si se desinstala uno solo, no borrar la tarea ni el enlace: el agente que queda 
 - **Faltante detectado después de publicar**: la tabla `FormatosCodigoBarras` (`Datos/DB-Procedures/20261127-Create_FormatosCodigoBarras_SuperCerdo.sql`); el chequeo no la veía porque la base de referencia tampoco la tenía (se agregó la comprobación explícita). Ver `incidencias-frecuentes.md` 2026-11-27. **Aplicado en SM el 2026-11-27** («FormatosCodigoBarras: tabla creada», o sea que faltaba); confirmado por el usuario que la PC de oficina quedó en «Listo para vender sin conexión»; PENDIENTE una venta con corte real y aplicarlo en San Lorenzo cuando se despliegue. Queda vacía: un EAN-13 con prefijo 20-29 pasa a buscarse como código común (hoy da «No se pudo interpretar el código de barras interno»).
 - **POS sin conexión con SQL Server**: probado el 2026-11-27 contra `SuperCerdo` local ejecutando las acciones reales del controlador (catálogo admin y cajero, estado, apertura nueva y reutilizada, venta efectivo y débito, reenvíos sin duplicar, lista para el cierre); datos y tabla de prueba borrados. PENDIENTE el recorrido en el navegador contra SM. Una venta que llega con la caja ya cerrada queda marcada «sin caja» y no «llegó tarde» (`SoportaAuditoriaCierre = false`), y el aviso en la campana por vendedor no habilitado no existe (solo queda en `PosClaveUnica.detalle`).
 
-## Paquete para Servidor SM y San Lorenzo -- 2026-12-08 (commit `e53e1d06`; paquete `WebCore-sm-20261208.zip`; PENDIENTE de publicar)
+## Paquete para Servidor SM -- 2026-12-10 (commit `888f56a6`; paquete `WebCore-sm-20261210.zip`; PUBLICADO en SM el 2026-12-10 a las 12:58)
+
+Reemplaza para SM al paquete del 2026-12-08, que no se publicó (San Lorenzo: ver la sección de más abajo).
+
+- **Paquete:** exportado limpio de `888f56a6`, `win-x64` self-contained, sin `App.config`/`WebCore.dll.config`, 1247 entradas, 124.442.267 bytes, SHA256 `2BAF57388FC0AAFD69DC3D6C0F461503860D1D494B41116A5F3DF1F277E6EC01`, `WebCore.dll` `0A5D60528BFF`, `web.config` `1A53F7CBEC6C` (sin cambios).
+- **Base antes que el código:** `deploy/servidor-sm/20261210-sql-sm.sql` (respaldo `SuperCerdo-pre-20261210.bak` en la carpeta de backups de la instancia + los scripts `20261209` de tara y `20261208` de egresos). Sintaxis revisada con `PARSEONLY` en el SQL Server local. **`-ScriptSql` NO sirve en SM** (2026-12-10: error 18456, el login Windows `carnisys-deploy` no tiene acceso a la base, como ya decia el redeploy del 2026-10-22): el archivo se corre aparte con un usuario de SQL que escribe la persona (`ssh -t` + `sqlcmd -U sa -b -d SuperCerdo -i`, o SSMS sobre `SuperCerdo`) y despues se publica sin `-ScriptSql`. El primer intento subio el zip y no toco la base ni la app.
+- **Sobrantes esperados en el servidor** (el script los lista y no toca nada; repetir con `-BorrarSobrantes`): `wwwroot/Scripts/app/utilidades-agente-balanza.js` (+ `.br` y `.gz`) y `wwwroot/ayuda/media/Ventas.POS/tutorial-recorrido.mp4`.
+- **Resultado:** respaldo de la base `SuperCerdo-pre-20261210.bak` (41.082 paginas) en la carpeta de backups de la instancia; `COL_LENGTH` de `taraKg` = 9 en `LineaVenta` y `LineaExpendio` y `EgresosCajaHistorial` creada; app publicada con `-BorrarSobrantes` (se borraron los 3 `utilidades-agente-balanza.js*`). Desde la LAN: `/Login` 200 y 10 estaticos (JS, CSS, los dos `.exe` y sus `.json`) con el mismo hash que el paquete. **No probado:** login, ventas ni pantallas con sesion; reglas de tara contra el SQL Server 2008 de SM.
+- **Rollback:** `robocopy C:\WebCore_backup_20261210-1257 C:\WebCore /MIR /XD AFIP` con la app y el watchdog detenidos; las columnas y tablas nuevas quedan sobrantes (el codigo anterior las ignora).
+- **Red:** el 2026-12-10, desde la LAN del local, `192.168.0.151:22` coincide en huellas con las guardadas (alcanza con `~/hosts/servidorsm.env`).
+
+## San Lorenzo con el paquete del 2026-12-10 (commit `888f56a6`; mismo `WebCore-sm-20261210.zip`; PUBLICADO en SL el 2026-12-10 a las 13:03)
+
+- `subir-y-publicar-sl.ps1 -Modo Publicar -Zip <zip> -AplicarSql`. **Corregido el 2026-12-10:** el script no llevaba `20261209-Alter_LineaVenta_LineaExpendio_add_TaraKg.sql` (sin el, las ventas pesadas habrian dado error); ahora lo sube, lo aplica despues del backup y no publica si faltan las columnas `taraKg`. Sintaxis de los dos scripts y la consulta de control probadas en local.
+- **Resultado** (salida del script): base respaldada y verificada en `SuperCerdo_PRE_deploy_20261210-1303.bak`; aplicados los 4 scripts (`20261126`, `20261127`, `20261208`, `20261209`) sin errores; `WebCore.dll` `2BC71E46711D` -> `0A5D60528BFF` (el del paquete); config `695A8D5BF47C` sin cambios; `AFIP\` 4/4; los 3 pools `Started`; la sonda respondio. Quedan las 65 diferencias de esquema previas que este codigo no usa. **No probado:** login, ventas ni pantallas con sesion; reglas de tara contra el SQL Server 2008 de SL.
+- **Rollback:** restaurar `C:\inetpub\wwwroot\web\CarniSysWeb-backup-20261210-1303` sobre el sitio con el pool `CarniSysWebCore` detenido; las columnas y tablas nuevas quedan sobrantes.
+
+## Paquete para Servidor SM y San Lorenzo -- 2026-12-08 (commit `e53e1d06`; paquete `WebCore-sm-20261208.zip`; NUNCA publicado: lo reemplazo el del 2026-12-10)
 
 - **Paquete:** worktree limpio de `e53e1d06`, `win-x64` self-contained, sin `App.config`/`WebCore.dll.config`, 1237 entradas, 124.337.630 bytes, SHA256 `BDF74CF83350D7C6EDA238FCC16F6888970710CC210E127F547668ADD661D043`, `WebCore.dll` `02CDAFF5CC40`, `web.config` `1A53F7CBEC6C` (igual al de SL).
 - **Base antes que el código:** SM `20261208-Create_EgresosCaja_Atencion.sql` (con `-ScriptSql` en `subir-y-publicar-sm.ps1`); San Lorenzo `20261126`, `20261127` y `20261208` (`subir-y-publicar-sl.ps1 -Modo Publicar -AplicarSql`, con respaldo de la base).

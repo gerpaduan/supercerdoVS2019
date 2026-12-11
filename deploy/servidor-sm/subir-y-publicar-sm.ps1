@@ -12,6 +12,8 @@ param(
     [switch]$BorrarSobrantes,
     # Script SQL (aditivo e idempotente) que se aplica en SM ANTES de publicar, con la cuenta de Windows de la sesion SSH.
     # Si falla, no se publica.
+    # OJO: en Servidor SM la cuenta del SSH (carnisys-deploy) NO tiene acceso a la base (error 18456), asi que alli este
+    # parametro no sirve: el script SQL se corre aparte con un usuario de SQL (ver despliegue-y-publicacion.md, 2026-12-10).
     [string]$ScriptSql,
     [string]$InstanciaSql = '.\SQLEXPRESS',
     [string]$BaseSql = 'SuperCerdo'

@@ -36,7 +36,7 @@ $carpetasProtegidas = @('AFIP')
 $archivosProtegidos = @('WebCore.dll.config', 'App.config')
 
 # Los scripts SQL de SQL Server que el codigo nuevo necesita (aditivos e idempotentes), en este orden.
-$scriptsSql = @('20261126-Create_PosClaveUnica_Alter_agregarVenta.sql', '20261127-Create_FormatosCodigoBarras_SuperCerdo.sql', '20261208-Create_EgresosCaja_Atencion.sql')
+$scriptsSql = @('20261126-Create_PosClaveUnica_Alter_agregarVenta.sql', '20261127-Create_FormatosCodigoBarras_SuperCerdo.sql', '20261208-Create_EgresosCaja_Atencion.sql', '20261209-Alter_LineaVenta_LineaExpendio_add_TaraKg.sql')
 # Tablas que estos scripts crean: son las unicas "FALTA" aceptables en el chequeo previo.
 $faltasAceptadas = @('PosClaveUnica', 'FormatosCodigoBarras')
 
@@ -181,7 +181,11 @@ if ($AplicarSql) {
     $sqlEgresos = "SET NOCOUNT ON; SELECT CASE WHEN OBJECT_ID('dbo.EgresosCajaHistorial','U') IS NULL THEN 'FALTA' ELSE 'OK' END"
     $egresosAplicado = @(Invoke-SqlcmdExe @('-d', $BaseSql, '-h', '-1', '-Q', $sqlEgresos)) -contains 'OK'
 
-    if ($spYaAplicado -and $faltasPropias.Count -eq 0 -and $egresosAplicado) {
+    # Tampoco conoce la columna de tara por linea (2026-12-09): sin ella el codigo nuevo no puede guardar ventas pesadas.
+    $sqlTara = "SET NOCOUNT ON; SELECT CASE WHEN COL_LENGTH('dbo.LineaVenta','taraKg') IS NULL OR COL_LENGTH('dbo.LineaExpendio','taraKg') IS NULL THEN 'FALTA' ELSE 'OK' END"
+    $taraAplicada = @(Invoke-SqlcmdExe @('-d', $BaseSql, '-h', '-1', '-Q', $sqlTara)) -contains 'OK'
+
+    if ($spYaAplicado -and $faltasPropias.Count -eq 0 -and $egresosAplicado -and $taraAplicada) {
         # Por ejemplo, de una corrida anterior que aplico los scripts y despues volvio atras el codigo.
         Write-Host "`nLa base ya tiene los scripts aplicados: no se repite el backup ni los scripts."
     }
@@ -201,6 +205,7 @@ if ($AplicarSql) {
     $despues | Where-Object { $linea = $_; ($linea -match 'agregarVenta') -or ($linea -match '^2 Sin conexion\|') } | ForEach-Object { Write-Host $_ }
     $siguenFaltando = @($despues | Where-Object { $linea = $_; ($linea -match '\|FALTA\|') -and ($faltasAceptadas | Where-Object { $linea -match [regex]::Escape($_) }) })
     if (-not (@(Invoke-SqlcmdExe @('-d', $BaseSql, '-h', '-1', '-Q', $sqlEgresos)) -contains 'OK')) { throw 'No quedaron las tablas de egresos: no se publica el codigo.' }
+    if (-not (@(Invoke-SqlcmdExe @('-d', $BaseSql, '-h', '-1', '-Q', $sqlTara)) -contains 'OK')) { throw 'No quedo la columna taraKg: no se publica el codigo.' }
     if ($siguenFaltando.Count -gt 0) { throw "Despues de los scripts todavia falta: $($siguenFaltando -join ' || '). No se publica el codigo." }
     if (@($despues | Where-Object { $_ -match 'agregarVenta ya devuelve SCOPE_IDENTITY' }).Count -eq 0) { throw 'agregarVenta no quedo con SCOPE_IDENTITY: no se publica el codigo.' }
 }
