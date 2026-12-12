@@ -80,8 +80,19 @@ namespace WebCore.Services
             else if (model.FiltroPeso == LineasVentaClasificacion.PesoAMano) partes.Add("Peso: A mano");
             if (model.FiltroTara == LineasVentaClasificacion.FiltroConTara) partes.Add("Tara de balanza: Con tara");
             else if (model.FiltroTara == LineasVentaClasificacion.FiltroTaraConfirmada) partes.Add("Tara de balanza: Con advertencia");
+            string cantidad = TextoFiltroCantidad(model.CantidadMinima, model.CantidadMaxima);
+            if (cantidad != "") partes.Add("Cantidad / kg: " + cantidad);
 
             return partes.Count == 0 ? "" : "Filtros: " + string.Join(Separador, partes);
+        }
+
+        // Texto del filtro "Cantidad / kg" para el encabezado: "entre 1 y 5", "desde 1", "hasta 5" o "" sin limites.
+        public static string TextoFiltroCantidad(decimal? minima, decimal? maxima)
+        {
+            string Numero(decimal valor) => valor.ToString("0.###", CulturaAr);
+            if (minima.HasValue && maxima.HasValue) return "entre " + Numero(minima.Value) + " y " + Numero(maxima.Value);
+            if (minima.HasValue) return "desde " + Numero(minima.Value);
+            return maxima.HasValue ? "hasta " + Numero(maxima.Value) : "";
         }
 
         // Linea gris bajo el encabezado de cada venta. Son los mismos "Campos" que la pantalla oculta tras

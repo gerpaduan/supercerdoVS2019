@@ -90,15 +90,40 @@
         return true;
     }
 
+    // Limite del filtro "Cantidad / kg" de Ventas (2026-12-12): acepta punto o coma decimal; vacio o invalido = sin limite (null).
+    // Se redondea a 3 decimales, como se ve la cantidad. Mismas reglas que LineasVentaClasificacion.NormalizarCantidad.
+    function parseCantidadFiltro(valor) {
+        var texto = (valor === null || valor === undefined ? '' : valor.toString()).trim().replace(',', '.');
+        if (!/^\d+(\.\d*)?$|^\.\d+$/.test(texto)) return null;
+        return Math.round(parseFloat(texto) * 1000) / 1000;
+    }
+
+    // La cantidad de la linea entra en [minima, maxima] (inclusive; null = sin ese limite). Se mira el valor ABSOLUTO para que
+    // el renglon negativo que anula un item quede junto a su original. Con minima > maxima no entra nada.
+    // Mismas reglas que LineasVentaClasificacion.CoincideCantidad.
+    function cantidadEnRango(cantidadKg, minima, maxima) {
+        var cantidad = Math.round(Math.abs(cantidadKg) * 1000) / 1000;
+        if (minima !== null && cantidad < minima) return false;
+        return maxima === null || cantidad <= maxima;
+    }
+
+    function leerCantidadFiltro(page, key) {
+        var input = page.querySelector('[data-live-filter="' + key + '"]');
+        return input ? parseCantidadFiltro(input.value) : null;
+    }
+
     // Filtros que se miran en cada linea. Se leen UNA vez por filtrado (no por fila: buscar en la pagina por cada linea es caro).
-    // "descuento", "anulaciones", "peso" y "tara" solo existen en Ventas (mismas reglas que LineasVentaClasificacion.Coincide).
+    // "descuento", "anulaciones", "peso", "tara" y "cantidadMin" / "cantidadMax" solo existen en Ventas (mismas reglas que
+    // LineasVentaClasificacion.Coincide / CoincideCantidad); en las otras pantallas quedan vacios (sin filtro).
     function leerFiltrosDeLinea(page) {
         return {
             producto: getLiveFilterValue(page, 'producto'),
             descuento: getLiveFilterValue(page, 'descuento'),
             anulaciones: getLiveFilterValue(page, 'anulaciones'),
             peso: getLiveFilterValue(page, 'peso'),
-            tara: getLiveFilterValue(page, 'tara')
+            tara: getLiveFilterValue(page, 'tara'),
+            cantidadMin: leerCantidadFiltro(page, 'cantidadMin'),
+            cantidadMax: leerCantidadFiltro(page, 'cantidadMax')
         };
     }
 
@@ -110,6 +135,8 @@
         if (filtros.tara === 'confirmada' && line.getAttribute('data-tara') !== 'confirmada') return false;
         if (filtros.anulaciones === 'solo' && line.getAttribute('data-solo-anulado') !== '1') return false;
         if (filtros.anulaciones === 'ventas' && line.getAttribute('data-venta-anulacion') !== '1') return false;
+        if ((filtros.cantidadMin !== null || filtros.cantidadMax !== null)
+            && !cantidadEnRango(parseDecimal(line.getAttribute('data-kg')), filtros.cantidadMin, filtros.cantidadMax)) return false;
 
         var producto = filtros.producto;
         if (!producto) return true;
@@ -660,6 +687,12 @@
         }
         if (guardado === '1') aplicarModoVista(page, boton, true);
     }
+
+    // Funciones puras con test (WebCore.Tests/js/lineas-agrupadas.test.js). En Node no hay pagina: se exportan y no se engancha nada.
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = { parseCantidadFiltro: parseCantidadFiltro, cantidadEnRango: cantidadEnRango, parseDecimal: parseDecimal };
+    }
+    if (typeof document === 'undefined') return;
 
     document.addEventListener('DOMContentLoaded', function () {
         var page = document.querySelector('[data-lineas-agrupadas-page]');

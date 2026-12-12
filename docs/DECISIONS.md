@@ -1,3 +1,10 @@
+## 2026-12-12 - Ventas > Líneas: filtro «Cantidad / kg» (mínima y máxima)
+
+- **Pedido del usuario:** filtrar las líneas de venta por la cantidad de cada producto, entre una cantidad mínima y una máxima.
+- **Decisión:** el filtro mira **cada línea** (la columna *Cantidad / kg* de la línea), no la suma de un producto en la venta ni en el período. Límites **inclusive**, cualquiera vacío = sin ese límite; se compara con la cantidad **redondeada a 3 decimales** (lo que se ve) y en **valor absoluto**, para que el renglón negativo que anula un ítem quede junto a su original. Con mínima > máxima no entra nada (no se intercambian).
+- **Mecanismo:** el mismo que Descuento / Anulaciones / Peso / Tara: en pantalla se aplica en vivo (`lineas-agrupadas.js`, `cantidadEnRango`); los exports (PDF, Excel, Excel compacto) lo reciben por querystring (`cantidadMin`, `cantidadMax`) y lo aplican en `ConstruirModeloLineas` (`LineasVentaClasificacion.NormalizarCantidad` / `CoincideCantidad`). El encabezado de los archivos lo nombra («Cantidad / kg: entre 1 y 5»).
+- **Descartado:** filtrar por el total de kg de cada producto en la venta o en el período (sería otra pantalla de resumen por producto: la de Líneas lista líneas sueltas).
+
 ## 2026-12-11 - Taras de balanza: tara quitada con lecturas inestables y botón «No hay tara»
 
 - **Reporte del usuario (Servidor SM, POS de Ventas):** la balanza pasó de negativo a 0 de golpe (tara quitada) y el POS siguió mostrando la tara y advirtiendo. **Causa principal:** SM corría `888f56a6`, sin la regla «de negativo a cero es tara quitada» (`6b844ba2`). Aun con esa regla, solo se reconocía el caso limpio.

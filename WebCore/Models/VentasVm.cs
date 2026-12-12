@@ -138,6 +138,9 @@ namespace WebCore.Models
         public string FiltroTara { get; set; } = "";
         public bool MostrarFiltroPeso { get; set; }
         public bool MostrarFiltroTara { get; set; }
+        // Filtro "Cantidad / kg" (2026-12-12): limites inclusive de la cantidad de cada linea; null = sin limite.
+        public decimal? CantidadMinima { get; set; }
+        public decimal? CantidadMaxima { get; set; }
         public List<VentaLineasGrupoVm> Ventas { get; set; }
     }
 

@@ -1694,7 +1694,7 @@ namespace WebCore.Controllers
             }
         }
 
-        public IActionResult Lineas(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "")
+        public IActionResult Lineas(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "", string cantidadMin = "", string cantidadMax = "")
         {
             // Usuario de produccion: mismo gate que Index (Batch 5, ver docs/DECISIONS.md).
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
@@ -1706,6 +1706,8 @@ namespace WebCore.Controllers
             model.FiltroAnulaciones = LineasVentaClasificacion.NormalizarFiltroAnulaciones(anulaciones);
             model.FiltroPeso = LineasVentaClasificacion.NormalizarFiltroPeso(peso);
             model.FiltroTara = LineasVentaClasificacion.NormalizarFiltroTara(tara);
+            model.CantidadMinima = LineasVentaClasificacion.NormalizarCantidad(cantidadMin);
+            model.CantidadMaxima = LineasVentaClasificacion.NormalizarCantidad(cantidadMax);
 
             ViewBag.Title = "Lineas de venta";
             ViewBag.Sucursales = sucursales;
@@ -1719,13 +1721,13 @@ namespace WebCore.Controllers
         // puede divergir de lo que se ve (ventas reservadas ocultas incluidas). Ver docs/DECISIONS.md
         // 2026-10-13 "Exportar Lineas de venta a PDF y Excel".
         [HttpGet]
-        public IActionResult LineasPdf(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "")
+        public IActionResult LineasPdf(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "", string cantidadMin = "", string cantidadMax = "")
         {
             // Mismo gate de usuario de produccion que Lineas.
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
 
-            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara);
+            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara, cantidadMin, cantidadMax);
             byte[] pdfBytes = GenerarDocsCore.GenerarPdfLineasVenta(model, ObtenerNombreSucursalLineas(idSucursal));
 
             return File(pdfBytes, "application/pdf", ConstruirNombreArchivoLineas("pdf"));
@@ -1733,13 +1735,13 @@ namespace WebCore.Controllers
 
         // Idem LineasPdf pero a .xlsx real (ClosedXML, GenerarExcelCore).
         [HttpGet]
-        public IActionResult LineasExcel(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "")
+        public IActionResult LineasExcel(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "", string cantidadMin = "", string cantidadMax = "")
         {
             // Mismo gate de usuario de produccion que Lineas.
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
 
-            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara);
+            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara, cantidadMin, cantidadMax);
             byte[] excelBytes = GenerarExcelCore.GenerarExcelLineasVenta(model, ObtenerNombreSucursalLineas(idSucursal));
 
             return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ConstruirNombreArchivoLineas("xlsx"));
@@ -1751,13 +1753,13 @@ namespace WebCore.Controllers
         // (vendedor, sucursal, cliente, formaPago, ventaId, comprobante). Ver docs/DECISIONS.md 2026-10-13
         // "Excel compacto de Lineas de venta".
         [HttpGet]
-        public IActionResult LineasExcelCompacto(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string datos = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "")
+        public IActionResult LineasExcelCompacto(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string datos = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "", string cantidadMin = "", string cantidadMax = "")
         {
             // Mismo gate de usuario de produccion que Lineas.
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
 
-            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara);
+            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara, cantidadMin, cantidadMax);
             var opciones = OpcionesExcelLineasCompacto.DesdeCsv(datos);
             byte[] excelBytes = ExcelLineasVentaCompacto.Generar(model, ObtenerNombreSucursalLineas(idSucursal), opciones);
 
@@ -1832,13 +1834,15 @@ namespace WebCore.Controllers
         // y sus exports (LineasPdf / LineasExcel): trae todo el rango sin paginar, oculta las ventas reservadas
         // (_ctaCteReservada) y aplica los filtros de cliente / vendedor / forma de pago / producto.
         // No toca ViewBag ni el gate de usuario: eso queda en cada accion.
-        private VentaLineasIndexVm ConstruirModeloLineas(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal, string cliente, string vendedor, string formasPago, string producto, string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "")
+        private VentaLineasIndexVm ConstruirModeloLineas(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal, string cliente, string vendedor, string formasPago, string producto, string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "", string cantidadMin = "", string cantidadMax = "")
         {
             // Filtros por linea: solo los mandan los exports (la pantalla trae todo y filtra en el navegador).
             string filtroDescuento = LineasVentaClasificacion.NormalizarFiltroDescuento(descuento);
             string filtroAnulaciones = LineasVentaClasificacion.NormalizarFiltroAnulaciones(anulaciones);
             string filtroPeso = LineasVentaClasificacion.NormalizarFiltroPeso(peso);
             string filtroTara = LineasVentaClasificacion.NormalizarFiltroTara(tara);
+            decimal? cantidadMinima = LineasVentaClasificacion.NormalizarCantidad(cantidadMin);
+            decimal? cantidadMaxima = LineasVentaClasificacion.NormalizarCantidad(cantidadMax);
             DateTime desde = fechaDesde ?? DateTime.Today;
             DateTime hasta = fechaHasta ?? DateTime.Today;
 
@@ -1889,6 +1893,8 @@ namespace WebCore.Controllers
                 FiltroAnulaciones = filtroAnulaciones,
                 FiltroPeso = filtroPeso,
                 FiltroTara = filtroTara,
+                CantidadMinima = cantidadMinima,
+                CantidadMaxima = cantidadMaxima,
                 MostrarFiltroPeso = WebCore.Helpers.BalanzaTaraSettings.FechaInicioMarcaBalanza.HasValue,
                 // Con la tara guardada en la linea (2026-12-09) el filtro sirve en los dos motores desde la fecha de marca.
                 MostrarFiltroTara = WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado
@@ -1909,6 +1915,7 @@ namespace WebCore.Controllers
                     .Where(x => CoincideProductoVenta(x, producto))
                     .Where(x => LineasVentaClasificacion.Coincide(marcas.Lineas[x], marcas.ConAnulacion, filtroDescuento, filtroAnulaciones,
                         filtroPeso, filtroTara))
+                    .Where(x => LineasVentaClasificacion.CoincideCantidad(Convert.ToDecimal(x.CantKg), cantidadMinima, cantidadMaxima))
                     .ToList();
 
                 if (lineas.Count == 0)

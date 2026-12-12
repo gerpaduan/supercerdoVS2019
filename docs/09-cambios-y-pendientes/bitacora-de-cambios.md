@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-12 - Ventas > Líneas: filtro «Cantidad / kg» entre una mínima y una máxima
+
+- **Cambio:** nuevo filtro con dos campos (mínima y máxima) que deja solo las líneas cuya cantidad cae en ese rango; se aplica en vivo y en PDF, Excel y Excel compacto. `docs/DECISIONS.md` 2026-12-12.
+- **Archivos:** `Views/Ventas/Lineas.cshtml`, `Scripts/app/lineas-agrupadas.js`, `Controllers/VentasController.cs` (`Lineas`, `LineasPdf`, `LineasExcel`, `LineasExcelCompacto`, `ConstruirModeloLineas`), `Services/LineasVentaClasificacion.cs`, `Services/LineasVentaExportHelper.cs`, `Models/VentasVm.cs`; tests `LineasVentaClasificacionTests.cs`, `LineasVentaExportCantidadTests.cs`, `js/lineas-agrupadas.test.js`; manual `docs/11-manual-de-uso/pantallas/Ventas.Lineas.md`.
+- **Verificado:** pruebas de JavaScript 357/357; `dotnet test WebCore.Tests` 547/547 (compila WebCore con la vista). **Pendiente:** publicar.
+
 ## 2026-12-11 - Taras de balanza: la tara se ve al apretar TARA aunque la balanza se calle; levantar una bolsa no la baja
 
 - **Cambio:** con la captura real del POS de SM: una TARA apretada con el peso todavía inestable (la balanza deja de mandar lecturas unos segundos) ahora se reconoce; levantar una sola de varias bolsas taradas ya no baja la tara. `docs/DECISIONS.md` 2026-12-11.

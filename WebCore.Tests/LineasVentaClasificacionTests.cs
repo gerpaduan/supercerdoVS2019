@@ -208,5 +208,49 @@ namespace WebCore.Tests
         [InlineData("posible", "")]
         public void NormalizarFiltroTara_SoloValoresConocidos(string valor, string esperado)
             => Assert.Equal(esperado, LineasVentaClasificacion.NormalizarFiltroTara(valor));
+
+        // Filtro "Cantidad / kg" (2026-12-12): limites por querystring.
+        [Theory]
+        [InlineData("1.5", "1.5")]
+        [InlineData("1,5", "1.5")]
+        [InlineData(" 2 ", "2")]
+        [InlineData("0.12345", "0.123")]
+        [InlineData("0.0005", "0.001")]
+        [InlineData("", null)]
+        [InlineData(null, null)]
+        [InlineData("-1", null)]
+        [InlineData("abc", null)]
+        [InlineData("1.000,5", null)]
+        public void NormalizarCantidad_PuntoOComaYLoInvalidoEsSinLimite(string? valor, string? esperado)
+            => Assert.Equal(esperado == null ? (decimal?)null : decimal.Parse(esperado, System.Globalization.CultureInfo.InvariantCulture),
+                LineasVentaClasificacion.NormalizarCantidad(valor));
+
+        [Theory]
+        [InlineData(1.5, 1.0, 2.0, true)]
+        [InlineData(1.0, 1.0, 2.0, true)]      // limites inclusive
+        [InlineData(2.0, 1.0, 2.0, true)]
+        [InlineData(2.001, 1.0, 2.0, false)]
+        [InlineData(0.999, 1.0, 2.0, false)]
+        [InlineData(1.9999, 1.0, 2.0, true)]   // se ve 2,000: entra
+        [InlineData(-1.5, 1.0, 2.0, true)]     // renglon de anulacion: valor absoluto
+        [InlineData(5.0, 1.0, null, true)]     // solo minimo
+        [InlineData(0.5, null, 1.0, true)]     // solo maximo
+        [InlineData(7.0, null, null, true)]    // sin limites
+        [InlineData(1.5, 2.0, 1.0, false)]     // minimo > maximo: nada
+        public void CoincideCantidad_RangoInclusiveSobreLaCantidadQueSeVe(double cantidad, double? minima, double? maxima, bool esperado)
+            => Assert.Equal(esperado, LineasVentaClasificacion.CoincideCantidad((decimal)cantidad,
+                minima.HasValue ? (decimal)minima.Value : null, maxima.HasValue ? (decimal)maxima.Value : null));
+
+        [Fact]
+        public void CoincideCantidad_UnaVentaConAnulacionQuedaConSuPareja()
+        {
+            var original = Linea(1, kg: 1.25f);
+            var contra = Linea(2, kg: -1.25f, estado: 1, anulaA: 1);
+            var otra = Linea(3, kg: 4f);
+            var lineas = new List<LineaVenta> { original, contra, otra }
+                .Where(l => LineasVentaClasificacion.CoincideCantidad(System.Convert.ToDecimal(l.CantKg), 1m, 2m))
+                .ToList();
+            Assert.Equal(new[] { 1, 2 }, lineas.Select(l => l.IdLineaVenta));
+        }
     }
 }

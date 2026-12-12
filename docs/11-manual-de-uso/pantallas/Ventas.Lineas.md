@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 3
 permiso: PENDIENTE (la acción no valida un permiso propio; a los usuarios de producción les pide elegir el operador de Ventas antes de entrar)
-revisada: 2026-12-09
+revisada: 2026-12-12
 ---
 ## Para qué sirve
 Ver **cada venta con sus líneas** (producto, cantidad en kilos, precio y total de cada línea) de un período, con una tarjeta por venta. Sirve para revisar qué se vendió producto por producto y para **exportarlo a PDF o Excel**.
@@ -49,6 +49,16 @@ Se aplican en el momento, junto con los demás filtros, y también en **PDF y Ex
 - Si en una venta hay dos líneas iguales (mismo producto y mismo peso), la marca de advertencia puede quedar en cualquiera de las dos.
 - En el **PDF y el Excel** la columna **TARA KG** muestra la tara de cada línea (vacía si se pesó sin tara o a mano).
 - En **Ver solo líneas** no se ve el dibujo de balanza (los filtros sí se aplican).
+
+## Cantidad / kg (desde 2026-12-12)
+Dos campos, **Mínima** y **Máxima**: dejan solo las líneas cuya cantidad (la columna *Cantidad / kg*) está entre esos dos valores. Se aplica en el momento, junto con los demás filtros, y también en **PDF, Excel y Excel compacto** (el encabezado del archivo dice, por ejemplo, *Cantidad / kg: entre 1 y 5*).
+- Los dos valores **entran**: con mínima 1 y máxima 5, una línea de 1,000 o de 5,000 kg aparece.
+- Podés completar uno solo: solo **Mínima** = desde esa cantidad para arriba; solo **Máxima** = hasta esa cantidad.
+- Se compara con la cantidad **como se ve** (3 decimales) y se acepta coma o punto decimal.
+- Mira **cada línea por separado**, no la suma de un producto en la venta: si en una venta hay dos líneas de matambre de 0,800 kg, con mínima 1 no aparece ninguna.
+- Las líneas de **anulación** (en negativo) se miden sin el signo, así quedan junto a la línea que anulan.
+- Si la mínima es mayor que la máxima no aparece nada.
+- **Buscar** conserva los valores; **Limpiar filtros** los borra.
 
 ## Aviso de búsqueda pesada
 Antes de cargar un período grande (desde **1.500 líneas**, configurable) aparece *Esta búsqueda puede demorar* con la cantidad: **Cambiar el período** no carga nada; **Buscar igual** carga, y la pantalla puede dejar de responder (esperá, sin cerrar ni recargar). Aparece al tocar *Buscar*, al cambiar la sucursal y al tocar *Volver* (que cuenta ventas). La cantidad no descuenta el filtro de Producto, Cliente ni Vendedor. Si no se puede contar, busca sin preguntar. Solo con base Postgres.

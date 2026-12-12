@@ -207,6 +207,20 @@
                             </select>
                         </div>
                     }
+                    @* Cantidad / kg (2026-12-12, ver docs/DECISIONS.md): lineas cuya cantidad cae entre el minimo y el maximo (inclusive;
+                       cualquiera vacio = sin ese limite). Mismo mecanismo que los filtros de arriba (LineasVentaClasificacion.CoincideCantidad). *@
+                    <div class="form-group mb-0">
+                        <label class="elaborados-filtro-label" for="filtroCantidadMinVentasLineas">Cantidad / kg</label>
+                        <div class="vl-rango-cantidad">
+                            <input type="number" name="cantidadMin" id="filtroCantidadMinVentasLineas" class="form-control js-filtro-vivo" data-live-filter="cantidadMin"
+                                   min="0" step="0.001" inputmode="decimal" placeholder="Mínima" aria-label="Cantidad mínima"
+                                   value="@(Model.CantidadMinima?.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" />
+                            <span class="vl-rango-a">a</span>
+                            <input type="number" name="cantidadMax" id="filtroCantidadMaxVentasLineas" class="form-control js-filtro-vivo" data-live-filter="cantidadMax"
+                                   min="0" step="0.001" inputmode="decimal" placeholder="Máxima" aria-label="Cantidad máxima"
+                                   value="@(Model.CantidadMaxima?.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" />
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>
@@ -433,6 +447,11 @@
     [data-lineas-agrupadas-page="ventas"] #estadoBusquedaVentasLineas:not(:empty) { margin-top: .3rem; font-size: .78rem; }
     [data-lineas-agrupadas-page="ventas"] .vl-fila-2 { margin-top: .45rem; }
     [data-lineas-agrupadas-page="ventas"] .js-limpiar-filtros { display: block; width: 100%; }
+    /* Cantidad / kg: minimo y maximo en un renglon, con "a" en el medio. */
+    [data-lineas-agrupadas-page="ventas"] .vl-rango-cantidad { display: flex; align-items: center; gap: .3rem; }
+    [data-lineas-agrupadas-page="ventas"] .vl-rango-cantidad .form-control { flex: 1 1 0; min-width: 4.8rem; }
+    [data-lineas-agrupadas-page="ventas"] .vl-rango-a { font-size: .78rem; color: #475569; }
+    html.dark-mode body.app-shell [data-lineas-agrupadas-page="ventas"] .vl-rango-a { color: #cbd5e1; }
 
     /* Contenido de los campos en negro fuerte con letra normal; el texto de ayuda queda gris. */
     body.app-shell [data-lineas-agrupadas-page="ventas"] .elaborados-filtros-card .form-control,
@@ -765,6 +784,8 @@
                 params.set('anulaciones', valorFiltroVivo('anulaciones'));
                 params.set('peso', valorFiltroVivo('peso'));
                 params.set('tara', valorFiltroVivo('tara'));
+                params.set('cantidadMin', valorFiltroVivo('cantidadMin'));
+                params.set('cantidadMax', valorFiltroVivo('cantidadMax'));
                 return urlBase + '?' + params.toString();
             }
 

@@ -196,6 +196,30 @@ namespace WebCore.Services
             }
         }
 
+        // Filtro "Cantidad / kg" (2026-12-12, ver docs/DECISIONS.md): se compara con la cantidad tal como se ve (3 decimales).
+        private const int DecimalesCantidad = 3;
+
+        // Limite del filtro "Cantidad / kg" recibido por querystring (input externo). Acepta punto o coma decimal; vacio,
+        // negativo o no numerico = sin limite (null). Se redondea a los mismos 3 decimales de la pantalla.
+        public static decimal? NormalizarCantidad(string? valor)
+        {
+            string limpio = (valor ?? "").Trim().Replace(',', '.');
+            if (limpio == "") return null;
+            return decimal.TryParse(limpio, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal cantidad)
+                ? Math.Round(cantidad, DecimalesCantidad, MidpointRounding.AwayFromZero)
+                : null;
+        }
+
+        // La cantidad de la linea entra en [minima, maxima] (los dos inclusive; null = sin ese limite). Se mira el valor
+        // ABSOLUTO: el renglon que anula un item es negativo y tiene que quedar junto a su original (mismos kg).
+        // Mismas reglas que cantidadEnRango de lineas-agrupadas.js. Con minima > maxima no entra nada.
+        public static bool CoincideCantidad(decimal cantidadKg, decimal? minima, decimal? maxima)
+        {
+            decimal cantidad = Math.Round(Math.Abs(cantidadKg), DecimalesCantidad, MidpointRounding.AwayFromZero);
+            if (minima.HasValue && cantidad < minima.Value) return false;
+            return !maxima.HasValue || cantidad <= maxima.Value;
+        }
+
         // Mismas reglas que lineMatchesFilters de lineas-agrupadas.js. Los filtros llegan ya normalizados.
         public static bool Coincide(LineaVentaMarcas linea, bool ventaConAnulacion, string filtroDescuento, string filtroAnulaciones,
             string filtroPeso = "", string filtroTara = "")
