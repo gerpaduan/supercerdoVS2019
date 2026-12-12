@@ -26,7 +26,7 @@ namespace WebCore.Helpers
 
     public sealed class ProtegerRegistroReservadoFilter : IActionFilter
     {
-        public const string MensajeDenegado = "Este registro pertenece a una cuenta corriente reservada. Solo lo puede ver quien lo cargó desde la apertura de su caja o un usuario con permiso de cuentas corrientes.";
+        public const string MensajeDenegado = "Este registro pertenece a una cuenta corriente reservada. Las ventas las ve quien las hizo; los cobros y pagos, quien los cargó desde la apertura de su caja. También las ve un usuario con permiso de cuentas corrientes reservadas.";
 
         private readonly string _tabla;
         private readonly string _parametroId;

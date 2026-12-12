@@ -389,9 +389,9 @@ namespace Datos
             return new System.Collections.Generic.HashSet<int>(ids);
         }
 
-        // Mismo criterio que PersonaPg.idsRegistrosOcultos: registros de personas reservadas que no
-        // son del usuario o que se crearon antes de la apertura de su caja. ISNULL/CASE para que un
-        // "creado" o un creador null cuente como NO propio (falla cerrado: se oculta).
+        // Mismo criterio que PersonaPg.idsRegistrosOcultos. Ventas: se ocultan las que no hizo el
+        // usuario. Compras/Pagos/MovCtaCte: las que no son suyas o son anteriores a la apertura de su
+        // caja. ISNULL/CASE para que un "creado" o un creador null cuente como NO propio (falla cerrado).
         public System.Collections.Generic.HashSet<int> idsRegistrosOcultos(string tabla, int idUsuario, DateTime desde)
         {
             string sql;
@@ -400,7 +400,7 @@ namespace Datos
                 case Entidades.RestriccionCtaCteReservada.TablaVentas:
                     sql = @"SELECT r.idVenta FROM dbo.Ventas r JOIN dbo.Personas p ON p.idPersona = r.idPersona
                             WHERE p.ctaCteReservada = 1
-                              AND NOT (ISNULL(r.idVendedor, 0) = @idUsuario AND CASE WHEN r.creado >= @desde THEN 1 ELSE 0 END = 1);";
+                              AND ISNULL(r.idVendedor, 0) <> @idUsuario;";
                     break;
                 case Entidades.RestriccionCtaCteReservada.TablaCompras:
                     sql = @"SELECT r.idCompra FROM dbo.Compras r JOIN dbo.Personas p ON p.idPersona = r.idProveedor

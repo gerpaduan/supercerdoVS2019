@@ -11,6 +11,11 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - Verificaciones
 - Resolucion
 
+## 2026-12-12 - Un cajero modificaba pagos ajenos; con la cuenta de producción no veía los suyos a cuentas reservadas
+- **Sintoma**: desde Cta. Cte. en el POS se podía modificar cualquier cobro; con la cuenta de producción, el cobro propio a un cliente reservado no se podía abrir.
+- **Causa**: la fila de `CtaCtePersona.cshtml` abre sin `desdePos=true` y `AddOrEditPagoPost` no controlaba nada en ese caso; además el pago y su movimiento se guardaban a nombre de la cuenta compartida y no del operador.
+- **Resolucion**: regla única en `Negocio.ModificacionPago`, aplicada siempre; los pagos nuevos quedan a nombre del operador. Ver `docs/DECISIONS.md` (2026-12-12).
+
 ## 2026-12-11 - Taras de balanza: TARA apretada con el peso en movimiento no se ve, o la tara quitada sigue (SM)
 
 - **Síntoma:** apretar TARA mientras la bolsa todavía se mueve (al apoyarla, o al levantarla y bajar a negativo) no cambia la tara del sistema; se arreglaba recién al levantar la bolsa o con «No hay tara».

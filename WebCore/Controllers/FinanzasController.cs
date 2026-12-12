@@ -1335,13 +1335,37 @@ namespace WebCore.Controllers
             return _oUsuarioN.tienePermiso(_usuarioActual, Entidades.Permisos.Finanza.AddOrEditPago, pago.Fecha, idCreador);
         }
 
-        // Eliminar un pago o cobro: ademas del permiso de edicion de pagos, quien tiene una caja abierta puede
-        // eliminar los pagos/cobros que cargo el mismo en ESA caja (2026-10-13, ver docs/DECISIONS.md "Eliminar pagos
-        // y cobros de la propia caja abierta"). Cambiar la persona sigue exigiendo solo el permiso.
-        private bool PuedeEliminarPago(Entidades.Pago pago, string posInstanceId)
+        // Quien esta operando sobre un pago. Con la cuenta compartida de produccion: el operador de la pestaña de POS o,
+        // fuera del POS, el identificado en Finanzas. Sin ninguno queda la cuenta compartida (no tiene caja ni pagos propios).
+        private Entidades.Usuario ActorPago(string posInstanceId)
+        {
+            if (_usuarioActual == null || !_usuarioActual.EsUsuarioProduccion) return _usuarioActual;
+
+            var operadorPos = ResolverOperadorPOS(posInstanceId, _usuarioActual);
+            if (operadorPos != _usuarioActual) return operadorPos;
+            return ObtenerOperadorFinanzas() ?? _usuarioActual;
+        }
+
+        // Caja abierta del actor en la sucursal de la SESION (la misma con la que se abre la caja y se registra el pago;
+        // la sucursal propia de un operador de produccion puede ser otra o no existir).
+        private Entidades.CierreCaja CajaAbiertaDelActor(Entidades.Usuario actor)
+        {
+            var caja = _oCierreN.CajaAbiertaDelVendedor(_usuarioActual.IdSucursal, actor);
+            return caja != null && !caja.FechaHoraCierre.HasValue ? caja : null;
+        }
+
+        // Modificar o eliminar un pago/cobro ya guardado (2026-12-12, regla en Negocio.ModificacionPago): admin, encargado
+        // con dias editar en "Pagos", o el cajero sobre lo suyo de hoy y posterior a la apertura de su caja. Vale igual
+        // para cuentas reservadas y comunes, y para el pedido venga o no del POS (desdePos lo manda el navegador).
+        private bool PuedeModificarPago(Entidades.Pago pago, DateTime fechaNueva, string posInstanceId)
         {
             if (pago == null) return false;
-            return PuedeReasignarOEliminarPago(pago) || EsPagoDeMiCajaAbierta(pago, posInstanceId);
+
+            var actor = ActorPago(posInstanceId);
+            var caja = CajaAbiertaDelActor(actor);
+            return Negocio.ModificacionPago.Puede(
+                actor, pago.IdCreadoPor, EsPagoDeMiCajaAbierta(pago, posInstanceId),
+                caja != null ? caja.FechaHoraInicio : null, pago.Fecha, fechaNueva, DateTime.Now);
         }
 
         // Pago/cobro cargado por el operador desde que abrio su caja actual (regla pura en Negocio.PagoEnCajaAbierta).
@@ -1351,9 +1375,9 @@ namespace WebCore.Controllers
         {
             if (pago == null || pago.Id <= 0 || pago.Eliminado) return false;
 
-            var operador = ResolverOperadorPOS(posInstanceId, _usuarioActual);
-            var caja = ObtenerCajaAbiertaUsuario(operador);
-            if (operador == null || caja == null || caja.Sucursal == null) return false;
+            var operador = ActorPago(posInstanceId);
+            var caja = CajaAbiertaDelActor(operador);
+            if (operador == null || caja == null) return false;
 
             var egreso = _oCierreN.findEgresoCajaByTablaYId(Entidades.EgresoCaja.tablas.Pagos.ToString(), pago.Id);
             int? idCreadorEgreso = egreso != null && egreso.Id > 0 ? (int?)egreso.CreadoPor : null;
@@ -1362,7 +1386,7 @@ namespace WebCore.Controllers
             return Negocio.PagoEnCajaAbierta.Evaluar(
                 pago.Creado, pago.IdCreadoPor, idSucursalPago,
                 idCreadorEgreso, operador.Id,
-                caja.FechaHoraInicio, caja.FechaHoraCierre, caja.Sucursal.IdSucursal);
+                caja.FechaHoraInicio, caja.FechaHoraCierre, _usuarioActual.IdSucursal);
         }
 
         // Donde buscar la caja de un pago ya guardado. Solo cuenta lo que mueve una caja: el EGRESO de caja del pago
@@ -1388,15 +1412,18 @@ namespace WebCore.Controllers
         // Eliminacion logica del pago/cobro (con asiento opuesto en la cta cte). Motivo obligatorio.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [WebCore.Helpers.ProtegerRegistroReservado(Entidades.RestriccionCtaCteReservada.TablaPagos, "id")]
         public IActionResult EliminarPago(int id, string motivo, bool confirmarCajaCerrada = false, string posInstanceId = "")
         {
             Entidades.Pago pago = id > 0 ? _oCtaCteN.getPagoById(id) : null;
             if (pago == null)
                 return Json(new { ok = false, mensaje = "No se encontró el pago o cobro." });
 
-            if (!PuedeEliminarPago(pago, posInstanceId))
-                return Json(new { ok = false, mensaje = "No tiene permiso para eliminar pagos o cobros. Sin ese permiso solo puede eliminar los que cargó usted desde que abrió su caja actual." });
+            // Cuenta corriente reservada: se evalua con quien opera (el operador de la pestaña con la cuenta de produccion).
+            if (_ctaCteReservada.RegistroOculto(Entidades.RestriccionCtaCteReservada.TablaPagos, pago.Id, ActorPago(posInstanceId)))
+                return Json(new { ok = false, mensaje = WebCore.Helpers.ProtegerRegistroReservadoFilter.MensajeDenegado });
+
+            if (!PuedeModificarPago(pago, pago.Fecha, posInstanceId))
+                return Json(new { ok = false, mensaje = Negocio.ModificacionPago.MotivoNoPuede });
 
             // Cajas YA CERRADAS a las que pertenecia el pago (2026-10-06, ver docs/DECISIONS.md "Cambios en cajas
             // cerradas y reapertura"): eliminarlo deja el egreso opuesto fechado HOY (cae en la caja actual de quien
@@ -1458,7 +1485,6 @@ namespace WebCore.Controllers
         }
 
         [HttpGet]
-        [WebCore.Helpers.ProtegerRegistroReservado(Entidades.RestriccionCtaCteReservada.TablaPagos, "idPago")]
         public IActionResult AddOrEditPago(int idPersona, string returnUrl, int idPago = 0, bool desdePos = false, string posInstanceId = "")
         {
             bool renderParcial = desdePos || EsPeticionAjax();
@@ -1505,6 +1531,10 @@ namespace WebCore.Controllers
                 if (pagoExistente == null)
                     return NotFound();
 
+                // Cuenta corriente reservada: se evalua con quien opera (el operador de la pestaña con la cuenta de produccion).
+                if (_ctaCteReservada.RegistroOculto(Entidades.RestriccionCtaCteReservada.TablaPagos, idPago, ActorPago(posInstanceId)))
+                    return DenegarRegistroReservado();
+
                 if (idPersona <= 0 && pagoExistente.Persona != null)
                     idPersona = pagoExistente.Persona.IdPersona;
             }
@@ -1540,8 +1570,11 @@ namespace WebCore.Controllers
             // solo con permiso de edicion de pagos. Un pago eliminado queda solo lectura para siempre.
             bool pagoEliminado = pagoExistente != null && pagoExistente.Eliminado;
             ViewBag.PagoEliminado = pagoEliminado;
-            ViewBag.PuedeReasignarOEliminar = pagoExistente != null && !desdePos && !pagoEliminado && PuedeReasignarOEliminarPago(pagoExistente);
-            ViewBag.PuedeEliminar = pagoExistente != null && !desdePos && !pagoEliminado && PuedeEliminarPago(pagoExistente, posInstanceId);
+            // Sin permiso para modificarlo queda solo lectura, con el motivo a la vista (el POST lo vuelve a validar).
+            bool puedeModificarPago = pagoExistente != null && !pagoEliminado && PuedeModificarPago(pagoExistente, pagoExistente.Fecha, posInstanceId);
+            ViewBag.MotivoNoModificar = pagoExistente != null && !pagoEliminado && !puedeModificarPago ? Negocio.ModificacionPago.MotivoNoPuede : "";
+            ViewBag.PuedeReasignarOEliminar = !desdePos && puedeModificarPago && PuedeReasignarOEliminarPago(pagoExistente);
+            ViewBag.PuedeEliminar = !desdePos && puedeModificarPago;
             ViewBag.UrlPagosListado = Url.Action("Pagos", "Finanzas");
             ViewBag.UrlEliminarPago = Url.Action("EliminarPago", "Finanzas");
             ViewBag.UrlListarPersonas = Url.Action("Listar", "Personas");
@@ -1670,18 +1703,24 @@ namespace WebCore.Controllers
             if (pagoAnterior != null)
             {
                 // Cuenta corriente reservada: no se edita un pago/cobro que el operador no puede ver.
-                if (_ctaCteReservada.RegistroOculto(Entidades.RestriccionCtaCteReservada.TablaPagos, pagoAnterior.Id, ResolverOperadorPOS(posInstanceId, _usuarioActual)))
+                if (_ctaCteReservada.RegistroOculto(Entidades.RestriccionCtaCteReservada.TablaPagos, pagoAnterior.Id, ActorPago(posInstanceId)))
                     return Json(new { ok = false, mensaje = WebCore.Helpers.ProtegerRegistroReservadoFilter.MensajeDenegado });
 
                 if (pagoAnterior.Eliminado)
                     return Json(new { ok = false, mensaje = "El pago o cobro fue eliminado y no puede modificarse." });
 
+                // Se mira la fecha que tiene y la que quedaria (ver PuedeModificarPago).
+                if (!PuedeModificarPago(pagoAnterior, oPagoE.Fecha, posInstanceId))
+                    return Json(new { ok = false, mensaje = Negocio.ModificacionPago.MotivoNoPuede });
+
                 if (idPersona != pagoAnterior.IdPersona && (desdePos || !PuedeReasignarOEliminarPago(pagoAnterior)))
                     return Json(new { ok = false, mensaje = "No tiene permiso para cambiar la persona del pago o cobro." });
             }
 
-            oPagoE.CreadoPor = oPagoE.Id > 0 ? pagoAnterior.CreadoPor : _usuarioActual;
-            oPagoE.ActualizadoPor = oPagoE.Id > 0 ? _usuarioActual : oPagoE.ActualizadoPor;
+            // A nombre de quien opera, no de la cuenta compartida de produccion: si no, el operador no reconoce como propio
+            // su cobro a una cuenta reservada (2026-12-12).
+            oPagoE.CreadoPor = oPagoE.Id > 0 ? pagoAnterior.CreadoPor : ActorPago(posInstanceId);
+            oPagoE.ActualizadoPor = oPagoE.Id > 0 ? ActorPago(posInstanceId) : oPagoE.ActualizadoPor;
             oPagoE.FormaPago = oPagoE.FormaPago_.ToString();
 
             // Desde el POS: permiso de edicion de "POS - Ctas.Ctes Persona" y limite de fecha (2026-11-02, ver

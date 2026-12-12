@@ -42,7 +42,10 @@
     bool puedeReasignarOEliminar = ViewBag.PuedeReasignarOEliminar != null && (bool)ViewBag.PuedeReasignarOEliminar;
     // Eliminar: permiso de edicion de pagos O pago/cobro cargado por el operador en su caja abierta (2026-10-13).
     bool puedeEliminar = ViewBag.PuedeEliminar != null && (bool)ViewBag.PuedeEliminar;
-    bool soloLecturaInicial = !esNuevo && !desdePos;
+    // Pago que este usuario no puede modificar (2026-12-12, Negocio.ModificacionPago): solo lectura y sin Guardar.
+    string motivoNoModificar = ViewBag.MotivoNoModificar as string ?? "";
+    bool bloqueado = motivoNoModificar.Length > 0;
+    bool soloLecturaInicial = !esNuevo && (!desdePos || bloqueado);
     // Advertencia: la fecha del pago no es el dia en que se cargo el registro. En alta, "carga" = hoy.
     DateTime fechaDeCarga = Model.Creado ?? DateTime.Now;
     bool fechaDistinta = Negocio.CuentaCorriente.TieneFechaDistintaALaCarga(Model);
@@ -121,6 +124,13 @@
     @if (personaObj != null)
     {
         <partial name="_AvisoCuentaReservada" model="personaObj.IdPersona" />
+    }
+
+    @if (bloqueado)
+    {
+        <div class="alert alert-secondary py-2 px-3 mb-2 small" role="note" id="alertPagoNoModificable">
+            <i class="fas fa-lock mr-1"></i>@motivoNoModificar
+        </div>
     }
 
     @if (pagoEliminado)
@@ -385,7 +395,7 @@
                     <i class="fas fa-times mr-1"></i>Cancelar
                     <small class="pago-atajo">Alt+C / Esc</small>
                 </button>
-                @if (!pagoEliminado)
+                @if (!pagoEliminado && !bloqueado)
                 {
                     <button type="button" class="btn btn-primary" id="btnGuardarPago" data-pago-fijo="true">
                         <i class="fas fa-save mr-1"></i><span id="btnGuardarPagoTexto">Guardar</span>

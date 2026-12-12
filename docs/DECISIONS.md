@@ -1,3 +1,22 @@
+## 2026-12-12 - Modificar y eliminar pagos y cobros: el cajero, solo los del día
+
+- **Pedido del usuario:** el operador debe poder modificar el cobro o pago que generó, sea la persona reservada o no, y **solo los del día, posteriores al inicio de su caja actual**.
+- **Decisión:** `Negocio.ModificacionPago` para abrir, guardar y eliminar: admin, todo; `formPagos` con **1 o más** días de edición, dentro de esos días; el resto, lo suyo de la caja abierta con fecha de hoy (la actual y la nueva). Se controla siempre, no según `desdePos` (lo manda el navegador y la fila de la cuenta corriente no lo manda).
+- **Por qué 1 día y no 0:** en la base local todos los usuarios no administradores tienen `formPagos` con 0 días; pedir solo el permiso habría dejado a cada cajero modificar lo ajeno.
+- **Eliminar sigue la misma regla** (si no, quien no puede modificar un cobro ajeno podría borrarlo). **Reemplaza** el criterio de 2026-10-13, donde el permiso de edición alcanzaba para eliminar cualquiera.
+- **Cuenta de producción:** pagos nuevos (incluido el cobro junto con la venta) a nombre del operador, no de la cuenta compartida. Los ya guardados con la compartida no se corrigen: con la regla de "solo hoy" dejan de importar al día siguiente.
+- **Verificado:** `Negocio.Tests` 1008/1009 (falla la conocida de compras), `WebCore.Tests` 547/547. **No probado en pantalla.**
+
+## 2026-12-12 - Cuenta corriente reservada: las ventas propias se ven y se operan siempre
+
+- **Pedido del usuario:** un cajero no podía modificar, imprimir ni facturar (ni tenía opciones en Mis ventas) una venta hecha por él a un cliente reservado. Quiere que tenga las mismas opciones que con Consumidor Final o un cliente común.
+- **Decisión:** para **Ventas**, la reserva oculta solo las ventas de **otro** vendedor; las propias no, de cualquier caja. Qué puede hacer con ellas lo siguen diciendo los permisos y la caja, igual que para cualquier cliente. **Reemplaza**, solo para Ventas, el «`creado >=` apertura de su caja» de la entrada 2026-10-01. Pagos y movimientos de cuenta corriente no cambian; el **saldo** y el historial de precios siguen ocultos.
+- **Posible causa (por lectura de código; no reproducido en la PC del cajero):** `CtaCteReservadaService` busca la caja abierta en la sucursal del **operador** y no en la de la sesión (con la cuenta de producción puede no encontrarla), y con dos operadores identificados en la sesión caía a la cuenta compartida. La regla nueva de Ventas no depende de la caja.
+- **Cuenta de producción con 2+ operadores en la misma sesión:** los pedidos de ticket / factura / email no dicen de qué pestaña vienen, así que se abre la venta de cualquiera de ellos (antes: ninguna). Riesgo aceptado: son personas que se identificaron en esa PC y la venta ajena no aparece en su Mis ventas. El listado de Facturas, con 2+ operadores, sigue sin mostrar las reservadas.
+- **Descartado:** pasar `posInstanceId` en cada pedido de ticket / factura / email (toca varios JS para cubrir un caso de borde).
+- **Resuelto el mismo día:** la sucursal de la caja para Pagos/MovCtaCte es ahora la de la sesión (ver la entrada de pagos y cobros).
+- **Verificado:** el servicio real contra el Postgres local, solo lectura (venta propia vieja y nueva visibles, ajena oculta, saldo oculto, producción con 0 / 1 / 2 operadores); la consulta de SQL Server en el SQL Express local; `WebCore.Tests` 547/547. **No probado en pantalla** (un usuario no administrador en la base local pide autorizar el dispositivo).
+
 ## 2026-12-12 - Autorización de otro usuario al guardar sin permiso (Elaborados, Stock, Movimientos, Compras)
 
 - **Pedido del usuario:** con la cuenta de producción, cargar con fecha distinta a hoy respondía «no tiene permisos» y había que cerrar y volver a cargar. Quiere, en la misma pantalla: clave del operador A y, si no le alcanza, clave de un usuario B con permiso (o administrador); el registro queda a nombre de A y se sabe que lo autorizó B. La autorización vale para **una sola acción**: se gasta al guardar y al reabrir para editar se pide de nuevo. Alcanza a usuarios con login propio y a los dos motores (Postgres y SQL Server).

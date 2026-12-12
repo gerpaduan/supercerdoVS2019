@@ -4647,7 +4647,8 @@ namespace WebCore.Controllers
                         Cheques = new List<Entidades.Cheque>(),
                         Observaciones = "Cobro junto con la venta #" + idVenta,
                         NroRecibo = _oCtaCteN.getNroReciboAutomatico(venta.Sucursal.idSucursal),
-                        CreadoPor = _usuarioActual
+                        // El operador de la caja, no la cuenta compartida de produccion (2026-12-12): asi lo reconoce como propio.
+                        CreadoPor = cajaAbierta.UsuarioInicio
                     };
                     pago.FormaPago_ = (Entidades.Pago.formasPago)Enum.Parse(typeof(Entidades.Pago.formasPago), pago.FormaPago);
 

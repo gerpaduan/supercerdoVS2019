@@ -1844,10 +1844,11 @@ namespace Datos
             }
 
             // Cuenta corriente reservada: un usuario restringido no ve las facturas de ventas de
-            // personas reservadas, salvo las que cargo el mismo desde la apertura de su caja.
+            // personas reservadas, salvo las de ventas que hizo el mismo (de cualquier caja,
+            // docs/DECISIONS.md 2026-12-12).
             string whereReservada = restriccion == null
                 ? "1 = 1"
-                : "(ISNULL(p.ctaCteReservada, 0) = 0 OR (ISNULL(v.idVendedor, 0) = @rIdUsuario AND CASE WHEN v.creado >= @rDesde THEN 1 ELSE 0 END = 1))";
+                : "(ISNULL(p.ctaCteReservada, 0) = 0 OR ISNULL(v.idVendedor, 0) = @rIdUsuario)";
 
             return $@"
                 ISNULL(f.CAE, '') <> ''
@@ -1890,7 +1891,6 @@ namespace Datos
             if (restriccion != null)
             {
                 p.Add("@rIdUsuario", SqlDbType.Int).Value = restriccion.IdUsuario;
-                p.Add("@rDesde", SqlDbType.DateTime).Value = restriccion.Desde;
             }
 
             string clienteLimpio = (cliente ?? "").Trim();

@@ -4,8 +4,8 @@ titulo: Pago / Cobro
 rol: usuario
 modulo: Finanzas
 orden: 1
-permiso: Sin permiso propio en el formulario; cambiar la persona requiere permiso de edición de pagos; eliminar requiere ese permiso o que el pago lo hayas cargado vos en tu caja abierta
-revisada: 2026-11-26
+permiso: Modificar o eliminar uno guardado: el propio de hoy posterior a la apertura de tu caja; el administrador, o "Pagos" con 1 o más días de edición, además los de otros. Cambiar la persona requiere el permiso de edición de pagos
+revisada: 2026-12-12
 ---
 ## Para qué sirve
 Registrar un **pago** (entregás dinero a una persona) o un **cobro** (recibís dinero de una persona) y dejar el movimiento en su cuenta corriente. Se abre desde la cuenta corriente de la persona (**Agregar Pago / Cobro**), desde el listado de Pagos o desde el POS.
@@ -54,8 +54,13 @@ El comprobante dice **Recibo de pago** o **Recibo de cobro** según la operació
 - Los pagos guardados **antes** de este cambio conservan el texto del conteo dentro de Observaciones; no se migra.
 - El ticket se imprime directo si el agente de impresión está instalado; si no, se abre el diálogo de impresión del navegador.
 - **Pago de una caja ya cerrada:** si el pago o cobro se hizo desde el POS y su egreso de caja está en una caja que **ya fue cerrada**, al modificarlo (importe, forma de pago, fecha, sucursal o persona) o **eliminarlo** aparece el aviso *"Esta caja ya fue cerrada"* con el detalle y hay que confirmar. Esa caja queda marcada con un aviso de que se modificaron datos (ver [Cajas abiertas](ayuda:pantalla/Cajas.CajasAbiertas)). Al eliminar, el egreso opuesto se registra con la fecha de hoy en la caja actual de quien elimina, no en la caja original. Los pagos cargados desde Finanzas (sin egreso de caja) no entran en ningún cierre y no avisan.
-- **Desde el POS** cargar un pago o cobro pide el permiso de edición de **POS - Ctas.Ctes Persona** del operador («No tenés permiso para cargar ni modificar pagos o cobros (POS - Ctas.Ctes Persona).»). **Modificar** uno ya guardado, además, solo se puede si lo cargaste vos desde que abriste tu caja actual y la fecha del pago no es anterior al inicio de esa caja ni a **Días editar** del permiso (rige el límite más cercano a hoy); si no, avisa «Solo podés modificar los pagos y cobros que cargaste desde que abriste tu caja actual.» o «Solo podés modificar pagos y cobros desde el inicio de tu caja y dentro de los días que permite tu permiso.». Abrir un pago para verlo no pide permiso de edición. El administrador no tiene estos límites. Si falta el permiso de edición, aparece **Autorizar con otro usuario** (al guardar, o en el botón del aviso) y, con la autorización, se sigue hasta guardar el pago o cerrar la ventana; el pago modificado igual tiene que ser de la caja del operador, salvo que autorice un administrador. Ver [POS](Ventas.POS.md).
-- **Eliminar un pago o cobro:** aparece el botón **Eliminar** si tenés el permiso de edición de pagos **o** si el pago/cobro lo cargaste vos desde que abriste tu caja actual (misma sucursal, caja todavía abierta). Pide un motivo, genera el asiento opuesto en la cuenta corriente y queda visible como ELIMINADO. Para pagos de otros cajeros, de cajas anteriores o sin que tengas caja abierta hace falta el permiso. **Cambiar la persona** sigue exigiendo el permiso.
+- **Desde el POS** cargar un pago o cobro pide el permiso de edición de **POS - Ctas.Ctes Persona** del operador («No tenés permiso para cargar ni modificar pagos o cobros (POS - Ctas.Ctes Persona).»). El administrador no tiene estos límites. Si falta el permiso de edición, aparece **Autorizar con otro usuario** (al guardar, o en el botón del aviso) y, con la autorización, se sigue hasta guardar el pago o cerrar la ventana. Ver [POS](Ventas.POS.md).
+- **Quién puede modificar o eliminar un pago o cobro ya guardado** (desde 2026-12-12), sea la persona de cuenta reservada o no:
+  - **Cajero:** solo los que **cargó él**, con **fecha de hoy** y **posterior a la apertura de su caja actual**. La fecha nueva también tiene que cumplirlo. Con la cuenta de producción vale para el empleado autorizado. No pide otro permiso.
+  - **Encargado:** con **Pagos** → *Puede editar* de **1 día o más**, además los de otros, hasta esa cantidad de días atrás (con *solo registros propios*, solo los suyos). Con 0 días no alcanza.
+  - **Administrador:** cualquiera.
+  - Si no puede, el pago se abre en solo lectura, sin **Modificar** ni **Eliminar**, con el aviso «Solo podés modificar o eliminar los pagos y cobros que cargaste vos, con fecha de hoy y posterior a la apertura de tu caja actual.».
+- **Eliminar** pide un motivo, genera el asiento opuesto en la cuenta corriente y queda visible como ELIMINADO. **Cambiar la persona** exige además el permiso de edición de pagos.
 - **PENDIENTE:** impresión física en la térmica y envío real de mail no verificados.
 
 Ver también: [mapa de configuraciones](ayuda:referencia/configuraciones)

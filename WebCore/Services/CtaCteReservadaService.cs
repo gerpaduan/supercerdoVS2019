@@ -14,8 +14,9 @@ namespace WebCore.Services
     // cobros, pagos y movimientos de cta cte) visibles solo para un usuario "autorizado" (admin o
     // con el permiso formCtaCteReservada, "Ver cuentas corrientes reservadas"; hasta 2026-11-10 era
     // formCtasCtes, que ahora es solo "entrar a Cuentas corrientes"). Cualquier otro usuario es "restringido": sigue pudiendo
-    // venderle/cobrarle/pagarle, pero solo ve lo que cargo el mismo desde la apertura de su
-    // caja. Este servicio concentra esa regla para que los controllers no la dupliquen:
+    // venderle/cobrarle/pagarle. Sus propias VENTAS las ve y opera siempre, como las de cualquier
+    // cliente (2026-12-12); de compras, pagos y movimientos solo ve lo que cargo el mismo desde la
+    // apertura de su caja. Este servicio concentra esa regla para que los controllers no la dupliquen:
     //   - ObtenerRestriccion: null si el usuario es autorizado; si no, {operador, apertura de caja}.
     //   - IdsOcultos / RegistroOculto: ids de registros que el restringido no debe ver.
     //   - PersonaReservada: si una persona es reservada.
@@ -56,7 +57,6 @@ namespace WebCore.Services
         private readonly IUsuarioSesionService _sesion;
         private readonly Negocio.Persona _personaN;
         private readonly Negocio.Usuario _usuarioN;
-        private readonly Negocio.Sucursal _sucursalN;
         private readonly Negocio.CierreCaja _cierreN;
 
         private bool? _esRestringido;
@@ -76,7 +76,6 @@ namespace WebCore.Services
             var param = sesion.Parametros;
             _personaN = Infrastructure.NegocioFactory.CrearPersona(empresa, param);
             _usuarioN = Infrastructure.NegocioFactory.CrearUsuario(empresa, param);
-            _sucursalN = Infrastructure.NegocioFactory.CrearSucursal(empresa, param);
             _cierreN = Infrastructure.NegocioFactory.CrearCierreCaja(empresa, param);
         }
 
@@ -139,9 +138,26 @@ namespace WebCore.Services
             if (!_idsOcultosPorTabla.TryGetValue(clave, out var ids))
             {
                 ids = _personaN.idsRegistrosOcultos(tabla, restriccion);
+                if (operador == null && tabla == RestriccionCtaCteReservada.TablaVentas)
+                    QuitarVentasDeOperadoresIdentificados(ids);
                 _idsOcultosPorTabla[clave] = ids;
             }
             return ids;
+        }
+
+        // Cuenta compartida de produccion con DOS o mas operadores identificados en la misma sesion (una
+        // pestaña de POS cada uno): los pedidos de ticket / factura / email no dicen de que pestaña vienen,
+        // asi que la venta de cualquiera de ellos se trata como propia (docs/DECISIONS.md, 2026-12-12).
+        // Solo saca ids de la lista de ocultos; con un solo operador o un usuario normal no hace nada.
+        private void QuitarVentasDeOperadoresIdentificados(HashSet<int> idsOcultos)
+        {
+            if (!_sesion.UsuarioActual.EsUsuarioProduccion) return;
+
+            var operadores = OperadoresIdentificados();
+            if (operadores.Count < 2) return;
+
+            foreach (var identificado in operadores.Values)
+                idsOcultos.IntersectWith(IdsOcultos(RestriccionCtaCteReservada.TablaVentas, identificado));
         }
 
         public bool RegistroOculto(string tabla, int idRegistro, Usuario operador = null)
@@ -169,20 +185,28 @@ namespace WebCore.Services
         }
 
         // Quien carga los registros. Un usuario normal es el de sesion. En la cuenta compartida de
-        // produccion el operador real se autentica por step-up y queda en Session
-        // (OperadorPOS_<posInstanceId> / OperadorModulo_<modulo>, ver VentasController y
-        // CajasController): si hay exactamente UN operador distinto en la sesion se usa ese; si hay
+        // produccion es el operador identificado: si hay exactamente UNO en la sesion se usa ese; si hay
         // cero o varios (ambiguo) se cae al usuario compartido, cuyo id no coincide con ningun
-        // creador -> falla cerrado (no ve nada reservado).
+        // creador -> falla cerrado (no ve nada reservado, salvo las ventas: ver
+        // QuitarVentasDeOperadoresIdentificados).
         private Usuario ResolverOperadorEfectivo()
         {
             var usuarioSesion = _sesion.UsuarioActual;
             if (!usuarioSesion.EsUsuarioProduccion) return usuarioSesion;
 
-            var session = _http.HttpContext?.Session;
-            if (session == null) return usuarioSesion;
+            var operadores = OperadoresIdentificados();
+            return operadores.Count == 1 ? operadores.Values.First() : usuarioSesion;
+        }
 
+        // Operadores de la cuenta compartida de produccion identificados en esta sesion, por id. Se
+        // autentican por step-up y quedan en Session (OperadorPOS_<posInstanceId> /
+        // OperadorModulo_<modulo>, ver VentasController y CajasController).
+        private Dictionary<int, Usuario> OperadoresIdentificados()
+        {
             var operadores = new Dictionary<int, Usuario>();
+            var session = _http.HttpContext?.Session;
+            if (session == null) return operadores;
+
             foreach (var clave in session.Keys.Where(k => k.StartsWith("OperadorPOS_", StringComparison.Ordinal)
                                                       || k.StartsWith("OperadorModulo_", StringComparison.Ordinal)))
             {
@@ -201,29 +225,15 @@ namespace WebCore.Services
                 }
             }
 
-            return operadores.Count == 1 ? operadores.Values.First() : usuarioSesion;
+            return operadores;
         }
 
-        // Hora de apertura de la caja abierta del operador (misma busqueda que
-        // FinanzasController/VentasController.ObtenerCajaAbiertaUsuario: ultima caja de su
-        // sucursal + usuario, abierta si todavia no tiene usuario de cierre). null si no tiene.
+        // Hora de apertura de la caja abierta del operador, buscada en la sucursal de la SESION (la misma con la que se abre
+        // la caja; la sucursal propia de un operador de produccion puede ser otra o no existir). null si no tiene.
         private DateTime? ObtenerAperturaCajaAbierta(Usuario operador)
         {
-            if (operador == null || operador.IdSucursal == 0) return null;
-
-            var sucursal = operador.Sucursal != null && operador.Sucursal.IdSucursal == operador.IdSucursal
-                ? operador.Sucursal
-                : _sucursalN.findById(operador.IdSucursal);
-            if (sucursal == null || sucursal.IdSucursal == 0) return null;
-
-            var cierre = _cierreN.findByIdOrLast(
-                new CierreCaja { Sucursal = sucursal, UsuarioInicio = operador },
-                CierreCaja.tipoBusqueda.FindLast, "");
-
-            bool abierta = cierre != null
-                && !cierre.FechaHoraCierre.HasValue
-                && (cierre.UsuarioCierre == null || cierre.UsuarioCierre.Id == 0);
-            return abierta ? cierre.FechaHoraInicio : null;
+            var cierre = _cierreN.CajaAbiertaDelVendedor(_sesion.UsuarioActual.IdSucursal, operador);
+            return cierre != null && !cierre.FechaHoraCierre.HasValue ? cierre.FechaHoraInicio : null;
         }
     }
 }

@@ -349,9 +349,11 @@ namespace DatosPostgres
             return new System.Collections.Generic.HashSet<int>(ids);
         }
 
-        // Una consulta por tabla, con la misma forma: registros de personas reservadas que no son
-        // del usuario o que se crearon antes de la apertura de su caja. COALESCE/CASE para que un
-        // "creado" o un creador null cuente como NO propio (falla cerrado: se oculta).
+        // Una consulta por tabla: registros de personas reservadas que el usuario no puede ver.
+        // Ventas: las que no hizo el (las propias se ven siempre, de cualquier caja, docs/DECISIONS.md
+        // 2026-12-12). Compras/Pagos/MovCtaCte: las que no son suyas o se crearon antes de la apertura
+        // de su caja. COALESCE/CASE para que un "creado" o un creador null cuente como NO propio (falla
+        // cerrado: se oculta).
         public System.Collections.Generic.HashSet<int> idsRegistrosOcultos(string tabla, int idUsuario, DateTime desde)
         {
             string sql;
@@ -360,7 +362,7 @@ namespace DatosPostgres
                 case Entidades.RestriccionCtaCteReservada.TablaVentas:
                     sql = @"SELECT r.idventa FROM ventas r JOIN personas p ON p.idpersona = r.idpersona
                             WHERE p.ctactereservada = true
-                              AND NOT (COALESCE(r.idvendedor, 0) = @idUsuario AND CASE WHEN r.creado >= @desde THEN true ELSE false END);";
+                              AND COALESCE(r.idvendedor, 0) <> @idUsuario;";
                     break;
                 case Entidades.RestriccionCtaCteReservada.TablaCompras:
                     sql = @"SELECT r.idcompra FROM compras r JOIN personas p ON p.idpersona = r.idproveedor

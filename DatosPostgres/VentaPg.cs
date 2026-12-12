@@ -2084,10 +2084,11 @@ namespace DatosPostgres
                 whereEntorno = "f.esprueba = true";
 
             // Cuenta corriente reservada: un usuario restringido no ve las facturas de ventas de
-            // personas reservadas, salvo las que cargo el mismo desde la apertura de su caja.
+            // personas reservadas, salvo las de ventas que hizo el mismo (de cualquier caja,
+            // docs/DECISIONS.md 2026-12-12).
             string whereReservada = restriccion == null
                 ? "1 = 1"
-                : "(COALESCE(p.ctactereservada, false) = false OR (COALESCE(v.idvendedor, 0) = @rIdUsuario AND CASE WHEN v.creado >= @rDesde THEN true ELSE false END))";
+                : "(COALESCE(p.ctactereservada, false) = false OR COALESCE(v.idvendedor, 0) = @rIdUsuario)";
 
             return $@"
                 COALESCE(f.cae, '') <> ''
@@ -2128,7 +2129,6 @@ namespace DatosPostgres
             if (restriccion != null)
             {
                 p.AddWithValue("rIdUsuario", restriccion.IdUsuario);
-                p.AddWithValue("rDesde", restriccion.Desde);
             }
 
             string clienteLimpio = (cliente ?? "").Trim();

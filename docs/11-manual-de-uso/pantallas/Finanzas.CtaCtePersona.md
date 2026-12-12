@@ -6,7 +6,7 @@ modulo: Finanzas
 orden: 2
 permiso: PENDIENTE (no verificado contra el código en esta revisión)
 alias: Finanzas.AutorizarModuloCtaCte
-revisada: 2026-11-09
+revisada: 2026-12-12
 ---
 
 ## Para qué sirve
@@ -17,7 +17,7 @@ Si la sesión es la **cuenta compartida de producción**, al abrir una cuenta co
 - El usuario tiene que tener el permiso **Cuentas corrientes** (o **POS - Ctas.Ctes Persona**). Si no lo tiene aparece «Ese usuario no tiene permiso para ver cuentas corrientes» y no se entra. Con la contraseña mal se cuentan intentos y, pasados varios, se bloquea un rato.
 - Los permisos y los días que podés ver se toman de **tu usuario**, no de la cuenta compartida.
 - La autorización **vale mientras estés en Finanzas**. Al ir a cualquier otra pantalla (Personas, Ventas…) caduca y hay que identificarse de nuevo.
-- **Cuentas reservadas:** si el usuario con el que te identificaste tiene el permiso **Ver cuentas corrientes reservadas** (o es administrador), ves la cuenta reservada **completa**: el saldo, todos los movimientos y sus ítems, sin el aviso amarillo. Si solo tiene *Cuentas corrientes* o *POS - Ctas.Ctes Persona*, la ves recortada, como cualquier usuario restringido: solo lo que cargó desde la apertura de su caja y sin saldo. Este permiso rige **únicamente dentro de Finanzas**: al abrir una venta o una compra de una cuenta reservada desde acá se vuelve a evaluar con la cuenta compartida y se deniega.
+- **Cuentas reservadas:** si el usuario con el que te identificaste tiene el permiso **Ver cuentas corrientes reservadas** (o es administrador), ves la cuenta reservada **completa**: el saldo, todos los movimientos y sus ítems, sin el aviso amarillo. Si solo tiene *Cuentas corrientes* o *POS - Ctas.Ctes Persona*, la ves recortada, como cualquier usuario restringido: solo lo que cargó desde la apertura de su caja y sin saldo (sus propias **ventas** sí las ve y opera siempre desde Ventas, de cualquier caja). Este permiso rige **únicamente dentro de Finanzas**: al abrir una venta o una compra de una cuenta reservada desde acá se vuelve a evaluar sin ese permiso y, salvo que sea una venta propia del empleado autorizado, se deniega.
 - **Cancelar** vuelve a la pantalla de donde venías. Abierta desde el POS (F2) no pide esto: el POS ya tiene su propio operador, y el permiso que cuenta es **POS - Ctas.Ctes Persona** de ese operador (sin él, «No tenés permiso para ver cuentas corrientes (POS - Ctas.Ctes Persona).»; los días atrás que ves son sus **Días ver**). Si falta el permiso, el POS ofrece **Autorizar con otro usuario** (vale hasta cerrar la cuenta corriente). Ver [POS](Ventas.POS.md).
 
 ## Filtros y acciones
