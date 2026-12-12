@@ -36,7 +36,7 @@ $carpetasProtegidas = @('AFIP')
 $archivosProtegidos = @('WebCore.dll.config', 'App.config')
 
 # Los scripts SQL de SQL Server que el codigo nuevo necesita (aditivos e idempotentes), en este orden.
-$scriptsSql = @('20261126-Create_PosClaveUnica_Alter_agregarVenta.sql', '20261127-Create_FormatosCodigoBarras_SuperCerdo.sql', '20261208-Create_EgresosCaja_Atencion.sql', '20261209-Alter_LineaVenta_LineaExpendio_add_TaraKg.sql')
+$scriptsSql = @('20261126-Create_PosClaveUnica_Alter_agregarVenta.sql', '20261127-Create_FormatosCodigoBarras_SuperCerdo.sql', '20261208-Create_EgresosCaja_Atencion.sql', '20261209-Alter_LineaVenta_LineaExpendio_add_TaraKg.sql', '20261210-Alter_CortePor_add_TaraKg.sql', '20261210b-Alter_AuditoriaEliminaciones_add_Venta.sql')
 # Tablas que estos scripts crean: son las unicas "FALTA" aceptables en el chequeo previo.
 $faltasAceptadas = @('PosClaveUnica', 'FormatosCodigoBarras')
 
@@ -185,7 +185,13 @@ if ($AplicarSql) {
     $sqlTara = "SET NOCOUNT ON; SELECT CASE WHEN COL_LENGTH('dbo.LineaVenta','taraKg') IS NULL OR COL_LENGTH('dbo.LineaExpendio','taraKg') IS NULL THEN 'FALTA' ELSE 'OK' END"
     $taraAplicada = @(Invoke-SqlcmdExe @('-d', $BaseSql, '-h', '-1', '-Q', $sqlTara)) -contains 'OK'
 
-    if ($spYaAplicado -and $faltasPropias.Count -eq 0 -and $egresosAplicado -and $taraAplicada) {
+    # Ni la tara de las pantallas de carga ni el modulo VENTA de "Registros eliminados" (2026-12-10).
+    $sqlTaraCarga = "SET NOCOUNT ON; SELECT CASE WHEN COL_LENGTH('dbo.CortePorMovimiento','taraKg') IS NULL OR COL_LENGTH('dbo.CortePorCompra','taraKg') IS NULL OR COL_LENGTH('dbo.CortePorEmbutido','taraKg') IS NULL THEN 'FALTA' ELSE 'OK' END"
+    $taraCargaAplicada = @(Invoke-SqlcmdExe @('-d', $BaseSql, '-h', '-1', '-Q', $sqlTaraCarga)) -contains 'OK'
+    $sqlVentas = "SET NOCOUNT ON; SELECT CASE WHEN EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_AuditoriaEliminaciones_modulo' AND definition LIKE '%VENTA%') THEN 'OK' ELSE 'FALTA' END"
+    $ventasAplicado = @(Invoke-SqlcmdExe @('-d', $BaseSql, '-h', '-1', '-Q', $sqlVentas)) -contains 'OK'
+
+    if ($spYaAplicado -and $faltasPropias.Count -eq 0 -and $egresosAplicado -and $taraAplicada -and $taraCargaAplicada -and $ventasAplicado) {
         # Por ejemplo, de una corrida anterior que aplico los scripts y despues volvio atras el codigo.
         Write-Host "`nLa base ya tiene los scripts aplicados: no se repite el backup ni los scripts."
     }
@@ -206,6 +212,8 @@ if ($AplicarSql) {
     $siguenFaltando = @($despues | Where-Object { $linea = $_; ($linea -match '\|FALTA\|') -and ($faltasAceptadas | Where-Object { $linea -match [regex]::Escape($_) }) })
     if (-not (@(Invoke-SqlcmdExe @('-d', $BaseSql, '-h', '-1', '-Q', $sqlEgresos)) -contains 'OK')) { throw 'No quedaron las tablas de egresos: no se publica el codigo.' }
     if (-not (@(Invoke-SqlcmdExe @('-d', $BaseSql, '-h', '-1', '-Q', $sqlTara)) -contains 'OK')) { throw 'No quedo la columna taraKg: no se publica el codigo.' }
+    if (-not (@(Invoke-SqlcmdExe @('-d', $BaseSql, '-h', '-1', '-Q', $sqlTaraCarga)) -contains 'OK')) { throw 'No quedo la columna taraKg de las pantallas de carga: no se publica el codigo.' }
+    if (-not (@(Invoke-SqlcmdExe @('-d', $BaseSql, '-h', '-1', '-Q', $sqlVentas)) -contains 'OK')) { throw 'No quedo el modulo VENTA en AuditoriaEliminaciones: no se publica el codigo.' }
     if ($siguenFaltando.Count -gt 0) { throw "Despues de los scripts todavia falta: $($siguenFaltando -join ' || '). No se publica el codigo." }
     if (@($despues | Where-Object { $_ -match 'agregarVenta ya devuelve SCOPE_IDENTITY' }).Count -eq 0) { throw 'agregarVenta no quedo con SCOPE_IDENTITY: no se publica el codigo.' }
 }

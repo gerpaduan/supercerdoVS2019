@@ -1253,6 +1253,33 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Verificado desde afuera:** `https://sm.carnisys.com/Login` 200; `Scripts/carnisys-tara.js` y `Scripts/app/pos-balanza.js` servidos con el mismo hash que el commit. PENDIENTE: probar en el POS con la balanza real. (`http://192.168.0.151:5250` no responde desde la LAN: escucha solo en el servidor.)
 - **Rollback:** en SM, como administrador: deshabilitar `WebCoreAppWatchdog`, detener `WebCoreApp` y `WebCore.exe`, `robocopy C:\WebCore_backup_20261211-1222 C:\WebCore /MIR /XD AFIP`, arrancar `WebCoreApp` y habilitar el watchdog. Las columnas nuevas quedan sobrantes.
 
+## Paquete para Servidor SM y San Lorenzo -- 2026-12-11 (commit `5171ea8d`; paquete `WebCore-sm-20261211.zip`; publicado en SM el 2026-12-11 a las 10:30 y reemplazado a las 12:23 por `f577b7be`; PENDIENTE en San Lorenzo)
+
+Sobre lo publicado el 2026-12-10 (`888f56a6`) agrega: eliminar ventas (y su arreglo en celular), tara en Movimientos/Stock/Elaborados, reglas de tara corregida o quitada y el arreglo de Tipos Egresos.
+
+- **Paquete:** raiz del repo (ignorado por git), exportado limpio con `git archive` de `5171ea8d`, `win-x64` self-contained, sin `App.config`/`WebCore.dll.config`, 1256 entradas, 124.513.339 bytes, SHA256 `4504E21C17C95D730EDB98048CE2A99718406026CC27936C71BDB15138D26BF8`, `WebCore.dll` `C2528FF874B4`, `web.config` `1A53F7CBEC6C` (sin cambios). Contra el zip del 2026-12-10 no falta ningun archivo y suma 9 (`tara-carga.js/.css`, `eliminar-ventas.js` y sus `.br`/`.gz`). Sin configuracion nueva. Probado en la PC de desarrollo con la config local: `/Login` y estaticos 200, `/Ventas` sin sesion 302.
+- **Base antes que el codigo** (los dos servidores): `20261210-Alter_CortePor_add_TaraKg.sql` y `20261210b-Alter_AuditoriaEliminaciones_add_Venta.sql`. Probados dos veces seguidas en el SQL Server local (2022); PENDIENTE en SQL Server 2008.
+- **Servidor SM, paso 1 (base):** la cuenta del SSH no tiene acceso a la base; se corre `deploy/servidor-sm/20261211-sql-sm.sql` (respaldo `SuperCerdo-pre-20261211.bak` + los dos scripts) con un usuario de SQL que escribe la persona. En SSMS sobre `SuperCerdo`, o desde la PC de desarrollo en una sola linea de PowerShell, parado en la raiz del repo. El resultado tiene que mostrar cuatro `OK`:
+
+  ```powershell
+  $h=@{}; gc $HOME\hosts\servidorsm.env | % { if($_ -match '^\s*(HOST_IP|SSH_PORT|SSH_USER)\s*=\s*(\S+)'){$h[$Matches[1]]=$Matches[2].Trim('"',"'")} }; $d="$($h.SSH_USER)@$($h.HOST_IP)"; scp -P $h.SSH_PORT deploy\servidor-sm\20261211-sql-sm.sql "${d}:C:/WebCore_upload/"; ssh -t -p $h.SSH_PORT $d "sqlcmd -S .\SQLEXPRESS -U sa -b -d SuperCerdo -i C:\WebCore_upload\20261211-sql-sm.sql"
+  ```
+
+- **Servidor SM, paso 2 (codigo):** sin `-ScriptSql`.
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File deploy\servidor-sm\subir-y-publicar-sm.ps1 -Zip WebCore-sm-20261211.zip
+  ```
+
+- **San Lorenzo (base y codigo juntos):** confirmar antes que la PC este libre. `-DllVivoEsperado` aborta si SL no esta en la version del 2026-12-10. El script respalda la base, aplica los 6 scripts y no publica si falta alguna columna o el modulo `VENTA`.
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File deploy\san-lorenzo\subir-y-publicar-sl.ps1 -Modo Publicar -Zip WebCore-sm-20261211.zip -DllVivoEsperado 0A5D60528BFF -AplicarSql
+  ```
+
+- **Verificar** (en cada servidor): entrar, hacer una venta pesada, eliminar una venta de prueba y abrir Tipos Egresos > Modificar. Las PC con POS sin conexion toman los scripts nuevos al entrar con conexion.
+- **Rollback:** como en la seccion del 2026-12-10, con el respaldo de esta corrida; las columnas quedan sobrantes y el codigo anterior las ignora.
+
 ## Autorización al guardar sin permiso (2026-12-12) -- orden de despliegue (PENDIENTE en VPS luden, SM y San Lorenzo)
 
 Ver `docs/DECISIONS.md` 2026-12-12. **La base va ANTES del código.** Sin la tabla se guarda como siempre, pero autorizar con otro usuario responde «No se pudo registrar la autorización».
@@ -1263,11 +1290,11 @@ Ver `docs/DECISIONS.md` 2026-12-12. **La base va ANTES del código.** Sin la tab
 4. **Verificar:** con la cuenta de producción, cargar un elaborado con fecha de ayer, autorizarlo y ver la leyenda en el registro y en Actividades.
 5. **Rollback:** código anterior; la tabla queda y se ignora.
 
-## Eliminar ventas (2026-12-10) -- PENDIENTE de desplegar
+## Eliminar ventas (2026-12-10) -- desplegado en VPS luden (2026-12-11); PENDIENTE SM y San Lorenzo
 
 - **Orden: script de base ANTES que el código.** Sin él, eliminar una venta falla y no borra nada (la restricción de `auditoriaeliminaciones` no admite el módulo `VENTA`); el resto de la app no se ve afectado.
 - **Postgres (VPS luden):** `DatosPostgres/DB-Migrations/20261210b-Alter_auditoriaeliminaciones_add_venta.sql` como `carnisys_admin`, con `-v ON_ERROR_STOP=1 --single-transaction`.
-- **SQL Server (Servidor SM y San Lorenzo):** `Datos/DB-Procedures/20261210b-Alter_AuditoriaEliminaciones_add_Venta.sql` con `sqlcmd -d <base>`. Los scripts `publicar-webcore-sl.ps1` / `subir-y-publicar-sl.ps1` todavía **no lo incluyen** en su lista: agregarlo antes de publicar San Lorenzo; en SM va con `-ScriptSql`.
+- **SQL Server (Servidor SM y San Lorenzo):** `Datos/DB-Procedures/20261210b-Alter_AuditoriaEliminaciones_add_Venta.sql` con `sqlcmd -d <base>`. En San Lorenzo ya lo aplica `publicar-webcore-sl.ps1` (2026-12-11); en SM va dentro de `deploy/servidor-sm/20261211-sql-sm.sql` (ver la sección de arriba).
 - **Rollback:** volver al build anterior; no hace falta tocar la base.
 
 ## Egresos de caja: atención, historial y eliminación (2026-12-08) -- desplegado en VPS luden (2026-12-08), SM y San Lorenzo (2026-12-10)
@@ -1280,12 +1307,12 @@ Ver `docs/DECISIONS.md` 2026-12-12. **La base va ANTES del código.** Sin la tab
 - **Después de publicar:** marcar en *Tipos Egresos* los tipos que requieren atención (ninguno viene marcado).
 - Estado 2026-12-08: aplicado en las bases locales (Postgres y SQL Server). PENDIENTE en VPS luden, SM y San Lorenzo.
 
-## Tara en las pantallas de carga (2026-12-10) -- orden de despliegue (PENDIENTE en SM, San Lorenzo y VPS luden)
+## Tara en las pantallas de carga (2026-12-10) -- orden de despliegue (desplegado en VPS luden el 2026-12-11; PENDIENTE en SM y San Lorenzo)
 
 Ver `docs/DECISIONS.md` 2026-12-10. **Los scripts de base van ANTES del código.** En Postgres, sin la columna **no se puede guardar ni abrir** una compra, movimiento, stock o elaborado; en SQL Server la carga anda igual pero la tara no se guarda.
 
 1. **VPS luden (Postgres)**: `DatosPostgres/DB-Migrations/20261210-Alter_cortepor_add_tarakg.sql`, como `carnisys_admin` (`psql -v ON_ERROR_STOP=1`). Aditiva e idempotente.
-2. **Servidor SM y San Lorenzo (SQL Server)**: `Datos/DB-Procedures/20261210-Alter_CortePor_add_TaraKg.sql` sobre `SuperCerdo` (agrega `taraKg decimal(10,3) NULL` a `CortePorMovimiento`, `CortePorCompra` y `CortePorEmbutido`; no toca SP). PENDIENTE: sumarlo a los scripts de publicación de cada servidor.
+2. **Servidor SM y San Lorenzo (SQL Server)**: `Datos/DB-Procedures/20261210-Alter_CortePor_add_TaraKg.sql` sobre `SuperCerdo` (agrega `taraKg decimal(10,3) NULL` a `CortePorMovimiento`, `CortePorCompra` y `CortePorEmbutido`; no toca SP). Sumado el 2026-12-11 a la publicación de los dos (ver "Paquete para Servidor SM y San Lorenzo -- 2026-12-11").
 3. **Código**: el deploy de siempre. Sin dependencias ni configuración nuevas. Cambia la lista de archivos del POS sin conexión (`sw-pos.js`): cada PC la baja sola al entrar con conexión.
 4. **Verificar**: en Movimientos con balanza, tarar una bolsa (etiqueta «Tara X kg»), pesar un producto -> advertencia; «Registrar igual» -> la línea muestra «tara X»; guardar y reabrir: la tara sigue en la línea.
 5. **Rollback**: código anterior; las columnas quedan sobrantes y se ignoran.
@@ -1382,6 +1409,16 @@ Reemplaza para SM al paquete del 2026-12-08, que no se publicó (San Lorenzo: ve
 - **POS probado antes con SQL Server** (`SuperCerdo` local 2022, usuario y datos de prueba borrados): apertura de caja, venta en efectivo con balanza simulada, aviso de tara y doble Enter, compra con proveedor desde F5 sin cambiar el cliente, egreso desde F7, modificación con historial, listado de egresos y ventana de cierre (sin confirmar el cierre). **No probado:** SQL Server 2008, balanza física, facturación, impresión, POS sin conexión.
 - **Visto, anterior a estos cambios:** en SQL Server la columna Sucursal del listado de egresos sale vacía (`obtenerEgresosCaja` devuelve solo `idSucursal`).
 - **Opcional en cada servidor:** clave `BalanzaTara:FechaInicioMarcaBalanza` (fecha del despliegue) en `WebCore.dll.config`; sin ella no se muestra el ícono de origen del peso ni sus filtros.
+
+## Redeploy VPS luden + base reemplazada por la local -- 2026-12-11 (commit `5171ea8d`; imagen `carnisys-web:20261211-1046`; anterior `20261208-1814`, re-taggeada `prev-20261211`; tag local `pre-deploy-luden-20261211` = `e53e1d06`, lo que estaba desplegado)
+
+- A pedido del usuario ("publicar en luden con la bd actualizada, reemplazar la de la vps por la carnisys local"). Entra: eliminar ventas, tara en Movimientos/Stock/Elaborados, reglas de tara corregida o quitada y el arreglo de Tipos Egresos. Las columnas y la restricción nuevas viajan dentro de la base local (no hubo migración aparte). **SM y San Lorenzo no se tocaron.**
+- **Comparación previa**: 91 tablas en las dos; la local suma las columnas `taraKg` y `ventataraepisodio.confirmacion`. **Lo que había solo en la VPS y salió de la base viva** (queda en `carnisys_old_20261211` y en el backup): las ventas `1391552` y `1391553` (10/12 20:10 y 20:22, sin factura, 4 líneas), el dispositivo seguro `10` con su solicitud, el cambio de sucursal de un usuario y la atención de una notificación.
+- **Procedimiento** (el de 2026-12-08): backup `/srv/carnisys/backups/carnisys-pre-reemplazo-20261211.dump` (44 MB, chmod 600, 91 `TABLE DATA`); volcado local y paquete (`linux-x64 --self-contained false`, exportado con `git archive`) con SHA256 igual en origen y destino; `WebCore.Tests` 521/521; `carnisys_new` con `pg_restore --exit-on-error`; **conservado de la VPS** `certificado_arca_clave`, `plataforma_certificado_arca`, `usuariopasskeys`, `certificados_arca_cuit` y `titulares_fiscales_clave` (huella igual); corte por rename con vuelta atrás automática (no hizo falta). El corte aborta si entran ventas en la VPS después del backup.
+- **Trampa al comparar:** la huella por fila (`t::text`) de la local (Windows) y la VPS (Linux) puede diferir con los mismos datos: ante algunos caracteres cambian las comillas. Confirmar con `to_jsonb(t)` antes de darlo por distinto.
+- **Verificado:** `web` y `db` healthy, sin reinicios, 0 errores en el log; `/Login` 200, `www` 301, `/Ventas` y `/Usuarios` sin sesión 302; los JS/CSS nuevos con el mismo hash que el paquete; 586.268 ventas / 36 usuarios / 91 tablas; `/app/AFIP` escribible. **NO probado:** login ni pantallas con sesión en la VPS.
+- **Rollback:** en `/srv/carnisys`: `docker compose stop web` -> `ALTER DATABASE carnisys RENAME TO carnisys_nueva_descartada` + `ALTER DATABASE carnisys_old_20261211 RENAME TO carnisys` -> `docker tag carnisys-web:prev-20261211 carnisys-web:latest` -> `docker compose up -d web`.
+- **PENDIENTE:** `DROP DATABASE carnisys_old_20261208` y `carnisys_old_20261211` cuando se confirme que todo anda.
 
 ## Redeploy VPS luden + base reemplazada por la local -- 2026-12-08 (2.º del día; commit `e53e1d06`; imagen `carnisys-web:20261208-1814`; anterior `20261208-1603`, re-taggeada `prev-20261208b`; tag local `pre-deploy-luden-20261208b` = `3d3f16d2`, lo que estaba desplegado)
 
