@@ -10,7 +10,8 @@
 //   tara.antesDeAgregar(usaBalanza)       al final de la validacion; false = hay advertencia, no agregar
 //   tara.registrar(usaBalanza)            al agregar la linea -> { taraGramos, advertida }
 //   tara.descartar()                      cambio de producto
-//   tara.pausar()                         se apago o se corto la balanza (esconde la etiqueta hasta la proxima lectura)
+//   tara.pausar()                         se apago o se corto la balanza (esconde la etiqueta hasta la proxima lectura;
+//                                         lectura() lo llama solo con mas de silencioMaxMs sin peso)
 //   tara.quitarTara()                     la balanza no tiene tara (tocar la etiqueta o «No hay tara»; 2026-12-11)
 //   tara.lecturaFondo(payload)            onPesoFondo del cliente de balanza: la tara se ve aunque la pantalla no lea los kilos
 (function (window) {
@@ -141,27 +142,30 @@
         });
 
         return {
-            // estado = { taraKg, advertencia }. Se llama en cada lectura (250 ms): solo toca el DOM si algo cambio.
+            // estado = { taraKg, aproximada, advertencia }. Se llama en cada lectura (250 ms): solo toca el DOM si algo cambio.
             pintar: function (estado) {
-                var clave = estado.taraKg + '|' + estado.advertencia;
+                var clave = estado.taraKg + '|' + estado.aproximada + '|' + estado.advertencia;
                 if (clave === pintado) return;
                 pintado = clave;
 
                 var hayTara = estado.taraKg > 0;
                 var kg = formatKg(estado.taraKg);
-                var titulo = hayTara ? 'La balanza tiene una tara de ' + kg + ' kg. Tocar si la balanza no tiene tara.' : '';
+                // Tara aproximada (error de la balanza al tarar, 2026-12-12): el texto dice que es "al menos" ese valor.
+                var texto = window.CarnisysTara && window.CarnisysTara.textoTara
+                    ? window.CarnisysTara.textoTara(estado, kg) : 'La balanza tiene una tara de ' + kg + ' kg';
+                var titulo = hayTara ? texto.replace(/\.$/, '') + '. Tocar si la balanza no tiene tara.' : '';
                 var cruz = ' <span class="tara-quitar" aria-hidden="true">&times;</span>';
                 Array.prototype.forEach.call(documento.querySelectorAll('.js-tara-chip'), function (chip) {
                     chip.classList.toggle('d-none', !hayTara);
                     chip.title = titulo;
                     chip.setAttribute('role', 'button');
-                    chip.innerHTML = hayTara ? '<i class="fas fa-balance-scale" aria-hidden="true"></i> Tara ' + kg + ' kg' + cruz : '';
+                    chip.innerHTML = hayTara ? '<i class="fas fa-balance-scale" aria-hidden="true"></i> Tara ' + (estado.aproximada ? '&ge; ' : '') + kg + ' kg' + cruz : '';
                 });
                 Array.prototype.forEach.call(documento.querySelectorAll('.js-tara-info'), function (info) {
                     info.classList.toggle('d-none', !hayTara);
                     info.title = titulo;
                     info.setAttribute('role', 'button');
-                    info.innerHTML = hayTara ? '<i class="fas fa-balance-scale" aria-hidden="true"></i> La balanza tiene una tara de ' + kg + ' kg' + cruz : '';
+                    info.innerHTML = hayTara ? '<i class="fas fa-balance-scale" aria-hidden="true"></i> ' + texto + cruz : '';
                 });
 
                 quitarTarjeta();
@@ -206,6 +210,7 @@
             if (!detector) return;
             vista.pintar({
                 taraKg: pausada ? 0 : detector.estado().taraKg,
+                aproximada: pausada ? null : detector.estado().aproximada,
                 advertencia: advertencia ? textoAdvertencia(advertencia, carga, ventanaSegundos) : ''
             });
         }
@@ -241,13 +246,22 @@
         // Cada lectura valida pasa por el detector. Tarar de nuevo, borrar la tara o mover la bolsa borran la advertencia.
         function lectura(datos) {
             if (!detector || !datos) return;
-            if (datos.conectada === false) {
-                pausar();
+            // Lecturas intermedias del agente 2.2+ (la trama corta del peso estable antes del 0 de la TARA, 2026-12-12).
+            var intermedias = detector.registrarRecientes(datos);
+            if (intermedias.evento) {
+                advertencia = null;
+                confirmada = false;
+            }
+            // Sin peso (vencida, "Sin respuesta", trama rara): la Systel no responde mientras aplica la TARA. Se marca para la
+            // regla 2c y la etiqueta sigue a la vista; recien con mas de silencioMaxMs sin peso se toma como balanza cortada.
+            if (window.CarnisysTara.sinPeso(datos)) {
+                var silencio = detector.marcarSilencio(datos.error, datos.secuencia, undefined, datos.codigo);
+                if (silencio.msSinPeso > detector.config().silencioMaxMs) pausar();
+                else if (intermedias.evento) pintar();
                 return;
             }
-            if (datos.tienePesoValido === false) return;
             pausada = false;
-            var resultado = detector.registrarLectura({ peso: datos.peso, inestable: datos.inestable === true });
+            var resultado = detector.registrarLectura({ peso: datos.peso, inestable: datos.inestable === true, secuencia: datos.secuencia });
             if (resultado.evento) {
                 advertencia = null;
                 confirmada = false;
@@ -265,9 +279,13 @@
         // Otra pantalla o pestana de la PC cambio la tara (localStorage): se toma y se cierra la advertencia.
         if (detector && typeof window.addEventListener === 'function') {
             window.addEventListener('storage', function (e) {
-                if (e.key !== STORAGE_KEY || !detector.sincronizar().evento) return;
-                advertencia = null;
-                confirmada = false;
+                if (e.key !== STORAGE_KEY) return;
+                var resultado = detector.sincronizar();
+                if (!resultado.evento && !resultado.aviso) return;
+                if (resultado.evento) {
+                    advertencia = null;
+                    confirmada = false;
+                }
                 pintar();
             });
         }

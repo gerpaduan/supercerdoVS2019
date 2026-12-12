@@ -180,7 +180,8 @@ namespace Carnisys.Balanza.Agent
                 () => _reader.GetUltimaLectura(),
                 () => _reader.GetPuertos(),
                 cfg => _reader.Probar(cfg),
-                ShowBalloon);
+                ShowBalloon,
+                desde => _reader.GetRecientes(desde));
             _server.Start();
         }
 

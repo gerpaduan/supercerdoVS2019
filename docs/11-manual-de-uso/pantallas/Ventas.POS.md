@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 0
 permiso: PENDIENTE (no se verificó en esta revisión qué permiso exige la pantalla)
-revisada: 2026-12-11
+revisada: 2026-12-12
 ---
 ## Para qué sirve
 Registrar ventas en el mostrador. **Esta ayuda cubre solo lo que se agregó el 2026-10-19: el saldo de cuenta corriente del cliente y su opción en el ticket, y la opción de no imprimir el nombre de la empresa en el ticket no fiscal; y, desde el 2026-10-20, qué muestra **Mis ventas** (F6); y, desde el 2026-10-21, cobrar el saldo del cliente junto con la venta («El cliente paga ahora»). y, desde el 2026-10-29, el filtro «Persona» del modal Expendios; y, desde el 2026-11-02, el tema gris del POS; y, desde el 2026-11-03, el aviso «Tu sesión se cerró» del POS bloqueado; y, desde el 2026-11-09, la ventana «Venta completada», los atajos, la ventana «Línea de venta» (cantidad, eliminar, bonificar) y los videos tutoriales; y, desde el 2026-11-10, el aviso «Peso inestable» debajo de Cantidad; y, desde el 2026-11-11, qué pasa si te cierran la caja con el POS abierto, el tema gris más oscuro y el botón de brillo de pantalla; y, desde el 2026-11-13, el botón de tamaño de letra del carrito; y, desde el 2026-11-26, vender sin conexión; y, desde el 2026-12-03, la fecha al modificar una venta; y, desde el 2026-12-07, el aviso de tara de la balanza.** El resto del POS (formas de pago, apertura de caja, borradores) está pendiente de documentar.
@@ -262,7 +262,9 @@ Igual en el POS de Ventas y en el de los puntos de expendio, con la balanza cone
 
 **La regla:** una tara sirve para **un solo producto**, y dentro de **60 segundos** (configurable) desde que se taró o se movió la bolsa. El POS no ve la tara en la balanza: la deduce porque, al tarar, el peso pasa **directo a cero**.
 
-**Cómo la reconoce (desde 2026-12-10):** si el visor pasa **de golpe** de un peso positivo a 0, se puso la tara; si pasa de golpe de un negativo a 0, se quitó. Desde 2026-12-11 lo reconoce aunque la balanza marque un instante «inestable» al apretar la tecla, y aunque aprietes TARA enseguida de apoyar la bolsa (la balanza deja de mandar el peso unos segundos y vuelve en 0).
+**Cómo la reconoce (desde 2026-12-10):** si el visor pasa **de golpe** de un peso positivo a 0, se puso la tara; si pasa de golpe de un negativo a 0, se quitó. Desde 2026-12-11 lo reconoce aunque la balanza marque un instante «inestable» al apretar la tecla, y aunque aprietes TARA con el peso todavía en movimiento: la balanza la aplica apenas se estabiliza y pasa directo a 0. Sirve igual al apoyar la bolsa (tara puesta) y al levantarla, mientras baja a negativo (tara quitada). Con el agente de balanza 2.2.0 (desde 2026-12-12; se actualiza en [Utilidades](ayuda:pantalla/Home.Utilidades)) el valor sale exacto aunque aprietes TARA lejos del peso final.
+
+**Error de la balanza al tarar (desde 2026-12-12):** a veces la balanza muestra un error (código **E3**) justo al aplicar la tara y no manda el peso. La tara queda puesta igual, pero el sistema no sabe cuánto: debajo de **Cantidad** se lee «La balanza dio error E3 al tarar: la tara es de al menos 3,850 kg. Levantá la bolsa para corregirla.» y en el pie «Tara de al menos 3,850 kg (error E3)». Al levantar la bolsa el número se corrige solo y el aviso se va.
 
 **Si el valor no coincide con la balanza:** vaciá el plato. La balanza muestra su tara en negativo (por ejemplo −1,040): si es **mayor** que la que mostraba el POS, el POS toma ese valor (desde 2026-12-10). Si es **menor**, no la baja (desde 2026-12-11: levantar una de dos bolsas taradas marca lo mismo): tocá **No hay tara** con el plato vacío y el POS toma el negativo. Los renglones ya cargados conservan la tara con la que se registraron.
 

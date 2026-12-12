@@ -674,8 +674,14 @@
     function alimentarDetectorTara(data) {
         if (!detectorTara || !window.CarnisysBalanzaUtils) return;
         var lectura = window.CarnisysBalanzaUtils.normalize(data);
-        if (lectura.conectada !== true || lectura.tienePesoValido === false) return;
-        detectorTara.registrarLectura({ peso: lectura.peso, inestable: lectura.inestable === true });
+        // Lecturas intermedias del agente 2.2+ (la trama corta del peso estable antes del 0 de la TARA, 2026-12-12).
+        detectorTara.registrarRecientes(lectura);
+        // Sin peso (la balanza aplica la TARA y no responde): se marca para la regla 2c.
+        if (window.CarnisysTara.sinPeso(lectura)) {
+            detectorTara.marcarSilencio(lectura.error, lectura.secuencia, undefined, lectura.codigo);
+            return;
+        }
+        detectorTara.registrarLectura({ peso: lectura.peso, inestable: lectura.inestable === true, secuencia: lectura.secuencia });
     }
 
     // Etiqueta ambar dentro del recuadro de la balanza.
@@ -684,8 +690,10 @@
         if (!(taraKg > 0)) return;
         var chip = document.createElement('span');
         chip.className = 'tara-aviso';
-        chip.textContent = 'Tara ' + textoKg(taraKg) + ' kg ×';
-        chip.title = 'Tocar si la balanza no tiene tara';
+        var aproximada = detectorTara.estado().aproximada;
+        // Tara aproximada (error de la balanza al tarar, 2026-12-12): "al menos" ese valor; se corrige levantando la bolsa.
+        chip.textContent = 'Tara ' + (aproximada ? '≥ ' : '') + textoKg(taraKg) + ' kg ×';
+        chip.title = (aproximada ? window.CarnisysTara.textoTara(detectorTara.estado(), textoKg(taraKg)) + ' ' : '') + 'Tocar si la balanza no tiene tara';
         // Tocarla borra la tara a mano (2026-12-11). No llega al recuadro, que al tocarlo prende o apaga la balanza.
         chip.addEventListener('click', function (e) {
             e.preventDefault();

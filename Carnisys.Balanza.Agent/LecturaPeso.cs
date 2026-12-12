@@ -19,6 +19,9 @@ namespace Carnisys.Balanza.Agent
         public string Puerto { get; set; }
         public DateTime FechaHora { get; set; }
         public string Error { get; set; }
+        // Codigo de error que manda la balanza en lugar del peso (Systel: "E3"), o null. La web lo usa para avisar la tara
+        // aproximada (2026-12-12).
+        public string Codigo { get; set; }
 
         // Antiguedad de la lectura (ms) al momento de servirla por HTTP y numero de lectura del hilo lector (crece con cada
         // lectura nueva). Los completa BalanzaReaderService.GetUltimaLectura: la web los usa para no mostrar un peso viejo.

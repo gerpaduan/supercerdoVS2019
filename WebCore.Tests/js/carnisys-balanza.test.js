@@ -260,3 +260,66 @@ test('lectura de fondo: no pide /peso si la balanza no esta conectada o si la pa
     await otro.responderTodo();
     assert.equal(otro.agente.pedidos.filter((u) => u.includes('/peso')).length, 0);
 });
+
+// Captura directa de la Systel (2026-12-12): mientras aplica la TARA no contesta y el agente informa conectada:false
+// ("Sin respuesta de la balanza."). La lectura de fondo sigue pidiendo /peso para ver el 0 que viene despues.
+test('lectura de fondo: sigue pidiendo /peso unos segundos aunque el agente diga que la balanza no contesta', async () => {
+    const env = crearEntorno();
+    let callada = false;
+    env.agente.responder = (url) => url.includes('/status') ? { ok: true, conectada: !callada, error: callada ? 'Sin respuesta de la balanza.' : null }
+        : (callada ? { ok: true, conectada: false, error: 'Sin respuesta de la balanza.' } : { ok: true, conectada: true, peso: 1 });
+    const fondo = [];
+    env.api.start({ onPesoFondo: (d) => fondo.push(d), onStatus: () => { }, onError: () => { } });
+    await env.responderTodo();
+    const timerPeso = env.intervalos[1];
+    timerPeso(); await env.responderTodo();
+    callada = true;
+    env.intervalos[0](); await env.responderTodo();   // /status tambien dice no conectada
+    timerPeso(); await env.responderTodo();
+    timerPeso(); await env.responderTodo();
+    assert.equal(fondo.length, 3);
+    assert.equal(fondo[2].conectada, false);
+});
+
+// Agente 2.2 (2026-12-12): despues de la primera respuesta los pedidos van como /peso?desde=<secuencia> y normalize entrega las
+// lecturas intermedias ("recientes") para la tara. Con un agente viejo (sin secuencia) /peso se pide como siempre.
+test('agente 2.2: /peso?desde= con la ultima secuencia y normalize entrega las lecturas intermedias', async () => {
+    const env = crearEntorno();
+    let secuencia = 10;
+    env.agente.responder = (url) => url.includes('/status') ? { ok: true, conectada: true }
+        : { ok: true, conectada: true, peso: 1, secuencia: ++secuencia, edadMs: 0,
+            recientes: url.includes('desde=') ? [{ secuencia: secuencia - 1, ok: false, conectada: false, peso: 0, error: 'Sin respuesta de la balanza.', edadMs: 110 },
+                { secuencia: secuencia, ok: true, conectada: true, peso: 1, inestable: false, edadMs: 0 }] : undefined };
+    const recibidos = [];
+    env.api.start({ onPeso: (d) => recibidos.push(d), onStatus: () => { }, onError: () => { } });
+    env.api.activar();
+    await env.responderTodo();
+    env.intervalos[1](); await env.responderTodo();
+    env.intervalos[1](); await env.responderTodo();
+    const pedidosPeso = env.agente.pedidos.filter((u) => u.includes('/peso'));
+    assert.ok(!pedidosPeso[0].includes('desde='));
+    const ultimo = pedidosPeso[pedidosPeso.length - 1];
+    assert.match(ultimo, /\/peso\?desde=\d+&_=/);
+    const datos = env.window.CarnisysBalanzaUtils.normalize(recibidos[recibidos.length - 1]);
+    assert.equal(datos.secuencia, secuencia);
+    assert.equal(datos.recientes.length, 2);
+    assert.equal(datos.recientes[0].sinPeso, true);
+    assert.equal(datos.recientes[0].edadMs, 110);
+    assert.equal(datos.recientes[1].sinPeso, false);
+    assert.equal(datos.recientes[1].peso, 1);
+});
+
+test('agente viejo (sin secuencia): /peso nunca lleva ?desde= y normalize no inventa recientes', async () => {
+    const env = crearEntorno();
+    env.agente.responder = (url) => url.includes('/status') ? { ok: true, conectada: true } : { ok: true, conectada: true, peso: 1 };
+    const recibidos = [];
+    env.api.start({ onPeso: (d) => recibidos.push(d), onStatus: () => { }, onError: () => { } });
+    env.api.activar();
+    await env.responderTodo();
+    env.intervalos[1](); await env.responderTodo();
+    env.intervalos[1](); await env.responderTodo();
+    assert.ok(env.agente.pedidos.filter((u) => u.includes('/peso')).every((u) => !u.includes('desde=')));
+    const datos = env.window.CarnisysBalanzaUtils.normalize(recibidos[recibidos.length - 1]);
+    assert.equal(datos.recientes, null);
+    assert.equal(datos.secuencia, null);
+});

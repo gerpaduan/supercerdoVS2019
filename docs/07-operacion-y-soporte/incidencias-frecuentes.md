@@ -11,6 +11,13 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - Verificaciones
 - Resolucion
 
+## 2026-12-11 - Taras de balanza: TARA apretada con el peso en movimiento no se ve, o la tara quitada sigue (SM)
+
+- **Síntoma:** apretar TARA mientras la bolsa todavía se mueve (al apoyarla, o al levantarla y bajar a negativo) no cambia la tara del sistema; se arreglaba recién al levantar la bolsa o con «No hay tara».
+- **Causa:** la Systel guarda la tecla y la aplica al estabilizar: pasa directo a 0 estable sin mostrar el peso quieto, y mientras tanto no responde (lectura vencida). El detector esperaba ver el peso quieto antes del 0.
+- **Fix:** regla 2c: lectura a 20 g o más de cero (quieta o no) y después 0 estable = tara puesta o quitada; el silencio cuenta si la pantalla consultó y la balanza no respondió (`marcarSilencio`). Captura: `WebCore.Tests/js/fixtures/systel-sm-20261211b.tsv`.
+- **2026-12-12 - Tara con un valor menor al real:** el agente 2.1 leía cada ~300 ms y perdía la trama corta del peso estable que la Systel manda antes del 0. Fix: agente de balanza **2.2.0** (Utilidades → Actualizar en la PC de la balanza). Si aun así la etiqueta dice «la tara es de al menos X kg» (la balanza mandó el código E3 en lugar del peso), levantar la bolsa la corrige. Ver `docs/06-datos-e-integraciones/balanzas-e-impresoras.md`.
+
 ## 2026-12-11 - Taras de balanza: la tara aparece recién al levantar la bolsa (SM)
 
 - **Síntoma:** en SM, apretar TARA enseguida de apoyar la bolsa no mostraba la tara (o mostraba solo la última bolsa); aparecía recién al levantar todo. Levantar una de dos bolsas la bajaba a la mitad.

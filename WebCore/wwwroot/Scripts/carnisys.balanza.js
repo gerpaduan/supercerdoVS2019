@@ -10,6 +10,8 @@
     // Margen extra para el agente viejo (sin edadMs): su fechaHora viene truncada al segundo, asi que la edad calculada puede
     // exagerar hasta 1 s. Sin este margen el campo parpadearia vacio con una balanza sana.
     var MARGEN_FECHA_SIN_MS = 1000;
+    // Lectura de fondo: se sigue pidiendo /peso hasta 10 s despues de la ultima vez conectada (la TARA calla a la balanza).
+    var FONDO_GRACIA_MS = 10000;
 
     var defaults = {
         baseUrl: 'http://127.0.0.1:5100',
@@ -51,7 +53,10 @@
         pesoSeq: 0,
         pesoSeqAplicada: 0,
         // Un solo /peso de fondo en vuelo (ver onPesoFondo).
-        fondoEnVuelo: false
+        fondoEnVuelo: false,
+        // Ultima secuencia del agente entregada a la pantalla: los pedidos siguientes van como /peso?desde=<secuencia> y el
+        // agente 2.2+ agrega "recientes" (las lecturas intermedias, para la tara). Un agente viejo ignora el parametro.
+        secuenciaAgente: null
     };
 
     function normalizeOptions(options) {
@@ -213,8 +218,40 @@
             valida: conectada && tienePesoValido && !error && payload.ok !== false,
             puerto: payload.puerto || payload.port || '',
             error: error,
+            // Numero de lectura del agente y, con el agente 2.2+ y /peso?desde=, las lecturas intermedias desde el pedido anterior
+            // (mas viejas primero, la actual incluida) para el detector de tara. null con un agente viejo.
+            secuencia: typeof payload.secuencia === 'number' ? payload.secuencia : null,
+            // Codigo de error que informo la balanza ("E3", agente 2.2+): la tara que se reconozca despues es aproximada.
+            codigo: payload.codigo ? String(payload.codigo) : null,
+            recientes: Array.isArray(payload.recientes) ? payload.recientes.map(normalizarReciente) : null,
             raw: payload
         };
+    }
+
+    // Una lectura de "recientes" del agente: sinPeso = la balanza no contesto o contesto algo que no es un peso.
+    function normalizarReciente(item) {
+        var lectura = item || {};
+        var peso = toNumber(lectura.peso);
+        return {
+            secuencia: typeof lectura.secuencia === 'number' ? lectura.secuencia : null,
+            peso: peso,
+            inestable: lectura.inestable === true,
+            sinPeso: !(lectura.ok === true && lectura.conectada === true && isFinite(peso)),
+            error: lectura.error || null,
+            codigo: lectura.codigo ? String(lectura.codigo) : null,
+            edadMs: Math.max(0, Number(lectura.edadMs) || 0)
+        };
+    }
+
+    // URL de /peso: con la ultima secuencia vista pide tambien las lecturas intermedias (?desde=).
+    function urlPeso() {
+        var url = state.options.baseUrl + '/peso';
+        return state.secuenciaAgente === null ? url : url + '?desde=' + state.secuenciaAgente;
+    }
+
+    // Recuerda la secuencia de la respuesta que se le entrega a la pantalla (si el agente la manda).
+    function recordarSecuencia(data) {
+        if (data && typeof data.secuencia === 'number' && data.secuencia >= 0) state.secuenciaAgente = data.secuencia;
     }
 
     function renderStatus(statusSelector, barSelector, data) {
@@ -366,7 +403,7 @@
         var seq = ++state.pesoSeq;
         if (!force) state.pesoEnVuelo = true;
 
-        return requestJson('GET', sinCache(state.options.baseUrl + '/peso'), null, state.options.timeoutMs)
+        return requestJson('GET', sinCache(urlPeso()), null, state.options.timeoutMs)
             .then(function (data) {
                 if (!force) state.pesoEnVuelo = false;
                 // Respuesta vieja (llego despues de una mas nueva): no se aplica, pero se devuelve a quien la pidio.
@@ -374,6 +411,7 @@
                     return data;
                 }
                 state.pesoSeqAplicada = seq;
+                recordarSecuencia(data);
                 state.lastPeso = data || null;
                 state.available = !!(state.lastStatus && state.lastStatus.ok);
                 registrarLectura(data);
@@ -398,12 +436,21 @@
     // La respuesta se descarta si mientras tanto se activo la lectura (esa lectura ya llega por onPeso, en orden).
     function pollPesoFondo() {
         if (!state.started || !state.options || typeof state.options.onPesoFondo !== 'function') return;
-        if (state.fondoEnVuelo || !state.available || !normalizePayload(state.lastStatus).conectada) return;
+        // Conectada segun el agente, o conectada hace menos de FONDO_GRACIA_MS: la Systel no responde mientras aplica la TARA
+        // (el agente informa "Sin respuesta", conectada:false) y ese silencio es justo lo que la tara necesita ver (regla 2c
+        // de carnisys-tara.js; captura directa de la Systel, 2026-12-12).
+        var st = state.lastStatus;
+        if (st && (st.conectada === true || st.connected === true)) state.fondoConectadaEn = Date.now();
+        var reciente = state.fondoConectadaEn && (Date.now() - state.fondoConectadaEn) <= FONDO_GRACIA_MS;
+        if (state.fondoEnVuelo || !state.available || !reciente) return;
         state.fondoEnVuelo = true;
-        requestJson('GET', sinCache(state.options.baseUrl + '/peso'), null, state.options.timeoutMs)
+        requestJson('GET', sinCache(urlPeso()), null, state.options.timeoutMs)
             .then(function (data) {
                 state.fondoEnVuelo = false;
-                if (!state.active) safeCallback('onPesoFondo', data);
+                if (data && data.conectada === true) state.fondoConectadaEn = Date.now();
+                if (state.active) return;
+                recordarSecuencia(data);
+                safeCallback('onPesoFondo', data);
             })
             .catch(function () {
                 // Sin respuesta: la lectura de fondo no avisa nada (el corte de la balanza lo informa /status).
@@ -462,6 +509,7 @@
         start: function (options) {
             state.options = normalizeOptions(options);
             state.started = true;
+            state.secuenciaAgente = null;   // el primer /peso va sin ?desde= (no se repasan lecturas viejas)
             startTimers();
             pollStatus().catch(function () { });
             if (state.active) {

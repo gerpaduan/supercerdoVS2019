@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -22,6 +23,8 @@ namespace Carnisys.Balanza.Agent
         private readonly Func<LecturaPeso> _getLectura;
         private readonly Func<string[]> _getPuertos;
         private readonly Func<BalanzaConfig, LecturaPeso> _probarLectura;
+        // Lecturas guardadas posteriores a una secuencia (/peso?desde=, 2026-12-12). Puede ser null: /peso responde como siempre.
+        private readonly Func<long, LecturaPeso[]> _getRecientes;
         private readonly Action<string> _notify;
         private readonly int _port;
         private TcpListener _listener;
@@ -35,7 +38,8 @@ namespace Carnisys.Balanza.Agent
             Func<LecturaPeso> getLectura,
             Func<string[]> getPuertos,
             Func<BalanzaConfig, LecturaPeso> probarLectura,
-            Action<string> notify)
+            Action<string> notify,
+            Func<long, LecturaPeso[]> getRecientes = null)
         {
             _port = port;
             _getConfig = getConfig;
@@ -44,6 +48,7 @@ namespace Carnisys.Balanza.Agent
             _getPuertos = getPuertos;
             _probarLectura = probarLectura;
             _notify = notify;
+            _getRecientes = getRecientes;
             _serializer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         }
 
@@ -194,11 +199,12 @@ namespace Carnisys.Balanza.Agent
                     body = new string(buffer, 0, read);
                 }
 
-                HandleRequest(stream, method, path.ToLowerInvariant(), body, origin);
+                string query = queryIndex >= 0 ? rawPath.Substring(queryIndex + 1) : string.Empty;
+                HandleRequest(stream, method, path.ToLowerInvariant(), query, body, origin);
             }
         }
 
-        private void HandleRequest(Stream stream, string method, string path, string body, string origin)
+        private void HandleRequest(Stream stream, string method, string path, string query, string body, string origin)
         {
             if (method == "OPTIONS")
             {
@@ -243,9 +249,20 @@ namespace Carnisys.Balanza.Agent
                 return;
             }
 
+            // /peso?desde=<secuencia> (2026-12-12): ademas de la ultima lectura manda "recientes", las lecturas guardadas posteriores
+            // a esa secuencia (la ultima incluida). Sin "desde" la respuesta es exactamente la de siempre.
             if (path == "/peso")
             {
-                WriteJson(stream, ToPesoPayload(_getLectura()));
+                long desde;
+                var lectura = _getLectura();
+                if (_getRecientes != null && TryParseDesde(query, out desde))
+                {
+                    WriteJson(stream, ToPesoPayloadConRecientes(lectura, _getRecientes(desde)));
+                }
+                else
+                {
+                    WriteJson(stream, ToPesoPayload(lectura));
+                }
                 return;
             }
 
@@ -335,6 +352,41 @@ namespace Carnisys.Balanza.Agent
             WriteJson(stream, new { ok = false, error = "Operación no soportada." }, 404);
         }
 
+        // Parametro "desde" de la query (entero >= 0); cualquier otra cosa se ignora y /peso responde como siempre.
+        private static bool TryParseDesde(string query, out long desde)
+        {
+            desde = 0;
+            if (string.IsNullOrEmpty(query)) return false;
+            foreach (string par in query.Split('&'))
+            {
+                if (par.StartsWith("desde=", StringComparison.OrdinalIgnoreCase))
+                {
+                    return long.TryParse(par.Substring("desde=".Length), System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out desde);
+                }
+            }
+            return false;
+        }
+
+        // La respuesta de siempre mas "recientes": cada lectura guardada con lo justo para el detector de tara de la web. Se parte
+        // del mismo ToPesoPayload (ida y vuelta por el serializador) para que los campos de siempre salgan de un solo lugar.
+        private object ToPesoPayloadConRecientes(LecturaPeso lectura, LecturaPeso[] recientes)
+        {
+            var payload = (System.Collections.Generic.IDictionary<string, object>)_serializer.DeserializeObject(_serializer.Serialize(ToPesoPayload(lectura)));
+            payload["recientes"] = (recientes ?? new LecturaPeso[0]).Select(r => new
+            {
+                secuencia = r.Secuencia,
+                ok = r.Ok,
+                conectada = r.Conectada,
+                peso = r.Peso,
+                inestable = r.Inestable,
+                edadMs = r.EdadMs,
+                error = r.Error,
+                codigo = r.Codigo
+            }).ToArray();
+            return payload;
+        }
+
         private object ToPesoPayload(LecturaPeso lectura)
         {
             return new
@@ -356,7 +408,9 @@ namespace Carnisys.Balanza.Agent
                 // Antiguedad (ms) de la lectura al servirla y numero de lectura: la web descarta pesos viejos con edadMs.
                 edadMs = lectura.EdadMs,
                 secuencia = lectura.Secuencia,
-                error = lectura.Error
+                error = lectura.Error,
+                // Codigo de error de la balanza ("E3") o null (agente 2.2+).
+                codigo = lectura.Codigo
             };
         }
 

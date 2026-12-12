@@ -7,18 +7,32 @@ using System.Threading;
 
 namespace Carnisys.Balanza.Agent
 {
-    // Hilo lector de la balanza: abre el puerto COM, pide el peso cada IntervaloLecturaMs y deja la ultima lectura para el HTTP.
+    // Hilo lector de la balanza: abre el puerto COM, pide el peso cada IntervaloLecturaMs (cada ~110 ms en lectura rapida, ver
+    // RespuestaRapidaMs) y deja la ultima lectura, y las ultimas RecientesMax, para el HTTP.
     // 2026-11-20 (peso "pegado"): la lectura se guarda con su hora monotona y numero de secuencia; si el hilo se traba en el
     // puerto serie, GetUltimaLectura informa "lectura congelada" (no conectada) en vez de seguir sirviendo el ultimo peso como
     // bueno, e intenta destrabarlo cerrando el puerto. Ver docs/06-datos-e-integraciones/balanzas-e-impresoras.md.
     internal sealed class BalanzaReaderService : IDisposable
     {
-        // Una lectura sana se renueva cada ~300 ms. Pasado este tiempo sin lectura nueva el hilo esta trabado (o abriendo el puerto).
+        // Una lectura sana se renueva cada ~300 ms (~110 ms en lectura rapida). Pasado este tiempo sin lectura nueva el hilo esta
+        // trabado (o abriendo el puerto).
         private const int LecturaCongeladaMs = 3000;
         // Con la lectura congelada este tiempo se cierra el puerto desde otro hilo para destrabar la llamada bloqueada.
         private const int RecuperacionPuertoMs = 10000;
         // Tiempo que se espera al pausar el lector para que termine la vuelta en curso (una vuelta dura ~300 ms).
         private const int LectorPausaEsperaMs = 450;
+
+        // Lectura rapida (2026-12-12, captura directa de la Systel): con la TARA apretada en movimiento la balanza calla 1 a 2 s,
+        // manda el peso ya estable 1-2 tramas (~110-230 ms) y recien ahi 0. Con una vuelta de ~300 ms esa trama se perdia y la
+        // tara quedaba con un peso intermedio. Para las marcas con LecturaRapida (Systel) y un intervalo configurado de hasta
+        // IntervaloRapidoMaxMs: se espera la respuesta RespuestaRapidaMs (el valor probado en las tres capturas) y se vuelve a
+        // pedir tras PausaRapidaMs. Un intervalo mayor (soporte lo bajo a proposito) mantiene la lectura de siempre.
+        private const int RespuestaRapidaMs = 100;
+        private const int PausaRapidaMs = 10;
+        private const int IntervaloRapidoMaxMs = 150;
+        // Ultimas lecturas que se guardan para /peso?desde= (~4 s en lectura rapida): la web las recibe todas aunque consulte
+        // cada 250 ms (o cada 1 s con la pestana en segundo plano).
+        private const int RecientesMax = 40;
 
         // _sync protege puerto y config (lo usa el hilo lector); _lecturaSync solo la ultima lectura, para que el HTTP nunca
         // espere a una operacion del puerto serie (que puede colgarse con adaptadores USB-serie).
@@ -33,6 +47,9 @@ namespace Carnisys.Balanza.Agent
         private LecturaPeso _ultimaLectura;
         private long _ultimaLecturaTimestamp;
         private long _secuencia;
+        // Ultimas RecientesMax lecturas con su hora monotona (protegidas por _lecturaSync).
+        private readonly System.Collections.Generic.Queue<System.Collections.Generic.KeyValuePair<LecturaPeso, long>> _recientes =
+            new System.Collections.Generic.Queue<System.Collections.Generic.KeyValuePair<LecturaPeso, long>>();
         private string _ultimoErrorLogueado;
         private bool _congeladaLogueada;
         private int _recuperacionEnCurso;
@@ -105,6 +122,25 @@ namespace Carnisys.Balanza.Agent
             congelada.Secuencia = lectura.Secuencia;
             congelada.EdadMs = edadMs;
             return congelada;
+        }
+
+        // Lecturas guardadas con secuencia mayor a "desde", de la mas vieja a la mas nueva, con su antiguedad en EdadMs. Las usa
+        // /peso?desde= para que la web no pierda la trama corta del peso estable antes del 0 de la TARA.
+        public LecturaPeso[] GetRecientes(long desde)
+        {
+            long ahora = Stopwatch.GetTimestamp();
+            lock (_lecturaSync)
+            {
+                return _recientes
+                    .Where(r => r.Key.Secuencia > desde)
+                    .Select(r =>
+                    {
+                        var copia = r.Key.Clone();
+                        copia.EdadMs = (ahora - r.Value) * 1000 / Stopwatch.Frequency;
+                        return copia;
+                    })
+                    .ToArray();
+            }
         }
 
         // Umbral de lectura congelada: LecturaCongeladaMs, o mas si el intervalo configurado es largo (una vuelta del hilo lector
@@ -235,12 +271,16 @@ namespace Carnisys.Balanza.Agent
                     continue;
                 }
 
-                var lectura = LeerUnaVez(config);
+                bool rapida = EsLecturaRapida(config.Balanza);
+                bool puertoUsado;
+                var lectura = LeerUnaVez(config, rapida, out puertoUsado);
                 GuardarLectura(lectura);
                 LoguearCambioDeEstado(lectura);
 
+                // La pausa corta solo con el puerto abierto y consultado: si no se pudo abrir (balanza desenchufada, COM
+                // inexistente) se reintenta con la pausa de siempre, no decenas de veces por segundo.
                 int espera = config.Balanza != null ? config.Balanza.IntervaloLecturaMs : 150;
-                Thread.Sleep(Math.Max(100, espera));
+                Thread.Sleep(rapida && puertoUsado ? PausaRapidaMs : Math.Max(100, espera));
             }
         }
 
@@ -252,6 +292,11 @@ namespace Carnisys.Balanza.Agent
                 lectura.Secuencia = ++_secuencia;
                 _ultimaLectura = lectura;
                 _ultimaLecturaTimestamp = Stopwatch.GetTimestamp();
+                _recientes.Enqueue(new System.Collections.Generic.KeyValuePair<LecturaPeso, long>(lectura, _ultimaLecturaTimestamp));
+                while (_recientes.Count > RecientesMax)
+                {
+                    _recientes.Dequeue();
+                }
                 if (_congeladaLogueada)
                 {
                     _congeladaLogueada = false;
@@ -339,8 +384,18 @@ namespace Carnisys.Balanza.Agent
             hilo.Start();
         }
 
-        private LecturaPeso LeerUnaVez(AgentConfig config)
+        // Lectura rapida: la marca la admite y el intervalo configurado no la frena a proposito (ver RespuestaRapidaMs).
+        private bool EsLecturaRapida(BalanzaConfig balanza)
         {
+            var normalizada = ConfigStore.NormalizeBalanza(balanza);
+            var driver = _registry.Create(normalizada.Marca);
+            return driver != null && driver.LecturaRapida && normalizada.IntervaloLecturaMs <= IntervaloRapidoMaxMs;
+        }
+
+        // puertoUsado: true si el puerto se abrio y se le pidio el peso (conteste o no la balanza).
+        private LecturaPeso LeerUnaVez(AgentConfig config, bool rapida, out bool puertoUsado)
+        {
+            puertoUsado = false;
             var balanzaConfig = ConfigStore.NormalizeBalanza(config.Balanza);
             var driver = _registry.Create(balanzaConfig.Marca);
             if (driver == null)
@@ -358,7 +413,8 @@ namespace Carnisys.Balanza.Agent
                 var port = EnsurePort(balanzaConfig, driver);
                 SafeDiscard(port);
                 driver.SolicitarPeso(port);
-                Thread.Sleep(Math.Max(60, Math.Min(balanzaConfig.IntervaloLecturaMs, 250)));
+                puertoUsado = true;
+                Thread.Sleep(rapida ? RespuestaRapidaMs : Math.Max(60, Math.Min(balanzaConfig.IntervaloLecturaMs, 250)));
                 string raw = port.ReadExisting();
                 var lectura = driver.ParsearRespuesta(raw, balanzaConfig);
                 lectura.Conectada = port.IsOpen && (lectura.Conectada || string.IsNullOrWhiteSpace(lectura.Error));

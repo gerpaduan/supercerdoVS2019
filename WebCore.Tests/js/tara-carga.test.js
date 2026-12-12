@@ -125,6 +125,79 @@ test('lecturaFondo: la respuesta cruda del agente pasa por el normalizador y la 
     e.window.CarnisysBalanzaUtils = { normalize: p => ({ conectada: p.conectada, peso: Number(p.pesoTexto), inestable: !p.estable }) };
     [1.04, 1.04, 0, 0].forEach(peso => { e.reloj.t += 250; e.tara.lecturaFondo({ conectada: true, pesoTexto: String(peso), estable: true }); });
     assert.strictEqual(e.ultimo().taraKg, 1.04);
-    e.tara.lecturaFondo({ conectada: false, pesoTexto: '0', estable: true });   // balanza desconectada: se esconde
+    // Desconectada (2026-12-12): se esconde recien con mas de silencioMaxMs sin peso (la TARA calla a la balanza unos segundos).
+    e.reloj.t += 7000; e.tara.lecturaFondo({ conectada: false, pesoTexto: '0', estable: true });
     assert.strictEqual(e.ultimo().taraKg, 0);
+});
+
+// Captura directa de la Systel (2026-12-12): mientras aplica la TARA no contesta y el agente informa "Sin respuesta de la
+// balanza." (conectada:false, lectura fresca, sin "vencida"). La etiqueta no parpadea y la TARA se reconoce igual.
+test('sin respuesta de la balanza: no esconde la tara antes de silencioMaxMs y la TARA en movimiento se reconoce', () => {
+    const e = entorno();
+    [1.04, 1.04, 0, 0].forEach(peso => { e.reloj.t += 250; e.tara.lectura({ conectada: true, peso, inestable: false }); });
+    assert.strictEqual(e.ultimo().taraKg, 1.04);
+    // Apoya 5 kg y aprieta TARA subiendo: silencio de 1,6 s con "Sin respuesta", despues 0 quieto.
+    [1.2, 3.8, 4.4].forEach(peso => { e.reloj.t += 250; e.tara.lectura({ conectada: true, peso, inestable: true }); });
+    for (let i = 0; i < 6; i++) {
+        e.reloj.t += 280; e.tara.lectura({ conectada: false, peso: null, tienePesoValido: false, error: 'Sin respuesta de la balanza.' });
+        assert.strictEqual(e.ultimo().taraKg, 1.04);
+    }
+    e.reloj.t += 280; e.tara.lectura({ conectada: true, peso: 0, inestable: false });
+    assert.strictEqual(Math.round(e.ultimo().taraKg * 1000), 5440);
+    // Mas de silencioMaxMs sin peso: balanza cortada, se esconde.
+    for (let i = 0; i < 25; i++) { e.reloj.t += 280; e.tara.lectura({ conectada: false, tienePesoValido: false, error: 'Sin respuesta de la balanza.' }); }
+    assert.strictEqual(e.ultimo().taraKg, 0);
+});
+
+// La balanza no responde mientras aplica la TARA (lectura vencida, 2026-12-11): la etiqueta no se esconde y la tara se ve
+// apenas vuelve en 0 quieto.
+test('lectura vencida: no esconde la tara y marca el silencio para la TARA que la Systel aplica al estabilizar', () => {
+    const e = entorno();
+    e.reloj.t += 250; e.tara.lectura({ conectada: true, peso: 0.555, inestable: true });
+    [1500, 1750].forEach(ms => { e.reloj.t += ms; e.tara.lectura({ conectada: false, vencida: true, peso: 0.555 }); });
+    e.reloj.t += 250; e.tara.lectura({ conectada: true, peso: 0, inestable: false });
+    assert.strictEqual(e.ultimo().taraKg, 0.555);
+});
+
+// Agente 2.2 (2026-12-12): la trama corta del peso estable llega en "recientes"; la etiqueta muestra la tara exacta.
+test('agente 2.2: la tara sale de la lectura intermedia del peso estable antes del 0', () => {
+    const e = entorno();
+    e.tara.lectura({ conectada: true, peso: 0, inestable: false, secuencia: 1, recientes: null });
+    [[2, 1.2], [3, 3.7]].forEach(([s, peso]) => { e.reloj.t += 250; e.tara.lectura({ conectada: true, peso, inestable: true, secuencia: s, recientes: [] }); });
+    e.reloj.t += 1500;
+    e.tara.lectura({ conectada: false, tienePesoValido: false, error: 'Sin respuesta de la balanza.', secuencia: 15, edadMs: 0, recientes: [] });
+    e.reloj.t += 250;
+    e.tara.lectura({ conectada: true, peso: 0, inestable: false, secuencia: 18, edadMs: 0, recientes: [
+        { secuencia: 16, peso: 5.025, inestable: false, sinPeso: false, edadMs: 220 },
+        { secuencia: 17, peso: 5.025, inestable: false, sinPeso: false, edadMs: 110 },
+        { secuencia: 18, peso: 0, inestable: false, sinPeso: false, edadMs: 0 }] });
+    assert.strictEqual(e.ultimo().taraKg, 5.025);
+});
+
+// Tara aproximada (2026-12-12): la balanza manda E3 en lugar del peso estable; la vista recibe el codigo para avisarlo.
+test('codigo E3 al tarar: la vista recibe la tara aproximada', () => {
+    const e = entorno();
+    e.tara.lectura({ conectada: true, peso: 0, inestable: false });
+    [1.2, 3.7].forEach(peso => { e.reloj.t += 250; e.tara.lectura({ conectada: true, peso, inestable: true }); });
+    e.reloj.t += 250; e.tara.lectura({ conectada: true, tienePesoValido: false, error: 'La balanza informa el código E3.', codigo: 'E3' });
+    e.reloj.t += 250; e.tara.lectura({ conectada: true, peso: 0, inestable: false });
+    assert.strictEqual(e.ultimo().taraKg, 3.7);
+    assert.strictEqual(e.ultimo().aproximada, 'E3');
+});
+
+// 2026-12-12: el agente manda los errores de la balanza conectada con peso 0 (ok:false, error). No son un 0 estable.
+test('error con la balanza conectada (ok:false, peso 0): no es un cero, no da una tara falsa y E3 queda aproximada', () => {
+    const e = entorno();
+    e.tara.lectura({ conectada: true, peso: 0, inestable: false });
+    [1.2, 1.2].forEach(peso => { e.reloj.t += 250; e.tara.lectura({ conectada: true, peso, inestable: false }); });
+    // Lectura cortada con el producto quieto en el plato: antes pasaba como 0 estable (tara falsa de 1,2).
+    e.reloj.t += 250; e.tara.lectura({ ok: false, conectada: true, peso: 0, tienePesoValido: true, error: 'Lectura Systel incompleta.' });
+    e.reloj.t += 250; e.tara.lectura({ conectada: true, peso: 1.2, inestable: false });
+    assert.strictEqual(e.ultimo().taraKg, 0);
+    // TARA con E3 como lo manda el agente real (peso 0, ok:false, codigo).
+    e.reloj.t += 250; e.tara.lectura({ conectada: true, peso: 3.7, inestable: true });
+    e.reloj.t += 250; e.tara.lectura({ ok: false, conectada: true, peso: 0, tienePesoValido: true, error: 'La balanza informa el código E3.', codigo: 'E3' });
+    e.reloj.t += 250; e.tara.lectura({ conectada: true, peso: 0, inestable: false });
+    assert.strictEqual(e.ultimo().taraKg, 3.7);
+    assert.strictEqual(e.ultimo().aproximada, 'E3');
 });

@@ -61,8 +61,8 @@
             window.addEventListener('storage', function (e) {
                 if (e.key !== window.CarnisysTara.CLAVE_COMPARTIDA) return;
                 var resultado = detectorTara.sincronizar();
-                if (!resultado.evento) return;
-                if (state.advertenciaTara) resolverAdvertencia('DESCARTADA');
+                if (!resultado.evento && !resultado.aviso) return;
+                if (resultado.evento && state.advertenciaTara) resolverAdvertencia('DESCARTADA');
                 pintarAvisoCantidad();
                 if (state.balanzaConectada) options.showNotice(textoPieTara());
             });
@@ -159,7 +159,7 @@
             }
             var tara = estadoTara();
             if (tara && tara.taraKg > 0) {
-                return { clase: 'info', texto: 'La balanza tiene una tara de ' + formatKg(tara.taraKg) + ' kg', detalle: '' };
+                return { clase: 'info', texto: window.CarnisysTara.textoTara(tara, formatKg(tara.taraKg)), detalle: '' };
             }
             return null;
         }
@@ -219,7 +219,9 @@
         // Pie de la balanza: con una tara guardada se agrega para que el cajero la vea aunque no haya producto.
         function textoPieTara() {
             var tara = estadoTara();
-            return tara && tara.taraKg > 0 ? 'Tara ' + formatKg(tara.taraKg) + ' kg' : '';
+            if (!(tara && tara.taraKg > 0)) return '';
+            // Tara aproximada (error de la balanza al tarar): "al menos" ese valor.
+            return tara.aproximada ? 'Tara de al menos ' + formatKg(tara.taraKg) + ' kg (error ' + tara.aproximada + ')' : 'Tara ' + formatKg(tara.taraKg) + ' kg';
         }
 
         // Entrega al registro del admin una advertencia resuelta. motivo: CONFIRMADA (con la linea) | DESCARTADA | CIERRE_PESTANA.
@@ -244,14 +246,22 @@
             return evento;
         }
 
-        // Cada lectura valida (estable o no, negativa incluida) pasa por el detector. Tarar de nuevo, borrar la tara o mover
-        // la bolsa descartan la advertencia pendiente: es justo lo que se le pidio al vendedor.
+        // Cada respuesta del agente pasa por el detector: primero las lecturas intermedias (agente 2.2+, 2026-12-12), despues la
+        // actual. Una lectura sin peso (la Systel calla mientras aplica la TARA) solo marca el silencio (regla 2c). Tarar de
+        // nuevo, borrar la tara o mover la bolsa descartan la advertencia pendiente: es justo lo que se le pidio al vendedor.
         function alimentarDetectorTara(data) {
-            if (!detectorTara) return;
+            if (!detectorTara || !data) return;
             var antes = detectorTara.estado().taraKg;
-            var resultado = detectorTara.registrarLectura({ peso: data.peso, inestable: data.inestable === true });
-            if (resultado.evento && state.advertenciaTara) resolverAdvertencia('DESCARTADA');
-            if (antes !== detectorTara.estado().taraKg && state.balanzaConectada) {
+            var intermedias = detectorTara.registrarRecientes(data);
+            var resultado = { evento: null };
+            if (window.CarnisysTara.sinPeso(data)) {
+                detectorTara.marcarSilencio(data.error, data.secuencia, undefined, data.codigo);
+            } else {
+                resultado = detectorTara.registrarLectura({ peso: data.peso, inestable: data.inestable === true, secuencia: data.secuencia });
+            }
+            if ((resultado.evento || intermedias.evento) && state.advertenciaTara) resolverAdvertencia('DESCARTADA');
+            // La lectura misma prueba que la balanza responde: tras un silencio (estado todavia "congelada") el pie se repinta ya.
+            if (antes !== detectorTara.estado().taraKg && (state.balanzaConectada || data.conectada === true)) {
                 options.showNotice(textoPieTara());
             }
         }
@@ -578,6 +588,8 @@
             state.balanzaConectada = !!data.conectada;
 
             if (data.conectada !== true) {
+                // La balanza no respondio peso (aplica la TARA): el detector lo usa para la regla 2c.
+                alimentarDetectorTara(data);
                 if (data.vencida) {
                     setEstado('Lectura congelada (sin peso nuevo)', 20, 'bg-danger');
                 } else {
@@ -593,9 +605,7 @@
 
             chequeosSinConexion = 0;
             huboConexion = true;
-            if (data.tienePesoValido !== false) {
-                alimentarDetectorTara(data);
-            }
+            alimentarDetectorTara(data);
             if (data.inestable) {
                 setEstado('Peso inestable', 70, 'bg-warning');
             } else {
@@ -615,7 +625,7 @@
         function onPesoFondo(payload) {
             if (!payload || (window.CarnisysBalanza && window.CarnisysBalanza.estaActiva())) return;
             var data = normalizar(payload);
-            if (!data || data.conectada !== true || data.tienePesoValido === false) return;
+            if (!data) return;
             alimentarDetectorTara(data);
             pintarAvisoCantidad();
         }

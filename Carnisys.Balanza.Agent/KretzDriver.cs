@@ -8,6 +8,9 @@ namespace Carnisys.Balanza.Agent
 
         public string Modelo => "KretzGenerica";
 
+        // Sin balanza Kretz para probar: se lee como siempre (espera y pausa de IntervaloLecturaMs).
+        public bool LecturaRapida => false;
+
         public void PrepararPuerto(SerialPort port, BalanzaConfig config)
         {
             port.StopBits = StopBits.Two;

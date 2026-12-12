@@ -19,7 +19,13 @@
 //    cero (estable o no) y llegan dos ceros seguidos con el ultimo estable, se quito la tara. Un valor intermedio (volver a
 //    apoyar la bolsa) o un hueco en las lecturas lo cancela.
 //  - Borrar la tara a mano (2026-12-11): quitarTara(), cuando el operador ve una tara que la balanza no tiene.
-//  - TARA con la balanza callada (2026-12-11, regla 2c): positivo, 1 a 5 s sin lecturas y cero estable = tara puesta.
+//  - TARA aplicada al estabilizar (2026-12-11, regla 2c): lectura lejos de cero (quieta o no, yendo hacia afuera de cero, con
+//    o sin silencio de hasta 6 s) y despues 0 estable: desde positivo se puso la tara, desde negativo se quito. El silencio
+//    cuenta solo si la pantalla consulto y la balanza no respondio peso (marcarSilencio; sinPeso() dice que respuesta es eso).
+//  - Lecturas intermedias (2026-12-12, agente de balanza 2.2): registrarRecientes() pasa por las reglas las lecturas que el
+//    agente leyo entre dos consultas de la pantalla (la trama corta del peso estable antes del 0 de la TARA), una sola vez.
+//  - Tara aproximada (2026-12-12): si la balanza mando un codigo de error (E3) en lugar del peso estable, la tara queda con el
+//    ultimo peso visto y estado().aproximada = codigo; textoTara() arma el aviso «al menos X kg» de todas las pantallas.
 //  - El negativo del plato vacio solo sube la tara (2026-12-11): levantar una de dos bolsas taradas no la baja.
 //  - Tara que no se vio poner (2026-12-11): sin tara guardada, un negativo quieto (dos lecturas iguales, desde 10 g) con el
 //    plato vacio ES la tara de la balanza: se adopta (evento TARA). Cubre la tara puesta con la pantalla sin leer o con un
@@ -48,8 +54,9 @@
         toleranciaKg: 0.004,        // para comparar pesos entre si (meseta, salto igual a la tara, misma tara)
         toleranciaMesetaKg: 0.006,  // meseta negativa de la tara quitada con inestables: un paso de 5 g de la Systel + margen
         maxHuecoMs: 2000,           // si entre dos lecturas paso mas que esto no se puede decir que hubo un "salto"
-        silencioMinMs: 1000,        // regla 2c: la balanza se callo al apretar TARA (en SM, 1,5 a 3,5 s sin lecturas validas)
-        silencioMaxMs: 5000,        // regla 2c: un silencio mas largo ya no se puede atribuir a la tecla
+        saltoTaraMinimoKg: 0.02,    // regla 2c: lectura previa a 20 g o mas de cero (4 pasos de 5 g: no es ruido)
+        secuenciasRepetidaMax: 20,  // lecturas del agente 2.2+: una secuencia ya vista hasta 20 atras es repetida; mas, el agente se reinicio
+        silencioMaxMs: 6000,        // regla 2c: la balanza no responde mientras aplica la TARA (1,6 a 2,5 s en la balanza; 4 s en SM con el agente)
         ventanaMs: 60000,           // ventana unica de las reglas de tiempo (BalanzaTara:VentanaTaraSegundos)
         minutosTaraRecordada: 15,   // cuanto vale la tara guardada al abrir o recargar una pantalla
         storage: null,              // { getItem, setItem, removeItem }: localStorage (compartida entre pantallas) o sessionStorage
@@ -81,6 +88,16 @@
         // Ultimas dos lecturas (para detectar saltos y mesetas).
         var previa = null;
         var antePrevia = null;
+        // Lecturas numeradas del agente 2.2+ (/peso?desde=, 2026-12-12): con "recientes" cada lectura llega una sola vez aunque
+        // la pantalla la reciba en dos respuestas. Con un agente viejo (sin recientes) no se usa y todo queda como antes.
+        var conRecientes = false;
+        // Tara aproximada (2026-12-12, pedido del usuario): la Systel a veces manda un codigo de error ("E3") en lugar del peso
+        // estable al aplicar una TARA apretada en movimiento. La balanza queda tarada pero el peso no viaja: la tara se guarda con
+        // el ultimo peso visto (es "al menos" eso) y aproximada guarda el codigo para avisarlo. Se borra al cambiar la tara o al
+        // levantar la bolsa (el negativo quieto da el valor real). codigoEnSilencio: codigo recibido desde la ultima lectura.
+        var aproximada = null;
+        var codigoEnSilencio = null;
+        var ultimaSecuencia = null;
         // Estado de la tara guardada (por venta).
         var valor = 0;                 // valorTaraGuardado (kg); 0 = sin tara
         var tEvento = null;            // instanteUltimoEvento (cambio de tara o vuelta a positivo tras mover la bolsa)
@@ -92,6 +109,7 @@
         var negativoHondo = 0;         // negativo quieto mas hondo (kg, en positivo) de la excursion en curso
         var candidatoNegativo = null;  // meseta negativa (kg, en positivo) desde la que se puede estar borrando la tara
         var cerosSeguidos = 0;         // ceros seguidos desde esa meseta
+        var ultimoSilencio = null;     // ultima vez que la balanza respondio sin peso nuevo (marcarSilencio)
 
         function esCero(peso) { return Math.abs(peso) < cfg.ceroKg; }
         function esPositivo(peso) { return peso >= cfg.ceroKg; }
@@ -104,7 +122,7 @@
             if (!cfg.storage) return;
             try {
                 if (valor > 0) {
-                    cfg.storage.setItem(cfg.storageKey, JSON.stringify({ v: valor, u: ultimaConsumida, e: relojEpoch() }));
+                    cfg.storage.setItem(cfg.storageKey, JSON.stringify({ v: valor, u: ultimaConsumida, e: relojEpoch(), a: aproximada }));
                 } else {
                     cfg.storage.removeItem(cfg.storageKey);
                 }
@@ -129,6 +147,7 @@
                 return;
             }
             valor = redondear3(guardado.v);
+            aproximada = guardado.a ? String(guardado.a) : null;
             ultimaConsumida = guardado.u != null ? Number(guardado.u) : null;
             tEvento = reloj();
         }
@@ -140,6 +159,7 @@
         // Evento 3a: cambio del valor de la tara (tara nueva, tara sobre tara o tara borrada).
         function cambiarTara(t, nuevoValor) {
             valor = redondear3(Math.max(0, nuevoValor));
+            aproximada = null;
             tEvento = t;
             consumida = false;
             negativoDesde = null;
@@ -149,10 +169,22 @@
         // Recibe una lectura VALIDA de la balanza (peso neto en kg, puede ser negativo) y actualiza el estado.
         // Devuelve { evento: 'TARA' | 'TARA_BORRADA' | 'MOVIMIENTO' | null } para que la pantalla descarte una confirmacion
         // pendiente y refresque el aviso informativo.
+        // Secuencia ya procesada (solo con el agente 2.2+). Una mucho menor que la ultima es un agente reiniciado: vale.
+        function secuenciaVista(secuencia) {
+            if (!conRecientes || typeof secuencia !== 'number' || ultimaSecuencia === null) return false;
+            return secuencia <= ultimaSecuencia && ultimaSecuencia - secuencia < cfg.secuenciasRepetidaMax;
+        }
+        function anotarSecuencia(secuencia) {
+            if (conRecientes && typeof secuencia === 'number') ultimaSecuencia = secuencia;
+        }
+
+        // lectura: { peso, inestable, secuencia? (numero del agente), t? (ms del reloj, para las lecturas intermedias) }.
         function registrarLectura(lectura) {
-            var t = reloj();
+            if (lectura && secuenciaVista(lectura.secuencia)) return { evento: null, repetida: true };
+            var t = lectura && typeof lectura.t === 'number' ? Math.max(lectura.t, previa ? previa.t : lectura.t) : reloj();
             var peso = Number(lectura && lectura.peso);
             if (!isFinite(peso)) return { evento: null };
+            if (lectura) anotarSecuencia(lectura.secuencia);
             var inestable = !!(lectura && lectura.inestable);
             var evento = null;
             var continua = previa && (t - previa.t) <= cfg.maxHuecoMs;
@@ -166,6 +198,11 @@
                 negativoHondo = -peso;
                 if (!mismoPeso(valor, negativoHondo) && (negativoHondo > valor || mismaMeseta(valor, negativoHondo))) {
                     valor = redondear3(negativoHondo);
+                    aproximada = null;
+                    persistir();
+                } else if (aproximada && negativoHondo >= valor - cfg.toleranciaKg) {
+                    // Bolsa levantada con la tara aproximada: el negativo confirma el valor (el aviso se va).
+                    aproximada = null;
                     persistir();
                 }
             } else if (!(valor > 0) && continua && !inestable && !previa.inestable && mismoPeso(previa.peso, peso)
@@ -200,14 +237,28 @@
                 }
             }
 
-            // 2c) TARA con la balanza callada (2026-12-11, captura de Servidor SM): al apretar TARA enseguida de apoyar la bolsa
-            //     el peso todavia es "inestable" y la balanza deja de mandar lecturas validas 1,5 a 3,5 s; lo primero que vuelve es
-            //     un cero estable. Ultimo peso positivo (quieto o no) + silencio + cero estable = se puso la tara con ese peso.
-            //     Riesgo aceptado: sacar el producto justo cuando la balanza se calla da una tara falsa («No hay tara»).
-            if (!evento && previa && esCero(peso) && !inestable && previa.peso >= cfg.taraMinimaKg
-                && (t - previa.t) >= cfg.silencioMinMs && (t - previa.t) <= cfg.silencioMaxMs) {
-                cambiarTara(t, valor + previa.peso);
-                evento = 'TARA';
+            // 2c) La Systel aplica la TARA al estabilizar (2026-12-11, capturas de Servidor SM y explicacion del usuario): si se
+            //     aprieta TARA con el peso en movimiento, la guarda y, apenas estabiliza, el visor pasa DIRECTO a 0 estable, sin
+            //     mostrar el peso quieto; mientras la aplica no responde (1,5 a 4 s sin lecturas validas). Firma: la lectura
+            //     anterior esta lejos de cero (20 g o mas, quieta o no) y la siguiente es 0 estable. Apoyar la bolsa o sacar un
+            //     producto pasa por valores cerca de cero (o un 0 inestable) antes del 0 estable, asi que no la cumple.
+            //     Desde positivo: se puso la tara (se suma). Desde negativo: se quito (la tecla con el plato vacio la borra).
+            //     Riesgo aceptado: un 0 estable justo despues de un silencio al sacar el producto da una tara falsa («No hay tara»).
+            //     El hueco vale si es corto (maxHuecoMs) o si la balanza estuvo callada (marcarSilencio despues de la lectura
+            //     anterior): un hueco sin consultas (pestana oculta, pantalla sin leer) no cuenta.
+            var callada = previa && ultimoSilencio !== null && ultimoSilencio >= previa.t && (t - previa.t) <= cfg.silencioMaxMs;
+            //     El 0 se acepta hasta ceroKg inclusive: la Systel a veces queda en 0,005 al aplicar la TARA (captura 2026-12-12).
+            //     Solo si el peso iba hacia afuera de cero (subiendo en positivo, bajando en negativo) o quieto: si volvia hacia
+            //     cero (sacar el producto, apoyar la bolsa) el peso final pudo ser 0 y no se sabe cuanto taro.
+            var tendencia = antePrevia && (previa.t - antePrevia.t) <= cfg.maxHuecoMs ? previa.peso - antePrevia.peso : 0;
+            if (!evento && previa && Math.abs(peso) <= cfg.ceroKg && !inestable && (continua || callada)) {
+                if (previa.peso >= cfg.saltoTaraMinimoKg && tendencia >= -cfg.toleranciaKg) {
+                    cambiarTara(t, valor + previa.peso);
+                    evento = 'TARA';
+                } else if (valor > 0 && -previa.peso >= cfg.saltoTaraMinimoKg && tendencia <= cfg.toleranciaKg) {
+                    cambiarTara(t, 0);
+                    evento = 'TARA_BORRADA';
+                }
             }
 
             // 2b) Tara quitada con lecturas inestables en el medio (2026-12-11): lo que no ve la regla 2 porque al apretar la tecla
@@ -259,9 +310,62 @@
             // La excursion negativa termina recien con una lectura QUIETA en cero o positiva (un rebote al apoyar no cuenta).
             if (!inestable && !esNegativo(peso)) negativoHondo = 0;
 
+            // TARA reconocida tras un codigo de error de la balanza (regla 2c sin el peso estable): tara aproximada.
+            if (evento === 'TARA' && codigoEnSilencio && valor > 0) {
+                aproximada = codigoEnSilencio;
+                persistir();
+            }
+            codigoEnSilencio = null;
+
             antePrevia = previa;
             previa = { t: t, peso: peso, inestable: inestable };
             anotarDiagnostico(t, peso, inestable, evento);
+            return { evento: evento };
+        }
+
+        // La pantalla consulto la balanza y el agente no devolvio peso ("Sin respuesta", trama rara o lectura vencida): la Systel
+        // no responde mientras aplica la TARA. Solo marca el momento para la regla 2c; no cambia la tara.
+        // detalle (opcional): que contesto el agente ("Sin respuesta de la balanza.", trama cruda...), para el diagnostico.
+        // Devuelve { msSinPeso }: ms desde la ultima lectura con peso (Infinity si no hubo); mas de silencioMaxMs ya no es
+        // una TARA sino una balanza apagada o desenchufada.
+        // secuencia y t: como en registrarLectura (lecturas numeradas del agente 2.2+). codigo: codigo de error que informo la
+        // balanza ("E3", agente 2.2+): si despues se reconoce una TARA, queda como tara aproximada.
+        function marcarSilencio(detalle, secuencia, tLectura, codigo) {
+            var t = typeof tLectura === 'number' ? Math.max(tLectura, previa ? previa.t : tLectura) : reloj();
+            if (secuenciaVista(secuencia)) return { msSinPeso: previa ? t - previa.t : Infinity, repetida: true };
+            anotarSecuencia(secuencia);
+            if (codigo) codigoEnSilencio = String(codigo);
+            if (ultimoSilencio === null || !previa || ultimoSilencio < previa.t) {
+                var texto = String(detalle == null ? '' : detalle).replace(/[\t\r\n]+/g, ' ').slice(0, 80);
+                anotarDiagnostico(t, NaN, false, 'SILENCIO' + (texto ? ' ' + texto : ''));
+            }
+            ultimoSilencio = t;
+            return { msSinPeso: previa ? t - previa.t : Infinity };
+        }
+
+        // Lecturas intermedias de una respuesta del agente 2.2+ (datos.recientes de CarnisysBalanzaUtils.normalize), de la mas
+        // vieja a la mas nueva, SIN la actual (la registra la pantalla como siempre, con datos.secuencia). Es lo que permite ver
+        // la trama corta del peso estable que la Systel manda antes del 0 de la TARA. Cada una se ubica en el tiempo con su
+        // antiguedad en el agente. Devuelve { evento } (el ultimo TARA/TARA_BORRADA/MOVIMIENTO que causaron, o null).
+        // Sin recientes (agente viejo) no hace nada.
+        function registrarRecientes(datos) {
+            var lista = datos && datos.recientes;
+            if (!Array.isArray(lista)) return { evento: null };
+            conRecientes = true;
+            var ahora = reloj();
+            var edadActual = Math.max(0, Number(datos.edadMs) || 0);
+            var evento = null;
+            lista.forEach(function (item) {
+                if (!item || typeof item.secuencia !== 'number') return;
+                if (typeof datos.secuencia === 'number' && item.secuencia >= datos.secuencia) return;
+                var t = ahora - Math.max(0, (Number(item.edadMs) || 0) - edadActual);
+                if (item.sinPeso) {
+                    marcarSilencio(item.error, item.secuencia, t, item.codigo);
+                    return;
+                }
+                var resultado = registrarLectura({ peso: item.peso, inestable: item.inestable, secuencia: item.secuencia, t: t });
+                if (resultado.evento) evento = resultado.evento;
+            });
             return { evento: evento };
         }
 
@@ -277,7 +381,7 @@
             if (!lecturas.length) return '';
             var t0 = lecturas[0].t;
             return lecturas.map(function (l) {
-                return (l.t - t0) + '\t' + l.p.toFixed(3) + '\t' + (l.i ? 'i' : 'e') + '\t' + l.v.toFixed(3) + '\t' + l.ev;
+                return (l.t - t0) + '\t' + (isFinite(l.p) ? l.p.toFixed(3) : '-') + '\t' + (l.i ? 'i' : 'e') + '\t' + l.v.toFixed(3) + '\t' + l.ev;
             }).join('\n');
         }
 
@@ -292,8 +396,14 @@
                 guardado = null;
             }
             var nuevo = guardado && Number(guardado.v) > 0 ? redondear3(guardado.v) : 0;
-            if (nuevo === valor) return { evento: null };
+            var nuevaAproximada = nuevo > 0 && guardado.a ? String(guardado.a) : null;
+            if (nuevo === valor && nuevaAproximada === aproximada) return { evento: null };
+            if (nuevo === valor) {
+                aproximada = nuevaAproximada;   // otra pantalla confirmo o marco el valor: solo cambia el aviso
+                return { evento: null, aviso: true };
+            }
             valor = nuevo;
+            aproximada = nuevaAproximada;
             tEvento = reloj();
             consumida = false;
             negativoDesde = null;
@@ -353,7 +463,7 @@
         }
 
         function estado() {
-            return { taraKg: valor, primerPesado: primerPesado, consumida: consumida };
+            return { taraKg: valor, primerPesado: primerPesado, consumida: consumida, aproximada: aproximada };
         }
 
         restaurar();
@@ -365,11 +475,32 @@
             nuevaVenta: nuevaVenta,
             quitarTara: quitarTara,
             sincronizar: sincronizar,
+            marcarSilencio: marcarSilencio,
+            registrarRecientes: registrarRecientes,
             diagnostico: diagnostico,
             estado: estado,
             config: function () { return cfg; }
         };
     }
 
-    window.CarnisysTara = { create: create, CLAVE_COMPARTIDA: CLAVE_COMPARTIDA };
+    // Texto del aviso de tara para todas las pantallas (kgTexto ya formateado por la pantalla, ej. "3,850"). Con la tara
+    // aproximada (codigo de error de la balanza al tarar, 2026-12-12) avisa que es "al menos" ese valor y como corregirla.
+    function textoTara(estado, kgTexto) {
+        if (!estado || !(estado.taraKg > 0)) return '';
+        if (estado.aproximada) {
+            return 'La balanza dio error ' + estado.aproximada + ' al tarar: la tara es de al menos ' + kgTexto
+                + ' kg. Levantá la bolsa para corregirla.';
+        }
+        return 'La balanza tiene una tara de ' + kgTexto + ' kg';
+    }
+
+    // Respuesta del agente (normalizada) que NO trae un peso para la tara: desconectada, vencida, sin numero, con ok:false o con
+    // error. 2026-12-12: un error con la balanza conectada (codigo E3, "Lectura Systel incompleta") trae peso 0 y antes pasaba
+    // como un 0 estable de verdad (podia dar una tara falsa). Una sola regla para el POS, las cargas y el POS sin conexion.
+    function sinPeso(datos) {
+        return !datos || datos.vencida === true || datos.conectada !== true || datos.tienePesoValido === false
+            || datos.ok === false || !!datos.error;
+    }
+
+    window.CarnisysTara = { create: create, CLAVE_COMPARTIDA: CLAVE_COMPARTIDA, textoTara: textoTara, sinPeso: sinPeso };
 })(window);

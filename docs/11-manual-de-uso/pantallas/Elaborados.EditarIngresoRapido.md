@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 3
 permiso: Elaborado.IngresoEmbutidoRapido (editar) / Elaborado.VerEmbutidos (solo ver un registro existente)
-revisada: 2026-12-11
+revisada: 2026-12-12
 ---
 ## Para qué sirve
 Registrar un elaborado (o desarmarlo) cargando **solo la cantidad final**: el sistema calcula los ingredientes con la fórmula del producto y los guarda. Se llega desde *Elaborados → Ingreso rápido* (o *Desarme de elaborado*) eligiendo un producto, o abriendo un registro existente desde el listado.
@@ -18,6 +18,7 @@ Al abrir un Ingreso rápido o un Desarme **nuevo**, el cursor queda en **Cantida
 - **Guardar** (o Enter) con tara muestra una advertencia debajo de la cantidad; para guardar igual: **barra espaciadora** o el botón **Registrar igual**. Volver a tarar borra el aviso.
 - **Siempre visible con la balanza conectada (desde 2026-12-11):** el texto aparece aunque el ícono de balanza esté apagado o no haya producto elegido, y es la misma tara que ven el POS y las otras pantallas de la PC. Una tara que la pantalla no vio poner aparece al levantar la bolsa (el visor la marca en negativo).
 - **«No hay tara» (desde 2026-12-11):** si la balanza ya no tiene tara y la pantalla la sigue mostrando, tocá el texto «La balanza tiene una tara de X kg ×» o el botón **No hay tara** de la advertencia: la tara queda en 0.
+- **Error de la balanza al tarar (desde 2026-12-12):** si la balanza da un error (código **E3**) justo al aplicar la tara, el texto dice «La balanza dio error E3 al tarar: la tara es de al menos 3,850 kg. Levantá la bolsa para corregirla.». Al levantarla se corrige sola.
 - Esta pantalla no guarda la tara: carga una cantidad total y los ingredientes se calculan con la fórmula.
 
 ## Fórmula secreta
