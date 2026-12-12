@@ -49,6 +49,13 @@ namespace WebCore.Helpers
             session.SetString(PrefijoClaveSession + modulo, JsonSerializer.Serialize(elevacion));
         }
 
+        // Se llama al guardar o al salir: la clave vale para una sola accion (2026-12-12).
+        public static void Revocar(ISession session, string modulo)
+        {
+            if (session == null || !EsModuloValido(modulo)) return;
+            session.Remove(PrefijoClaveSession + modulo);
+        }
+
         // Persona elevada vigente para este modulo, SOLO si es la que se eligio en pantalla (idOperador).
         // Null si no hay elevacion, vencio o es de otra persona.
         public static Entidades.Usuario Obtener(ISession session, string modulo, int idOperador)

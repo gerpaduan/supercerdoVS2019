@@ -245,10 +245,18 @@ namespace WebCore.Controllers
 
                 model.SoloLecturaInicial = true;
                 model.PuedeHabilitarEdicion = puedeModificar;
-                // Solo consulta por fecha desde la cuenta de produccion: ofrece modificar con la clave de la persona elegida.
-                if (!puedeModificar && elevado == null
-                    && WebCore.Helpers.ElevacionRegistroHelper.AplicaElevacion(user, idUsuarioCreador, model.FechaMovimiento))
-                    ViewBag.UrlModificarConClave = Url.Action("Editar", "Movimientos", new { id, idUsuarioCreador, conClave = true });
+
+                // Sin permiso para modificar: el boton "Modificar" abre el modal de clave / autorizacion.
+                if (!puedeModificar)
+                {
+                    var autorizacion = EvaluarPermiso(Negocio.AutorizacionesRegistro.AccionModificacion, id, model.FechaMovimiento,
+                        ResolverUsuarioCreador(idUsuarioCreador, user), "");
+                    if (autorizacion.Permitido) puedeModificar = true;
+                    else if (autorizacion.PuedeAutorizarse) ViewBag.AutorizacionEdicion = autorizacion.Rechazo;
+                    model.PuedeHabilitarEdicion = puedeModificar || autorizacion.PuedeAutorizarse;
+                }
+                ViewBag.LeyendaAutorizacion = WebCore.Helpers.PermisoRegistroHelper.Leyenda(
+                    _empresa, Negocio.AutorizacionesRegistro.ModuloMovimientos, id);
             }
             else
             {
@@ -511,6 +519,17 @@ namespace WebCore.Controllers
             return PartialView("_MovimientoDetalle", model);
         }
 
+        // Permiso por fecha de un movimiento (PermisoRegistroHelper): la cuenta, la clave de la persona elegida u otro
+        // usuario que autoriza. Si no alcanza, el resultado trae el JSON de rechazo que abre el modal.
+        private WebCore.Helpers.ResultadoPermisoRegistro EvaluarPermiso(string accion, int idRegistro, DateTime fecha,
+            Entidades.Usuario operador, string mensajeRechazo)
+        {
+            var user = _usuarioActual;
+            var pedido = WebCore.Helpers.PedidoPermisoRegistro.Crear(Negocio.AutorizacionesRegistro.ModuloMovimientos, accion,
+                idRegistro, fecha, Entidades.Permisos.Movimiento.NuevoMovimiento, null, user, operador);
+            return WebCore.Helpers.PermisoRegistroHelper.Evaluar(HttpContext.Session, _oUsuarioN, pedido, user, mensajeRechazo);
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         // Un doble clic o un reintento con los mismos datos no graba dos veces (ver Helpers/GuardadoUnico.cs).
@@ -538,16 +557,17 @@ namespace WebCore.Controllers
                 bool puedeGuardarMov = altaAutorizadaPos
                     || _oUsuarioN.tienePermiso(user, Entidades.Permisos.Movimiento.NuevoMovimiento, fechaPermisoGuardar, user.Id)
                     || (model != null && model.IdMovimiento > 0 && PropiaDeLaCajaDesdePos(posInstanceId, "movimiento", model.IdMovimiento, idUsuarioCreador));
+                WebCore.Helpers.ResultadoPermisoRegistro permisoMov = null;
                 if (!puedeGuardarMov)
                 {
-                    // Cuenta de produccion con fecha anterior a hoy: vale tambien el permiso de la persona que puso su
-                    // clave al abrir el registro (ElevacionRegistroHelper); sin esa clave, queda el rechazo de siempre.
-                    var elevadoGuardar = WebCore.Helpers.ElevacionRegistroHelper.ObtenerElevado(HttpContext.Session, WebCore.Helpers.ElevacionRegistroHelper.ModuloMovimientos, user, idUsuarioCreador, fechaPermisoGuardar);
-                    if (elevadoGuardar == null)
-                        return Json(new { ok = false, mensaje = "No tiene permisos para guardar movimientos." });
-
-                    if (!_oUsuarioN.tienePermiso(elevadoGuardar, Entidades.Permisos.Movimiento.NuevoMovimiento, fechaPermisoGuardar, elevadoGuardar.Id))
-                        return Json(new { ok = false, mensaje = WebCore.Helpers.ElevacionRegistroHelper.MensajeSinPermisoFecha(elevadoGuardar, Entidades.Permisos.Movimiento.NuevoMovimiento, false) });
+                    // Clave de la persona elegida o autorizacion de otro usuario, pedidas en la misma pantalla. Sin creador
+                    // (null): se mantiene el criterio de siempre, cada quien se evalua como creador.
+                    int idMovimientoPedido = model != null ? model.IdMovimiento : 0;
+                    permisoMov = EvaluarPermiso(
+                        idMovimientoPedido > 0 ? Negocio.AutorizacionesRegistro.AccionModificacion : Negocio.AutorizacionesRegistro.AccionAlta,
+                        idMovimientoPedido, fechaPermisoGuardar, ResolverUsuarioCreador(idUsuarioCreador, user), "No tiene permisos para guardar movimientos.");
+                    if (!permisoMov.Permitido)
+                        return Json(permisoMov.Rechazo);
                 }
 
                 user = ResolverUsuarioCreador(idUsuarioCreador, user);
@@ -600,6 +620,10 @@ namespace WebCore.Controllers
 
                     _oCorteN.agregarCortePorMovimiento(item);
                 }
+
+                // La clave y la autorizacion valen para un solo guardado.
+                WebCore.Helpers.PermisoRegistroHelper.Confirmar(HttpContext.Session, _empresa,
+                    Negocio.AutorizacionesRegistro.ModuloMovimientos, permisoMov, idMovimiento);
 
                 return Json(new
                 {

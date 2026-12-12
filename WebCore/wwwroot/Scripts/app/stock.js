@@ -2831,6 +2831,31 @@
         return avisos;
     }
 
+    // El guardado de stock no es AJAX: antes de enviar se pregunta si el permiso alcanza para esa fecha. Si no, se abre
+    // el modal de clave / autorizacion sin perder lo cargado (autorizacion-registro.js). Si la pregunta falla se envia
+    // igual: el servidor es quien decide.
+    function verificarPermisoYEnviar($form, verificarUrl, enviar, yaAutorizado) {
+        if (!verificarUrl || !window.AutorizacionRegistro) {
+            enviar();
+            return;
+        }
+
+        $.ajax({ url: verificarUrl, type: 'POST', data: $form.serialize() }).done(function (resp) {
+            if (yaAutorizado || !window.AutorizacionRegistro.ofreceAutorizacion(resp)) {
+                if (resp && resp.ok === false && !yaAutorizado) {
+                    showFeedback($form, resp.mensaje || 'No tiene permisos para guardar este movimiento.', 6000);
+                    return;
+                }
+                enviar();
+                return;
+            }
+
+            window.AutorizacionRegistro.resolver(resp).then(function (autorizado) {
+                if (autorizado) enviar();
+            });
+        }).fail(enviar);
+    }
+
     // Devuelve { ok, valor } con el valor a guardar (con el signo que corresponde) o { ok:false, error }.
     function validarCantidadCorregida(state, texto) {
         var parsed = parseNumber(texto);
@@ -3151,16 +3176,38 @@
                 return;
             }
 
-            if (!window.SeleccionUsuarioProduccion || !window.EsUsuarioProduccion) return;
+            // En modo ver lo frena edit-readonly.js: aca no se intercepta, o el envio nativo de abajo lo saltearia.
+            if ($form.hasClass('edit-readonly-active')) return;
+
+            var esProduccion = !!(window.SeleccionUsuarioProduccion && window.EsUsuarioProduccion);
+            var verificarUrl = $form.attr('data-verificar-permiso-url');
+            if (!esProduccion && !verificarUrl) return;
 
             e.preventDefault();
-            window.SeleccionUsuarioProduccion.conSeleccionDeUsuario($form, function () {
-                // form.submit() nativo no pasa por los handlers: la marca de "guardando" se pone aca (y si ya habia un
-                // guardado en camino, no se manda otro).
+            if (window.AutorizacionRegistro && window.AutorizacionRegistro.enCurso()) return;
+
+            // form.submit() nativo no pasa por los handlers: la marca de "guardando" se pone aca (y si ya habia un
+            // guardado en camino, no se manda otro).
+            var enviar = function () {
                 if (state.guardandoStock) return;
                 marcarGuardandoStock($form);
+                if (window.AutorizacionRegistro) window.AutorizacionRegistro.enviando();
+                // Si pedir la clave tardo, edit-page-guard.js ya reactivo el aviso de "salir sin guardar": se libera.
+                var guardia = $form.data('editPageGuardApi');
+                if (guardia && typeof guardia.allowNavigation === 'function') guardia.allowNavigation();
                 $form.get(0).submit();
-            }, { titulo: '¿Quién está haciendo esta carga de stock?' });
+            };
+            // Primero los demas handlers de submit (arman las lineas ocultas) y despues se pregunta el permiso.
+            var verificarYEnviar = function () {
+                window.setTimeout(function () { verificarPermisoYEnviar($form, verificarUrl, enviar); }, 0);
+            };
+
+            if (esProduccion) {
+                window.SeleccionUsuarioProduccion.conSeleccionDeUsuario($form, verificarYEnviar,
+                    { titulo: '¿Quién está haciendo esta carga de stock?' });
+            } else {
+                verificarYEnviar();
+            }
         });
 
         $form.on('click.stock', '#btnHabilitarTipoCompra', function () {

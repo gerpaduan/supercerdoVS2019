@@ -221,3 +221,6 @@ El botón de la cámara exige **dos lecturas iguales seguidas** y ahora acepta t
 
 ## Doble clic o Enter repetido al guardar (2026-11-26)
 Un doble clic en **Guardar**, varios **Enter** / **Alt + Enter** o un reintento con **los mismos datos** (por ejemplo, después de que se cortó la conexión) guardan **una sola vez**: no se crea otro registro. Al tocar **Guardar stock** el botón pasa a **«Guardando…»** hasta que se abre el listado; si un aviso frena el guardado (código sin agregar, «Guardar en cero»), el botón sigue disponible. Si cambiás algo y volvés a guardar, sí se guarda. Ver [Un doble clic en Guardar no guarda dos veces](ayuda:concepto/guardado-unico).
+
+## Si no tenés permiso para la fecha (desde 2026-12-12)
+Al **Guardar** sin permiso para la fecha, antes de enviar se pide tu clave y, si no alcanza, la de un usuario con permiso; las líneas cargadas quedan en pantalla. Lo mismo al tocar **Modificar** en un registro guardado. Ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario).

@@ -1,0 +1,15 @@
+@* Configuracion y script del modal de clave / autorizacion de otro usuario (autorizacion-registro.js), para las pantallas
+   de Elaborados, Stock, Movimientos y Compras. Va despues de seleccion-usuario.js. ViewBag.AutorizacionEdicion: lo que
+   deja el controller cuando el registro abierto solo se puede modificar autorizando (boton "Modificar"). *@
+@{
+    object autorizacionEdicion = ViewBag.AutorizacionEdicion;
+}
+<script>
+    window.AutorizacionRegistroConfig = {
+        urlClave: '@Url.Action("ClaveOperador", "AutorizacionRegistro")',
+        urlAutorizar: '@Url.Action("Autorizar", "AutorizacionRegistro")',
+        urlRevocar: '@Url.Action("Revocar", "AutorizacionRegistro")',
+        edicion: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(autorizacionEdicion))
+    };
+</script>
+<script src="@Url.Content("~/Scripts/app/autorizacion-registro.js")" asp-append-version="true"></script>

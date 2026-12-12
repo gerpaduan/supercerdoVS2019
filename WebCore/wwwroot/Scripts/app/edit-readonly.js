@@ -161,11 +161,19 @@
                 // Gancho opcional (2026-11-12): la pantalla puede frenar la habilitacion (p.ej. el registro ya se esta modificando en otra
                 // pestaña, ver documento-abierto.js). Recibe la funcion que habilita; si no la llama, la pantalla sigue en solo lectura.
                 // Sin el gancho el comportamiento es el de siempre.
-                if (typeof settings.beforeModify === 'function') {
-                    settings.beforeModify(habilitarEdicion);
+                var continuar = function () {
+                    if (typeof settings.beforeModify === 'function') {
+                        settings.beforeModify(habilitarEdicion);
+                        return;
+                    }
+                    habilitarEdicion();
+                };
+                // Registro que solo se puede modificar con la clave de la persona o autorizado por otro usuario (2026-12-12).
+                if (window.AutorizacionRegistro) {
+                    window.AutorizacionRegistro.antesDeModificar(continuar);
                     return;
                 }
-                habilitarEdicion();
+                continuar();
             });
         }
 

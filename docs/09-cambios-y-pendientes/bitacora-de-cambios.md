@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-12 - Guardar sin permiso: clave del operador o de otro usuario, sin perder lo cargado
+
+- **Cambio:** en Elaborados, Stock, Movimientos y Compras, al guardar sin permiso para la fecha se pide la clave en la misma pantalla y, si no alcanza, la de un usuario con permiso; queda la constancia en el registro y en Actividades. `docs/DECISIONS.md` 2026-12-12.
+- **Base antes que el código:** `DB-Migrations/20261212-Create_auditoriaautorizacionesregistro.sql` (Postgres) y `DB-Procedures/20261212-Create_AuditoriaAutorizacionesRegistro.sql` (SQL Server). Aplicados en las bases locales.
+- **Verificado:** JavaScript 375/375; `WebCore.Tests` 547/547; `Negocio.Tests` 995/996 (falla solo la conocida de `EliminacionRegistroTests`); flujo de permisos contra Postgres y SQL Server locales; pantallas probadas en el navegador sobre Postgres local con usuarios temporales (detalle y casos sin probar en `DECISIONS.md`). **Pendiente:** publicar (los scripts de SL no incluyen todavía el SQL nuevo) y la restricción de autorizaciones del POS, que se deja como está.
+
 ## 2026-12-12 - Ventas > Líneas: filtro «Cantidad / kg» entre una mínima y una máxima
 
 - **Cambio:** nuevo filtro con dos campos (mínima y máxima) que deja solo las líneas cuya cantidad cae en ese rango; se aplica en vivo y en PDF, Excel y Excel compacto. `docs/DECISIONS.md` 2026-12-12.

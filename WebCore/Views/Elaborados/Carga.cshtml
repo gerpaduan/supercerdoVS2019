@@ -75,6 +75,13 @@
                 @* Guardado unico: Guid nuevo cada vez que se dibuja la pantalla; un envio repetido con los mismos datos no graba dos veces (Helpers/GuardadoUnico.cs). *@
                 <input type="hidden" name="@WebCore.Helpers.EvitarGuardadoDobleFilter.CampoToken" value="@Guid.NewGuid().ToString("N")" />
                 @Html.AntiForgeryToken()
+                @* Quien lo cargo y con la autorizacion de quien (2026-12-12, PermisoRegistroHelper.Leyenda). Vacio si nadie autorizo. *@
+                @if (!string.IsNullOrEmpty(ViewBag.LeyendaAutorizacion as string))
+                {
+                    <div class="small text-muted mb-2 leyenda-autorizacion" role="note">
+                        <i class="fas fa-user-check mr-1" aria-hidden="true"></i> @ViewBag.LeyendaAutorizacion
+                    </div>
+                }
                 @* Pestana del POS desde la que se abrio esta carga (2026-11-18): el servidor la usa para aceptar la autorizacion de otro usuario. Vacio fuera del POS. *@
                 <input type="hidden" name="posInstanceId" value="@(ViewBag.PosInstanceId as string ?? "")" />
                 <input type="hidden" id="IdEmbutido" name="IdEmbutido" value="@Model.IdEmbutido" />
@@ -84,14 +91,6 @@
                 {
                     <div class="alert alert-secondary" role="alert">
                         El elaborado se muestra en modo vista porque no tiene permisos para modificarlo.
-                        @if (ViewBag.UrlModificarConClave is string urlModificarConClave)
-                        {
-                            @* Registro anterior a hoy desde la cuenta de produccion: pide la clave de la persona elegida (ElevacionRegistroHelper). *@
-                            <a class="btn btn-warning btn-sm ml-2" href="@urlModificarConClave"
-                               title="Este registro es anterior a hoy: ingresá tu clave para verificar tu permiso">
-                                <i class="fas fa-key mr-1"></i> Modificar con mi clave
-                            </a>
-                        }
                     </div>
                 }
                 else if (Model.EsEdicion && !esAnulado)
@@ -796,6 +795,7 @@
     </script>
     <script src="@Url.Content("~/Scripts/app/seleccion-usuario.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/seleccion-usuario-produccion.js")" asp-append-version="true"></script>
+    @Html.Partial("~/Views/Shared/_AutorizacionRegistro.cshtml")
     <script src="@Url.Content("~/Scripts/carnisys.balanza.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/formula-secreta.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/producto-pendiente-guard.js")" asp-append-version="true"></script>

@@ -316,10 +316,9 @@ namespace WebCore.Controllers
                     return RedirectToAction(esDesarme ? "Desarme" : "IngresoRapido");
                 }
 
-                // Solo consulta por fecha desde la cuenta de produccion: ofrece modificar con la clave de la persona elegida.
-                if (!puedeModificar && elevado == null
-                    && WebCore.Helpers.ElevacionRegistroHelper.AplicaElevacion(user, idUsuarioCreador, embutido.FechaEmbutido))
-                    ViewBag.UrlModificarConClave = Url.Action("EditarIngresoRapido", "Elaborados", new { id, esDesarme, idUsuarioCreador, conClave = true });
+                // Sin permiso para modificar: el boton "Modificar" abre el modal de clave / autorizacion.
+                bool ofreceAutorizacion = OfrecerAutorizacionEdicion(id, embutido, Entidades.Permisos.Elaborado.IngresoEmbutidoRapido,
+                    idCreador, operadorResuelto ?? user, ref puedeModificar);
 
                 idCreadorPermiso = idCreador;
                 var modelEdicion = CrearViewModelIngresoRapidoEdicion(embutido, user, esDesarme);
@@ -330,12 +329,13 @@ namespace WebCore.Controllers
                 AplicarSecretoFormulaRapida(modelEdicion);
 
                 modelEdicion.SoloLecturaInicial = !string.Equals(modelEdicion.Estado ?? "", "Anulado", StringComparison.OrdinalIgnoreCase);
-                modelEdicion.PuedeHabilitarEdicion = puedeModificar;
+                modelEdicion.PuedeHabilitarEdicion = puedeModificar || ofreceAutorizacion;
                 // Costeo (solo Usuario.Admin), ver docs/DECISIONS.md pedido 2026-09-21.
                 modelEdicion.EsAdmin = user.Admin;
                 modelEdicion.PrecioActualElaborado = embutido.Corte != null ? embutido.Corte.PrecioKg : 0f;
-                if (!puedeModificar)
+                if (!puedeModificar && !ofreceAutorizacion)
                     modelEdicion.PuedeAnular = false;
+                ViewBag.LeyendaAutorizacion = LeyendaAutorizacion(embutido.IdEmbutido);
                 if (operadorResuelto != null)
                     modelEdicion.UsuarioNombre = operadorResuelto.Nombre;
 
@@ -455,10 +455,6 @@ namespace WebCore.Controllers
                     return RedirectToAction("Index");
                 }
 
-                // Solo consulta por fecha desde la cuenta de produccion: ofrece modificar con la clave de la persona elegida.
-                if (!puedeModificar && elevado == null
-                    && WebCore.Helpers.ElevacionRegistroHelper.AplicaElevacion(user, idUsuarioCreador, embutido.FechaEmbutido))
-                    ViewBag.UrlModificarConClave = Url.Action("Carga", "Elaborados", new { id, idUsuarioCreador, conClave = true });
 
                 // Formula secreta + ingreso rapido sin elevacion: Carga mostraria como lineas manuales los ingredientes de la formula
                 // (el listado de Elaborados los oculta todos). Se manda a Ingreso rapido, que si respeta el secreto; va despues de los
@@ -475,16 +471,21 @@ namespace WebCore.Controllers
                     return RedirectToAction("EditarIngresoRapido", "Elaborados", new { id, idUsuarioCreador, posInstanceId });
                 }
 
+                // Sin permiso para modificar: el boton "Modificar" abre el modal de clave / autorizacion.
+                bool ofreceAutorizacion = OfrecerAutorizacionEdicion(id, embutido, Entidades.Permisos.Elaborado.IngresoEmbutido,
+                    idCreador, operadorResuelto ?? user, ref puedeModificar);
+
                 idCreadorPermiso = idCreador;
                 model = CrearViewModelEdicion(embutido, user);
                 // Formula secreta: CrearViewModelEdicion ya excluyo de Lineas los ingredientes automaticos
                 // usando la formula; recien ahora se vacian Formula y Receta si esta oculta.
                 AplicarSecretoFormulaCarga(model);
                 model.SoloLecturaInicial = !string.Equals(model.Estado ?? "", "Anulado", StringComparison.OrdinalIgnoreCase);
-                model.PuedeHabilitarEdicion = puedeModificar;
-                model.PermiteGuardarEdicion = puedeModificar;
-                if (!puedeModificar)
+                model.PuedeHabilitarEdicion = puedeModificar || ofreceAutorizacion;
+                model.PermiteGuardarEdicion = puedeModificar || ofreceAutorizacion;
+                if (!puedeModificar && !ofreceAutorizacion)
                     model.PuedeAnular = false;
+                ViewBag.LeyendaAutorizacion = LeyendaAutorizacion(embutido.IdEmbutido);
                 if (operadorResuelto != null)
                     model.UsuarioNombre = operadorResuelto.Nombre;
                 // Costeo (solo Usuario.Admin), ver docs/DECISIONS.md pedido 2026-09-21.
@@ -1047,17 +1048,17 @@ namespace WebCore.Controllers
                 bool altaAutorizadaPos = model.IdEmbutido <= 0
                     && AltaAutorizadaDesdePos(posInstanceId, Negocio.AutorizacionesProvisoriasPos.AccionCargaElaboradoRapido);
                 // Y un elaborado ya cargado que es propio de la caja (se modifica desde el POS sin el permiso, 2026-11-19).
+                WebCore.Helpers.ResultadoPermisoRegistro permisoRapido = null;
                 if (!altaAutorizadaPos && !_oUsuarioN.tienePermiso(user, Entidades.Permisos.Elaborado.IngresoEmbutidoRapido, fechaPermisoRapido, idCreadorPermiso)
                     && !(model.IdEmbutido > 0 && PropiaDeLaCajaDesdePos(posInstanceId, "elaborado", model.IdEmbutido, idUsuarioCreador)))
                 {
-                    // Cuenta de produccion con fecha anterior a hoy: vale tambien el permiso de la persona que puso su
-                    // clave al abrir el registro (ElevacionRegistroHelper); sin esa clave, queda el rechazo de siempre.
-                    var elevadoRapido = WebCore.Helpers.ElevacionRegistroHelper.ObtenerElevado(HttpContext.Session, WebCore.Helpers.ElevacionRegistroHelper.ModuloElaborados, user, idUsuarioCreador, fechaPermisoRapido);
-                    if (elevadoRapido == null)
-                        return Json(new { ok = false, mensaje = "No tiene permisos para guardar elaborados." });
-
-                    if (!_oUsuarioN.tienePermiso(elevadoRapido, Entidades.Permisos.Elaborado.IngresoEmbutidoRapido, fechaPermisoRapido, idCreadorPermiso))
-                        return Json(new { ok = false, mensaje = WebCore.Helpers.ElevacionRegistroHelper.MensajeSinPermisoFecha(elevadoRapido, Entidades.Permisos.Elaborado.IngresoEmbutidoRapido, false) });
+                    // Clave de la persona elegida o autorizacion de otro usuario, pedidas en la misma pantalla.
+                    permisoRapido = EvaluarPermiso(
+                        model.IdEmbutido > 0 ? Negocio.AutorizacionesRegistro.AccionModificacion : Negocio.AutorizacionesRegistro.AccionAlta,
+                        model.IdEmbutido, fechaPermisoRapido, Entidades.Permisos.Elaborado.IngresoEmbutidoRapido,
+                        model.IdEmbutido > 0 ? (int?)idCreadorPermiso : null, usuarioCreador, "No tiene permisos para guardar elaborados.");
+                    if (!permisoRapido.Permitido)
+                        return Json(permisoRapido.Rechazo);
                 }
 
                 var elaborado = _oCorteN.findCorteById(model.IdElaborado, false);
@@ -1115,6 +1116,7 @@ namespace WebCore.Controllers
                 string mensajeExito = model.EsDesarme
                     ? "Se registró correctamente el desarme de " + FormatearCantidadMensaje(cantidad, elaborado.Pesable) + " " + unidad + " de " + (!string.IsNullOrWhiteSpace(elaborado.CorteDesc) ? elaborado.CorteDesc : elaborado.corte) + "."
                     : "Se guardó correctamente " + FormatearCantidadMensaje(cantidad, elaborado.Pesable) + " " + unidad + " de " + (!string.IsNullOrWhiteSpace(elaborado.CorteDesc) ? elaborado.CorteDesc : elaborado.corte) + ".";
+                ConsumirAutorizacion(permisoRapido, embutido.idEmbutido);
                 TempData["AlertType"] = "success";
                 TempData["AlertTitle"] = "Elaborados";
                 TempData["AlertMsg"] = mensajeExito;
@@ -1163,16 +1165,17 @@ namespace WebCore.Controllers
                 bool altaAutorizadaPos = model.IdEmbutido <= 0
                     && AltaAutorizadaDesdePos(posInstanceId, Negocio.AutorizacionesProvisoriasPos.AccionCargaElaborado);
                 // Y un elaborado ya cargado que es propio de la caja (se modifica desde el POS sin el permiso, 2026-11-19).
+                WebCore.Helpers.ResultadoPermisoRegistro permisoCarga = null;
                 if (!altaAutorizadaPos && !_oUsuarioN.tienePermiso(user, Entidades.Permisos.Elaborado.IngresoEmbutido, fechaPermisoCarga, idCreadorPermisoCarga)
                     && !(model.IdEmbutido > 0 && PropiaDeLaCajaDesdePos(posInstanceId, "elaborado", model.IdEmbutido, idUsuarioCreador)))
                 {
-                    // Idem GuardarIngresoRapido: suma el permiso de la persona que puso su clave (ElevacionRegistroHelper).
-                    var elevadoCarga = WebCore.Helpers.ElevacionRegistroHelper.ObtenerElevado(HttpContext.Session, WebCore.Helpers.ElevacionRegistroHelper.ModuloElaborados, user, idUsuarioCreador, fechaPermisoCarga);
-                    if (elevadoCarga == null)
-                        return Json(new { ok = false, mensaje = "No tiene permisos para guardar elaborados." });
-
-                    if (!_oUsuarioN.tienePermiso(elevadoCarga, Entidades.Permisos.Elaborado.IngresoEmbutido, fechaPermisoCarga, idCreadorPermisoCarga))
-                        return Json(new { ok = false, mensaje = WebCore.Helpers.ElevacionRegistroHelper.MensajeSinPermisoFecha(elevadoCarga, Entidades.Permisos.Elaborado.IngresoEmbutido, false) });
+                    // Idem GuardarIngresoRapido.
+                    permisoCarga = EvaluarPermiso(
+                        model.IdEmbutido > 0 ? Negocio.AutorizacionesRegistro.AccionModificacion : Negocio.AutorizacionesRegistro.AccionAlta,
+                        model.IdEmbutido, fechaPermisoCarga, Entidades.Permisos.Elaborado.IngresoEmbutido,
+                        model.IdEmbutido > 0 ? (int?)idCreadorPermisoCarga : null, usuarioCreador, "No tiene permisos para guardar elaborados.");
+                    if (!permisoCarga.Permitido)
+                        return Json(permisoCarga.Rechazo);
                 }
 
                 var corteElaborado = _oCorteN.findCorteById(model.IdElaborado, false);
@@ -1223,6 +1226,8 @@ namespace WebCore.Controllers
                     _oCorteN.agregarCortePorEmbutido(item);
                 }
 
+                ConsumirAutorizacion(permisoCarga, idEmbutido);
+
                 float cantidadRegistrada = CalcularCantidadRegistrada(model, corteElaborado);
                 string unidadTexto = corteElaborado.Pesable ? "kgs" : "unidades";
                 string nombreElaborado = !string.IsNullOrWhiteSpace(corteElaborado.CorteDesc) ? corteElaborado.CorteDesc : corteElaborado.corte;
@@ -1263,24 +1268,24 @@ namespace WebCore.Controllers
                 string permisoAnulacion = embutido.Corte != null && embutido.Corte.IngresoRapidoEmbutido
                     ? Entidades.Permisos.Elaborado.IngresoEmbutidoRapido
                     : Entidades.Permisos.Elaborado.IngresoEmbutido;
-                // Cuenta de produccion con fecha anterior a hoy: vale tambien el permiso de la persona que puso su clave
-                // al abrir el registro (ElevacionRegistroHelper); sin esa clave, queda el rechazo de siempre.
-                Entidades.Usuario elevadoAnulacion = null;
-                if (!_oUsuarioN.tienePermiso(user, permisoAnulacion, embutido.FechaEmbutido, idCreadorAnulacion))
-                {
-                    elevadoAnulacion = WebCore.Helpers.ElevacionRegistroHelper.ObtenerElevado(HttpContext.Session, WebCore.Helpers.ElevacionRegistroHelper.ModuloElaborados, user, idUsuarioCreador, embutido.FechaEmbutido);
-                    if (elevadoAnulacion == null)
-                        return Json(new { ok = false, mensaje = "No tiene permisos para anular este elaborado." });
-
-                    if (!_oUsuarioN.tienePermiso(elevadoAnulacion, permisoAnulacion, embutido.FechaEmbutido, idCreadorAnulacion))
-                        return Json(new { ok = false, mensaje = WebCore.Helpers.ElevacionRegistroHelper.MensajeSinPermisoFecha(elevadoAnulacion, permisoAnulacion, false) });
-                }
-
                 if (string.Equals(embutido.Estado ?? "", "Anulado", StringComparison.OrdinalIgnoreCase))
                     return Json(new { ok = false, mensaje = "El elaborado ya se encuentra anulado." });
 
-                embutido.ActualizadoPor = elevadoAnulacion ?? _usuarioActual;
+                var operadorAnulacion = ResolverUsuarioCreador(idUsuarioCreador, user);
+                WebCore.Helpers.ResultadoPermisoRegistro permisoAnular = null;
+                if (!_oUsuarioN.tienePermiso(user, permisoAnulacion, embutido.FechaEmbutido, idCreadorAnulacion))
+                {
+                    permisoAnular = EvaluarPermiso(Negocio.AutorizacionesRegistro.AccionAnulacion, idEmbutido, embutido.FechaEmbutido,
+                        permisoAnulacion, idCreadorAnulacion, operadorAnulacion, "No tiene permisos para anular este elaborado.");
+                    if (!permisoAnular.Permitido)
+                        return Json(permisoAnular.Rechazo);
+                }
+
+                // Quien queda como autor de la anulacion es el operador, tambien cuando otro usuario autorizo.
+                embutido.ActualizadoPor = permisoAnular?.Elevado
+                    ?? (permisoAnular?.Autorizante != null ? operadorAnulacion : _usuarioActual);
                 _oCorteN.anularEmbutido(embutido);
+                ConsumirAutorizacion(permisoAnular, idEmbutido);
 
                 return Json(new
                 {
@@ -1294,6 +1299,41 @@ namespace WebCore.Controllers
                 return Json(new { ok = false, mensaje = ex.Message });
             }
         }
+
+        // Permiso por fecha de un guardado (PermisoRegistroHelper): la cuenta, la clave de la persona elegida u otro
+        // usuario que autoriza. Si no alcanza, el resultado trae el JSON de rechazo que abre el modal.
+        private WebCore.Helpers.ResultadoPermisoRegistro EvaluarPermiso(string accion, int idRegistro, DateTime fecha, string permiso,
+            int? idCreador, Entidades.Usuario operador, string mensajeRechazo)
+        {
+            var user = _usuarioActual;
+            var pedido = WebCore.Helpers.PedidoPermisoRegistro.Crear(Negocio.AutorizacionesRegistro.ModuloElaborados, accion,
+                idRegistro, fecha, permiso, idCreador, user, operador);
+            return WebCore.Helpers.PermisoRegistroHelper.Evaluar(HttpContext.Session, _oUsuarioN, pedido, user, mensajeRechazo);
+        }
+
+        // Al abrir un registro guardado que no se puede modificar: deja preparado el modal del boton "Modificar". Devuelve
+        // true si se puede ofrecer; puedeModificar pasa a true si ya hay una autorizacion vigente.
+        private bool OfrecerAutorizacionEdicion(int id, Entidades.Embutido embutido, string permiso, int idCreador,
+            Entidades.Usuario operador, ref bool puedeModificar)
+        {
+            if (puedeModificar || string.Equals(embutido.Estado ?? "", "Anulado", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var resultado = EvaluarPermiso(Negocio.AutorizacionesRegistro.AccionModificacion, id, embutido.FechaEmbutido,
+                permiso, idCreador, operador, "");
+            if (resultado.Permitido) puedeModificar = true;
+            else if (resultado.PuedeAutorizarse) ViewBag.AutorizacionEdicion = resultado.Rechazo;
+
+            return !resultado.Permitido && resultado.PuedeAutorizarse;
+        }
+
+        private string LeyendaAutorizacion(int idEmbutido) =>
+            WebCore.Helpers.PermisoRegistroHelper.Leyenda(_empresa, Negocio.AutorizacionesRegistro.ModuloElaborados, idEmbutido);
+
+        // Guardado hecho: la clave y la autorizacion no vuelven a servir.
+        private void ConsumirAutorizacion(WebCore.Helpers.ResultadoPermisoRegistro resultado, int idRegistro) =>
+            WebCore.Helpers.PermisoRegistroHelper.Confirmar(HttpContext.Session, _empresa,
+                Negocio.AutorizacionesRegistro.ModuloElaborados, resultado, idRegistro);
 
         private IActionResult VistaIngresoRapido(bool esDesarme, int idUsuarioCreador = 0, string posInstanceId = "")
         {

@@ -151,3 +151,6 @@ También se abre desde el botón **Cargas** del POS (un elaborado nuevo nuevo, s
 
 ## Doble clic o Enter repetido al guardar (2026-11-26)
 Un doble clic en **Guardar**, varios **Enter** / **Alt + Enter** o un reintento con **los mismos datos** (por ejemplo, después de que se cortó la conexión) guardan **una sola vez**: no se crea otro registro. Si cambiás algo y volvés a guardar, sí se guarda. Ver [Un doble clic en Guardar no guarda dos veces](ayuda:concepto/guardado-unico).
+
+## Si no tenés permiso para la fecha (desde 2026-12-12)
+Al **Guardar** o **Anular** sin permiso para la fecha no se pierde lo cargado: se pide tu clave y, si no alcanza, la de un usuario con permiso. Lo mismo al tocar **Modificar** en un registro guardado. Ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario).

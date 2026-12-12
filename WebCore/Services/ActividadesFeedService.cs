@@ -168,6 +168,9 @@ namespace WebCore.Services
             // Autorizaciones provisorias del POS (otro usuario habilito una accion al operador), solo Postgres.
             AgregarAutorizacionesPos(items, desdeConHora, hastaConHora);
 
+            // Cargas/cambios hechos con el permiso de otro usuario (Elaborados, Stock, Movimientos y Compras), los dos motores.
+            AgregarAutorizacionesRegistro(items, desdeConHora, hastaConHora);
+
             // Taras de balanza del POS (solo Postgres y solo en la pantalla de Actividades).
             if (incluirTarasBalanza && WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado)
                 AgregarTarasBalanza(items, desdeConHora, hastaConHora, urlDetalle);
@@ -235,6 +238,68 @@ namespace WebCore.Services
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceWarning("Actividades: no se pudieron leer las autorizaciones del POS: " + ex.Message);
+            }
+        }
+
+        // "Autorizacion de registro" (2026-12-12, ver docs/DECISIONS.md): quien cargo, modifico o anulo un registro con el
+        // permiso de otro usuario. Una fila sin fecha de guardado es una autorizacion que no termino en un guardado. Si la
+        // consulta falla (migracion sin correr) se deja el aviso en el log y la pantalla de Actividades sigue.
+        private void AgregarAutorizacionesRegistro(List<Models.ActividadItemVm> items, DateTime desde, DateTime hasta)
+        {
+            try
+            {
+                var repo = WebCore.Infrastructure.NegocioFactory.CrearAutorizacionRegistroRepository(_empresa);
+
+                foreach (System.Data.DataRow row in repo.ObtenerAutorizaciones(desde, hasta).Rows)
+                {
+                    string operador = NombreOUnUsuario(row["operador"]);
+                    string autorizador = NombreOUnUsuario(row["autorizador"]);
+                    string accion = Convert.ToString(row["accion"]) ?? "";
+                    int idRegistro = Convert.ToInt32(row["idregistro"]);
+                    string registro = TextoRegistroAutorizado(Convert.ToString(row["modulo"]) ?? "")
+                        + (idRegistro > 0 ? $" #{idRegistro}" : "");
+                    string fechaRegistro = row["fecharegistro"] == DBNull.Value
+                        ? ""
+                        : $" (con fecha {((DateTime)row["fecharegistro"]):dd/MM/yyyy})";
+
+                    bool guardado = row["fechaguardado"] != DBNull.Value;
+                    string texto = guardado
+                        ? $"{operador} {VerboAutorizado(accion, false)} {registro}{fechaRegistro} con autorización de {autorizador}"
+                        : $"{autorizador} autorizó a {operador} a {VerboAutorizado(accion, true)} {registro}{fechaRegistro}, sin guardado registrado";
+
+                    items.Add(new Models.ActividadItemVm
+                    {
+                        Fecha = (DateTime)row["fecha"],
+                        Tipo = "Autorización de registro",
+                        Descripcion = texto
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("Actividades: no se pudieron leer las autorizaciones de registros: " + ex.Message);
+            }
+        }
+
+        private static string TextoRegistroAutorizado(string modulo)
+        {
+            switch (modulo)
+            {
+                case Negocio.AutorizacionesRegistro.ModuloElaborados: return "el elaborado";
+                case Negocio.AutorizacionesRegistro.ModuloStock: return "el registro de stock";
+                case Negocio.AutorizacionesRegistro.ModuloMovimientos: return "el movimiento";
+                case Negocio.AutorizacionesRegistro.ModuloCompras: return "la compra";
+                default: return "el registro";
+            }
+        }
+
+        private static string VerboAutorizado(string accion, bool infinitivo)
+        {
+            switch (accion)
+            {
+                case Negocio.AutorizacionesRegistro.AccionModificacion: return infinitivo ? "modificar" : "modificó";
+                case Negocio.AutorizacionesRegistro.AccionAnulacion: return infinitivo ? "anular" : "anuló";
+                default: return infinitivo ? "cargar" : "cargó";
             }
         }
 

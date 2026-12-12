@@ -1253,6 +1253,16 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Verificado desde afuera:** `https://sm.carnisys.com/Login` 200; `Scripts/carnisys-tara.js` y `Scripts/app/pos-balanza.js` servidos con el mismo hash que el commit. PENDIENTE: probar en el POS con la balanza real. (`http://192.168.0.151:5250` no responde desde la LAN: escucha solo en el servidor.)
 - **Rollback:** en SM, como administrador: deshabilitar `WebCoreAppWatchdog`, detener `WebCoreApp` y `WebCore.exe`, `robocopy C:\WebCore_backup_20261211-1222 C:\WebCore /MIR /XD AFIP`, arrancar `WebCoreApp` y habilitar el watchdog. Las columnas nuevas quedan sobrantes.
 
+## Autorización al guardar sin permiso (2026-12-12) -- orden de despliegue (PENDIENTE en VPS luden, SM y San Lorenzo)
+
+Ver `docs/DECISIONS.md` 2026-12-12. **La base va ANTES del código.** Sin la tabla se guarda como siempre, pero autorizar con otro usuario responde «No se pudo registrar la autorización».
+
+1. **VPS luden (Postgres):** `DatosPostgres/DB-Migrations/20261212-Create_auditoriaautorizacionesregistro.sql` como `carnisys_admin`, con `-v ON_ERROR_STOP=1 --single-transaction`.
+2. **Servidor SM y San Lorenzo (SQL Server):** `Datos/DB-Procedures/20261212-Create_AuditoriaAutorizacionesRegistro.sql` con `sqlcmd -d SuperCerdo`, con backup previo. Idempotente. PENDIENTE: las listas de scripts de `publicar-webcore-sl.ps1` y `subir-y-publicar-sl.ps1` todavía no lo incluyen (correrlo a mano o sumarlo antes de publicar en San Lorenzo).
+3. **Código:** el deploy de siempre, sin dependencias ni configuración nuevas.
+4. **Verificar:** con la cuenta de producción, cargar un elaborado con fecha de ayer, autorizarlo y ver la leyenda en el registro y en Actividades.
+5. **Rollback:** código anterior; la tabla queda y se ignora.
+
 ## Eliminar ventas (2026-12-10) -- PENDIENTE de desplegar
 
 - **Orden: script de base ANTES que el código.** Sin él, eliminar una venta falla y no borra nada (la restricción de `auditoriaeliminaciones` no admite el módulo `VENTA`); el resto de la app no se ve afectado.

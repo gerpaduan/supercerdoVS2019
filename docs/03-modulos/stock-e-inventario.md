@@ -145,3 +145,6 @@ Un Pesaje que no es de cortes de media res se guarda sin proveedor, medias ni ki
 - **Movimientos**: `Movimientos/PrevisualizarEliminar` y `Movimientos/Eliminar` → `Negocio.Corte.eliminarMovimientoConMotivo` (`ICorteRepository.eliminarMovimientoConAuditoria`). **Deshabilitado mientras `Movimientos:ReplicaEntreBases` sea `true`** (por defecto con SQL Server: Servidor SM y San Lorenzo replican sus movimientos y la copia en la otra base no se borra sola). El `eliminarMovimiento` anterior sigue existiendo para el WinForms (sin motivo).
 - Todo registro eliminado queda en **Registros eliminados** (solo admin): quién lo eliminó, cuándo, el motivo y todas sus líneas.
 - Detalle: `docs/DECISIONS.md` (2026-10-22). Manual: `Stock.Editar.md`, `Movimientos.Editar.md`, `RegistrosEliminados.Index.md`.
+
+## Autorización al guardar sin permiso (2026-12-12)
+Stock envía un formulario clásico: antes pregunta a `Stock/VerificarPermisoGuardar`. `Movimientos/Guardar` rechaza con `requiereAutorizacion` y la pantalla reintenta. Endpoints: `AutorizacionRegistroController` (`ClaveOperador`, `Autorizar`, `Revocar`). Decisión: `WebCore/Helpers/PermisoRegistroHelper.cs`; regla de vigencia: `Negocio/AutorizacionesRegistro.cs`; auditoría: tabla `auditoriaautorizacionesregistro` (Postgres y SQL Server). Detalle en `docs/DECISIONS.md` (2026-12-12).

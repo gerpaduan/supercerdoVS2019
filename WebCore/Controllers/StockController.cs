@@ -366,10 +366,20 @@ namespace WebCore.Controllers
             }
             model.SoloLecturaInicial = model.EsEdicion;
             model.PuedeHabilitarEdicion = !model.EsEdicion || puedeModificar;
-            // Solo consulta por fecha desde la cuenta de produccion: ofrece modificar con la clave de la persona elegida.
-            if (compra != null && !puedeModificar && elevado == null
-                && WebCore.Helpers.ElevacionRegistroHelper.AplicaElevacion(user, idUsuarioCreador, fechaPermiso))
-                ViewBag.UrlModificarConClave = Url.Action("Editar", "Stock", new { id, idUsuarioCreador, conClave = true });
+            // Sin permiso para modificar: el boton "Modificar" abre el modal de clave / autorizacion.
+            if (compra != null)
+            {
+                if (!puedeModificar)
+                {
+                    var autorizacion = EvaluarPermiso(Negocio.AutorizacionesRegistro.AccionModificacion, id, fechaPermiso,
+                        idCreadorPermiso, ResolverUsuarioCreador(idUsuarioCreador, user), "");
+                    if (autorizacion.Permitido) puedeModificar = true;
+                    else if (autorizacion.PuedeAutorizarse) ViewBag.AutorizacionEdicion = autorizacion.Rechazo;
+                    model.PuedeHabilitarEdicion = puedeModificar || autorizacion.PuedeAutorizarse;
+                }
+                ViewBag.LeyendaAutorizacion = WebCore.Helpers.PermisoRegistroHelper.Leyenda(
+                    _empresa, Negocio.AutorizacionesRegistro.ModuloStock, id);
+            }
             // Quien esta operando esta pantalla ahora (campo "Usuario" del formulario) -- con
             // produccion, el operador real ya seleccionado antes de entrar, no "User Produccion"
             // (ver docs/DECISIONS.md). Con el stub (EsUsuarioProduccion=false) siempre es la
@@ -383,6 +393,52 @@ namespace WebCore.Controllers
             ViewBag.EliminarRegistro = CrearBotonEliminar(compra, user);
 
             return View("~/Views/Stock/Editar.cshtml", model);
+        }
+
+        // Permiso por fecha de una operacion de stock (PermisoRegistroHelper): la cuenta, la clave de la persona elegida u otro
+        // usuario que autoriza. Si no alcanza, el resultado trae el JSON de rechazo que abre el modal.
+        private WebCore.Helpers.ResultadoPermisoRegistro EvaluarPermiso(string accion, int idRegistro, DateTime fecha,
+            int? idCreador, Entidades.Usuario operador, string mensajeRechazo)
+        {
+            var user = _usuarioActual;
+            var pedido = WebCore.Helpers.PedidoPermisoRegistro.Crear(Negocio.AutorizacionesRegistro.ModuloStock, accion,
+                idRegistro, fecha, Entidades.Permisos.Stock.AddOrEditStock, idCreador, user, operador);
+            return WebCore.Helpers.PermisoRegistroHelper.Evaluar(HttpContext.Session, _oUsuarioN, pedido, user, mensajeRechazo);
+        }
+
+        // Permiso del guardado: null cuando ya alcanza sin evaluar mas (cuenta, alta autorizada desde el POS o registro propio
+        // de la caja). Lo usan Guardar y la verificacion previa de la pantalla, para que decidan igual.
+        private WebCore.Helpers.ResultadoPermisoRegistro EvaluarGuardado(StockEditVm model, Entidades.Compra compraActual,
+            bool altaAutorizadaPos, int idUsuarioCreador, string posInstanceId)
+        {
+            var user = _usuarioActual;
+            int idCreador = compraActual != null && compraActual.CreadoPor != null ? compraActual.CreadoPor.Id : user.Id;
+            if (altaAutorizadaPos
+                || _oUsuarioN.tienePermiso(user, Entidades.Permisos.Stock.AddOrEditStock, model.FechaCompra, idCreador)
+                || (model.IdCompra > 0 && PropiaDeLaCajaDesdePos(posInstanceId, "stock", model.IdCompra, idUsuarioCreador)))
+                return null;
+
+            return EvaluarPermiso(
+                model.IdCompra > 0 ? Negocio.AutorizacionesRegistro.AccionModificacion : Negocio.AutorizacionesRegistro.AccionAlta,
+                model.IdCompra, model.FechaCompra, model.IdCompra > 0 ? (int?)idCreador : null,
+                ResolverUsuarioCreador(idUsuarioCreador, user), "No tiene permisos para guardar este movimiento.");
+        }
+
+        // La pantalla pregunta antes de enviar el formulario (no es AJAX): si no alcanza el permiso, abre el modal sin perder
+        // lo cargado. Sin fecha legible responde ok y decide el guardado.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public JsonResult VerificarPermisoGuardar(StockEditVm model, int idUsuarioCreador = 0, string posInstanceId = "")
+        {
+            if (model == null || model.FechaCompra == default(DateTime))
+                return Json(new { ok = true });
+
+            Entidades.Compra compraActual = model.IdCompra > 0 ? _oCompraN.findById_convertToCompra(model.IdCompra) : null;
+            string tipoOperacion = NormalizarTipoOperacion(model.TipoCompra);
+            bool altaAutorizadaPos = model.IdCompra <= 0 && AltaAutorizadaDesdePos(posInstanceId, tipoOperacion);
+
+            var resultado = EvaluarGuardado(model, compraActual, altaAutorizadaPos, idUsuarioCreador, posInstanceId);
+            return Json(resultado == null || resultado.Permitido ? (object)new { ok = true } : resultado.Rechazo);
         }
 
         [HttpPost]
@@ -446,26 +502,10 @@ namespace WebCore.Controllers
                 return View("~/Views/Stock/Editar.cshtml", model);
             }
 
-            // Port de Web/Controllers/StockController.cs:584-593.
-            DateTime fechaPermisoGuardar = model.FechaCompra;
-            int idCreadorPermisoGuardar = compraActual != null && compraActual.CreadoPor != null ? compraActual.CreadoPor.Id : user.Id;
-            bool puedeGuardar = altaAutorizadaPos
-                || _oUsuarioN.tienePermiso(user, Entidades.Permisos.Stock.AddOrEditStock, fechaPermisoGuardar, idCreadorPermisoGuardar)
-                || (model.IdCompra > 0 && PropiaDeLaCajaDesdePos(posInstanceId, "stock", model.IdCompra, idUsuarioCreador));
-            // Cuenta de produccion con fecha anterior a hoy: vale tambien el permiso de la persona que puso su clave
-            // al abrir el registro (ElevacionRegistroHelper); sin esa clave, queda el rechazo de siempre.
-            Entidades.Usuario elevadoGuardar = null;
-            if (!puedeGuardar)
+            var permisoStock = EvaluarGuardado(model, compraActual, altaAutorizadaPos, idUsuarioCreador, posInstanceId);
+            if (permisoStock != null && !permisoStock.Permitido)
             {
-                elevadoGuardar = WebCore.Helpers.ElevacionRegistroHelper.ObtenerElevado(HttpContext.Session, WebCore.Helpers.ElevacionRegistroHelper.ModuloStock, user, idUsuarioCreador, fechaPermisoGuardar);
-                if (elevadoGuardar != null)
-                    puedeGuardar = _oUsuarioN.tienePermiso(elevadoGuardar, Entidades.Permisos.Stock.AddOrEditStock, fechaPermisoGuardar, idCreadorPermisoGuardar);
-            }
-            if (!puedeGuardar)
-            {
-                ModelState.AddModelError("", elevadoGuardar != null
-                    ? WebCore.Helpers.ElevacionRegistroHelper.MensajeSinPermisoFecha(elevadoGuardar, Entidades.Permisos.Stock.AddOrEditStock, false)
-                    : "No tiene permisos para guardar este movimiento.");
+                ModelState.AddModelError("", permisoStock.Mensaje);
                 if (user.EsUsuarioProduccion)
                     model.UsuarioNombre = usuarioCreador.Nombre;
                 CargarViewBags(model, idUsuarioCreador);
@@ -576,6 +616,9 @@ namespace WebCore.Controllers
             try
             {
                 int idCompraGuardada = _oCompraN.AddOrEditCompra(compra, compra.TipoCompra, null, lineas, false, null);
+                // La clave y la autorizacion valen para un solo guardado.
+                WebCore.Helpers.PermisoRegistroHelper.Confirmar(HttpContext.Session, _empresa,
+                    Negocio.AutorizacionesRegistro.ModuloStock, permisoStock, idCompraGuardada);
                 SincronizarPesajesVinculados(compra, model.PesajesVinculadosIds, usuarioCreador);
                 TempData["StockDraftKeyToClear"] = model.DraftKey ?? "";
                 MarcarBorradorGenericoFinalizado(model.BorradorGenericoClientId, idCompraGuardada);

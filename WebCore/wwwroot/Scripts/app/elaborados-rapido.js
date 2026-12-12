@@ -943,6 +943,10 @@
                     }
                 }).done(function (resp) {
                     if (!resp || !resp.ok) {
+                        if (window.AutorizacionRegistro && window.AutorizacionRegistro.ofreceAutorizacion(resp)) {
+                            window.AutorizacionRegistro.resolver(resp).then(function (autorizado) { if (autorizado) ejecutar(); });
+                            return;
+                        }
                         showAlert('error', config.esDesarme ? 'Desarme' : 'Ingreso rápido', (resp && resp.mensaje) || 'No se pudo anular el elaborado.');
                         return;
                     }
@@ -996,6 +1000,7 @@
         $form.on('submit', function (e) {
             e.preventDefault();
             if (state.guardando) return;
+            if (window.AutorizacionRegistro && window.AutorizacionRegistro.enCurso()) return;
 
             var error = validar();
             if (error) {
@@ -1024,6 +1029,11 @@
                 }).done(function (resp) {
                     if (!resp || !resp.ok) {
                         state.guardando = false;
+                        // Sin permiso para esa fecha: se pide la clave / autorizacion y se vuelve a guardar lo mismo.
+                        if (window.AutorizacionRegistro && window.AutorizacionRegistro.ofreceAutorizacion(resp)) {
+                            window.AutorizacionRegistro.resolver(resp).then(function (autorizado) { if (autorizado) guardarIngresoRapidoReal(); });
+                            return;
+                        }
                         showAlert('error', config.esDesarme ? 'Desarme' : 'Ingreso rápido', (resp && resp.mensaje) || 'No se pudo guardar el movimiento.');
                         return;
                     }

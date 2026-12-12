@@ -42,3 +42,6 @@ Solo Postgres. Decisiones y alternativas descartadas: `docs/DECISIONS.md` (2026-
 - **Pantallas:** Compras/Index (filtros Factura y Titular, columnas, botón *Comprobantes* = bandeja de facturas pendientes), Compras/Editar (titular y «La factura vino con la mercadería» en el alta; bloque de solo lectura y botón *Comprobantes* al editar), Compras/Lineas (Titular).
 - **Al eliminar una compra** sus comprobantes se dan de baja (`CompraPg.EjecutarEliminarCompra`, paso 5).
 - **Configuración:** `Compras:AlicuotaIvaDefault`, `Compras:AlicuotasIva`.
+
+## Autorización al guardar sin permiso (2026-12-12)
+`Compras/Guardar` rechaza con `requiereAutorizacion` (solo la pantalla completa ofrece autorizar). Endpoints: `AutorizacionRegistroController` (`ClaveOperador`, `Autorizar`, `Revocar`). Decisión: `WebCore/Helpers/PermisoRegistroHelper.cs`; regla de vigencia: `Negocio/AutorizacionesRegistro.cs`; auditoría: tabla `auditoriaautorizacionesregistro` (Postgres y SQL Server). Detalle en `docs/DECISIONS.md` (2026-12-12).

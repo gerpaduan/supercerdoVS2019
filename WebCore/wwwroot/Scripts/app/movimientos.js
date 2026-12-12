@@ -1963,6 +1963,7 @@
             // edit-page-guard.js llegan hasta aca aunque el modal este abierto. Sin esto cada submit extra
             // creaba otro movimiento (el servidor no distingue un reintento de un movimiento nuevo).
             if (state.enviando) return;
+            if (window.AutorizacionRegistro && window.AutorizacionRegistro.enCurso()) return;
             if (window.PostMovimientoModal && typeof window.PostMovimientoModal.estaAbierto === 'function' && window.PostMovimientoModal.estaAbierto()) return;
 
             // Codigo escrito en el buscador sin agregar a la tabla: no se guarda hasta agregarlo o borrarlo.
@@ -1990,6 +1991,11 @@
                 }).done(function (resp) {
                     if (!resp || !resp.ok) {
                         state.saving = false;
+                        // Sin permiso para esa fecha: se pide la clave / autorizacion y se vuelve a guardar lo mismo.
+                        if (window.AutorizacionRegistro && window.AutorizacionRegistro.ofreceAutorizacion(resp)) {
+                            window.AutorizacionRegistro.resolver(resp).then(function (autorizado) { if (autorizado) guardarMovimientoReal(); });
+                            return;
+                        }
                         showAlert('error', 'Movimiento', (resp && resp.mensaje) || 'No se pudo guardar el movimiento.');
                         return;
                     }

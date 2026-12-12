@@ -1718,6 +1718,7 @@
         // rapido dos o mas veces duplicaba la compra y su movimiento de cta.cte. El servidor
         // tiene ademas su propio lock (ver ComprasController.Guardar) como garantia final.
         if (state.saving || $btn.prop('disabled')) return;
+        if (window.AutorizacionRegistro && window.AutorizacionRegistro.enCurso()) return;
 
         // Un codigo tipeado/escaneado que no se agrego como linea se pierde al guardar (o se guarda
         // la compra sin ese producto sin que el usuario lo note): se exige dejar el campo vacio.
@@ -1751,6 +1752,16 @@
                 }
 
                 if (!res || res.ok !== true) {
+                    // Sin permiso para esa fecha: autoriza otro usuario y se reenvia el mismo formulario.
+                    if (window.AutorizacionRegistro && window.AutorizacionRegistro.ofreceAutorizacion(res)) {
+                        window.AutorizacionRegistro.resolver(res).then(function (autorizado) {
+                            if (!autorizado) return;
+                            state.saving = true;
+                            $btn.prop('disabled', true);
+                            enviarCompra(datos);
+                        });
+                        return;
+                    }
                     alert(res && res.mensaje ? res.mensaje : 'No se pudo guardar la compra.');
                     return;
                 }

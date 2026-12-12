@@ -1589,6 +1589,10 @@
                     }
                 }).done(function (resp) {
                     if (!resp || !resp.ok) {
+                        if (window.AutorizacionRegistro && window.AutorizacionRegistro.ofreceAutorizacion(resp)) {
+                            window.AutorizacionRegistro.resolver(resp).then(function (autorizado) { if (autorizado) ejecutar(); });
+                            return;
+                        }
                         showAlert('error', 'Elaborado', (resp && resp.mensaje) || 'No se pudo anular el elaborado.');
                         return;
                     }
@@ -1799,6 +1803,7 @@
         $form.on('submit', function (e) {
             e.preventDefault();
             if (state.guardando) return;
+            if (window.AutorizacionRegistro && window.AutorizacionRegistro.enCurso()) return;
 
             // Codigo de ingrediente escrito en el buscador sin agregar a la tabla: no se guarda
             // hasta agregarlo o borrarlo.
@@ -1825,6 +1830,11 @@
                 }).done(function (resp) {
                     if (!resp || !resp.ok) {
                         state.guardando = false;
+                        // Sin permiso para esa fecha: se pide la clave / autorizacion y se vuelve a guardar lo mismo.
+                        if (window.AutorizacionRegistro && window.AutorizacionRegistro.ofreceAutorizacion(resp)) {
+                            window.AutorizacionRegistro.resolver(resp).then(function (autorizado) { if (autorizado) guardarElaboradoReal(); });
+                            return;
+                        }
                         showAlert('error', 'Elaborado', (resp && resp.mensaje) || 'No se pudo guardar el elaborado.');
                         return;
                     }

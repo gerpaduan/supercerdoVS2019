@@ -3,7 +3,7 @@ titulo: Intentos de clave al autorizar (POS, Cierre de Caja, Ver fórmula)
 rol: usuario
 modulo: Acceso y seguridad
 orden: 35
-revisada: 2026-10-20
+revisada: 2026-12-12
 ---
 # Intentos de clave al autorizar
 
@@ -15,6 +15,7 @@ Cada vez que el sistema pide **usuario y clave para autorizar algo** (no es el i
 | **POS** (Ventas y Punto de expendio): elegir o cambiar de vendedor, desbloquear el POS tras la inactividad, autorizar a un supervisor para tocar la venta en curso de otro | Común |
 | **Compras / Ventas**: elegir el operador del módulo (cuenta de producción) | Común |
 | **Clave para modificar** un registro anterior a hoy (Movimientos, Stock, Elaborados) | Común |
+| **Guardar sin permiso** en Elaborados, Stock, Movimientos y Compras (tu clave o la de otro usuario) | Común |
 | **Modificar un pedido** (autorización de quien tiene permiso) | Común |
 | **Eliminar** una compra, una operación de stock o un movimiento (usuario y contraseña en cada eliminación; ver [eliminar registros](ayuda:concepto/eliminar-registros)) | Común |
 | **Cerrar caja** cuando no tenés el permiso (se pide usuario y clave de quien lo tiene) | Propio |

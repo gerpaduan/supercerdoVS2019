@@ -66,6 +66,13 @@
         <div class="card-body">
             <form id="formCompra" method="post" action="@Url.Action("Guardar", "Compras")" novalidate>
                 @Html.AntiForgeryToken()
+                @* Quien lo cargo y con la autorizacion de quien (2026-12-12, PermisoRegistroHelper.Leyenda). Vacio si nadie autorizo. *@
+                @if (!string.IsNullOrEmpty(ViewBag.LeyendaAutorizacion as string))
+                {
+                    <div class="small text-muted mb-2 leyenda-autorizacion" role="note">
+                        <i class="fas fa-user-check mr-1" aria-hidden="true"></i> @ViewBag.LeyendaAutorizacion
+                    </div>
+                }
                 @Html.HiddenFor(m => m.SubmissionToken)
                 @Html.HiddenFor(m => m.IdCompra)
                 @Html.HiddenFor(m => m.Origen)
@@ -754,6 +761,11 @@
 {
     @await Html.PartialAsync("_ModalBorradoresGenerico", null, modalBorradoresData)
 }
+@* Clave / autorizacion de otro usuario al guardar sin permiso (2026-12-12). Embebida no: su script tampoco se carga. *@
+@if (!embebido)
+{
+    @Html.Partial("~/Views/Shared/_ModalSeleccionUsuario.cshtml")
+}
 @if (!Model.DesdePos)
 {
     @Html.Partial("~/Views/Productos/_BuscarProductoModal.cshtml", modalProductoData)
@@ -876,6 +888,9 @@
             <script src="@Url.Content("~/Scripts/app/borrador-generico.js")" asp-append-version="true"></script>
             <script src="@Url.Content("~/Scripts/app/orden-tabla.js")" asp-append-version="true"></script>
             <script src="@Url.Content("~/Scripts/app/sin-foco-botones.js")" asp-append-version="true"></script>
+            @* Sin permiso para la fecha: autoriza otro usuario sin salir de la compra (2026-12-12). *@
+            <script src="@Url.Content("~/Scripts/app/seleccion-usuario.js")" asp-append-version="true"></script>
+            @Html.Partial("~/Views/Shared/_AutorizacionRegistro.cshtml")
             <script src="@Url.Content("~/Scripts/app/compras.js")" asp-append-version="true"></script>
             @if (ViewBag.ComprobantesDisponibles == true)
             {

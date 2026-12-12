@@ -33,7 +33,7 @@ Si la fórmula del producto es [secreta](ayuda:concepto/formula-secreta), el pan
 Un registro existente se abre **solo para ver**; hay que tocar **Modificar** para cambiarlo. Una franja arriba del formulario dice en cuál de los dos estás:
 - **Modo vista** (franja gris con candado): *«Modo vista — para cambiar este registro presioná Modificar»*, con el botón **Modificar** a la derecha de la franja (ya no está abajo). En este modo **no se muestran** el campo de cantidad, el interruptor **Balanza** ni el **Teclado**: la cantidad aparece como un dato (*«Cantidad elaborada»* o *«Cantidad desarmada»*) y la **Fórmula calculada** ocupa el ancho que queda libre.
 - **Modo edición** (franja amarilla con lápiz): *«Editando — al guardar se anula el registro actual y se crea uno nuevo con los datos actualizados»*. Vuelven el campo de cantidad, la balanza y el teclado, y abajo aparecen **Guardar** y **Cancelar**.
-- **Sin permiso para modificar:** la franja gris dice *«no tenés permiso para modificar este registro»*, el botón **Modificar** queda apagado y, si corresponde, aparece **Modificar con mi clave**.
+- **Sin permiso para modificar:** la franja gris dice *«no tenés permiso para modificar este registro»*, el botón **Modificar** queda apagado. Si tu clave o la de otro usuario pueden habilitarlo, el botón queda encendido y al tocarlo las pide (ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario)).
 - **Anulado:** franja roja *«Elaborado anulado: solo lectura, no se puede modificar»*, sin botón Modificar.
 - Los botones **Volver**, **Elaborados sin guardar**, **Anular** y **Cancelar** son más chicos para que no compitan con **Modificar**.
 
@@ -128,3 +128,6 @@ También se abre desde el botón **Cargas** del POS (un ingreso rápido nuevo, s
 
 ## Doble clic o Enter repetido al guardar (2026-11-26)
 Un doble clic en **Guardar**, varios **Enter** / **Alt + Enter** o un reintento con **los mismos datos** (por ejemplo, después de que se cortó la conexión) guardan **una sola vez**: no se crea otro registro. Si cambiás algo y volvés a guardar, sí se guarda. Ver [Un doble clic en Guardar no guarda dos veces](ayuda:concepto/guardado-unico).
+
+## Si no tenés permiso para la fecha (desde 2026-12-12)
+Al **Guardar** o **Anular** sin permiso para la fecha no se pierde lo cargado: se pide tu clave y, si no alcanza, la de un usuario con permiso. Ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario).

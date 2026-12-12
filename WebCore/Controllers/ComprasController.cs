@@ -608,9 +608,28 @@ namespace WebCore.Controllers
             // Port de Web/Controllers/ComprasController.cs:218-229.
             DateTime fechaPermiso = compra != null ? compra.FechaCompra : DateTime.Today;
             // Compra propia de la caja abierta, desde el POS: se puede abrir sin el permiso (ver PuedeOperarCompraPropiaEnPos).
+            bool ofreceAutorizacion = false;
             if (!_oUsuarioN.tienePermiso(operador, permiso, fechaPermiso, idCreador)
                 && !(compra != null && PuedeOperarCompraPropiaEnPos(desdePos, compra.IdCompra, idCreador,
                         compra.Sucursal != null ? compra.Sucursal.IdSucursal : 0, compra.FechaCompra, operador, user)))
+            {
+                // Compra guardada que puede ver pero no modificar (pantalla completa): se abre en solo lectura y el boton
+                // "Modificar" pide la autorizacion de otro usuario.
+                if (compra != null && !desdePos && !enModal
+                    && _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Compra.VerCompras, fechaPermiso, -1))
+                {
+                    var autorizacion = EvaluarPermiso(Negocio.AutorizacionesRegistro.AccionModificacion, compra.IdCompra,
+                        fechaPermiso, permiso, idCreador, operador, "");
+                    if (autorizacion.PuedeAutorizarse) ViewBag.AutorizacionEdicion = autorizacion.Rechazo;
+                    ofreceAutorizacion = autorizacion.Permitido || autorizacion.PuedeAutorizarse;
+                }
+            }
+            else
+            {
+                ofreceAutorizacion = true;
+            }
+
+            if (!ofreceAutorizacion)
             {
                 if (desdePos || enModal)
                     return StatusCode(403, "No tiene permisos para operar compras.");
@@ -655,6 +674,10 @@ namespace WebCore.Controllers
                 if (compra != null) ViewBag.DetalleComprobantes = ComprobanteN.ObtenerDetalle(compra.IdCompra);
             }
 
+            if (compra != null)
+                ViewBag.LeyendaAutorizacion = WebCore.Helpers.PermisoRegistroHelper.Leyenda(
+                    _empresa, Negocio.AutorizacionesRegistro.ModuloCompras, compra.IdCompra);
+
             // Boton Eliminar: pantalla completa y modal del POS (compras propias de la caja); no dentro del modal de la cta cte.
             if (!enModal)
                 ViewBag.EliminarRegistro = CrearBotonEliminar(compra, user, operador, desdePos);
@@ -663,6 +686,16 @@ namespace WebCore.Controllers
                 return PartialView("~/Views/Compras/Editar.cshtml", model);
 
             return View("~/Views/Compras/Editar.cshtml", model);
+        }
+
+        // Permiso por fecha de una compra (PermisoRegistroHelper). El operador ya se identifico con su clave (login propio o
+        // autorizacion del modulo Compras), asi que solo puede hacer falta que autorice otro usuario.
+        private WebCore.Helpers.ResultadoPermisoRegistro EvaluarPermiso(string accion, int idRegistro, DateTime fecha, string permiso,
+            int? idCreador, Entidades.Usuario operador, string mensajeRechazo)
+        {
+            var pedido = WebCore.Helpers.PedidoPermisoRegistro.Crear(Negocio.AutorizacionesRegistro.ModuloCompras, accion,
+                idRegistro, fecha, permiso, idCreador, _usuarioActual, operador, operador, operadorConClave: true);
+            return WebCore.Helpers.PermisoRegistroHelper.Evaluar(HttpContext.Session, _oUsuarioN, pedido, operador, mensajeRechazo);
         }
 
         public IActionResult NuevaCompra(string origen = "layout")
@@ -948,10 +981,23 @@ namespace WebCore.Controllers
                 int idCreadorGuardar = compraActual != null && compraActual.CreadoPor != null ? compraActual.CreadoPor.Id : operador.Id;
                 // Compra propia de la caja abierta, desde el POS: se puede guardar sin el permiso (se evalua sobre la compra original;
                 // la fecha nueva la valida validarCajaAbiertaVendedor mas abajo).
+                WebCore.Helpers.ResultadoPermisoRegistro permisoCompra = null;
                 if (!_oUsuarioN.tienePermiso(operador, permisoGuardar, fechaPermisoGuardar, idCreadorGuardar)
                     && !(compraActual != null && PuedeOperarCompraPropiaEnPos(desdePos, compraActual.IdCompra, idCreadorGuardar,
                             compraActual.Sucursal != null ? compraActual.Sucursal.IdSucursal : 0, compraActual.FechaCompra, operador, user)))
-                    return Fallo("No tiene permisos para guardar esta compra.");
+                {
+                    // Autorizacion de otro usuario pedida en la misma pantalla (el operador ya entro con su clave).
+                    permisoCompra = EvaluarPermiso(
+                        model.IdCompra > 0 ? Negocio.AutorizacionesRegistro.AccionModificacion : Negocio.AutorizacionesRegistro.AccionAlta,
+                        model.IdCompra, fechaPermisoGuardar, permisoGuardar,
+                        model.IdCompra > 0 ? (int?)idCreadorGuardar : null, operador, "No tiene permisos para guardar esta compra.");
+                    if (!permisoCompra.Permitido)
+                    {
+                        // Igual que Fallo(): se libera el lock para poder reintentar con el mismo formulario.
+                        MemoryCache.Default.Remove(claveLock);
+                        return Json(permisoCompra.Rechazo);
+                    }
+                }
 
                 Entidades.Persona proveedor = _oPersonaN.findById(model.IdProveedor);
                 if (proveedor == null || proveedor.IdPersona <= 0)
@@ -1096,6 +1142,10 @@ namespace WebCore.Controllers
                     lineasCortes,
                     desdePos,
                     egresoCaja);
+
+                // La autorizacion vale para un solo guardado.
+                WebCore.Helpers.PermisoRegistroHelper.Confirmar(HttpContext.Session, _empresa,
+                    Negocio.AutorizacionesRegistro.ModuloCompras, permisoCompra, idCompra);
 
                 // Aviso en el cierre de cada caja afectada, fuera de la transaccion de la compra (si falla solo se loguea).
                 cajaCerradaN.Registrar(

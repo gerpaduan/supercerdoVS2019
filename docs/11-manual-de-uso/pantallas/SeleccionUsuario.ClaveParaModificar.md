@@ -5,7 +5,7 @@ rol: operador
 modulo: Producción
 orden: 9
 permiso: ninguno propio; se muestra solo a la cuenta de producción que ya eligió su nombre (Movimientos, Stock y Elaborados)
-revisada: 2026-10-20
+revisada: 2026-12-12
 ---
 ## Para qué sirve
 La sala de producción trabaja con **una cuenta compartida**: cada persona elige su nombre (sin clave) y recién ahí carga o abre registros. Hasta ahora, al abrir un registro **anterior a la fecha de hoy** la pantalla decía "no tiene permisos" aunque **la persona elegida sí pudiera** modificar registros de esa fecha, porque se miraban los permisos de la cuenta compartida y no los de la persona.
@@ -22,10 +22,10 @@ Esta pantalla pide **la clave de esa persona** para verificar **su** permiso por
 4. **Cancelar** vuelve al listado sin hacer nada.
 
 ## Registros que se abren en modo vista
-Si la cuenta de producción **sí** puede consultar el registro pero no modificarlo, se abre en modo vista como siempre y aparece el botón **Modificar con mi clave**, que lleva a esta pantalla.
+Si la cuenta de producción **sí** puede consultar el registro pero no modificarlo, se abre en modo vista y, desde 2026-12-12, la clave se pide en un cuadro sobre el mismo registro al tocar **Modificar** (ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario)). Esta pantalla queda para cuando la cuenta de producción **no puede ni verlo**.
 
 ## Cuánto dura la clave
-**15 minutos por módulo** (Movimientos, Stock y Elaborados cuentan por separado) y solo para la persona elegida: alcanza para abrir el registro y guardarlo sin pedir la clave dos veces. Si elegís otro nombre, se pide de nuevo. La clave no se guarda.
+Solo para la persona elegida y para **una acción**: alcanza para abrir el registro y guardarlo sin pedirla dos veces, y **se gasta al guardar** (desde 2026-12-12). Sin guardar, vence a los 15 minutos, por módulo (Movimientos, Stock y Elaborados cuentan por separado). Si elegís otro nombre, se pide de nuevo. La clave no se guarda.
 
 ## Notas
 - Solo aplica a registros **anteriores a hoy** y a la **cuenta de producción**. Un usuario que entra con su propio usuario y clave no ve esta pantalla: se le aplica su permiso directamente.

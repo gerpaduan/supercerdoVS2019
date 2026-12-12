@@ -214,7 +214,8 @@
                     $('#btnConfirmarSeleccionUsuario').prop('disabled', false);
 
                     if (resp && resp.ok) {
-                        resolver({ id: usuarioMarcado.id, nombre: resp.nombre || usuarioMarcado.nombre });
+                        // respuesta: el JSON completo, para quien necesite mas que el id y el nombre.
+                        resolver({ id: usuarioMarcado.id, nombre: resp.nombre || usuarioMarcado.nombre, respuesta: resp });
                         return;
                     }
 
