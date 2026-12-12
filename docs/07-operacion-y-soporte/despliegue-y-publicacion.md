@@ -1220,6 +1220,27 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Rollback:** volver al build anterior; la tabla queda sobrante y el código viejo la ignora (las modificaciones registradas dejan de verse). No hace falta tocar la base.
 - Estado 2026-11-10: **aplicada en la base local** (`carnisys`, como `carnisys_admin`; verificado RLS activo, `carnisys_user`/`cs_admin_pg` solo SELECT/INSERT, segunda corrida sin error). PENDIENTE en la VPS luden.
 
+## Paquete para Servidor SM -- 2026-12-12 (commit `cc4e17fd`; paquete `WebCore-sm-20261212.zip`; tag local `pre-deploy-sm-20261212` = `e419eaff`, lo que corre en SM; PENDIENTE de publicar)
+
+- **Entra** (sobre `e419eaff`): filtro por cantidad en Líneas de venta (`0acc5e98`), taras con la balanza en movimiento y aviso de tara aproximada (`0a2d90b5`), autorización al guardar sin permiso (`b6233712`), cuentas reservadas y regla de modificación de cobros y pagos (`f1fb185e`) y agente de balanza 2.2.0 firmado (`cc4e17fd`).
+- **Paquete:** raíz del repo (ignorado por git), `git archive cc4e17fd` + `dotnet publish WebCore/WebCore.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false`, sin `App.config`/`WebCore.dll.config`; 124.578.184 bytes, SHA256 `3CFB968608208C4CB8EEF1E39FB349B8EE069B8B8FF21F3A9FDA099ACD834B31`, `WebCore.dll` `D1DAAC7F9443`, `web.config` `1A53F7CBEC6C` (sin cambios). Contra `WebCore-sm-20261211e.zip` no falta ningún archivo y suma `autorizacion-registro.js` (+ `.br`/`.gz`): **no** hace falta `-BorrarSobrantes`. Sin configuración nueva.
+- **Probado en la PC de desarrollo** (2026-12-12): WebCore.Tests 547/547, `node --test` 380/380, Negocio.Tests 1008/1009 (falla el test desactualizado de compras, ya conocido); el publicado con la config local: `/Login` y estáticos 200, `/Ventas` sin sesión 302. PENDIENTE: la regla de cobros y pagos no se probó en pantalla; el agente 2.2.0 no se probó con la balanza real.
+- **Paso 1 (base, antes que el código):** `deploy/servidor-sm/20261212-sql-sm.sql` (respaldo `SuperCerdo-pre-20261212.bak` + `20261212-Create_AuditoriaAutorizacionesRegistro.sql`), con un usuario de SQL que escribe la persona. Corrido dos veces en el SQL Server local (2022) con `OK`; PENDIENTE en SQL Server 2008. Desde la raíz del repo:
+
+  ```powershell
+  $h=@{}; gc $HOME\hosts\servidorsm.env | % { if($_ -match '^\s*(HOST_IP|SSH_PORT|SSH_USER)\s*=\s*(\S+)'){$h[$Matches[1]]=$Matches[2].Trim('"',"'")} }; $d="$($h.SSH_USER)@$($h.HOST_IP)"; scp -P $h.SSH_PORT deploy\servidor-sm\20261212-sql-sm.sql "${d}:C:/WebCore_upload/"; ssh -t -p $h.SSH_PORT $d "sqlcmd -S .\SQLEXPRESS -U sa -b -d SuperCerdo -i C:\WebCore_upload\20261212-sql-sm.sql"
+  ```
+
+- **Paso 2 (código):**
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File deploy\servidor-sm\subir-y-publicar-sm.ps1 -Zip WebCore-sm-20261212.zip
+  ```
+
+- **Verificar:** entrar y hacer una venta pesada; con la cuenta de producción cargar un elaborado con fecha de ayer y autorizarlo; como cajero abrir un cobro propio de hoy (se modifica) y uno ajeno (solo lectura, con el motivo); en la PC del POS, Utilidades → agente de balanza → **Instalar** (el botón **Actualizar** solo lo aceptan los orígenes de `config.json`, por defecto `carnisys.com`) y probar la tara con la balanza.
+- **Antes de publicar:** un encargado que deba modificar cobros ajenos necesita 1 o más días en «Puede editar» del permiso *Pagos*; con 0 días queda como cajero.
+- **Rollback:** código, como la sección «tara quitada» más abajo, con el respaldo `C:\WebCore_backup_<fecha>` que informe el script (vuelve a `e419eaff`); la tabla nueva queda sobrante.
+
 ## Servidor SM con la TARA reconocida aunque la balanza se calle -- 2026-12-11 (commit `e419eaff`; paquete `WebCore-sm-20261211e.zip`; PUBLICADO en SM el 2026-12-11 a las 20:42)
 
 - **Entra:** regla 2c (positivo + 1 a 5 s sin lecturas válidas + 0 estable = tara) y el negativo del plato vacío solo sube la tara. Sacado de la captura real del POS de SM (`WebCore.Tests/js/fixtures/systel-sm-20261211.tsv`). Sin cambios de base.
