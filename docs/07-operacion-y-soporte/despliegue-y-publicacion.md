@@ -1220,7 +1220,22 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Rollback:** volver al build anterior; la tabla queda sobrante y el código viejo la ignora (las modificaciones registradas dejan de verse). No hace falta tocar la base.
 - Estado 2026-11-10: **aplicada en la base local** (`carnisys`, como `carnisys_admin`; verificado RLS activo, `carnisys_user`/`cs_admin_pg` solo SELECT/INSERT, segunda corrida sin error). PENDIENTE en la VPS luden.
 
-## Paquete para Servidor SM -- 2026-12-12 (commit `cc4e17fd`; paquete `WebCore-sm-20261212.zip`; tag local `pre-deploy-sm-20261212` = `e419eaff`, lo que corre en SM; PENDIENTE de publicar)
+## San Lorenzo con el paquete del 2026-12-12 (commit `cc4e17fd`; mismo `WebCore-sm-20261212.zip`; tag local `pre-deploy-sl-20261212` = `5171ea8d`, lo que corría en SL; PUBLICADO en SL el 2026-12-12 a las 21:18)
+
+- **Estado previo:** el 1.er intento (2026-12-12) frenó sin tocar nada porque se esperaba `888f56a6` (`0A5D60528BFF`). SL tiene `WebCore.dll` `C2528FF874B4`, el paquete `WebCore-sm-20261211.zip` (`5171ea8d`): se había publicado sin anotarlo.
+- **Entra** (sobre `5171ea8d`): lo publicado en SM después de ese paquete (tara quitada, «No hay tara», filtro por cantidad, autorización al guardar, cuentas reservadas, cobros y pagos, agente 2.2.0). Sin configuración nueva.
+- **Base y código juntos**, con la PC de SL libre (se reinicia el pool). `-AplicarSql` respalda `SuperCerdo` y aplica los 7 scripts, ahora con `20261212-Create_AuditoriaAutorizacionesRegistro.sql` (sumado a las dos listas y al control posterior el 2026-12-12; corrieron bien en SL, SQL Server 2008):
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File deploy\san-lorenzo\subir-y-publicar-sl.ps1 -Modo Publicar -Zip WebCore-sm-20261212.zip -DllVivoEsperado C2528FF874B4 -AplicarSql
+  ```
+
+- **Publicado (2026-12-12):** respaldo `SuperCerdo_PRE_deploy_20261212-2118.bak` (45.646 páginas, `VERIFYONLY` válido), 7 scripts y código: «Publicado OK», `WebCore.dll` `D1DAAC7F9443`, config sin cambios, AFIP 4/4, respaldo `CarniSysWeb-backup-20261212-2118`. Las 65 columnas/parámetros que el chequeo da como `FALTA` son de antes y no los usa esta versión.
+- **Verificado desde afuera:** `https://200.107.108.44/CarniSysWeb/Login/Index` 200 con el formulario; los 14 scripts de `wwwroot/Scripts` que cambiaron con el mismo hash que `cc4e17fd`; manifiesto del agente 2.2.0; `/SuperCerdoWeb/` 200. PENDIENTE: las pruebas de «Verificar» con usuario y balanza reales.
+- **Verificar:** como en la sección de SM de abajo, sin el agente (en SL la balanza la toma el CarniSys de escritorio).
+- **Rollback:** el script vuelve solo si falla después de frenar el pool; a mano, el respaldo `CarniSysWeb-backup-<fecha>` que informe. La base queda con las columnas y tablas nuevas, sobrantes.
+
+## Paquete para Servidor SM -- 2026-12-12 (commit `cc4e17fd`; paquete `WebCore-sm-20261212.zip`; tag local `pre-deploy-sm-20261212` = `e419eaff`, lo que corría en SM; PUBLICADO en SM el 2026-12-12 a las 21:04)
 
 - **Entra** (sobre `e419eaff`): filtro por cantidad en Líneas de venta (`0acc5e98`), taras con la balanza en movimiento y aviso de tara aproximada (`0a2d90b5`), autorización al guardar sin permiso (`b6233712`), cuentas reservadas y regla de modificación de cobros y pagos (`f1fb185e`) y agente de balanza 2.2.0 firmado (`cc4e17fd`).
 - **Paquete:** raíz del repo (ignorado por git), `git archive cc4e17fd` + `dotnet publish WebCore/WebCore.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false`, sin `App.config`/`WebCore.dll.config`; 124.578.184 bytes, SHA256 `3CFB968608208C4CB8EEF1E39FB349B8EE069B8B8FF21F3A9FDA099ACD834B31`, `WebCore.dll` `D1DAAC7F9443`, `web.config` `1A53F7CBEC6C` (sin cambios). Contra `WebCore-sm-20261211e.zip` no falta ningún archivo y suma `autorizacion-registro.js` (+ `.br`/`.gz`): **no** hace falta `-BorrarSobrantes`. Sin configuración nueva.
@@ -1239,7 +1254,9 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 
 - **Verificar:** entrar y hacer una venta pesada; con la cuenta de producción cargar un elaborado con fecha de ayer y autorizarlo; como cajero abrir un cobro propio de hoy (se modifica) y uno ajeno (solo lectura, con el motivo); en la PC del POS, Utilidades → agente de balanza → **Instalar** (el botón **Actualizar** solo lo aceptan los orígenes de `config.json`, por defecto `carnisys.com`) y probar la tara con la balanza.
 - **Antes de publicar:** un encargado que deba modificar cobros ajenos necesita 1 o más días en «Puede editar» del permiso *Pagos*; con 0 días queda como cajero.
-- **Rollback:** código, como la sección «tara quitada» más abajo, con el respaldo `C:\WebCore_backup_<fecha>` que informe el script (vuelve a `e419eaff`); la tabla nueva queda sobrante.
+- **Publicado (2026-12-12):** la base primero (respaldo `SuperCerdo-pre-20261212.bak`, 41.137 páginas, control `OK`, SQL Server de SM) y después el código: «Publicado OK» al primer intento, respaldo `C:\WebCore_backup_20261212-2104`.
+- **Verificado desde afuera:** `https://sm.carnisys.com/Login` 200; los 14 scripts de `wwwroot/Scripts` que cambiaron servidos con el mismo hash que `b40f358a`; agente 2.2.0 con el SHA-256 del manifiesto. PENDIENTE: las pruebas de «Verificar» de arriba, con usuario y balanza reales.
+- **Rollback:** código, como la sección «tara quitada» más abajo, con `C:\WebCore_backup_20261212-2104` (vuelve a `e419eaff`); la tabla nueva queda sobrante.
 
 ## Servidor SM con la TARA reconocida aunque la balanza se calle -- 2026-12-11 (commit `e419eaff`; paquete `WebCore-sm-20261211e.zip`; PUBLICADO en SM el 2026-12-11 a las 20:42)
 
@@ -1274,7 +1291,7 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Verificado desde afuera:** `https://sm.carnisys.com/Login` 200; `Scripts/carnisys-tara.js` y `Scripts/app/pos-balanza.js` servidos con el mismo hash que el commit. PENDIENTE: probar en el POS con la balanza real. (`http://192.168.0.151:5250` no responde desde la LAN: escucha solo en el servidor.)
 - **Rollback:** en SM, como administrador: deshabilitar `WebCoreAppWatchdog`, detener `WebCoreApp` y `WebCore.exe`, `robocopy C:\WebCore_backup_20261211-1222 C:\WebCore /MIR /XD AFIP`, arrancar `WebCoreApp` y habilitar el watchdog. Las columnas nuevas quedan sobrantes.
 
-## Paquete para Servidor SM y San Lorenzo -- 2026-12-11 (commit `5171ea8d`; paquete `WebCore-sm-20261211.zip`; publicado en SM el 2026-12-11 a las 10:30 y reemplazado a las 12:23 por `f577b7be`; PENDIENTE en San Lorenzo)
+## Paquete para Servidor SM y San Lorenzo -- 2026-12-11 (commit `5171ea8d`; paquete `WebCore-sm-20261211.zip`; publicado en SM el 2026-12-11 a las 10:30 y reemplazado a las 12:23 por `f577b7be`; publicado en San Lorenzo, fecha sin anotar)
 
 Sobre lo publicado el 2026-12-10 (`888f56a6`) agrega: eliminar ventas (y su arreglo en celular), tara en Movimientos/Stock/Elaborados, reglas de tara corregida o quitada y el arreglo de Tipos Egresos.
 
@@ -1301,7 +1318,7 @@ Sobre lo publicado el 2026-12-10 (`888f56a6`) agrega: eliminar ventas (y su arre
 - **Verificar** (en cada servidor): entrar, hacer una venta pesada, eliminar una venta de prueba y abrir Tipos Egresos > Modificar. Las PC con POS sin conexion toman los scripts nuevos al entrar con conexion.
 - **Rollback:** como en la seccion del 2026-12-10, con el respaldo de esta corrida; las columnas quedan sobrantes y el codigo anterior las ignora.
 
-## Autorización al guardar sin permiso (2026-12-12) -- orden de despliegue (PENDIENTE en VPS luden, SM y San Lorenzo)
+## Autorización al guardar sin permiso (2026-12-12) -- orden de despliegue (SM y San Lorenzo: desplegado el 2026-12-12; PENDIENTE en VPS luden)
 
 Ver `docs/DECISIONS.md` 2026-12-12. **La base va ANTES del código.** Sin la tabla se guarda como siempre, pero autorizar con otro usuario responde «No se pudo registrar la autorización».
 

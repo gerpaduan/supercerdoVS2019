@@ -28,7 +28,8 @@ $aSubir = @(
     (Join-Path $raiz 'Datos\DB-Procedures\20261208-Create_EgresosCaja_Atencion.sql'),
     (Join-Path $raiz 'Datos\DB-Procedures\20261209-Alter_LineaVenta_LineaExpendio_add_TaraKg.sql'),
     (Join-Path $raiz 'Datos\DB-Procedures\20261210-Alter_CortePor_add_TaraKg.sql'),
-    (Join-Path $raiz 'Datos\DB-Procedures\20261210b-Alter_AuditoriaEliminaciones_add_Venta.sql')
+    (Join-Path $raiz 'Datos\DB-Procedures\20261210b-Alter_AuditoriaEliminaciones_add_Venta.sql'),
+    (Join-Path $raiz 'Datos\DB-Procedures\20261212-Create_AuditoriaAutorizacionesRegistro.sql')
 )
 foreach ($archivo in ($aSubir + $ArchivoHost)) {
     if (-not (Test-Path -LiteralPath $archivo -PathType Leaf)) { throw "No existe $archivo" }
