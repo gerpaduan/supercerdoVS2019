@@ -67,3 +67,41 @@ test('sin documentos abiertos devuelve listas vacias', () => {
     assert.equal(cerrables.length, 0);
     assert.equal(resto.length, 0);
 });
+
+// ---- «Otro nuevo» (2026-12-15): aviso previo y marca de la URL ----
+
+test('«Otro nuevo»: la URL lleva la marca otroNuevo=1 y conserva el resto de la consulta', () => {
+    const url = cargar()._urlConMarcaOtroNuevo('/Stock/Nuevo?tipoCompra=Egreso%20Stock');
+    const destino = new URL(url, 'http://localhost');
+    assert.equal(destino.pathname, '/Stock/Nuevo');
+    assert.equal(destino.searchParams.get('tipoCompra'), 'Egreso Stock');
+    assert.equal(destino.searchParams.get('otroNuevo'), '1');
+});
+
+test('«Otro nuevo»: si la URL ya traia la marca no se duplica', () => {
+    const url = cargar()._urlConMarcaOtroNuevo('/Elaborados/Carga?otroNuevo=1');
+    assert.equal((url.match(/otroNuevo/g) || []).length, 1);
+});
+
+test('«Otro nuevo»: el aviso dice donde se abre y que lo cargado sigue en esta pantalla', () => {
+    const t = cargar()._textosOtroNuevo({ singular: 'elaborado', cantLineas: 3, etiqueta: 'Chorizo', enVentana: false });
+    assert.equal(t.titulo, 'Vas a abrir otro elaborado nuevo');
+    assert.match(t.mensajes[0], /pestaña aparte/);
+    assert.match(t.mensajes[0], /Chorizo, 3 líneas/);
+});
+
+test('«Otro nuevo»: desde una ventana independiente el aviso habla de otra ventana', () => {
+    const t = cargar()._textosOtroNuevo({ singular: 'movimiento', cantLineas: 1, etiqueta: '', enVentana: true });
+    assert.match(t.mensajes[0], /otra ventana independiente/);
+    assert.match(t.mensajes[0], /1 línea\)/);
+});
+
+test('«Otro nuevo»: con la pantalla vacia no menciona lineas', () => {
+    const t = cargar()._textosOtroNuevo({ singular: 'movimiento de stock', cantLineas: 0, etiqueta: '', enVentana: false });
+    assert.doesNotMatch(t.mensajes[0], /línea/);
+});
+
+test('«Otro nuevo»: sin ninguna pantalla de alta registrada no hay nada que abrir', async () => {
+    const resultado = await cargar().pedirOtroNuevo();
+    assert.equal(resultado, null);
+});

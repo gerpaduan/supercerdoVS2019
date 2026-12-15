@@ -3844,6 +3844,20 @@
             grupo: grupoDeAccion($form),
             etiquetaGrupo: function () { return getState($form).config.tipoCompra || ''; },
             urls: cfgDoc.urls,
+            // «Otro nuevo»: la accion se puede cambiar en pantalla sin tocar la URL, asi que se arma con la accion de ahora (no la del servidor).
+            urlNuevo: function () {
+                var base = (cfgDoc.urls && cfgDoc.urls.nuevo) || '';
+                var tipo = getState($form).config.tipoCompra || '';
+                if (!base || !tipo) return base;
+                try {
+                    var url = new URL(base, window.location.origin);
+                    url.searchParams.set('tipoCompra', tipo);
+                    return url.pathname + url.search + url.hash;
+                } catch (err) {
+                    console.warn('No se pudo armar la URL de «Otro stock nuevo» con la accion actual', err);
+                    return base;
+                }
+            },
             textos: { singular: 'movimiento de stock', plural: 'movimientos de stock', rotuloGrupo: 'con la acción «{grupo}»' },
             resumen: function () {
                 var lineas = (getState($form).lineas || []).filter(function (l) { return !!l; });

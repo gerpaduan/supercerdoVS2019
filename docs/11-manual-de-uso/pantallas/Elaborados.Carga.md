@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 2
 permiso: Elaborado.IngresoEmbutido (editar) / Elaborado.VerEmbutidos (solo ver un registro existente)
-revisada: 2026-12-12
+revisada: 2026-12-15
 ---
 ## Para qué sirve
 Registrar un elaborado cargando **a mano los ingredientes** (con su peso). Los ingredientes de la fórmula marcados como *Auto* se agregan solos al guardar, calculados como porcentaje de lo cargado a mano.
@@ -109,6 +109,7 @@ Al abrir una **carga nueva**, si en este navegador ya tenés otras abiertas, apa
 - **Señalar** (hace titilar el título de esa pestaña o ventana) queda solo para las **ediciones** abiertas que se listan, que no se pueden traer.
 - Una carga abierta **dentro del POS** no se cierra sola ni se puede señalar: se vuelve a ella con el botón amarillo «… en curso» de la barra del POS.
 - Si abrís la pantalla con **Abrir en ventana**, la ventana nueva no te avisa de la pestaña de origen (que vuelve al listado). Un F5 de la ventana vuelve a chequear como siempre.
+- **«Otro elaborado nuevo» (2026-12-15):** en una carga **nueva**, arriba a la derecha (antes de «… sin guardar»; con menos de 1200 px, solo el icono **＋**), el botón verde abre **otro elaborado nuevo y vacío sin cerrar este**. Antes muestra el aviso «Vas a abrir otro elaborado nuevo» con **Cancelar** / **Abrir otro**. Desde una pestaña normal se abre en **otra pestaña**; desde una ventana independiente o la app instalada, en **otra ventana independiente**. La pantalla nueva **no te avisa** de la primera ni la cierra: son dos cargas distintas y se guardan por separado. No aparece al ver o modificar un registro guardado ni dentro del POS. Un F5 de la pantalla nueva vuelve a chequear como siempre.
 - Si el aviso aparece y **parece que no hay nada abierto**, casi siempre es una carga minimizada del POS, una ventana o app instalada que no estás mirando, o una pestaña que el navegador restauró al abrirse; la fila te dice cuál.
 - **Modificar uno ya guardado:** el aviso aparece al tocar **Modificar** si otra pestaña ya lo está modificando (**Traer la modificación a esta pestaña**, **Cargar uno nuevo aparte** o **Volver al listado**).
 - Solo detecta pestañas del **mismo navegador** de esta computadora.

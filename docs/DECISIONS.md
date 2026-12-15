@@ -1,3 +1,13 @@
+## 2026-12-15 - «Otro … nuevo»: abrir otro registro vacío desde la pantalla de alta, sin cerrar el actual (Elaborados, Movimientos, Stock)
+
+- **Pedido del usuario:** al abrir un segundo Nuevo, el aviso de siempre ofrece «Seguir con ese acá», que trae lo cargado y **cierra** la otra pantalla; se quiere poder tener dos cargas abiertas a propósito.
+- **Decisión:** el aviso de siempre (documento-abierto.js) **no cambia**. Se suma el botón **«＋ Otro elaborado / movimiento / stock nuevo»** en la barra de arriba de la pantalla de **alta** (primero del grupo derecho, antes de «… sin guardar»; por debajo de 1200 px, solo el icono). Al tocarlo sale **«Vas a abrir otro … nuevo»** con **Cancelar / Abrir otro** (como en todos los avisos con botón OK del sistema, Enter confirma: `swal-single-confirm.js`, 2026-09-10). Desde una **pestaña normal** abre una pestaña nueva; desde una **ventana independiente / app instalada**, otra ventana independiente (mismo tamaño y posición que «Abrir en ventana», nombre único para no reutilizar la que ya tiene algo cargado). En un panel de la Pantalla dividida abre una pestaña normal; dentro del POS (menú Cargas) y en edición / vista de un registro guardado el botón no aparece.
+- **Cómo evita el aviso doble:** la URL lleva `?otroNuevo=1`; `consumirMarcaDesdeVentana()` la trata igual que `desdeVentana` (se lee una vez y se saca de la URL): la pantalla nueva no avisa, no trae lo de la otra y **no cierra** ni siquiera un Nuevo vacío. Un F5 de esa pestaña vuelve a avisar como siempre.
+- **Stock:** el Nuevo abre con la acción elegida **en ese momento** en pantalla (`urlNuevo()` de stock.js), no la de la URL original, porque la acción se cambia sin tocar la URL.
+- **Alternativa descartada:** cambiar el botón principal del aviso de siempre a «Empezar uno nuevo» (sugerido y no aceptado: se mantiene el aviso como está).
+- **Riesgo aceptado:** con dos Nuevo abiertos, si se recarga (F5) la primera, pasa a ser la «más nueva» y avisa de la otra.
+- **Archivos:** `WebCore/wwwroot/Scripts/app/documento-abierto.js` (`pedirOtroNuevo`, marca), `pantalla-trabajo.js` (botón y apertura), `stock.js` (`urlNuevo`), `Content/css/pantalla-trabajo.css`; tests `WebCore.Tests/js/documento-abierto-aviso.test.js`; manual `pantallas/Elaborados.Carga.md`, `Movimientos.Editar.md`, `Stock.Editar.md`.
+
 ## 2026-12-12 - Modificar y eliminar pagos y cobros: el cajero, solo los del día
 
 - **Pedido del usuario:** el operador debe poder modificar el cobro o pago que generó, sea la persona reservada o no, y **solo los del día, posteriores al inicio de su caja actual**.

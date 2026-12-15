@@ -243,6 +243,15 @@
         }
     }
 
+    // Posicion y tamaño de la ventana independiente (un tercio del ancho, todo el alto): lo usan «Abrir en ventana» y «Otro nuevo».
+    function caracteristicasVentana() {
+        var disponibleAncho = (window.screen && (window.screen.availWidth || window.screen.width)) || 1280;
+        var disponibleAlto = (window.screen && (window.screen.availHeight || window.screen.height)) || 800;
+        var ancho = Math.min(disponibleAncho, Math.max(VENTANA_ANCHO_MIN_PX, Math.round(disponibleAncho * VENTANA_ANCHO_FRACCION)));
+        var izquierda = Math.max(0, Math.round((disponibleAncho - ancho) / 2));
+        return 'popup=yes,left=' + izquierda + ',top=0,width=' + ancho + ',height=' + disponibleAlto + ',resizable=yes,scrollbars=yes';
+    }
+
     var AVISO_CAMBIOS_SIN_GUARDAR = 'Esta pantalla tiene cambios sin guardar. Guardalos o cancelalos antes de abrirla en una ventana.';
 
     function abrirEnVentana() {
@@ -255,11 +264,7 @@
             avisar(AVISO_CAMBIOS_SIN_GUARDAR, 'warning');
             return;
         }
-        var disponibleAncho = (window.screen && (window.screen.availWidth || window.screen.width)) || 1280;
-        var disponibleAlto = (window.screen && (window.screen.availHeight || window.screen.height)) || 800;
-        var ancho = Math.min(disponibleAncho, Math.max(VENTANA_ANCHO_MIN_PX, Math.round(disponibleAncho * VENTANA_ANCHO_FRACCION)));
-        var izquierda = Math.max(0, Math.round((disponibleAncho - ancho) / 2));
-        var caracteristicas = 'popup=yes,left=' + izquierda + ',top=0,width=' + ancho + ',height=' + disponibleAlto + ',resizable=yes,scrollbars=yes';
+        var caracteristicas = caracteristicasVentana();
 
         // Si ya hay una ventana de esta pantalla se la trae al frente SIN recargarla (no se pierde lo que tenga cargado). window.open con el
         // mismo nombre devuelve esa ventana; si no existia, abre una en blanco que se navega enseguida.
@@ -315,6 +320,63 @@
         var pantallaCompleta = $1('#btnPantallaCompleta', barra);
         if (pantallaCompleta && pantallaCompleta.parentNode) pantallaCompleta.parentNode.insertBefore(b, pantallaCompleta);
         else barra.appendChild(b);
+    }
+
+    // ---------- 5b. «Otro nuevo» (2026-12-15) ----------
+    // Boton de la barra de una pantalla de ALTA: abre otro registro nuevo y vacio SIN cerrar este, previo aviso (documento-abierto.js,
+    // pedirOtroNuevo). Desde una pestaña normal se abre en una pestaña nueva; desde una ventana independiente / app instalada, en otra ventana
+    // independiente (nombre unico: «Abrir en ventana» reutiliza una sola por pantalla y aca se quiere una nueva cada vez). No se muestra en una
+    // carga del POS (el POS maneja sus cargas desde su barra) ni en una edicion / vista de un registro guardado.
+    var CAMPO_ID_REGISTRO = { mov: '#IdMovimiento', stock: '#IdCompra', elab: '#IdEmbutido' }[pantalla];
+    var PREFIJO_FRAME_POS_TRABAJO = 'carnisys-trabajo-pos-';
+    var ROTULO_OTRO_NUEVO = { mov: 'Otro movimiento nuevo', stock: 'Otro stock nuevo', elab: 'Otro elaborado nuevo' }[pantalla];
+
+    function esAltaDeRegistro() {
+        var campo = CAMPO_ID_REGISTRO ? document.querySelector(CAMPO_ID_REGISTRO) : null;
+        if (!campo) return false;
+        return (parseInt(campo.value, 10) || 0) <= 0;
+    }
+
+    function abrirOtroNuevo() {
+        if (!window.DocumentoAbierto || typeof window.DocumentoAbierto.pedirOtroNuevo !== 'function') {
+            avisar('No se pudo abrir otro: falta un componente de la pantalla. Recargá e intentá de nuevo.', 'warning');
+            return;
+        }
+        window.DocumentoAbierto.pedirOtroNuevo().then(function (destino) {
+            if (!destino) return;   // canceló (o esta pantalla ya no es un Nuevo activo)
+            var url = new URL(destino.url, window.location.origin).toString();
+            var abierta = destino.enVentana
+                ? window.open(url, 'carnisys-trabajo-' + pantalla + '-nuevo-' + Date.now(), caracteristicasVentana())
+                : window.open(url, '_blank');
+            if (!abierta) {
+                avisar('El navegador bloqueó la ventana emergente. Permitila para este sitio e intentá de nuevo.', 'warning');
+                return;
+            }
+            try { abierta.focus(); } catch (e) { /* el navegador puede no dejar traerla al frente: se abre igual */ }
+        }).catch(function (err) {
+            console.error('[PantallaTrabajo] fallo «Otro nuevo»', err);
+            avisar('No se pudo abrir otro. Intentá de nuevo.', 'warning');
+        });
+    }
+
+    function prepararOtroNuevo() {
+        if (!ROTULO_OTRO_NUEVO || !esAltaDeRegistro()) return;
+        if ((window.name || '').indexOf(PREFIJO_FRAME_POS_TRABAJO) === 0) return;
+        var grupo = $1('[class*="-barra-grupo-der"]', root);
+        if (!grupo) return;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.id = 'btnOtroNuevo';
+        b.setAttribute('data-edit-readonly-ignore', 'true');
+        b.className = 'btn btn-outline-success pt-btn-otro-nuevo' + (pantalla === 'elab' ? ' mb-2' : '');
+        b.title = ROTULO_OTRO_NUEVO + ': abre otro registro vacío sin cerrar este';
+        b.setAttribute('aria-label', ROTULO_OTRO_NUEVO);
+        b.innerHTML = '<i class="fas fa-plus mr-1"></i><span class="pt-btn-otro-nuevo-texto">' + ROTULO_OTRO_NUEVO + '</span>';
+        b.addEventListener('click', abrirOtroNuevo);
+        // Primero del grupo derecho, antes de «... sin guardar» (o, si no esta, antes de pantalla completa).
+        var referencia = $1('[id^="btnVerBorradores"]', grupo) || $1('#btnPantallaCompleta', grupo);
+        if (referencia && referencia.parentNode === grupo) grupo.insertBefore(b, referencia);
+        else grupo.appendChild(b);
     }
 
     // ---------- 6. Foco inicial ----------
@@ -505,6 +567,7 @@
 
     // ---------- arranque ----------
     prepararVentana();
+    prepararOtroNuevo();
     prepararEntrada();
     prepararModoLectura(); // despues de prepararEntrada(): necesita la clase .pt-box-agregar
     seguirRenglonCodigo();

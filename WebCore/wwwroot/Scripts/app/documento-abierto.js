@@ -20,6 +20,9 @@
 //  - ?desdeVentana=1 (lo pone "Abrir en ventana"): la ventana nueva no avisa de la pestaña de origen, que se esta yendo.
 //  - ?traspasoDoc=<clave> (2026-11-20, Pantalla dividida): DocumentoAbierto.prepararTraspaso() deja el paquete de un Nuevo en localStorage
 //    para que la pantalla siga con lo cargado en otro documento (panel, ventana independiente o pantalla normal); anunciarNuevo() lo aplica.
+//  - «Otro nuevo» (2026-12-15, boton de la barra de pantalla-trabajo.js): DocumentoAbierto.pedirOtroNuevo() muestra el aviso «Vas a abrir otro ... nuevo»
+//    y devuelve la URL de un Nuevo vacio con ?otroNuevo=1; la pagina que llega con esa marca NO avisa, NO trae lo de la otra ni la cierra (la marca se
+//    consume igual que desdeVentana). Asi se pueden tener varios Nuevo a la vez a pedido del usuario, sin tocar el aviso de siempre.
 // Depende de: SweetAlert (window.Swal). Todo texto de otras pestañas se pinta con textContent, nunca con innerHTML.
 (function (window, document) {
     'use strict';
@@ -32,6 +35,7 @@
     var ESPERA_ACUSE_MS = 5000;      // cuanto espera la pestaña que entrega el "recibido" antes de quedarse con su trabajo
     var ESPERA_LOCK_MS = 3000;       // cuanto se espera a que la pestaña que cedio suelte su lock
     var PREFIJO_FRAME_POS = 'carnisys-trabajo-pos-';   // nombre del <iframe> de las cargas del POS (pos-trabajos.js, crearIframe)
+    var PARAM_OTRO_NUEVO = 'otroNuevo';   // marca que lleva la URL de un Nuevo abierto a pedido con «Otro nuevo»
     var PREFIJO_FRAME_PANEL = 'carnisys-trabajo-panel-';   // <iframe> de un panel de la Pantalla dividida (pantalla-dividida.js)
     var DURACION_SENAL_MS = 10000;   // cuanto titila una pestaña "señalada" desde el cartel de otra
     var MAX_ITEMS_VISTA_PREVIA = 3;  // items que se muestran por documento abierto en el cartel (el resto va como "y N más")
@@ -105,13 +109,16 @@
         };
     }
 
-    // Marca ?desdeVentana=1 que pone "Abrir en ventana" (pantalla-trabajo.js). Se lee una sola vez y se saca de la URL: asi un F5 de la
+    // Marca ?desdeVentana=1 que pone "Abrir en ventana" (pantalla-trabajo.js), o ?otroNuevo=1 que pone «Otro nuevo» (2026-12-15): en los dos casos
+    // el usuario ya decidio abrir esta pantalla, asi que no se avisa de las otras. Se lee una sola vez y se saca de la URL: asi un F5 de la
     // ventana vuelve a avisar como siempre.
     function consumirMarcaDesdeVentana() {
         try {
             var url = new URL(window.location.href);
-            if (url.searchParams.get('desdeVentana') !== '1') return false;
+            var traeMarca = url.searchParams.get('desdeVentana') === '1' || url.searchParams.get(PARAM_OTRO_NUEVO) === '1';
+            if (!traeMarca) return false;
             url.searchParams.delete('desdeVentana');
+            url.searchParams.delete(PARAM_OTRO_NUEVO);
             window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
             return true;
         } catch (err) {
@@ -209,6 +216,70 @@
             if (r) return r;
         }
         return null;
+    }
+
+    // «Otro nuevo» (2026-12-15): agrega la marca ?otroNuevo=1 a la URL del Nuevo (relativa al sitio -> devuelve relativa).
+    function urlConMarcaOtroNuevo(url) {
+        try {
+            var destino = new URL(url, window.location.origin);
+            destino.searchParams.set(PARAM_OTRO_NUEVO, '1');
+            return destino.pathname + destino.search + destino.hash;
+        } catch (err) {
+            console.warn('[DocumentoAbierto] no se pudo armar la url de «Otro nuevo»', err);
+            return url + (url.indexOf('?') >= 0 ? '&' : '?') + PARAM_OTRO_NUEVO + '=1';
+        }
+    }
+
+    // Texto del aviso de «Otro nuevo». Funcion pura (con tests). d = {singular, cantLineas, etiqueta, enVentana}.
+    function textosOtroNuevo(d) {
+        var donde = d.enVentana ? 'en otra ventana independiente' : 'en una pestaña aparte';
+        var quien = d.etiqueta ? d.etiqueta + ', ' : '';
+        var actual = d.cantLineas > 0
+            ? 'Este (' + quien + textoLineas(d.cantLineas) + ') sigue abierto acá con lo que cargaste.'
+            : 'Este sigue abierto acá.';
+        return {
+            titulo: 'Vas a abrir otro ' + d.singular + ' nuevo',
+            mensajes: [
+                'Se abre ' + donde + ', vacío. ' + actual,
+                'Son dos cargas distintas: guardá cada una por separado.'
+            ]
+        };
+    }
+
+    // API de pagina para el boton «Otro nuevo» de la barra (pantalla-trabajo.js). Muestra el aviso y resuelve {url, enVentana} si el usuario
+    // elige «Abrir otro»; null si cancela o si esta pantalla no es un Nuevo activo que sepa abrir otro (edicion, ya cedido, sin url).
+    // El que llama abre la pestaña/ventana: ahi viven el tamaño y el nombre de las ventanas.
+    function pedirOtroNuevo() {
+        var datos = null;
+        for (var i = 0; i < instancias.length && !datos; i++) {
+            datos = instancias[i].datosOtroNuevo ? instancias[i].datosOtroNuevo() : null;
+        }
+        if (!datos) return Promise.resolve(null);
+        if (!window.Swal || typeof window.Swal.fire !== 'function') {
+            console.warn('[DocumentoAbierto] SweetAlert no disponible, no se puede avisar de «Otro nuevo»');
+            return Promise.resolve(null);
+        }
+        var enVentana = document.documentElement.classList.contains('modo-ventana') && (window.name || '').indexOf(PREFIJO_FRAME_PANEL) !== 0;
+        var textos = textosOtroNuevo({ singular: datos.singular, cantLineas: datos.cantLineas, etiqueta: datos.etiqueta, enVentana: enVentana });
+        var contenido = document.createElement('div');
+        contenido.style.cssText = 'text-align:left;font-size:0.9rem;';
+        textos.mensajes.forEach(function (texto) {
+            var p = document.createElement('p');
+            p.textContent = texto;   // la etiqueta sale de campos de la pantalla: siempre textContent
+            contenido.appendChild(p);
+        });
+        return window.Swal.fire({
+            icon: 'warning',
+            title: textos.titulo,
+            html: contenido,
+            showCancelButton: true,
+            confirmButtonText: 'Abrir otro',
+            cancelButtonText: 'Cancelar'
+            // Sin focusCancel: swal-single-confirm.js (regla global del sistema, 2026-09-10) hace que Enter confirme todo aviso con boton OK
+            // sin importar donde este el foco, asi que no serviria para que Enter no abra.
+        }).then(function (r) {
+            return r.isConfirmed ? { url: urlConMarcaOtroNuevo(datos.url), enVentana: enVentana } : null;
+        });
     }
 
     // Convierte una foto (ver instantanea) en un traspaso listo para cargar: guarda su paquete bajo una clave NUEVA (vigencia de 10 minutos desde ahora) y
@@ -685,7 +756,16 @@
             var paquete = paqueteDelNuevo();
             return paquete === null || paquete === undefined ? null : { modulo: modulo, idUsuario: idUsuario, grupo: grupo, paquete: paquete };
         }
-        instancias.push({ prepararTraspaso: prepararTraspasoPropio, instantanea: instantaneaPropia });
+        // Datos para «Otro nuevo» (ver pedirOtroNuevo): solo un Nuevo activo. cfg.urlNuevo() (opcional) arma la URL con el estado actual de la pantalla
+        // (Stock: la accion elegida, que se cambia sin tocar la URL); si no esta, urls.nuevo.
+        function datosOtroNuevoPropio() {
+            if (cedido || !estado || estado.tipo !== 'nuevo') return null;
+            var url = typeof cfg.urlNuevo === 'function' ? cfg.urlNuevo() : urls.nuevo;
+            if (!url) return null;
+            var r = resumenPropio();
+            return { url: url, singular: singular, cantLineas: r.cantLineas || 0, etiqueta: r.etiqueta || '' };
+        }
+        instancias.push({ prepararTraspaso: prepararTraspasoPropio, instantanea: instantaneaPropia, datosOtroNuevo: datosOtroNuevoPropio });
 
         // Aplica el traspaso que llego por la URL (ya leido). true si se aplico.
         function aplicarTraspasoRecibido(traspaso) {
@@ -1245,5 +1325,5 @@
         };
     }
 
-    window.DocumentoAbierto = { crear: crear, vistaPrevia: vistaPrevia, formatoKg: formatoKg, prepararTraspaso: prepararTraspaso, instantanea: instantanea, crearTraspasoDeFoto: crearTraspasoDeFoto, registrarTraspasoFormulario: registrarTraspasoFormulario, registrarTraspaso: registrarTraspaso, _separarAbiertos: separarAbiertos };
+    window.DocumentoAbierto = { crear: crear, vistaPrevia: vistaPrevia, formatoKg: formatoKg, prepararTraspaso: prepararTraspaso, instantanea: instantanea, crearTraspasoDeFoto: crearTraspasoDeFoto, registrarTraspasoFormulario: registrarTraspasoFormulario, registrarTraspaso: registrarTraspaso, pedirOtroNuevo: pedirOtroNuevo, _separarAbiertos: separarAbiertos, _textosOtroNuevo: textosOtroNuevo, _urlConMarcaOtroNuevo: urlConMarcaOtroNuevo };
 })(window, document);

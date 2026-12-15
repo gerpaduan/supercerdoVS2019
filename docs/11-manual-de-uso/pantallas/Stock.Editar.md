@@ -5,7 +5,7 @@ rol: usuario
 modulo: Stock
 orden: 2
 permiso: Stock.AddOrEditStock para guardar (PENDIENTE: en WebCore el chequeo de abrir la pantalla está omitido, ver TODO en StockController)
-revisada: 2026-12-12
+revisada: 2026-12-15
 alias: Stock.Nuevo
 ---
 ## Para qué sirve
@@ -93,6 +93,7 @@ Si en esta computadora y en este navegador ya tenés un movimiento de stock abie
 - Si el otro nuevo está **vacío** (sin líneas), se **cierra solo, sin preguntar**, y ves el aviso «Cerré el movimiento de stock nuevo vacío que tenías abierto». Ojo: si solo tenía datos de cabecera sin líneas, eso se pierde.
 - Una carga abierta **dentro del POS** no se cierra sola: se vuelve a ella con el botón amarillo «… en curso» de la barra del POS.
 - Si abrís la pantalla con **Abrir en ventana**, la ventana nueva no te avisa de la pestaña de origen (que vuelve al listado). Un F5 de la ventana vuelve a chequear como siempre.
+- **«Otro stock nuevo» (2026-12-15):** en una carga **nueva**, arriba a la derecha (antes de «… sin guardar»; con menos de 1200 px, solo el icono **＋**), el botón verde abre **otro movimiento de stock nuevo y vacío, con la misma acción que tenés elegida, sin cerrar este**. Antes muestra el aviso «Vas a abrir otro movimiento de stock nuevo» con **Cancelar** / **Abrir otro**. Desde una pestaña normal se abre en **otra pestaña**; desde una ventana independiente o la app instalada, en **otra ventana independiente**. La pantalla nueva **no te avisa** de la primera ni la cierra: son dos cargas distintas y se guardan por separado. No aparece al ver o modificar un registro guardado ni dentro del POS. Un F5 de la pantalla nueva vuelve a chequear como siempre.
 - Si el aviso aparece y **parece que no hay nada abierto**, casi siempre es una carga minimizada del POS, una ventana o app instalada que no estás mirando, o una pestaña que el navegador restauró al abrirse; la fila te dice cuál. Una fila **«Una pestaña que no responde»** es una pestaña que el navegador tiene suspendida: buscala entre tus pestañas.
 - **Modificar uno ya guardado:** mirarlo en dos pestañas no avisa; el aviso aparece al tocar **Modificar** si otra pestaña ya lo está modificando (**Traer la modificación a esta pestaña**, **Cargar uno nuevo aparte** o **Volver al listado**). Si cerrás el aviso, queda en solo lectura.
 - Una **pestaña normal** que entrega el trabajo no se puede cerrar desde la pantalla (el navegador no lo permite): vuelve al listado de stock. Solo detecta pestañas del **mismo navegador** de esta computadora.

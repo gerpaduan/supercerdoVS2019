@@ -13,6 +13,17 @@
     display: none;
 }
 
+/* Boton «Otro ... nuevo» (2026-12-15, pantalla-trabajo.js prepararOtroNuevo): visible siempre en las pantallas de alta; por debajo de 1200 px
+   queda solo el icono (el rotulo completo sigue en el tooltip). */
+@media (max-width: 1199.98px) {
+    .pantalla-trabajo .pt-btn-otro-nuevo-texto {
+        display: none;
+    }
+    .pantalla-trabajo .pt-btn-otro-nuevo .fa-plus {
+        margin-right: 0 !important;
+    }
+}
+
 /* Quien opera (2026-11-13, _QuienOpera.cshtml): usuario con sesion y, con la cuenta de produccion, el operador real de la carga. Solo en la ventana
    independiente (html.modo-ventana), que no tiene la barra superior con el nombre del usuario. Va en la barra de la pantalla, entre Volver y los botones de
    la derecha; si no entra, se corta con «...» (el nombre completo queda en el tooltip). */
