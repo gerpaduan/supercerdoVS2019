@@ -39,6 +39,28 @@ namespace WebCore.Models.DTO
         // venta se fuerza a cuenta corriente (FormaPago/EsPagoMixto/Efectivo de arriba se ignoran) y la forma de pago
         // elegida pasa a ser la del cobro.
         public CobroSaldoDto CobroSaldo { get; set; }
+
+        // Cobro con Mercado Pago Point tipeado a mano (2026-12-15, etapa 3): el cajero toco "Ingresé el cobro
+        // manualmente". Opcional: sin esto FinalizarVenta hace exactamente lo de siempre. Con esto, despues de guardar
+        // la venta se registra el cobro manual para la conciliacion (VentasController.Point.cs).
+        public PointManualDto PointManual { get; set; }
+    }
+
+    public class PointManualDto
+    {
+        // Point elegido en el POS cuando se cobro a mano (null: el predeterminado de la PC o el titular de la sucursal).
+        public int? IdPoint { get; set; }
+        // Numero de operacion del ticket del Point, si el cajero lo cargo (cruce exacto en la conciliacion).
+        public string NroOperacion { get; set; }
+        // Orden que habia quedado pendiente en el Point: se cancela al registrar el cobro manual.
+        public int? IdCobroPendiente { get; set; }
+    }
+
+    // Pedido del POS para cobrar con el Point: la misma venta que FinalizarVenta y el Point elegido.
+    public class CrearCobroPointRequest
+    {
+        public FinalizarVentaRequest Venta { get; set; }
+        public int IdPoint { get; set; }
     }
 
     // Datos del cobro junto con la venta. El servidor valida todo (Negocio.CobroJuntoVenta) y, con PagaTodo,

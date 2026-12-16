@@ -896,6 +896,8 @@ function finalizarVenta(data) {
         // Con esto formaPago/esPagoMixto/efectivo de arriba son los de la venta (Cta. Cte., sin mixto).
         cobroSaldo: data.cobroSaldo || null
     };
+    // Cobro con Mercado Pago Point tipeado a mano ("Ingresé el cobro manualmente", pos-point.js): solo en ese caso viaja.
+    if (data.pointManual) payload.pointManual = data.pointManual;
 
     // El filtro global de antiforgery (Web/Filters/ValidateAppAntiForgeryTokenAttribute.cs) exige el token
     // en el form o en el header RequestVerificationToken. Como este POST manda JSON crudo, Request.Form
@@ -905,15 +907,9 @@ function finalizarVenta(data) {
         || document.querySelector('input[name="__RequestVerificationToken"]')?.value
         || '';
 
-    $.ajax({
-        url: payload.idVenta > 0 ? api.venta.modificar : api.venta.finalizar,
-        type: 'POST',
-        contentType: 'application/json',
-        dataType: 'json', // 🔥 CLAVE
-        headers: { RequestVerificationToken: tokenAntiForgeryFinalizar },
-        data: JSON.stringify(payload),
-
-        success: function (resp) {
+    // Respuesta de "guardar venta". Con nombre (2026-12-15) porque tambien la usa el cobro con Point: venta aprobada en el
+    // Point (la creo el servidor) o venta rechazada antes de mandar el cobro.
+    const manejarRespuestaFinalizar = function (resp) {
 
             // La venta pertenece a una caja YA CERRADA y el cambio la deja inconsistente: el servidor pide confirmar
             // (no guardo nada). Se libera el estado "en proceso" y, si el usuario confirma, se reenvia con el flag.
@@ -1050,15 +1046,18 @@ function finalizarVenta(data) {
             $fp.find(':focus').trigger('blur');
             if (document.activeElement) document.activeElement.blur();
 
-            // 2) Cuando el modal terminó de ocultarse, recién ahí abrimos PostVenta
-            $fp.one('hidden.bs.modal', function () {
+            // 2) Cuando el modal terminó de ocultarse, recién ahí abrimos PostVenta. Si ya estaba oculto (cobro con
+            //    Point: el modal de forma de pago se cerro al abrir el del Point) se sigue enseguida.
+            const siguientePasoVenta = function () {
                 if (requiereFacturaAutomatica && window.VentasFacturaModal && typeof window.VentasFacturaModal.abrir === 'function') {
                     window.VentasFacturaModal.abrir(ventaId, { facturaObligatoria: true });
                     return;
                 }
 
                 window.mostrarModalPostVenta(ventaId, tel);
-            });
+            };
+            if ($fp.hasClass('show')) $fp.one('hidden.bs.modal', siguientePasoVenta);
+            else siguientePasoVenta();
 
             // La venta quedo en Cta. Cte. pero el cobro no se pudo registrar: se avisa para que el cajero lo cargue por
             // F2 (Cuenta corriente). Se muestra al cerrarse el modal de forma de pago, encima del post-venta.
@@ -1077,7 +1076,41 @@ function finalizarVenta(data) {
             $fp.modal('hide');
 
             hayVentaEnCurso = false;
-        },
+    };
+
+    // Mercado Pago Point (etapa 3, 2026-12-15): con Points habilitados en la sucursal y forma Debito/Credito/Qr, la venta
+    // NO se guarda aca: se cobra con el Point (pos-point.js) y la crea el servidor cuando el pago se aprueba. Sin Points
+    // (window.POSPoint no cargado o sin ninguno habilitado) sigue exactamente como siempre.
+    if (!data.pointManual && !data.omitirPostVenta && window.POSPoint && window.POSPoint.aplica(payload)) {
+        window.POSPoint.cobrar(payload, data, {
+            alAprobar: function (resp) { manejarRespuestaFinalizar(resp); },
+            // No se cobro (o se vuelve a formas de pago): se libera como en cualquier rechazo; el carrito queda intacto.
+            liberar: function () {
+                window.POSFinalizandoVenta = false;
+                window.POSVentaFinalizada = false;
+                setEstadoVentaEnProceso(false);
+                window.POSGuard?.endAction('venta:finalizar');
+            },
+            rechazo: function (resp) {
+                $('#modalFormaPago').modal('show');
+                manejarRespuestaFinalizar(resp);
+            },
+            guardarManual: function (pointManual) {
+                finalizarVenta(Object.assign({}, data, { pointManual: pointManual }));
+            }
+        });
+        return;
+    }
+
+    $.ajax({
+        url: payload.idVenta > 0 ? api.venta.modificar : api.venta.finalizar,
+        type: 'POST',
+        contentType: 'application/json',
+        dataType: 'json', // 🔥 CLAVE
+        headers: { RequestVerificationToken: tokenAntiForgeryFinalizar },
+        data: JSON.stringify(payload),
+
+        success: manejarRespuestaFinalizar,
 
         error: function (xhr) {
             // POS sin conexion (2026-11-27): si Finalizar no llego al servidor (sin red o proxy caido) y la PC esta preparada,

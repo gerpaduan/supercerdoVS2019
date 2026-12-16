@@ -213,6 +213,58 @@ namespace WebCore.Infrastructure
             return new Negocio.TitularFiscal(new DatosPostgres.TitularFiscalPg(PgConnString, empresa.IdEmpresa));
         }
 
+        // Mercado Pago Point por titular (2026-12-15, ver docs/03-modulos/mercadopago-point.md). Solo Postgres: en SQL Server
+        // devuelven null y la seccion "Cobros con tarjeta" informa que no esta disponible.
+        public static Contratos.IMpCuentaRepository CrearMpCuentaRepository(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) return null;
+
+            return new DatosPostgres.MpCuentaPg(PgConnString, empresa.IdEmpresa);
+        }
+
+        // Repositorio del job diario de renovacion: cruza empresas con el rol restringido carnisys_mp_tokens_job.
+        public static Contratos.IMpCuentaJobRepository CrearMpCuentaJobRepository()
+        {
+            if (!UsarPostgres) return null;
+
+            return new DatosPostgres.MpCuentaJobPg(PgConnString);
+        }
+
+        // Points, sucursales de Mercado Pago y cobros (etapa 2, 2026-12-15). Solo Postgres.
+        public static Contratos.IMpPointRepository CrearMpPointRepository(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) return null;
+
+            return new DatosPostgres.MpPointPg(PgConnString, empresa.IdEmpresa);
+        }
+
+        public static Contratos.IMpCobroRepository CrearMpCobroRepository(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) return null;
+
+            return new DatosPostgres.MpCobroPg(PgConnString, empresa.IdEmpresa);
+        }
+
+        // Mercado Pago Point, etapa 3 (cobro desde el POS). Solo Postgres: en SQL Server devuelven null y el POS no
+        // ofrece Points (camino de siempre).
+        public static Contratos.IMpPosConfigRepository CrearMpPosConfigRepository(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) return null;
+            return new DatosPostgres.MpPosConfigPg(PgConnString, empresa.IdEmpresa);
+        }
+
+        public static Contratos.IMpWebhookEventoRepository CrearMpWebhookEventoRepository()
+        {
+            if (!UsarPostgres) return null;
+            return new DatosPostgres.MpWebhookEventoPg(PgConnString);
+        }
+
+        public static Contratos.IMpConciliacionRepository CrearMpConciliacionRepository(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) return null;
+            return new DatosPostgres.MpConciliacionPg(PgConnString, empresa.IdEmpresa);
+        }
+
         // Comprobantes del proveedor (factura, nota de credito/debito) y titular propio de las compras (2026-11-09, ver
         // docs/DECISIONS.md). Solo Postgres: en SQL Server devuelve null y las pantallas no muestran nada de esto.
         public static Negocio.ComprobanteCompra CrearComprobanteCompra(IEmpresaContext empresa)

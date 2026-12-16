@@ -1,0 +1,221 @@
+@model WebCore.Models.MercadoPagoCobrosVm
+@using WebCore.Models
+@{
+    ViewBag.Title = "Cobros con Mercado Pago";
+    var es = new System.Globalization.CultureInfo("es-AR");
+    // Fechas guardadas en UTC; el contenedor corre con TZ de Argentina (mismo criterio que MercadoPago/Index).
+    string Fecha(DateTime? utc) => utc.HasValue ? DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM HH:mm", es) : "";
+    string Nombre(Dictionary<int, string> d, int? id) => id.HasValue && d.TryGetValue(id.Value, out var n) ? n : (id.HasValue ? "#" + id : "");
+    string volver = Context.Request.Path + Context.Request.QueryString;
+    string ClaseEstado(string? e) => e switch
+    {
+        Entidades.MpCobro.EstadoAprobada => "bg-success",
+        Entidades.MpCobro.EstadoRevisar => "bg-danger",
+        Entidades.MpCobro.EstadoManual => "bg-info text-dark",
+        Entidades.MpCobro.EstadoCreada or Entidades.MpCobro.EstadoEnPoint => "bg-warning text-dark",
+        _ => "bg-secondary"
+    };
+}
+
+@* Configuracion > Cobros con tarjeta > Cobros (Mercado Pago Point, etapa 3, 2026-12-15): cobros hechos desde el POS con
+   Point (y los ingresados a mano), con su historial, y las diferencias de la conciliacion diaria contra Mercado Pago.
+   Ver MercadoPagoCobrosController y docs/03-modulos/mercadopago-point.md. *@
+<div class="container-fluid mpcobros-page">
+
+    @if (TempData["MercadoPagoMensaje"] is string mensajeOk)
+    {
+        <div class="alert alert-success" role="alert">@mensajeOk</div>
+    }
+    @if (TempData["MercadoPagoAviso"] is string mensajeAviso)
+    {
+        <div class="alert alert-warning" role="alert">@mensajeAviso</div>
+    }
+    @if (TempData["MercadoPagoError"] is string mensajeError)
+    {
+        <div class="alert alert-danger" role="alert">@mensajeError</div>
+    }
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+        <h4 class="mb-0">Cobros con Mercado Pago</h4>
+        <a class="btn btn-outline-secondary btn-sm" asp-controller="MercadoPago" asp-action="Index">Cuentas y Points</a>
+    </div>
+
+    @if (!Model.Soportado)
+    {
+        <div class="alert alert-warning">El cobro con Mercado Pago Point requiere la base Postgres. No está disponible en este ambiente.</div>
+    }
+    else
+    {
+        <form method="get" class="card shadow-sm mb-3">
+            <div class="card-body d-flex flex-wrap align-items-end gap-2">
+                <div>
+                    <label class="form-label small mb-0" for="desde">Desde</label>
+                    <input type="date" class="form-control form-control-sm" id="desde" name="desde" value="@Model.Desde.ToString("yyyy-MM-dd")" />
+                </div>
+                <div>
+                    <label class="form-label small mb-0" for="hasta">Hasta</label>
+                    <input type="date" class="form-control form-control-sm" id="hasta" name="hasta" value="@Model.Hasta.ToString("yyyy-MM-dd")" />
+                </div>
+                <div>
+                    <label class="form-label small mb-0" for="idSucursal">Sucursal</label>
+                    <select class="form-select form-select-sm" id="idSucursal" name="idSucursal">
+                        <option value="">Todas</option>
+                        @foreach (var s in Model.Sucursales.OrderBy(x => x.Value))
+                        {
+                            <option value="@s.Key" selected="@(Model.IdSucursal == s.Key)">@s.Value</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-0" for="estado">Estado</label>
+                    <select class="form-select form-select-sm" id="estado" name="estado">
+                        <option value="">Todos</option>
+                        @foreach (var e in new[] { Entidades.MpCobro.EstadoAprobada, Entidades.MpCobro.EstadoRevisar, Entidades.MpCobro.EstadoManual,
+                                                   Entidades.MpCobro.EstadoEnPoint, Entidades.MpCobro.EstadoCancelada, Entidades.MpCobro.EstadoRechazada,
+                                                   Entidades.MpCobro.EstadoVencida, Entidades.MpCobro.EstadoDevuelta })
+                        {
+                            <option value="@e" selected="@(Model.Estado == e)">@MercadoPagoCobrosVm.NombreEstado(e)</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-check ms-1 mb-1">
+                    <input class="form-check-input" type="checkbox" id="revisadas" name="revisadas" value="true" checked="@Model.IncluirRevisadas" />
+                    <label class="form-check-label small" for="revisadas">Mostrar diferencias ya revisadas</label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Buscar</button>
+            </div>
+        </form>
+
+        @* Diferencias de la conciliacion: lo que el admin tiene que mirar. *@
+        <div class="card shadow-sm mb-3">
+            <div class="card-header py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <strong>Diferencias con Mercado Pago</strong>
+                <form method="post" asp-action="Conciliar" class="d-flex align-items-center gap-1">
+                    @Html.AntiForgeryToken()
+                    <label class="small mb-0" for="fechaConciliar">Conciliar el día</label>
+                    <input type="date" class="form-control form-control-sm" id="fechaConciliar" name="fecha" value="@DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd")" max="@DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd")" />
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Conciliar</button>
+                </form>
+            </div>
+            @if (Model.Diferencias.Count == 0)
+            {
+                <div class="card-body text-muted small">No hay diferencias en estas fechas. La conciliación corre sola cada madrugada sobre el día anterior.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Día</th>
+                                <th>Titular</th>
+                                <th>Diferencia</th>
+                                <th>Cobro</th>
+                                <th>Venta</th>
+                                <th class="text-end">Monto MP</th>
+                                <th class="text-end">Monto CarniSys</th>
+                                <th>Detalle</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.Diferencias)
+                            {
+                                <tr>
+                                    <td>@d.Fecha.ToString("dd/MM/yyyy", es)</td>
+                                    <td>@Nombre(Model.Titulares, d.IdTitular)</td>
+                                    <td><span class="badge bg-warning text-dark">@MercadoPagoCobrosVm.NombreDiferencia(d.Tipo)</span></td>
+                                    <td>@if (d.IdCobro.HasValue) { <a asp-action="Detalle" asp-route-id="@d.IdCobro">#@d.IdCobro</a> }</td>
+                                    <td>@(d.IdVenta.HasValue ? "#" + d.IdVenta : "")</td>
+                                    <td class="text-end">@(d.MontoMp?.ToString("C2", es))@if (!string.IsNullOrEmpty(d.PaymentIdMp)) { <div class="text-muted small">Pago @d.PaymentIdMp</div> }</td>
+                                    <td class="text-end">@(d.MontoCarniSys?.ToString("C2", es))</td>
+                                    <td class="small">@d.Detalle</td>
+                                    <td class="text-end">
+                                        @if (d.RevisadoUtc.HasValue)
+                                        {
+                                            <span class="text-muted small">Revisada @Fecha(d.RevisadoUtc)</span>
+                                        }
+                                        else
+                                        {
+                                            <form method="post" asp-action="MarcarRevisado" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@d.Id" />
+                                                <input type="hidden" name="volver" value="@volver" />
+                                                <button type="submit" class="btn btn-outline-success btn-sm">Revisada</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header py-2"><strong>Cobros</strong> <span class="text-muted small">(@Model.Cobros.Count)</span></div>
+            @if (Model.Cobros.Count == 0)
+            {
+                <div class="card-body text-muted small">No hay cobros con Mercado Pago en estas fechas.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Fecha</th>
+                                <th>Sucursal</th>
+                                <th>Titular</th>
+                                <th>Point</th>
+                                <th>Forma</th>
+                                <th class="text-end">Monto</th>
+                                <th>Estado</th>
+                                <th>Venta</th>
+                                <th>Conciliación</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in Model.Cobros)
+                            {
+                                <tr>
+                                    <td><a asp-action="Detalle" asp-route-id="@c.Id">#@c.Id</a></td>
+                                    <td>@Fecha(c.CreadoUtc)</td>
+                                    <td>@Nombre(Model.Sucursales, c.IdSucursal)</td>
+                                    <td>@Nombre(Model.Titulares, c.IdTitular)</td>
+                                    <td>@(c.IdPoint.HasValue ? Nombre(Model.Points, c.IdPoint) : "—")</td>
+                                    <td>@c.FormaPago</td>
+                                    <td class="text-end">@c.Monto.ToString("C2", es)</td>
+                                    <td>
+                                        <span class="badge @ClaseEstado(c.Estado)">@MercadoPagoCobrosVm.NombreEstado(c.Estado)</span>
+                                        @if (!string.IsNullOrEmpty(c.ErrorVenta) && !c.IdVenta.HasValue)
+                                        {
+                                            <span class="badge bg-danger">Sin venta</span>
+                                        }
+                                    </td>
+                                    <td>@(c.IdVenta.HasValue ? "#" + c.IdVenta : "")</td>
+                                    <td>@MercadoPagoCobrosVm.NombreConciliacion(c.Conciliacion)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .mpcobros-page { font-size: .9rem; }
+    .mpcobros-page .card-body { padding: .7rem 1rem; }
+    .mpcobros-page .card-header { font-size: .86rem; }
+    .mpcobros-page .table { font-size: .82rem; }
+    .mpcobros-page .table th, .mpcobros-page .table td { padding: .4rem .55rem; line-height: 1.15; vertical-align: middle; }
+    .mpcobros-page .table thead th { font-size: .7rem !important; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+    .mpcobros-page .btn { font-size: .78rem; padding: .23rem .5rem; }
+    .mpcobros-page .form-control-sm, .mpcobros-page .form-select-sm { font-size: .8rem; }
+    .mpcobros-page .badge { font-size: .7rem; }
+    .mpcobros-page .alert, .mpcobros-page .small, .mpcobros-page .text-muted { font-size: .8rem !important; }
+</style>

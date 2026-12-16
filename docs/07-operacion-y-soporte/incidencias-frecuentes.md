@@ -729,3 +729,8 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - **Sintoma**: el deploy no termina; `robocopy` sigue corriendo y `C:\WebCore\WebCore.dll` conserva el hash viejo. `WebCoreApp` figura Running y `127.0.0.1:5250/Login` responde 200 aunque el script ya "paro" la app.
 - **Causa**: `Disable-ScheduledTask WebCoreAppWatchdog` no detiene una instancia del watchdog que ya esta corriendo; esa instancia relanza `WebCore.exe` despues de que el script lo mato. Con el exe vivo hay DLL bloqueadas y robocopy (por defecto `/R:1000000 /W:30`) reintenta para siempre.
 - **Fix**: por SSH, `Stop-ScheduledTask WebCoreAppWatchdog`, `Stop-ScheduledTask WebCoreApp` y `Get-Process WebCore | Stop-Process -Force`; robocopy copia en el siguiente reintento. Para la proxima vez: parar tambien la instancia del watchdog, matar el proceso, y correr robocopy con `/R:2 /W:5` para que falle rapido en vez de colgarse.
+
+## Mercado Pago: "El Point tiene un cobro en curso" o "está haciendo una prueba de $1" y no se libera (2026-12-16)
+
+- **Causa**: una prueba de $1 quedó abierta porque se salió de la pantalla antes de que terminara; solo esa pantalla la cerraba.
+- **Solución**: corregido antes de publicar la función. Pasados unos 3 minutos, el siguiente **Probar $1** o cobro en ese Point la cierra solo.

@@ -225,6 +225,30 @@
                         El punto de venta del titular principal es el que define el administrador del sistema para la sucursal.
                     </div>
                 }
+                @* Mercado Pago Point (etapa 3, 2026-12-15): solo si la empresa tiene Points cargados. *@
+                @if (bloque.PermitirPointsOtrosTitulares.HasValue)
+                {
+                    <hr class="my-2" />
+                    <form asp-controller="Sucursal" asp-action="GuardarPointsOtrosTitulares" method="post" id="formPointsOtrosTitulares" class="d-flex flex-wrap align-items-center gap-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="idSucursal" value="@Model.IdSucursal" />
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="chkPointsOtrosTitulares" name="permitir" value="true"
+                                   checked="@(bloque.PermitirPointsOtrosTitulares.Value ? "checked" : null)"
+                                   disabled="@(Model.PuedeAdministrar ? null : "disabled")" />
+                            <label class="form-check-label" for="chkPointsOtrosTitulares">Permitir cobrar con Points de otros titulares</label>
+                        </div>
+                        @* Despues de la casilla: el binder toma el primer valor ("true" si esta tildada, si no este). *@
+                        <input type="hidden" name="permitir" value="false" />
+                        @if (Model.PuedeAdministrar)
+                        {
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Guardar</button>
+                        }
+                    </form>
+                    <div class="text-muted small mt-1">
+                        Apagada (lo normal), el punto de venta solo ofrece los Points del titular de esta sucursal. Prendida, también los de otros titulares: la factura se preselecciona a nombre del dueño del Point, y solo si ese titular puede facturar en esta sucursal.
+                    </div>
+                }
             </div>
         </div>
     }

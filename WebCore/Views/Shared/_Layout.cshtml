@@ -1,6 +1,7 @@
 ﻿@using System.Linq
 @inject WebCore.Services.IUsuarioSesionService Sesion
 @inject WebCore.Services.IPadronPlataforma PadronPlataforma
+@inject ILogger<WebCore.Services.MercadoPago.MpTokenService> MpLogger
 @{
     // Sidebar + identidad visual (2026-09-05, ver docs/DECISIONS.md "UI de WebCore igual al
     // clasico"): porta la estructura real de Web/Views/Shared/_LayoutBase.cshtml (mismos nombres
@@ -48,13 +49,13 @@
     bool enStock = controller == "Stock" || controller == "Reposicion" || controller == "Pedidos" || controller == "AnalisisFaltante";
     bool enEmpleados = controller == "Empleados" || controller == "Jornadas" || controller == "Liquidaciones";
     bool enPuntosExpendio = controller == "PuntosExpendio";
-    bool enFinanzas = controller == "Finanzas";
+    bool enFinanzas = controller == "Finanzas" || controller == "MercadoPagoCobros";
     // "Pagos" queda activo tambien al abrir un pago desde ese listado (AddOrEditPago con returnUrl a /Finanzas/Pagos).
     string returnUrlActual = Context.Request.Query["returnUrl"].ToString();
     bool enPagos = enFinanzas && (action == "Pagos"
         || (action == "AddOrEditPago" && returnUrlActual.StartsWith(Context.Request.PathBase + "/Finanzas/Pagos", StringComparison.OrdinalIgnoreCase)));
     bool enConfiguracion = controller == "Usuarios" || controller == "AuditoriaLogin" || controller == "RegistrosEliminados" || controller == "Parametros"
-        || controller == "Empresa" || controller == "Sucursal" || controller == "DispositivosSeguros" || controller == "CertificadoArca" || controller == "TitularesFiscales"
+        || controller == "Empresa" || controller == "Sucursal" || controller == "DispositivosSeguros" || controller == "CertificadoArca" || controller == "TitularesFiscales" || controller == "MercadoPago" || controller == "MercadoPagoPoints" || controller == "MercadoPagoAsistente"
         || (controller == "Home" && action == "Utilidades");
     bool enAdministracionSistema = controller == "SystemAdministration" || controller == "PadronPlataforma";
 
@@ -728,6 +729,12 @@
                     <div class="collapse-inner rounded">
                         <a class="collapse-item @(enFinanzas && (action == "CtasCtes" || action == "CtaCtePersona") ? "active" : "")" href="@Url.Action("CtasCtes", "Finanzas")">Cuentas Corrientes</a>
                         <a class="collapse-item @(enPagos ? "active" : "")" href="@Url.Action("Pagos", "Finanzas")">Pagos</a>
+                        @* Control diario de Mercado Pago (2026-12-16): cobros y conciliacion. Solo admin y Postgres, como su controller.
+                           Las cuentas y los Points siguen en Configuracion > Cobros con tarjeta. *@
+                        @if (esAdmin && WebCore.Infrastructure.NegocioFactory.UsarPostgres)
+                        {
+                            <a class="collapse-item @(controller == "MercadoPagoCobros" ? "active" : "")" href="@Url.Action("Index", "MercadoPagoCobros")">Cobros Mercado Pago</a>
+                        }
                         <a class="collapse-item @(enFinanzas && action == "Cheques" ? "active" : "")" href="@Url.Action("Cheques", "Finanzas")">Cheques</a>
                     </div>
                 </div>
@@ -787,6 +794,8 @@
                                 @if (esAdmin)
                                 {
                                     <a class="collapse-item @(controller == "TitularesFiscales" ? "active" : "")" href="@Url.Action("Index", "TitularesFiscales")">Titulares de facturación</a>
+                                    @* Mercado Pago Point por titular (2026-12-15): aviso si alguna cuenta quedo vencida (cacheado, ver Helpers/MpAvisoMenu). *@
+                                    <a class="collapse-item @(controller == "MercadoPago" || controller == "MercadoPagoPoints" || controller == "MercadoPagoAsistente" ? "active" : "")" href="@Url.Action("Index", "MercadoPago")">Cobros con tarjeta@(WebCore.Helpers.MpAvisoMenu.HayCuentaVencida(Sesion.Empresa, MpLogger) ? " ⚠" : "")</a>
                                 }
                             }
                             <a class="collapse-item @(controller == "CodigosBarra" ? "active" : "")" href="@Url.Action("Index", "CodigosBarra")">Codigos de barra</a>

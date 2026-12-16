@@ -36,6 +36,13 @@ services:
       # La app asume es-AR en toda la UI (moneda, decimales con coma, fechas dd/MM/yyyy).
       LANG: es_AR.UTF-8
       LC_ALL: es_AR.UTF-8
+    # Mercado Pago Point (2026-12-15, ver docs/03-modulos/mercadopago-point.md): credenciales de la aplicacion y clave de
+    # cifrado de tokens (MERCADOPAGO_*) en /srv/carnisys/mercadopago.env, chmod 600. Archivo APARTE del .env de la stack
+    # para que el contenedor web no reciba POSTGRES_PASSWORD. required: false -> sin el archivo la web arranca igual y la
+    # pantalla "Cobros con tarjeta" informa que falta configurar (Compose >= 2.24; la VPS tiene v5.8).
+    env_file:
+      - path: ./mercadopago.env
+        required: false
     volumes:
       # Config real (base + SMTP): el archivo que System.Configuration lee en runtime es
       # WebCore.dll.config, no App.config (bug real documentado en despliegue-y-publicacion.md).

@@ -1,0 +1,381 @@
+@model WebCore.Models.MercadoPagoPointsVm
+@using WebCore.Services.MercadoPago
+@{
+    var es = new System.Globalization.CultureInfo("es-AR");
+    // Fechas guardadas en UTC; el contenedor corre con TZ de Argentina (mismo criterio que MercadoPago/Index).
+    string Fecha(DateTime? utc) => utc.HasValue ? DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM/yyyy HH:mm", es) : "";
+    var sucursalesConTienda = Model.Sucursales.Where(s => s.Tienda != null).ToList();
+}
+
+@* Configuracion > Cobros con tarjeta > Points de un titular (Mercado Pago Point por titular, etapa 2, 2026-12-15).
+   Ver MercadoPagoPointsController, Services/MercadoPago/MpPointsService y docs/03-modulos/mercadopago-point.md. *@
+<div class="container-fluid mercadopago-points-page">
+
+    @if (TempData["MercadoPagoMensaje"] is string mensajeOk)
+    {
+        <div class="alert alert-success" role="alert">@mensajeOk</div>
+    }
+    @if (TempData["MercadoPagoError"] is string mensajeError)
+    {
+        <div class="alert alert-danger" role="alert">@mensajeError</div>
+    }
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+        <div>
+            <h4 class="mb-0">Points de @Model.NombreTitular</h4>
+            <div class="text-muted small">CUIT @Model.Cuit · Cuenta de Mercado Pago: @(Model.Cuenta?.NombreCuenta ?? Model.Cuenta?.MpUserId ?? "sin conectar")</div>
+        </div>
+        <div class="d-flex gap-1">
+            <a class="btn btn-outline-primary btn-sm" asp-controller="MercadoPagoAsistente" asp-action="Paso" asp-route-idTitular="@Model.IdTitular">Asistente paso a paso</a>
+            <a class="btn btn-outline-secondary btn-sm" asp-controller="MercadoPago" asp-action="Index">Volver a Cobros con tarjeta</a>
+        </div>
+    </div>
+
+    @Html.AntiForgeryToken()
+
+    @if (!Model.CuentaUsable)
+    {
+        <div class="alert alert-warning py-2">
+            La cuenta de Mercado Pago de este titular no está conectada o hay que volver a conectarla.
+            Conectala desde <a asp-controller="MercadoPago" asp-action="Index">Cobros con tarjeta</a> para poder cargar y usar sus Points.
+        </div>
+    }
+
+    @* ---------------------------------------------------------------- prueba de $1 en curso *@
+    @await Html.PartialAsync("~/Views/MercadoPagoPoints/_PruebaPoint.cshtml")
+
+    @* ---------------------------------------------------------------- sucursales de Mercado Pago *@
+    <div class="card shadow-sm mb-3">
+        <div class="card-body pb-1">
+            <div class="fw-semibold">Sucursales en Mercado Pago</div>
+            <p class="text-muted small mb-2">
+                Mercado Pago exige que cada Point esté en una <strong>sucursal</strong> y una <strong>caja</strong> de la cuenta del titular.
+                Si el Point ya lo configuraste con la app de Mercado Pago, no hace falta crear nada acá: buscalo más abajo.
+            </p>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Sucursal</th><th>En Mercado Pago</th><th style="width:220px;"></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Sucursales)
+                    {
+                        <tr>
+                            <td>@s.Nombre</td>
+                            <td>
+                                @if (s.Tienda != null)
+                                {
+                                    <span class="badge bg-success">Creada</span>
+                                    <span class="small text-muted ms-1">@s.Tienda.Calle @s.Tienda.Numero, @s.Tienda.Ciudad</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Sin crear desde CarniSys</span>
+                                }
+                            </td>
+                            <td>
+                                @if (s.Tienda == null && Model.CuentaUsable)
+                                {
+                                    <a class="btn btn-sm btn-outline-primary" asp-action="Tienda" asp-route-idTitular="@Model.IdTitular" asp-route-idSucursal="@s.IdSucursal">Crear en Mercado Pago</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @* ---------------------------------------------------------------- Points cargados *@
+    <div class="card shadow-sm mb-3">
+        <div class="card-body pb-1"><div class="fw-semibold">Points de este titular</div></div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Point</th>
+                        <th>Sucursal</th>
+                        <th>Estado</th>
+                        <th>Última prueba</th>
+                        <th style="width:330px;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Points)
+                    {
+                        <tr id="point-@p.Id">
+                            <td>
+                                <div class="fw-semibold">@p.Alias</div>
+                                <div class="text-muted small">@(p.TerminalIdMp ?? "Aparato sin vincular")</div>
+                            </td>
+                            <td>@Model.NombreSucursal(p.IdSucursal)</td>
+                            <td>
+                                @if (string.IsNullOrEmpty(p.PosIdMp))
+                                {
+                                    <span class="badge bg-warning text-dark">Falta la caja</span>
+                                }
+                                else if (!p.Vinculado)
+                                {
+                                    <span class="badge bg-warning text-dark">Falta vincular el aparato</span>
+                                }
+                                else if (p.Activo)
+                                {
+                                    <span class="badge bg-success">Activo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-dark border">Inactivo</span>
+                                }
+                                @if (p.Vinculado && !p.EnModoPdv)
+                                {
+                                    <div class="small text-muted mt-1">Modo @(p.ModoOperacion ?? "desconocido"): al activarlo pasa a modo integrado.</div>
+                                }
+                            </td>
+                            <td class="small">
+                                @if (p.UltimaPruebaUtc.HasValue)
+                                {
+                                    <div>@Fecha(p.UltimaPruebaUtc)</div>
+                                    <div class="text-muted">@p.UltimaPruebaResultado</div>
+                                }
+                            </td>
+                            <td>
+                                @if (string.IsNullOrEmpty(p.PosIdMp) && !string.IsNullOrEmpty(p.StoreIdMp))
+                                {
+                                    <form asp-action="CrearCaja" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idPoint" value="@p.Id" />
+                                        <button type="submit" class="btn btn-sm btn-primary mb-1">Crear caja</button>
+                                    </form>
+                                }
+                                @if (!string.IsNullOrEmpty(p.PosIdMp) && !p.Vinculado)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary mb-1" data-bs-toggle="collapse" data-bs-target="#vincular-@p.Id">Cómo vincular</button>
+                                    <form asp-action="BuscarVinculado" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idPoint" value="@p.Id" />
+                                        <button type="submit" class="btn btn-sm btn-primary mb-1">Ya lo vinculé: buscar</button>
+                                    </form>
+                                }
+                                @if (p.Vinculado && !p.Activo && Model.CuentaUsable)
+                                {
+                                    <form asp-action="Activar" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idPoint" value="@p.Id" />
+                                        <button type="submit" class="btn btn-sm btn-success mb-1">Activar</button>
+                                    </form>
+                                }
+                                @if (p.Vinculado && p.EnModoPdv && Model.CuentaUsable)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-primary mb-1 mp-probar" data-point="@p.Id" data-alias="@p.Alias">Probar $1</button>
+                                }
+                                @if (p.Activo)
+                                {
+                                    <form asp-action="Desactivar" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idPoint" value="@p.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary mb-1">Desactivar</button>
+                                    </form>
+                                }
+                                <button type="button" class="btn btn-sm btn-outline-secondary mb-1" data-bs-toggle="collapse" data-bs-target="#editar-@p.Id">Editar</button>
+                                <form asp-action="Eliminar" method="post" class="d-inline"
+                                      onsubmit="return confirm('¿Quitar el Point @(System.Web.HttpUtility.JavaScriptStringEncode(p.Alias)) de CarniSys?\n\nEn Mercado Pago sigue igual. Si ya cobró algo, queda desactivado en lugar de borrarse.');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="idPoint" value="@p.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger mb-1">Quitar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        @if (!string.IsNullOrEmpty(p.PosIdMp) && !p.Vinculado)
+                        {
+                            <tr class="collapse" id="vincular-@p.Id">
+                                <td colspan="5" class="bg-light small">
+                                    <div class="fw-semibold mb-1">Vinculá el aparato con la app de Mercado Pago (desde el celular)</div>
+                                    <ol class="mb-1">
+                                        <li>Prendé el Point. Te pide iniciar sesión.</li>
+                                        <li>Con la app de Mercado Pago de la cuenta de <strong>@Model.NombreTitular</strong>, escaneá el código QR que muestra el Point.</li>
+                                        <li>Elegí la sucursal <strong>@Model.NombreSucursal(p.IdSucursal)</strong> y la caja <strong>@WebCore.Services.MercadoPago.MpPointsService.NombreCaja(p.Alias)</strong>.</li>
+                                        <li>Confirmá la dirección.</li>
+                                        <li>Poné la clave de la terminal.</li>
+                                    </ol>
+                                    Cuando termines, tocá <em>Ya lo vinculé: buscar</em>.
+                                </td>
+                            </tr>
+                        }
+                        <tr class="collapse" id="editar-@p.Id">
+                            <td colspan="5" class="bg-light">
+                                <form asp-action="Guardar" method="post" class="row g-2 align-items-end mp-form-editar"
+                                      data-sucursal="@p.IdSucursal" data-alias="@p.Alias">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="idPoint" value="@p.Id" />
+                                    <div class="col-sm-4">
+                                        <label class="form-label small mb-0" for="alias-@p.Id">Nombre</label>
+                                        <input class="form-control form-control-sm" id="alias-@p.Id" name="alias" value="@p.Alias" maxlength="60" required />
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <label class="form-label small mb-0" for="suc-@p.Id">Sucursal</label>
+                                        <select class="form-select form-select-sm" id="suc-@p.Id" name="idSucursal">
+                                            @foreach (var s in Model.Sucursales)
+                                            {
+                                                <option value="@s.IdSucursal" selected="@(p.IdSucursal == s.IdSucursal)">@s.Nombre@(!string.IsNullOrEmpty(p.PosIdMp) && s.Tienda == null ? " (falta crearla en Mercado Pago)" : "")</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-sm-2"><button type="submit" class="btn btn-sm btn-primary">Guardar</button></div>
+                                    @* Cambio de sucursal tambien en Mercado Pago (2026-12-16): pasa la caja del Point a la sucursal de Mercado
+                                       Pago de la sucursal elegida y mira donde quedo el aparato (MpPointsService.GuardarAsync). Solo si tiene caja. *@
+                                    @if (!string.IsNullOrEmpty(p.PosIdMp))
+                                    {
+                                        <div class="col-12">
+                                            <div class="form-check mb-0">
+                                                <input class="form-check-input" type="checkbox" name="cambiarEnMp" value="true" id="mp-mover-@p.Id" />
+                                                <label class="form-check-label small" for="mp-mover-@p.Id">Cambiarlo también en Mercado Pago</label>
+                                            </div>
+                                            <div class="text-muted small">Si cambiás la sucursal, pasa su caja a esa sucursal en Mercado Pago. Si el aparato no se muda solo, después hay que vincularlo de nuevo con la app de Mercado Pago.</div>
+                                        </div>
+                                    }
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Points.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-muted">Este titular todavía no tiene Points cargados.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @* ---------------------------------------------------------------- agregar Points *@
+    @if (Model.CuentaUsable)
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <div class="fw-semibold mb-1">Agregar Points</div>
+                <p class="text-muted small mb-2">
+                    <strong>Si el Point ya está configurado en la app de Mercado Pago</strong> de este titular, buscalo y cargalo.
+                </p>
+                <a class="btn btn-sm btn-primary" asp-action="Index" asp-route-idTitular="@Model.IdTitular" asp-route-buscar="true">Buscar Points en Mercado Pago</a>
+
+                @if (Model.ErrorTraer != null)
+                {
+                    <div class="alert alert-danger py-2 mt-2 mb-0">@Model.ErrorTraer</div>
+                }
+                @if (Model.Importables != null)
+                {
+                    <div class="table-responsive mt-2">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light"><tr><th>Aparato</th><th>Modo</th><th>Cargar</th></tr></thead>
+                            <tbody>
+                                @foreach (var i in Model.Importables)
+                                {
+                                    <tr>
+                                        <td class="small">@i.Terminal.Id</td>
+                                        <td class="small">@(i.Terminal.OperatingMode ?? "")</td>
+                                        <td>
+                                            @switch (i.Situacion)
+                                            {
+                                                case MpTerminalSituacion.DeEsteTitular:
+                                                    <span class="text-muted small">Ya cargado como "@i.Existente!.Alias"</span>
+                                                    break;
+                                                case MpTerminalSituacion.DeOtroTitular:
+                                                    var otro = Model.NombresTitulares.TryGetValue(i.Existente!.IdTitular, out var n) ? n : "otro titular";
+                                                    <form asp-action="Mover" method="post" class="d-inline"
+                                                          onsubmit="return confirm('Este Point está cargado en @(System.Web.HttpUtility.JavaScriptStringEncode(otro)).\n\n¿Moverlo a @(System.Web.HttpUtility.JavaScriptStringEncode(Model.NombreTitular))? Desde ahora cobra en la cuenta de este titular. Queda inactivo hasta que lo actives y lo pruebes.');">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="idTitular" value="@Model.IdTitular" />
+                                                        <input type="hidden" name="idPoint" value="@i.Existente.Id" />
+                                                        <input type="hidden" name="confirmar" value="true" />
+                                                        <span class="small text-warning-emphasis me-2">Cargado en @otro como "@i.Existente.Alias"</span>
+                                                        <button type="submit" class="btn btn-sm btn-outline-warning">Mover a este titular</button>
+                                                    </form>
+                                                    break;
+                                                default:
+                                                    <form asp-action="Importar" method="post" class="d-flex flex-wrap gap-1 align-items-center">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="idTitular" value="@Model.IdTitular" />
+                                                        <input type="hidden" name="terminalId" value="@i.Terminal.Id" />
+                                                        <input class="form-control form-control-sm w-auto" name="alias" placeholder="Nombre (ej. Caja 1)" maxlength="60" required aria-label="Nombre del Point" />
+                                                        <select class="form-select form-select-sm w-auto" name="idSucursal" required aria-label="Sucursal">
+                                                            <option value="">Sucursal…</option>
+                                                            @foreach (var s in Model.Sucursales)
+                                                            {
+                                                                <option value="@s.IdSucursal" selected="@(i.IdSucursalSugerida == s.IdSucursal)">@s.Nombre</option>
+                                                            }
+                                                        </select>
+                                                        <button type="submit" class="btn btn-sm btn-primary">Cargar</button>
+                                                    </form>
+                                                    break;
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                                @if (Model.Importables.Count == 0)
+                                {
+                                    <tr><td colspan="3" class="text-muted small">La cuenta de Mercado Pago de este titular no tiene Points vinculados. Usá la opción de abajo.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                <hr />
+                <p class="text-muted small mb-2">
+                    <strong>Si el Point es nuevo o todavía no lo vinculaste</strong>: CarniSys le crea la caja en Mercado Pago y después lo vinculás con la app.
+                    Primero tiene que estar creada la sucursal en Mercado Pago (arriba).
+                </p>
+                @if (sucursalesConTienda.Count == 0)
+                {
+                    <div class="text-muted small">Creá primero la sucursal en Mercado Pago.</div>
+                }
+                else
+                {
+                    <form asp-action="Agregar" method="post" class="d-flex flex-wrap gap-1 align-items-center">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="idTitular" value="@Model.IdTitular" />
+                        <input class="form-control form-control-sm w-auto" name="alias" placeholder="Nombre (ej. Caja 1)" maxlength="60" required aria-label="Nombre del Point" />
+                        <select class="form-select form-select-sm w-auto" name="idSucursal" required aria-label="Sucursal">
+                            @foreach (var s in sucursalesConTienda)
+                            {
+                                <option value="@s.IdSucursal">@s.Nombre</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Agregar Point nuevo</button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+    // Cambio de sucursal con "Cambiarlo también en Mercado Pago" tildado: confirmacion antes de tocar Mercado Pago.
+    document.querySelectorAll('.mercadopago-points-page .mp-form-editar').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            const casilla = form.querySelector('input[name="cambiarEnMp"]');
+            const sel = form.querySelector('select[name="idSucursal"]');
+            if (!casilla || !casilla.checked || !sel || sel.value === form.dataset.sucursal) return;
+            const destino = sel.options[sel.selectedIndex].text;
+            if (!confirm('¿Pasar el Point ' + form.dataset.alias + ' a ' + destino + ' también en Mercado Pago?\n\nSe cambia su caja de sucursal en la cuenta de Mercado Pago de este titular. Después se revisa dónde quedó el aparato.')) {
+                e.preventDefault();
+            }
+        });
+    });
+</script>
+
+<style>
+    .mercadopago-points-page { font-size: .9rem; }
+    .mercadopago-points-page .card-body { padding: .82rem 1rem; }
+    .mercadopago-points-page .table { font-size: .84rem; }
+    .mercadopago-points-page .table th, .mercadopago-points-page .table td { padding: .42rem .58rem; line-height: 1.15; vertical-align: middle; }
+    .mercadopago-points-page .table thead th { font-size: .72rem !important; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+    .mercadopago-points-page .btn { font-size: .78rem; padding: .23rem .5rem; }
+    .mercadopago-points-page .form-control-sm, .mercadopago-points-page .form-select-sm { font-size: .8rem; }
+    .mercadopago-points-page .badge { font-size: .7rem; }
+    .mercadopago-points-page .alert, .mercadopago-points-page .small, .mercadopago-points-page .text-muted { font-size: .8rem !important; }
+    @@media (min-width: 1200px) {
+        .mercadopago-points-page .table { font-size: .8rem; }
+        .mercadopago-points-page .table thead th { font-size: .69rem !important; }
+    }
+</style>

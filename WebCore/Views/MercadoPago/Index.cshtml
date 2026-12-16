@@ -1,0 +1,202 @@
+@model WebCore.Models.MercadoPagoIndexVm
+@{
+    ViewBag.Title = "Cobros con tarjeta";
+    var es = new System.Globalization.CultureInfo("es-AR");
+    // Fechas guardadas en UTC; el contenedor corre con TZ de Argentina (mismo criterio que DispositivosSeguros/Index).
+    string Fecha(DateTime? utc) => utc.HasValue ? DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM/yyyy HH:mm", es) : "";
+}
+
+@* Configuracion > Cobros con tarjeta (Mercado Pago Point por titular, etapa 1, 2026-12-15): cada titular de facturacion
+   conecta SU cuenta de Mercado Pago; desde "Points" se cargan sus terminales (etapa 2, MercadoPagoPointsController).
+   Los cobros hechos desde el POS y la conciliacion estan en MercadoPagoCobros (etapa 3).
+   Ver MercadoPagoController y docs/03-modulos/mercadopago-point.md. *@
+<div class="container-fluid mercadopago-index-page">
+
+    @if (TempData["MercadoPagoMensaje"] is string mensajeOk)
+    {
+        <div class="alert alert-success" role="alert">@mensajeOk</div>
+    }
+    @if (TempData["MercadoPagoAviso"] is string mensajeAviso)
+    {
+        <div class="alert alert-warning" role="alert">@mensajeAviso</div>
+    }
+    @if (TempData["MercadoPagoError"] is string mensajeError)
+    {
+        <div class="alert alert-danger" role="alert">@mensajeError</div>
+    }
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+        <h4 class="mb-0">Cobros con tarjeta (Mercado Pago Point)</h4>
+        <div class="d-flex gap-1">
+            @if (Model.Soportado)
+            {
+                <a class="btn btn-outline-primary btn-sm" asp-controller="MercadoPagoAsistente" asp-action="Index">Asistente paso a paso</a>
+                <a class="btn btn-outline-primary btn-sm" asp-controller="MercadoPagoCobros" asp-action="Index">Ver cobros y conciliación</a>
+            }
+            <a class="btn btn-outline-secondary btn-sm" asp-controller="TitularesFiscales" asp-action="Index">Titulares de facturación</a>
+        </div>
+    </div>
+
+    @if (!Model.Soportado)
+    {
+        <div class="alert alert-warning">El cobro con Mercado Pago Point requiere la base Postgres. No está disponible en este ambiente.</div>
+    }
+    else
+    {
+        <p class="text-muted small mb-2">
+            Cada titular de facturación cobra con <strong>su propia</strong> cuenta de Mercado Pago: la plata de cada venta entra a la cuenta del titular dueño del Point.
+            Al tocar <em>Conectar</em> vas a la página de Mercado Pago: ahí iniciás sesión con la cuenta <strong>de ese titular</strong> y autorizás a CarniSys.
+            CarniSys nunca ve la contraseña de Mercado Pago.
+        </p>
+
+        @* Asistente (etapa 4, 2026-12-16): se ofrece de entrada solo la primera vez (MpAsistente.OfrecerAlEntrar); despues
+           queda el boton de arriba y el de cada titular. *@
+        @if (Model.OfrecerAsistente && Model.Titulares.Count > 0)
+        {
+            <div class="card border-primary shadow-sm mb-3">
+                <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div>
+                        <div class="fw-semibold">¿Es la primera vez?</div>
+                        <div class="small text-muted">Te guiamos paso a paso: conectar la cuenta, cargar los Points, dejarlos listos y probarlos con $1.</div>
+                    </div>
+                    <a class="btn btn-primary btn-sm" asp-controller="MercadoPagoAsistente" asp-action="Index">Empezar el asistente</a>
+                </div>
+            </div>
+        }
+
+        @if (!Model.Configurado)
+        {
+            <div class="alert alert-warning py-2">
+                Mercado Pago todavía no está configurado en este servidor, así que no se puede conectar ninguna cuenta. Avisá a soporte.
+                <div class="small mt-1">Falta: @string.Join(", ", Model.Faltantes)</div>
+            </div>
+        }
+
+        <div class="card shadow-sm mb-3">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Titular</th>
+                            <th>Estado</th>
+                            <th>Cuenta de Mercado Pago</th>
+                            <th>Conectada</th>
+                            <th style="width:280px;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var fila in Model.Titulares)
+                        {
+                            var cuenta = fila.Cuenta;
+                            <tr id="titular-@fila.IdTitular">
+                                <td>
+                                    <div class="fw-semibold">@fila.Nombre</div>
+                                    <div class="text-muted small">
+                                        CUIT @fila.Cuit
+                                        @if (fila.EsPrincipal) { <span class="badge bg-secondary ms-1">Principal</span> }
+                                        @if (!fila.Habilitado) { <span class="badge bg-light text-dark border ms-1">Deshabilitado</span> }
+                                    </div>
+                                </td>
+                                <td>
+                                    @switch (fila.Estado)
+                                    {
+                                        case Entidades.MpCuenta.EstadoConectada:
+                                            <span class="badge bg-success">Conectada</span>
+                                            break;
+                                        case Entidades.MpCuenta.EstadoVencida:
+                                            <span class="badge bg-danger">Hay que volver a conectar</span>
+                                            break;
+                                        case Entidades.MpCuenta.EstadoError:
+                                            <span class="badge bg-warning text-dark">Con problemas</span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-light text-dark border">Sin conectar</span>
+                                            break;
+                                    }
+                                    @if (cuenta != null && cuenta.TieneTokens && !cuenta.PermiteRenovar)
+                                    {
+                                        <div class="small text-warning-emphasis mt-1">Sin renovación automática (offline_access): avisá a soporte.</div>
+                                    }
+                                    @if (fila.Estado != Entidades.MpCuenta.EstadoSinConectar && !string.IsNullOrEmpty(cuenta?.UltimoError))
+                                    {
+                                        <div class="small text-muted mt-1">@cuenta!.UltimoError (@Fecha(cuenta.UltimoErrorUtc))</div>
+                                    }
+                                </td>
+                                <td>
+                                    @* Desconectada: la fila conserva el numero y nombre de la ultima cuenta (historial), pero no se muestran
+                                       para no hacer pensar que sigue conectada (encontrado probando en el navegador, 2026-12-15). *@
+                                    @if (fila.Estado != Entidades.MpCuenta.EstadoSinConectar)
+                                    {
+                                        @fila.NombreCuenta
+                                        @if (cuenta?.LiveMode == false) { <span class="badge bg-info text-dark ms-1">Prueba</span> }
+                                    }
+                                    @if (fila.CompartidaCon != null)
+                                    {
+                                        <div class="small text-warning-emphasis">Es la misma cuenta que usa @fila.CompartidaCon. Cada titular debería cobrar con la suya.</div>
+                                    }
+                                </td>
+                                <td class="small">
+                                    @if (fila.Estado != Entidades.MpCuenta.EstadoSinConectar)
+                                    {
+                                        @Fecha(cuenta?.ConectadaUtc)
+                                    }
+                                </td>
+                                <td>
+                                    @if (Model.Configurado)
+                                    {
+                                        <form asp-action="Conectar" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idTitular" value="@fila.IdTitular" />
+                                            <button type="submit" class="btn btn-sm @(fila.Estado == Entidades.MpCuenta.EstadoConectada ? "btn-outline-primary" : "btn-primary") mb-1">
+                                                @(fila.Estado == Entidades.MpCuenta.EstadoSinConectar ? "Conectar" : "Volver a conectar")
+                                            </button>
+                                        </form>
+                                    }
+                                    @if (fila.Estado != Entidades.MpCuenta.EstadoSinConectar)
+                                    {
+                                        <a class="btn btn-sm btn-outline-primary mb-1" asp-controller="MercadoPagoPoints" asp-action="Index" asp-route-idTitular="@fila.IdTitular">Points</a>
+                                    }
+                                    <a class="btn btn-sm btn-outline-secondary mb-1" asp-controller="MercadoPagoAsistente" asp-action="Paso" asp-route-idTitular="@fila.IdTitular"
+                                       title="Sigue desde el paso que le falta a este titular">Asistente</a>
+                                    @if (fila.Estado != Entidades.MpCuenta.EstadoSinConectar)
+                                    {
+                                        <form asp-action="Desconectar" method="post" class="d-inline"
+                                              onsubmit="return confirm('¿Desconectar la cuenta de Mercado Pago de @(System.Web.HttpUtility.JavaScriptStringEncode(fila.Nombre))?\n\nSus Points dejan de recibir el monto de las ventas automáticamente (se puede seguir cobrando tipeando el importe en el Point).');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idTitular" value="@fila.IdTitular" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger mb-1">Desconectar</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (Model.Titulares.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-muted">La empresa no tiene titulares de facturación.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <p class="text-muted small">
+            La conexión se renueva sola cada pocos meses. Si Mercado Pago la rechaza (por ejemplo, porque se quitó el permiso desde la cuenta),
+            el estado pasa a <em>Hay que volver a conectar</em> y se avisa por mail a los administradores.
+        </p>
+    }
+</div>
+
+<style>
+    .mercadopago-index-page { font-size: .9rem; }
+    .mercadopago-index-page .card-body { padding: .82rem 1rem; }
+    .mercadopago-index-page .table { font-size: .84rem; }
+    .mercadopago-index-page .table th, .mercadopago-index-page .table td { padding: .42rem .58rem; line-height: 1.15; vertical-align: middle; }
+    .mercadopago-index-page .table thead th { font-size: .72rem !important; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+    .mercadopago-index-page .btn { font-size: .78rem; padding: .23rem .5rem; }
+    .mercadopago-index-page .badge { font-size: .7rem; }
+    .mercadopago-index-page .alert, .mercadopago-index-page .small, .mercadopago-index-page .text-muted { font-size: .8rem !important; }
+    @@media (min-width: 1200px) {
+        .mercadopago-index-page .table { font-size: .8rem; }
+        .mercadopago-index-page .table thead th { font-size: .69rem !important; }
+    }
+</style>

@@ -779,6 +779,11 @@
     </div>
 
     @Html.Partial("~/Views/Ventas/_FormaPagoModal.cshtml")
+    @* Mercado Pago Point (etapa 3): solo con Points habilitados en la sucursal; sin eso el POS queda como siempre. *@
+    @if (!string.IsNullOrEmpty(ViewBag.PointsPosJson as string))
+    {
+        @Html.Partial("~/Views/Ventas/_PointCobroModal.cshtml")
+    }
     @Html.Partial("~/Views/Ventas/_ModalExpendiosPOS.cshtml")
     @Html.Partial("~/Views/Ventas/_ModalObservacionesExpendio.cshtml")
     @Html.Partial("~/Views/Ventas/_ModalPostVentaBasico.cshtml")
@@ -1394,6 +1399,22 @@ else
     </script>
     <script src="~/Scripts/app/pos-balanza.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/forma-pago.js" asp-append-version="true"></script>
+    @if (!string.IsNullOrEmpty(ViewBag.PointsPosJson as string))
+    {
+        @* Points habilitados de la sucursal (JSON del servidor, escapado para <script>) y rutas del cobro con Point. *@
+        <script>
+            window.POSPointConfig = @Html.Raw((string)ViewBag.PointsPosJson);
+            window.POSPointConfig.urls = {
+                crear: '@Url.Action("CrearCobroPoint", "Ventas")',
+                estado: '@Url.Action("EstadoCobroPoint", "Ventas")',
+                cancelar: '@Url.Action("CancelarCobroPoint", "Ventas")',
+                recoger: '@Url.Action("RecogerCobroPoint", "Ventas")',
+                elegir: '@Url.Action("ElegirPointPOS", "Ventas")',
+                sinRecoger: '@Url.Action("CobrosPointSinRecoger", "Ventas")'
+            };
+        </script>
+        <script src="~/Scripts/app/pos-point.js" asp-append-version="true"></script>
+    }
     <script src="~/Scripts/app/ventas-expendios-pos.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-comment.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-help.js" asp-append-version="true"></script>
@@ -4188,6 +4209,14 @@ else
                 facturaContextoPOS = (opciones && opciones.origen === 'detalle')
                     ? { origen: 'detalle', alCerrar: opciones.alCerrar }
                     : null;
+                // Venta cobrada con Mercado Pago Point (etapa 3, 2026-12-15): la factura arranca con el titular dueño del
+                // Point (decision 4 del plan), editable en el selector del modal. Sin cobro con Point, como siempre.
+                var idTitularPoint = (opciones && opciones.idTitular)
+                    || (window.POSPointTitularPorVenta && window.POSPointTitularPorVenta[ventaId]) || 0;
+                if (idTitularPoint) {
+                    abrirFacturaVentaModalDirecto(ventaId, idTitularPoint);
+                    return;
+                }
                 if (window.FacturaElectronica && typeof window.FacturaElectronica.sugerirTitular === 'function') {
                     window.FacturaElectronica.sugerirTitular(ventaId, function (idTitular) {
                         abrirFacturaVentaModalDirecto(ventaId, idTitular);

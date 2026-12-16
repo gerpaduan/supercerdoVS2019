@@ -13,6 +13,7 @@
 - [Reportes y administracion](./reportes-y-administracion.md)
 - [Administracion de sistema (super-admin de plataforma)](./administracion-sistema.md)
 - [Empleados y liquidación de sueldos](./empleados-y-liquidacion-sueldos.md)
+- [Mercado Pago Point por titular de facturación](./mercadopago-point.md)
 
 ## Objetivo
 

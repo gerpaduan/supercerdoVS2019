@@ -1,0 +1,81 @@
+@model WebCore.Models.MercadoPagoTiendaVm
+
+@* Alta de la sucursal de Mercado Pago de un titular para una sucursal de CarniSys (Mercado Pago Point por titular,
+   etapa 2, 2026-12-15). Mercado Pago pide la direccion exacta con coordenadas. Se precarga con los datos de la sucursal
+   de CarniSys. Ver MercadoPagoPointsController.Tienda y docs/03-modulos/mercadopago-point.md. *@
+<div class="container-fluid mercadopago-tienda-page" style="max-width: 760px;">
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+        <h4 class="mb-0">Sucursal de Mercado Pago</h4>
+        @if (Model.AsistentePaso.HasValue)
+        {
+            <a class="btn btn-outline-secondary btn-sm" asp-controller="MercadoPagoAsistente" asp-action="Paso" asp-route-idTitular="@Model.IdTitular" asp-route-paso="@Model.AsistentePaso">Volver al asistente</a>
+        }
+        else
+        {
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-idTitular="@Model.IdTitular">Volver a los Points</a>
+        }
+    </div>
+
+    <p class="text-muted small">
+        Se crea la sucursal <strong>@Model.NombreSucursal</strong> en la cuenta de Mercado Pago de <strong>@Model.NombreTitular</strong>.
+        Mercado Pago pide la dirección exacta del local. Revisá los datos (vienen de la sucursal de CarniSys) antes de crearla.
+    </p>
+
+    @if (Model.Error != null)
+    {
+        <div class="alert alert-danger py-2" role="alert">@Model.Error</div>
+    }
+
+    <form asp-action="Tienda" method="post" class="card shadow-sm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="IdTitular" />
+        <input type="hidden" asp-for="IdSucursal" />
+        @if (Model.AsistentePaso.HasValue) { <input type="hidden" name="asistentePaso" value="@Model.AsistentePaso" /> }
+        <div class="card-body row g-2">
+            <div class="col-sm-8">
+                <label class="form-label small mb-0" asp-for="Calle">Calle</label>
+                <input class="form-control form-control-sm" asp-for="Calle" maxlength="120" required />
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label small mb-0" asp-for="Numero">Número</label>
+                <input class="form-control form-control-sm" asp-for="Numero" maxlength="20" required />
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label small mb-0" asp-for="Ciudad">Ciudad</label>
+                <input class="form-control form-control-sm" asp-for="Ciudad" maxlength="80" required />
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label small mb-0" asp-for="Provincia">Provincia</label>
+                <input class="form-control form-control-sm" asp-for="Provincia" maxlength="80" required />
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label small mb-0" asp-for="Latitud">Latitud</label>
+                <input class="form-control form-control-sm" asp-for="Latitud" inputmode="decimal" placeholder="-32.9468" required />
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label small mb-0" asp-for="Longitud">Longitud</label>
+                <input class="form-control form-control-sm" asp-for="Longitud" inputmode="decimal" placeholder="-60.6393" required />
+            </div>
+            <div class="col-12">
+                <label class="form-label small mb-0" asp-for="Referencia">Referencia (opcional)</label>
+                <input class="form-control form-control-sm" asp-for="Referencia" maxlength="120" placeholder="Ej.: frente a la plaza" />
+            </div>
+            <div class="col-12 small text-muted">
+                Latitud y longitud: en Google Maps hacé clic derecho sobre el local y copiá los dos números que aparecen arriba.
+                El horario de atención se carga uno amplio por defecto; si querés, lo cambiás después en la app de Mercado Pago.
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-sm btn-primary">Crear en Mercado Pago</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    .mercadopago-tienda-page { font-size: .9rem; }
+    .mercadopago-tienda-page .card-body { padding: .82rem 1rem; }
+    .mercadopago-tienda-page .btn { font-size: .78rem; padding: .23rem .5rem; }
+    .mercadopago-tienda-page .form-control-sm { font-size: .8rem; }
+    .mercadopago-tienda-page .alert, .mercadopago-tienda-page .small, .mercadopago-tienda-page .text-muted { font-size: .8rem !important; }
+</style>

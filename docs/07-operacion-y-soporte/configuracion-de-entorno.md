@@ -29,3 +29,23 @@ Scripts\webcore-rapido.cmd                    # atajo de doble clic: igual que "
 - Por que compila siempre: las vistas Razor van precompiladas dentro de `WebCore.dll`; reiniciar el proceso no toma un `.cshtml` editado (ver `docs/DECISIONS.md`, gotcha de `dotnet run --no-build`). Los archivos de `wwwroot` (JS/CSS) se sirven desde disco, no requieren compilar.
 - Arranque de WebCore con otro puerto o dos instancias a la vez: ver `incidencias-frecuentes.md` ("Dos WebCore de prueba en `localhost`..."), las cookies de `localhost` no distinguen puertos.
 - Alternativa no incluida: `dotnet watch run --project WebCore/WebCore.csproj` (recarga en caliente); PENDIENTE de evaluar si sirve con las vistas precompiladas de este proyecto.
+
+## Mercado Pago Point: variables de entorno
+
+Alta 2026-12-15 (etapa 1 de [Mercado Pago Point](../03-modulos/mercadopago-point.md)). Es lo unico de WebCore que se lee de **variables de entorno** y no de `WebCore.dll.config` (pedido del usuario: credenciales y clave de cifrado fuera de archivos que se copian con el sitio). Lo lee `WebCore/Helpers/MercadoPagoSettings.cs`.
+
+| Variable | Valor | Obligatoria |
+|---|---|---|
+| `MERCADOPAGO_CLIENT_ID` | Client ID de la aplicacion de Mercado Pago (panel de desarrolladores de MP) | si |
+| `MERCADOPAGO_CLIENT_SECRET` | Client secret de esa aplicacion | si |
+| `MERCADOPAGO_REDIRECT_URI` | `https://carnisys.com/MercadoPago/Callback` (identica a la URL de redireccion registrada en la aplicacion de MP) | si |
+| `MERCADOPAGO_TOKEN_KEY` | Clave AES-256 de los tokens: 32 bytes en base64, generada con `openssl rand -base64 32` en el servidor | si |
+| `MERCADOPAGO_WEBHOOK_SECRET` | Clave secreta de las notificaciones (webhook) de la aplicacion de MP. Sin ella todos los avisos se rechazan (401) y el cobro sigue funcionando por consulta (mas lento) | si, desde la etapa 3 |
+| `MERCADOPAGO_API_BASE_URL`, `MERCADOPAGO_AUTH_BASE_URL` | Solo para pruebas con un Mercado Pago falso; vacias = `https://api.mercadopago.com` / `https://auth.mercadopago.com` | no |
+
+- **Donde viven**: VPS luden -> `/srv/carnisys/mercadopago.env` (chmod 600, una `VARIABLE=valor` por linea), pasado al contenedor `web` por `env_file` en `deploy/luden/docker-compose.yml` (`required: false`). Es un archivo **aparte** del `.env` de la stack para que el contenedor web no reciba `POSTGRES_PASSWORD`. Copia de los valores en `~/hosts/` (la hace el usuario). Local: variables de entorno del proceso (sin ellas la pantalla *Cobros con tarjeta* dice que falta configurar y el job no hace nada).
+- **Aplicar un cambio**: editar el archivo y `cd /srv/carnisys && docker compose up -d web` (recrea el contenedor; un `restart` NO relee `env_file`).
+- **Verificar sin exponer valores**: `docker compose exec web printenv | cut -d= -f1 | grep MERCADOPAGO` (solo nombres). La pantalla *Configuracion > Cobros con tarjeta* lista los nombres que faltan.
+- **Si se pierde o cambia `MERCADOPAGO_TOKEN_KEY`**: los tokens guardados no se pueden descifrar. Efecto: la proxima renovacion marca cada cuenta como *vencida* y manda mail a los admins. Procedimiento: generar una clave nueva, cargarla, `up -d web`, y que el admin de cada empresa toque *Volver a conectar* en cada titular. No hay forma de recuperar los tokens viejos (por diseno: la clave nunca se guarda en la base).
+- **Rotar el client secret**: cambiarlo en el panel de MP y en `mercadopago.env`, `up -d web`. Las cuentas conectadas siguen funcionando (el secret se usa al conectar y al renovar).
+- **Aplicacion de MP**: debe tener habilitado `offline_access` (sin eso no se renueva el token; la pantalla avisa por cuenta). Donde se activa en el panel de MP: PENDIENTE (se ve con el usuario).

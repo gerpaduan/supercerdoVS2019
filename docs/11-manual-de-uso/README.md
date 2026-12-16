@@ -20,7 +20,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 
 **Regla**: toda vista o comportamiento nuevo/modificado actualiza su `.md` y, si hay una configuracion nueva, `referencia/configuraciones.md`, en el mismo commit. Lo no verificado contra el codigo se marca `PENDIENTE`; si la doc contradice al codigo, manda el codigo. Control: `powershell -File scripts\check-ayuda.ps1`.
 
-## Cobertura (73 de 104 pantallas)
+## Cobertura (80 de 111 pantallas)
 
 ## Manual del usuario
 
@@ -84,7 +84,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-12 |
 | pantallas | Facturas | Ventas | `pantallas/Ventas.Facturas.md` | 2026-12-07 |
 | pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-12 |
-| pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-12 |
+| pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-16 |
 | pantallas | Ventas | Ventas | `pantallas/Ventas.Index.md` | 2026-12-12 |
 
 ## Manual del administrador
@@ -93,9 +93,16 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 |---|---|---|---|---|
 | conceptos | Dispositivo seguro (qué es y cómo se configura) | Acceso y seguridad | `conceptos/dispositivo-seguro.md` | 2026-10-15 |
 | pantallas | Auditoría de accesos | Acceso y seguridad | `pantallas/AuditoriaLogin.Index.md` | 2026-10-03 |
-| pantallas | Dispositivos seguros | Acceso y seguridad | `pantallas/DispositivosSeguros.Index.md` | 2026-10-22 |
+| pantallas | Dispositivos seguros | Acceso y seguridad | `pantallas/DispositivosSeguros.Index.md` | 2026-12-15 |
 | pantallas | Cajas abiertas y cierre de caja | Caja | `pantallas/Cajas.CajasAbiertas.md` | 2026-12-07 |
 | pantallas | Certificado ARCA | Facturación | `pantallas/CertificadoArca.Index.md` | 2026-10-12 |
+| pantallas | Cobros con Mercado Pago | Facturación | `pantallas/MercadoPagoCobros.Index.md` | 2026-12-16 |
+| pantallas | Cobros con tarjeta (Mercado Pago Point) | Facturación | `pantallas/MercadoPago.Index.md` | 2026-12-16 |
+| pantallas | Cobros con tarjeta paso a paso | Facturación | `pantallas/MercadoPagoAsistente.Paso.md` | 2026-12-16 |
+| pantallas | Cobros con tarjeta paso a paso: elegir el titular | Facturación | `pantallas/MercadoPagoAsistente.Index.md` | 2026-12-16 |
+| pantallas | Detalle de un cobro con Mercado Pago | Facturación | `pantallas/MercadoPagoCobros.Detalle.md` | 2026-12-15 |
+| pantallas | Points de Mercado Pago de un titular | Facturación | `pantallas/MercadoPagoPoints.Index.md` | 2026-12-16 |
+| pantallas | Sucursal de Mercado Pago | Facturación | `pantallas/MercadoPagoPoints.Tienda.md` | 2026-12-16 |
 | pantallas | Titulares de facturación | Facturación | `pantallas/TitularesFiscales.Index.md` | 2026-10-12 |
 | pantallas | Mi Empresa | Mi empresa | `pantallas/Empresa.Index.md` | 2026-10-03 |
 | pantallas | Parámetros | Mi empresa | `pantallas/Parametros.Index.md` | 2026-12-03 |
@@ -112,7 +119,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Permisos del usuario | Usuarios | `pantallas/Usuarios.Permisos.md` | 2026-11-10 |
 | pantallas | Usuarios | Usuarios | `pantallas/Usuarios.Index.md` | 2026-11-10 |
 | pantallas | Actividades | Ventas | `pantallas/Actividades.Index.md` | 2026-12-12 |
-| referencia | Mapa de configuraciones de la empresa | Referencia | `referencia/configuraciones.md` | 2026-12-09 |
+| referencia | Mapa de configuraciones de la empresa | Referencia | `referencia/configuraciones.md` | 2026-12-15 |
 
 ## Manual del super administrador
 

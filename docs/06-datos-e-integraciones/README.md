@@ -6,6 +6,7 @@
 - [AFIP y facturacion](./afip-y-facturacion.md)
 - [Balanzas e impresoras](./balanzas-e-impresoras.md)
 - [Sincronizaciones y agentes](./sincronizaciones-y-agentes.md)
+- [Mercado Pago Point: API verificada (Orders API)](./mercadopago-api-verificada.md)
 
 ## Objetivo
 

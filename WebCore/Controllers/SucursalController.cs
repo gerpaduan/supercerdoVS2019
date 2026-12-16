@@ -182,6 +182,39 @@ namespace WebCore.Controllers
             return RedirectToAction("Editar", new { id = idSucursal });
         }
 
+        // "Permitir Points de otros titulares" (Mercado Pago Point, etapa 3, 2026-12-15; decision 3 del plan): con la casilla
+        // prendida el POS de esta sucursal tambien ofrece los Points de otros titulares (la factura sale a nombre del dueño del
+        // Point). Apagada por defecto. Solo administradores.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult GuardarPointsOtrosTitulares(int idSucursal, bool permitir)
+        {
+            var sucursal = _oSucursalN.findById(idSucursal);
+            var configPos = WebCore.Infrastructure.NegocioFactory.CrearMpPosConfigRepository(_empresa);
+            if (sucursal == null || sucursal.IdEmpresa != _empresa.IdEmpresa || configPos == null)
+            {
+                TempData["AlertType"] = "danger";
+                TempData["AlertTitle"] = "Mis Sucursales";
+                TempData["AlertMsg"] = "No se encontró la sucursal solicitada.";
+                return RedirectToAction("Index");
+            }
+            if (!PuedeAdministrar(_usuarioActual))
+            {
+                TempData["AlertType"] = "info";
+                TempData["AlertTitle"] = "Mis Sucursales";
+                TempData["AlertMsg"] = "Solo un administrador puede cambiar esta opción.";
+                return RedirectToAction("Editar", new { id = idSucursal });
+            }
+
+            configPos.GuardarPermiteOtrosTitulares(idSucursal, permitir);
+            TempData["AlertType"] = "success";
+            TempData["AlertTitle"] = "Cobro con Point";
+            TempData["AlertMsg"] = permitir
+                ? "Listo: el punto de venta de esta sucursal también ofrece los Points de otros titulares."
+                : "Listo: el punto de venta de esta sucursal solo ofrece los Points de su titular.";
+            return RedirectToAction("Editar", new { id = idSucursal });
+        }
+
         // Bloque "Titular de facturación": titulares habilitados de la empresa con sus puntos de venta. null en SQL Server.
         private SucursalTitularBloqueVm? ArmarBloqueTitular(Entidades.Sucursal sucursal)
         {
@@ -212,6 +245,12 @@ namespace WebCore.Controllers
                         : t.PuntosVenta.Where(p => p.Habilitado).Select(p => p.CodPuntoVentaAfip).OrderBy(p => p).ToList()
                 });
             }
+
+            // Mercado Pago Point: la opcion solo aparece si la empresa tiene algun Point cargado.
+            var points = WebCore.Infrastructure.NegocioFactory.CrearMpPointRepository(_empresa);
+            var configPos = WebCore.Infrastructure.NegocioFactory.CrearMpPosConfigRepository(_empresa);
+            if (points != null && configPos != null && points.Listar().Count > 0)
+                bloque.PermitirPointsOtrosTitulares = configPos.PermiteOtrosTitulares(sucursal.IdSucursal);
             return bloque;
         }
 

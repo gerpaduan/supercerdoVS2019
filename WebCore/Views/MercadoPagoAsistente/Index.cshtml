@@ -1,0 +1,70 @@
+@model WebCore.Models.MercadoPagoAsistenteTitularesVm
+@* Asistente "Cobros con tarjeta paso a paso", paso 1: elegir el titular (Mercado Pago Point por titular, etapa 4,
+   2026-12-16). Ver MercadoPagoAsistenteController y docs/03-modulos/mercadopago-point.md (seccion "Asistente"). *@
+@{
+    ViewBag.Title = "Cobros con tarjeta paso a paso";
+}
+<div class="container-fluid mercadopago-asistente-page">
+    @if (TempData["MercadoPagoError"] is string mensajeError)
+    {
+        <div class="alert alert-danger" role="alert">@mensajeError</div>
+    }
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+        <h4 class="mb-0">Cobros con tarjeta paso a paso</h4>
+        <a class="btn btn-outline-secondary btn-sm" asp-controller="MercadoPago" asp-action="Index">Salir del asistente</a>
+    </div>
+
+    <div class="mpa-paso-chico text-muted">Paso 1 de 8 · Titular</div>
+
+    @if (!Model.Soportado)
+    {
+        <div class="alert alert-warning">El cobro con Mercado Pago Point requiere la base Postgres. No está disponible en este ambiente.</div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="h6 fw-semibold">¿Con qué titular vas a cobrar?</h5>
+                <p class="text-muted mb-2">
+                    Cada titular de facturación cobra con <strong>su propia</strong> cuenta de Mercado Pago: la plata de cada venta entra a la cuenta
+                    del titular dueño del Point, y la factura sale a su nombre. Si tenés más de un titular, hacé el asistente una vez por cada uno.
+                </p>
+                <div class="list-group">
+                    @foreach (var t in Model.Titulares)
+                    {
+                        <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                           asp-action="Paso" asp-route-idTitular="@t.IdTitular">
+                            <span>
+                                <span class="fw-semibold">@t.Nombre</span>
+                                <span class="text-muted small ms-1">CUIT @t.Cuit</span>
+                                @if (t.EsPrincipal) { <span class="badge bg-secondary ms-1">Principal</span> }
+                            </span>
+                            <span class="small">
+                                @if (t.Estado == Entidades.MpCuenta.EstadoConectada) { <span class="badge bg-success">Conectado</span> }
+                                else if (t.Estado == Entidades.MpCuenta.EstadoVencida) { <span class="badge bg-danger">Hay que volver a conectar</span> }
+                                else if (t.Cuenta != null && t.Cuenta.AsistentePaso > 0) { <span class="badge bg-info text-dark">Empezado</span> }
+                                else { <span class="badge bg-light text-dark border">Sin empezar</span> }
+                                <span class="ms-2">Elegir ›</span>
+                            </span>
+                        </a>
+                    }
+                    @if (Model.Titulares.Count == 0)
+                    {
+                        <div class="text-muted">La empresa no tiene titulares de facturación. Cargalos primero en <a asp-controller="TitularesFiscales" asp-action="Index">Titulares de facturación</a>.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .mercadopago-asistente-page { font-size: .9rem; }
+    .mercadopago-asistente-page .card-body { padding: .82rem 1rem; }
+    .mercadopago-asistente-page .list-group-item { font-size: .85rem; padding: .5rem .75rem; }
+    .mercadopago-asistente-page .btn { font-size: .78rem; padding: .23rem .5rem; }
+    .mercadopago-asistente-page .badge { font-size: .7rem; }
+    .mercadopago-asistente-page .alert, .mercadopago-asistente-page .small, .mercadopago-asistente-page .text-muted { font-size: .8rem !important; }
+    .mercadopago-asistente-page .mpa-paso-chico { margin-bottom: .4rem; }
+</style>

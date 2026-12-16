@@ -202,6 +202,8 @@
                                     @if (Model.CertificadoDisponible && !t.Revocado)
                                     {
                                         <a class="btn btn-sm btn-outline-secondary mb-1" asp-controller="CertificadoArca" asp-action="Index" asp-route-idTitular="@t.IdTitular">Certificado</a>
+                                        @* Mercado Pago Point (2026-12-15): cuenta de cobro del titular; solo la empresa de la sesion (como el certificado). *@
+                                        <a class="btn btn-sm btn-outline-secondary mb-1" asp-controller="MercadoPago" asp-action="Index" asp-fragment="titular-@t.IdTitular">Cobros con tarjeta</a>
                                     }
                                     @* El principal (la empresa) no se deshabilita: es el titular de respaldo de toda sucursal. *@
                                     @if (!t.EsPredeterminado && !t.Revocado)

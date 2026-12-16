@@ -1,0 +1,29 @@
+@model WebCore.Models.MercadoPagoAsistenteVm
+@using WebCore.Services.MercadoPago
+@* Barra de progreso del asistente de Mercado Pago (etapa 4, 2026-12-16). Tilde = paso hecho segun el estado real
+   (MpAsistente.Hecho). Se puede ir a cualquier paso hasta el maximo permitido (MpAsistente.PasoMaximo). *@
+@{
+    int maximo = (int)MpAsistente.PasoMaximo(Model.Estado);
+}
+<ol class="mpa-progreso" aria-label="Pasos">
+    @for (int n = MpAsistente.PrimerPaso; n <= MpAsistente.UltimoPaso; n++)
+    {
+        var paso = (MpPasoAsistente)n;
+        bool actual = n == Model.Numero;
+        bool hecho = MpAsistente.Hecho(paso, Model.Estado);
+        string clase = actual ? "actual" : hecho ? "hecho" : "";
+        <li class="@clase" aria-current="@(actual ? "step" : null)">
+            @if (!actual && n <= maximo)
+            {
+                <a href="@(n == MpAsistente.PrimerPaso ? Url.Action("Index") : Url.Action("Paso", new { idTitular = Model.Datos.IdTitular, paso = n }))">
+                    <span class="mpa-num">@(hecho ? "✓" : n.ToString())</span><span class="mpa-nombre">@MpAsistente.Nombre(paso)</span>
+                </a>
+            }
+            else
+            {
+                @* Contenedor unico: sin el, el numero y el nombre quedaban cada uno como una pildora (visto probando, 2026-12-16). *@
+                <span class="mpa-item"><span class="mpa-num">@(hecho && !actual ? "✓" : n.ToString())</span><span class="mpa-nombre">@MpAsistente.Nombre(paso)</span></span>
+            }
+        </li>
+    }
+</ol>

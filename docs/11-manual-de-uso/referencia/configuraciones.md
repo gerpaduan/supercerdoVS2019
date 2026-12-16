@@ -3,7 +3,7 @@ titulo: Mapa de configuraciones de la empresa
 rol: admin
 modulo: Referencia
 orden: 1
-revisada: 2026-12-09
+revisada: 2026-12-15
 ---
 # Mapa de configuraciones de la empresa
 
@@ -54,6 +54,8 @@ Cada fila es **un interruptor o valor que cambia el comportamiento del sistema**
 | **Topes mensual y anual** (y si el anual es 12 meses o año calendario; con CUIT compartido se comparan con el total de todas las empresas) | [Titulares de facturación](ayuda:pantalla/TitularesFiscales.Index) | Superadmin (alta y edición); Admin de la empresa solo habilita / deshabilita | Sin tope | Solo informativos: se comparan con lo facturado en el listado; no avisan ni bloquean. |
 | **Puntos de venta de ARCA del titular** | [Titulares de facturación](ayuda:pantalla/TitularesFiscales.Index) → ficha del titular | Superadmin (alta y edición); Admin de la empresa solo habilita / deshabilita | Ninguno | Lista de puntos de venta (traídos de ARCA o a mano) y cuál usa en cada sucursal. El titular principal usa el punto de venta que el administrador del sistema define en cada sucursal. |
 | **Titular de la sucursal** | *Mis Sucursales → Editar → Titular de facturación* | Admin | El titular principal | Con qué titular se factura en esa sucursal. En el modal de la factura se puede elegir otro solo para esa factura. |
+| **Permitir Points de otros titulares** | *Mis Sucursales → Editar → Titular de facturación* (aparece si la empresa tiene Points) | Admin | Apagado | Prendido: en el POS de esa sucursal también se ofrecen los Points de Mercado Pago de otros titulares (la factura se preselecciona a nombre del dueño del Point). Sin titular propio en la sucursal se ofrecen todos igual. Un Point cuyo titular no puede facturar en la sucursal no se puede elegir. |
+| **Sucursal y Point predeterminado de cada PC** | [Dispositivos seguros](ayuda:pantalla/DispositivosSeguros.Index) → *Cobro con Point por PC* | Admin | Sin Point | A qué Point manda el POS de esa PC el cobro con débito, crédito o QR. |
 | **Certificado de ARCA de cada titular** (por entorno) | [Certificado ARCA](ayuda:pantalla/CertificadoArca.Index) | Admin | Sin certificado | Un certificado por titular y por entorno; sin él no se puede facturar con ese titular. |
 | **Certificado compartido con otras empresas** (cuando el CUIT del titular también es titular en otra empresa) | [Certificado ARCA](ayuda:pantalla/CertificadoArca.Index) | Admin (la empresa administradora) | La empresa donde el CUIT es el principal | Todas las empresas con ese CUIT usan el mismo certificado. Solo la empresa administradora lo pide, instala o renueva; las demás ven su estado y lo toman solas. Si la titularidad es cancelada por el administrador del sistema, la empresa deja de poder facturar y emitir notas de crédito con ese titular. |
 

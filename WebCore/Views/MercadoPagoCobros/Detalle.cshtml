@@ -1,0 +1,119 @@
+@model WebCore.Models.MercadoPagoCobroDetalleVm
+@using WebCore.Models
+@{
+    ViewBag.Title = "Cobro con Mercado Pago #" + Model.Cobro.Id;
+    var es = new System.Globalization.CultureInfo("es-AR");
+    var c = Model.Cobro;
+    string Fecha(DateTime? utc) => utc.HasValue ? DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss", es) : "";
+    string Nombre(Dictionary<int, string> d, int? id) => id.HasValue && d.TryGetValue(id.Value, out var n) ? n : (id.HasValue ? "#" + id : "");
+    // Reintentar: cobro aprobado sin venta, o cobro todavia abierto (consulta a Mercado Pago).
+    bool puedeReintentar = c.Modo == Entidades.MpCobro.ModoIntegrado && !c.IdVenta.HasValue
+        && c.Estado != Entidades.MpCobro.EstadoCancelada && c.Estado != Entidades.MpCobro.EstadoRechazada
+        && c.Estado != Entidades.MpCobro.EstadoVencida && c.Estado != Entidades.MpCobro.EstadoDevuelta;
+}
+
+@* Detalle de un cobro con Mercado Pago (etapa 3, 2026-12-15): datos del cobro e historial completo (quien, cuando y que
+   cambio). Sin datos de tarjeta salvo marca y ultimos 4. Ver MercadoPagoCobrosController. *@
+<div class="container-fluid mpcobros-page">
+
+    @if (TempData["MercadoPagoMensaje"] is string mensajeOk)
+    {
+        <div class="alert alert-success" role="alert">@mensajeOk</div>
+    }
+    @if (TempData["MercadoPagoAviso"] is string mensajeAviso)
+    {
+        <div class="alert alert-warning" role="alert">@mensajeAviso</div>
+    }
+    @if (TempData["MercadoPagoError"] is string mensajeError)
+    {
+        <div class="alert alert-danger" role="alert">@mensajeError</div>
+    }
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+        <h4 class="mb-0">Cobro #@c.Id <span class="badge bg-secondary align-middle">@MercadoPagoCobrosVm.NombreEstado(c.Estado)</span></h4>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Volver a cobros</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(c.ErrorVenta) && !c.IdVenta.HasValue)
+    {
+        <div class="alert alert-danger py-2">
+            Mercado Pago aprobó el cobro pero no se pudo registrar la venta: @c.ErrorVenta
+        </div>
+    }
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-sm-6 col-lg-3"><div class="text-muted small">Fecha</div>@Fecha(c.CreadoUtc)</div>
+                <div class="col-sm-6 col-lg-3"><div class="text-muted small">Monto</div>@c.Monto.ToString("C2", es) (@c.FormaPago)</div>
+                <div class="col-sm-6 col-lg-3"><div class="text-muted small">Sucursal</div>@Nombre(Model.Sucursales, c.IdSucursal)</div>
+                <div class="col-sm-6 col-lg-3"><div class="text-muted small">Cajero</div>@Nombre(Model.Usuarios, c.IdUsuario)</div>
+                <div class="col-sm-6 col-lg-3"><div class="text-muted small">Titular que cobró</div>@Nombre(Model.Titulares, c.IdTitular)</div>
+                <div class="col-sm-6 col-lg-3"><div class="text-muted small">Titular de la factura</div>@(c.IdTitularFactura.HasValue ? Nombre(Model.Titulares, c.IdTitularFactura) : "Sin factura")</div>
+                <div class="col-sm-6 col-lg-3"><div class="text-muted small">Point</div>@(c.IdPoint.HasValue ? Nombre(Model.Points, c.IdPoint) : "—")</div>
+                <div class="col-sm-6 col-lg-3"><div class="text-muted small">Venta</div>@(c.IdVenta.HasValue ? "#" + c.IdVenta : "—")@(c.CajaCerrada ? " (caja ya cerrada)" : "")</div>
+                @if (c.Modo == Entidades.MpCobro.ModoManual)
+                {
+                    <div class="col-sm-6 col-lg-3"><div class="text-muted small">Número de operación</div>@(string.IsNullOrEmpty(c.NroOperacionManual) ? "No se cargó" : c.NroOperacionManual)</div>
+                }
+                else
+                {
+                    <div class="col-sm-6 col-lg-3"><div class="text-muted small">Tarjeta</div>@c.TarjetaMarca @(string.IsNullOrEmpty(c.TarjetaUltimos4) ? "" : "**** " + c.TarjetaUltimos4)@(c.Cuotas > 1 ? " en " + c.Cuotas + " cuotas" : "")</div>
+                    <div class="col-sm-6 col-lg-3"><div class="text-muted small">Monto aprobado</div>@(c.MontoAprobado?.ToString("C2", es) ?? "—")</div>
+                    <div class="col-sm-6 col-lg-3"><div class="text-muted small">Orden de Mercado Pago</div>@(c.MpOrderId ?? "—")</div>
+                }
+                <div class="col-sm-6 col-lg-3"><div class="text-muted small">Conciliación</div>@(string.IsNullOrEmpty(c.Conciliacion) ? "Pendiente" : MercadoPagoCobrosVm.NombreConciliacion(c.Conciliacion))@(string.IsNullOrEmpty(c.PaymentIdConciliado) ? "" : " (pago " + c.PaymentIdConciliado + ")")</div>
+            </div>
+
+            @if (puedeReintentar)
+            {
+                <form method="post" asp-action="Reintentar" class="mt-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@c.Id" />
+                    <button type="submit" class="btn btn-primary btn-sm">Consultar a Mercado Pago y registrar la venta</button>
+                    <span class="text-muted small ms-2">Si el cobro está aprobado, crea la venta con el carrito que se cobró (nunca la duplica).</span>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header py-2"><strong>Historial</strong></div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Origen</th>
+                        <th>Usuario</th>
+                        <th>Estado</th>
+                        <th>Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Eventos)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@Fecha(e.FechaUtc)</td>
+                            <td>@e.Origen</td>
+                            <td>@(e.IdUsuario.HasValue ? Nombre(Model.Usuarios, e.IdUsuario) : "Sistema")</td>
+                            <td class="text-nowrap">@(e.EstadoAnterior == e.EstadoNuevo || string.IsNullOrEmpty(e.EstadoAnterior) ? MercadoPagoCobrosVm.NombreEstado(e.EstadoNuevo) : MercadoPagoCobrosVm.NombreEstado(e.EstadoAnterior) + " → " + MercadoPagoCobrosVm.NombreEstado(e.EstadoNuevo))</td>
+                            <td class="small">@e.Detalle</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .mpcobros-page { font-size: .9rem; }
+    .mpcobros-page .card-body { padding: .7rem 1rem; }
+    .mpcobros-page .table { font-size: .82rem; }
+    .mpcobros-page .table th, .mpcobros-page .table td { padding: .4rem .55rem; line-height: 1.15; vertical-align: middle; }
+    .mpcobros-page .table thead th { font-size: .7rem !important; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+    .mpcobros-page .btn { font-size: .78rem; padding: .23rem .5rem; }
+    .mpcobros-page .badge { font-size: .7rem; }
+    .mpcobros-page .alert, .mpcobros-page .small, .mpcobros-page .text-muted { font-size: .8rem !important; }
+</style>

@@ -2501,6 +2501,8 @@ namespace WebCore.Controllers
 
                 int idGuardado = _oVentaN.esVentaSinFacturar(factura.Venta.IdVenta, false, IgnorarFacturasPrueba);
                 var facturaGuardada = idGuardado > 0 ? _oVentaN.getFactuElecById(idGuardado) : factura;
+                // Venta cobrada con Mercado Pago Point: queda con que titular se facturo (auditado si no es el que cobro).
+                RegistrarTitularFacturaPoint(factura.Venta.IdVenta, emisor.IdTitular);
 
                 return Json(new
                 {
@@ -4235,6 +4237,10 @@ namespace WebCore.Controllers
                 FechaVenta = DateTime.Now
             };
 
+            // Mercado Pago Point (etapa 3): Points habilitados de la sucursal, embebidos en la vista. "" = sin Points:
+            // el POS funciona exactamente como siempre (sin modal Point ni llamadas nuevas).
+            ViewBag.PointsPosJson = PointsPosJson(user.IdSucursal);
+
             return View(venta);
         }
 
@@ -4312,6 +4318,197 @@ namespace WebCore.Controllers
             return config.Values.Any(x => x != 1m) || config.Values.Any(x => x != referencia);
         }
 
+        // ===== Preparacion de la venta del POS (extraida de FinalizarVenta el 2026-12-15 sin cambios de comportamiento,
+        // para que el cobro con Mercado Pago Point valide y arme la venta exactamente igual antes de mandar el monto) =====
+
+        private sealed class VentaPosPreparada
+        {
+            public Entidades.Usuario User { get; set; }
+            public Entidades.Usuario Operador { get; set; }
+            public Entidades.Venta Venta { get; set; }
+            public Entidades.CierreCaja CierreParaFecha { get; set; }
+            public bool ConClaveUnica { get; set; }
+            public bool ConCobroSaldo { get; set; }
+            public List<Negocio.CobroJuntoVenta.ParteCobro> PartesCobro { get; set; }
+        }
+
+        // Valida el pedido del POS y arma la venta sin guardarla. Devuelve null y "prep" listo, o la respuesta para el
+        // POS si no se puede seguir (rechazo, caja cerrada, o la venta de ese carrito ya estaba registrada).
+        private IActionResult PrepararVentaPos(FinalizarVentaRequest request, out VentaPosPreparada prep)
+        {
+            prep = null;
+            var user = _usuarioActual;
+            var operador = ResolverOperadorPOS(request?.PosInstanceId, user);
+
+            // Bloqueo por inactividad (2026-10-15): la Session del operador POS puede vencer antes que la
+            // cookie y ResolverOperadorPOS cae entonces a la cuenta compartida de produccion -- la venta
+            // quedaria a nombre de "produccion" en vez del vendedor real. Se rechaza: el cliente conserva
+            // el carrito y, al recargar el POS, pide elegir operador de nuevo.
+            if (user.EsUsuarioProduccion && operador != null && operador.Id == user.Id)
+                return Json(new { ok = false, requiereOperador = true, msg = "La autorización del vendedor venció. Recargá el POS e ingresá de nuevo con tu usuario: la venta en curso no se pierde." });
+
+            if (request == null || request.LineasVenta == null || !request.LineasVenta.Any())
+                return Json(new { ok = false, msg = "No hay productos en la venta" });
+
+            // Idempotencia (ventas en curso): si este carrito ya se convirtio en una venta real
+            // (ej. el POST anterior llego pero la respuesta se perdio), se devuelve esa venta en vez
+            // de registrar otra igual.
+            if (request.ClientId.HasValue && WebCore.Helpers.PosBorradorSettings.Habilitado)
+            {
+                int? ventaYaRegistrada = CrearVentaBorradorN().ObtenerIdVentaSiYaFinalizada(request.ClientId.Value);
+                if (ventaYaRegistrada.HasValue)
+                    return Json(new { ok = true, ventaId = ventaYaRegistrada.Value, yaRegistrada = true });
+            }
+
+            // POS sin conexion (2026-11-26): la venta online tambien deja su clave unica (posclaveunica), asi una venta
+            // cuya respuesta se perdio y despues sale por la cola offline no se duplica. Sin la tabla, camino de siempre.
+            bool conClaveUnica = request.ClientId.HasValue && request.CobroSaldo == null
+                && WebCore.Helpers.PosOfflineDisponibilidad.Disponible(_empresa);
+            if (conClaveUnica)
+            {
+                var claveExistente = WebCore.Infrastructure.NegocioFactory.CrearPosClaveUnicaRepository(_empresa)
+                    .ObtenerPorClientId(request.ClientId!.Value);
+                if (claveExistente != null && claveExistente.Tipo == Entidades.PosClaveUnica.TipoVenta)
+                    return Json(new { ok = true, ventaId = claveExistente.IdRegistro, yaRegistrada = true });
+            }
+
+            // Permisos POS del vendedor (2026-11-02): sin ningun "POS - ..." activo no se vende, y bonificar exige
+            // "POS - Bonificacion". El cliente ya lo oculta, pero una llamada directa llegaria igual hasta aca.
+            if (!TieneAlgunPermisoPOS(operador))
+                return Json(new { ok = false, msg = "No tiene permisos de POS." });
+
+            string errorBonificacion = ValidarBonificacionesDelRequest(request, operador);
+            if (errorBonificacion != null)
+                return Json(RechazoConAutorizacion(errorBonificacion, Negocio.AutorizacionesProvisoriasPos.AccionBonificar));
+
+            if (user.IdSucursal == 0)
+                return Json(new { ok = false, msg = "Seleccione una sucursal antes de finalizar la venta." });
+
+            if (request.IdSucursalPOS != user.IdSucursal)
+            {
+                var sucursalPos = _oSucursalN.findById(request.IdSucursalPOS);
+                string nombreSucursalPos = sucursalPos != null && !string.IsNullOrWhiteSpace(sucursalPos.SucursalNombre)
+                    ? sucursalPos.SucursalNombre
+                    : "original del POS";
+
+                return Json(new
+                {
+                    ok = false,
+                    msg = "La venta fue iniciada en la sucursal " + nombreSucursalPos +
+                          ". Vuelva a la pantalla principal, cambie a esa sucursal y luego finalice la venta."
+                });
+            }
+
+            var persona = _oPersonaN.findById(request.IdPersona);
+            if (persona == null)
+                return Json(new { ok = false, msg = "El Cliente no existe." });
+
+            var sucursal = _oSucursalN.findById(user.IdSucursal);
+            if (sucursal == null)
+                return Json(new { ok = false, msg = "Sucursal inválida." });
+
+            // Momento de CREACION del registro (2026-10-06, ver docs/DECISIONS.md): la validacion de que hay una
+            // caja valida al finalizar la venta se hace SIEMPRE contra este instante, nunca contra
+            // request.FechaVenta / venta.FechaVenta (la fecha de la venta se puede editar en el POS, la de
+            // creacion no). Se toma una sola vez para que validacion y fecha por defecto coincidan.
+            DateTime fechaCreacion = DateTime.Now;
+
+            // Item 5b (2026-09-12, ver docs/DECISIONS.md): piso adicional por caja real
+            // abierta -- se resuelve aca (antes de validar la fecha) para poder pasarselo a
+            // FechaVentaDentroDeVentanaPermitida como primera validacion.
+            var cierreParaFecha = ObtenerCierreCajaActual(operador);
+
+            // Item 5 (2026-09-11, ver docs/DECISIONS.md): reemplaza el gate binario anterior
+            // (PuedeOperarSinCajaYEditarFecha) -- ahora se respeta la fecha editada en el POS
+            // (request.FechaVenta) para CUALQUIER usuario, siempre que caiga dentro de la
+            // ventana permitida (FechaVentaDentroDeVentanaPermitida: piso de caja real +
+            // ventana de dias). Fuera de rango, o sin fecha enviada, se fuerza DateTime.Now --
+            // mismo fallback de siempre, ahora no bypasseable via llamada directa a la API
+            // con una fecha arbitraria.
+            DateTime fechaVentaFinal = request.FechaVenta.HasValue
+                && FechaVentaDentroDeVentanaPermitida(request.FechaVenta.Value, cierreParaFecha?.FechaHoraInicio)
+                ? request.FechaVenta.Value
+                : fechaCreacion;
+
+            // Bypass de caja cerrada (item 5 original, 2026-09-07 -- ver docs/DECISIONS.md): el permiso
+            // (PuedeOperarSinCajaYEditarFecha) NO alcanza. Hace falta ademas la confirmacion explicita de "operar
+            // sin caja" que se tilda en el modal de apertura (TieneBypassCajaActivo), igual que en POS() y
+            // DesbloquearPOS. Antes solo se miraba el permiso: un admin o un usuario con "modificar venta" al que le
+            // cerraban la caja desde otra terminal seguia registrando ventas contra una caja cerrada
+            // (2026-11-11, ver docs/DECISIONS.md "Vigilancia de caja del POS").
+            bool puedeOperarSinCajaEnCurso = PuedeOperarSinCajaYEditarFecha(operador) && TieneBypassCajaActivo(operador.Id);
+
+            // Cobro junto con la venta (2026-10-21): la venta va SIEMPRE a cuenta corriente (lo que el cliente
+            // paga se registra aparte como cobro, con la forma de pago elegida) y sin pago mixto en la venta.
+            bool conCobroSaldo = request.CobroSaldo != null;
+            string formaPagoVenta = conCobroSaldo ? Entidades.Venta.formaPagoEnum.CtaCte.ToString() : request.FormaPago;
+
+            var venta = new Entidades.Venta
+            {
+                Persona = persona,
+                Sucursal = sucursal,
+                Vendedor = operador,
+                FechaVenta = fechaVentaFinal,
+                TipoComprobante = Convert.ToChar(Entidades.Venta.tipoComprobanteEnum.X.ToString()),
+                Observaciones = request.Observaciones ?? "",
+                FormaPago = formaPagoVenta,
+                EnCtaCte = formaPagoVenta == Entidades.Venta.formaPagoEnum.CtaCte.ToString(),
+                PagoMixtoEfectivo = !conCobroSaldo && request.EsPagoMixto ? request.Efectivo : 0
+            };
+
+            if (venta.EnCtaCte && (!venta.FormaPago.Equals(Entidades.Venta.formaPagoEnum.CtaCte.ToString())
+                || persona.idPersona.Equals(_param.GetInt(ParamKeys.IdConsumidorFinal, 0))))
+            {
+                return Json(new
+                {
+                    ok = false,
+                    msg = "Las ventas en Cuenta Corriente (CTA.CTE.) no pueden ser a Consumidor Final" +
+                          "\n\nPor favor, revisa los datos ingresados y vuelva a intentarlo."
+                });
+            }
+
+            // Bug real encontrado leyendo el clasico (Web/Controllers/VentasController.cs:596):
+            // ahi ya usaba "operador", no "user" -- WebCore se habia desviado (tercera ronda
+            // de pedidos, 2026-09-10, ver docs/DECISIONS.md).
+            // Siempre con la fecha de CREACION (fechaCreacion), NO con venta.FechaVenta: una venta con fecha
+            // editada no puede "colarse" en una caja que ya no esta abierta ahora.
+            bool cajaAbierta = _oCierreN.validarCajaAbiertaVendedor(fechaCreacion, venta.Sucursal, operador);
+            if (!cajaAbierta && !puedeOperarSinCajaEnCurso)
+                // cajaCerrada: el POS corta la venta, la resguarda y pide abrir caja de nuevo (pos-caja-vigilante.js).
+                return Json(new { ok = false, cajaCerrada = true, msg = "La caja ha sido cerrada." });
+
+            List<Entidades.LineaVenta> lineasVenta = ConstruirLineasVentaDesdeRequest(request);
+            CompletarAnulacionesVenta(lineasVenta);
+
+            venta.LineasVenta = lineasVenta;
+            venta.ListaExpendios = (request.ListaExpendios ?? new List<int>())
+                .Where(x => x > 0)
+                .Distinct()
+                .ToList();
+
+            // Cobro junto con la venta: se valida TODO antes de guardar nada (importe, forma, mixto, caja abierta),
+            // asi un cobro mal armado no deja una venta a cta cte sin su cobro.
+            List<Negocio.CobroJuntoVenta.ParteCobro> partesCobro = null;
+            if (conCobroSaldo)
+            {
+                var errorCobro = ValidarCobroJuntoVenta(request.CobroSaldo, venta, cierreParaFecha, out partesCobro);
+                if (errorCobro != null)
+                    return Json(new { ok = false, msg = errorCobro });
+            }
+
+            prep = new VentaPosPreparada
+            {
+                User = user,
+                Operador = operador,
+                Venta = venta,
+                CierreParaFecha = cierreParaFecha,
+                ConClaveUnica = conClaveUnica,
+                ConCobroSaldo = conCobroSaldo,
+                PartesCobro = partesCobro
+            };
+            return null;
+        }
+
         // ===== Nucleo POS transaccional (ver docs/10-migracion-aspnet-core/PLAN-POS.md) =====
         //
         // FinalizarVenta/ModificarVenta portados SIN Session["VentaActiva"] -- decision de diseño
@@ -4332,164 +4529,17 @@ namespace WebCore.Controllers
         {
             try
             {
-                var user = _usuarioActual;
-                var operador = ResolverOperadorPOS(request?.PosInstanceId, user);
-
-                // Bloqueo por inactividad (2026-10-15): la Session del operador POS puede vencer antes que la
-                // cookie y ResolverOperadorPOS cae entonces a la cuenta compartida de produccion -- la venta
-                // quedaria a nombre de "produccion" en vez del vendedor real. Se rechaza: el cliente conserva
-                // el carrito y, al recargar el POS, pide elegir operador de nuevo.
-                if (user.EsUsuarioProduccion && operador != null && operador.Id == user.Id)
-                    return Json(new { ok = false, requiereOperador = true, msg = "La autorización del vendedor venció. Recargá el POS e ingresá de nuevo con tu usuario: la venta en curso no se pierde." });
-
-                if (request == null || request.LineasVenta == null || !request.LineasVenta.Any())
-                    return Json(new { ok = false, msg = "No hay productos en la venta" });
-
-                // Idempotencia (ventas en curso): si este carrito ya se convirtio en una venta real
-                // (ej. el POST anterior llego pero la respuesta se perdio), se devuelve esa venta en vez
-                // de registrar otra igual.
-                if (request.ClientId.HasValue && WebCore.Helpers.PosBorradorSettings.Habilitado)
-                {
-                    int? ventaYaRegistrada = CrearVentaBorradorN().ObtenerIdVentaSiYaFinalizada(request.ClientId.Value);
-                    if (ventaYaRegistrada.HasValue)
-                        return Json(new { ok = true, ventaId = ventaYaRegistrada.Value, yaRegistrada = true });
-                }
-
-                // POS sin conexion (2026-11-26): la venta online tambien deja su clave unica (posclaveunica), asi una venta
-                // cuya respuesta se perdio y despues sale por la cola offline no se duplica. Sin la tabla, camino de siempre.
-                bool conClaveUnica = request.ClientId.HasValue && request.CobroSaldo == null
-                    && WebCore.Helpers.PosOfflineDisponibilidad.Disponible(_empresa);
-                if (conClaveUnica)
-                {
-                    var claveExistente = WebCore.Infrastructure.NegocioFactory.CrearPosClaveUnicaRepository(_empresa)
-                        .ObtenerPorClientId(request.ClientId!.Value);
-                    if (claveExistente != null && claveExistente.Tipo == Entidades.PosClaveUnica.TipoVenta)
-                        return Json(new { ok = true, ventaId = claveExistente.IdRegistro, yaRegistrada = true });
-                }
-
-                // Permisos POS del vendedor (2026-11-02): sin ningun "POS - ..." activo no se vende, y bonificar exige
-                // "POS - Bonificacion". El cliente ya lo oculta, pero una llamada directa llegaria igual hasta aca.
-                if (!TieneAlgunPermisoPOS(operador))
-                    return Json(new { ok = false, msg = "No tiene permisos de POS." });
-
-                string errorBonificacion = ValidarBonificacionesDelRequest(request, operador);
-                if (errorBonificacion != null)
-                    return Json(RechazoConAutorizacion(errorBonificacion, Negocio.AutorizacionesProvisoriasPos.AccionBonificar));
-
-                if (user.IdSucursal == 0)
-                    return Json(new { ok = false, msg = "Seleccione una sucursal antes de finalizar la venta." });
-
-                if (request.IdSucursalPOS != user.IdSucursal)
-                {
-                    var sucursalPos = _oSucursalN.findById(request.IdSucursalPOS);
-                    string nombreSucursalPos = sucursalPos != null && !string.IsNullOrWhiteSpace(sucursalPos.SucursalNombre)
-                        ? sucursalPos.SucursalNombre
-                        : "original del POS";
-
-                    return Json(new
-                    {
-                        ok = false,
-                        msg = "La venta fue iniciada en la sucursal " + nombreSucursalPos +
-                              ". Vuelva a la pantalla principal, cambie a esa sucursal y luego finalice la venta."
-                    });
-                }
-
-                var persona = _oPersonaN.findById(request.IdPersona);
-                if (persona == null)
-                    return Json(new { ok = false, msg = "El Cliente no existe." });
-
-                var sucursal = _oSucursalN.findById(user.IdSucursal);
-                if (sucursal == null)
-                    return Json(new { ok = false, msg = "Sucursal inválida." });
-
-                // Momento de CREACION del registro (2026-10-06, ver docs/DECISIONS.md): la validacion de que hay una
-                // caja valida al finalizar la venta se hace SIEMPRE contra este instante, nunca contra
-                // request.FechaVenta / venta.FechaVenta (la fecha de la venta se puede editar en el POS, la de
-                // creacion no). Se toma una sola vez para que validacion y fecha por defecto coincidan.
-                DateTime fechaCreacion = DateTime.Now;
-
-                // Item 5b (2026-09-12, ver docs/DECISIONS.md): piso adicional por caja real
-                // abierta -- se resuelve aca (antes de validar la fecha) para poder pasarselo a
-                // FechaVentaDentroDeVentanaPermitida como primera validacion.
-                var cierreParaFecha = ObtenerCierreCajaActual(operador);
-
-                // Item 5 (2026-09-11, ver docs/DECISIONS.md): reemplaza el gate binario anterior
-                // (PuedeOperarSinCajaYEditarFecha) -- ahora se respeta la fecha editada en el POS
-                // (request.FechaVenta) para CUALQUIER usuario, siempre que caiga dentro de la
-                // ventana permitida (FechaVentaDentroDeVentanaPermitida: piso de caja real +
-                // ventana de dias). Fuera de rango, o sin fecha enviada, se fuerza DateTime.Now --
-                // mismo fallback de siempre, ahora no bypasseable via llamada directa a la API
-                // con una fecha arbitraria.
-                DateTime fechaVentaFinal = request.FechaVenta.HasValue
-                    && FechaVentaDentroDeVentanaPermitida(request.FechaVenta.Value, cierreParaFecha?.FechaHoraInicio)
-                    ? request.FechaVenta.Value
-                    : fechaCreacion;
-
-                // Bypass de caja cerrada (item 5 original, 2026-09-07 -- ver docs/DECISIONS.md): el permiso
-                // (PuedeOperarSinCajaYEditarFecha) NO alcanza. Hace falta ademas la confirmacion explicita de "operar
-                // sin caja" que se tilda en el modal de apertura (TieneBypassCajaActivo), igual que en POS() y
-                // DesbloquearPOS. Antes solo se miraba el permiso: un admin o un usuario con "modificar venta" al que le
-                // cerraban la caja desde otra terminal seguia registrando ventas contra una caja cerrada
-                // (2026-11-11, ver docs/DECISIONS.md "Vigilancia de caja del POS").
-                bool puedeOperarSinCajaEnCurso = PuedeOperarSinCajaYEditarFecha(operador) && TieneBypassCajaActivo(operador.Id);
-
-                // Cobro junto con la venta (2026-10-21): la venta va SIEMPRE a cuenta corriente (lo que el cliente
-                // paga se registra aparte como cobro, con la forma de pago elegida) y sin pago mixto en la venta.
-                bool conCobroSaldo = request.CobroSaldo != null;
-                string formaPagoVenta = conCobroSaldo ? Entidades.Venta.formaPagoEnum.CtaCte.ToString() : request.FormaPago;
-
-                var venta = new Entidades.Venta
-                {
-                    Persona = persona,
-                    Sucursal = sucursal,
-                    Vendedor = operador,
-                    FechaVenta = fechaVentaFinal,
-                    TipoComprobante = Convert.ToChar(Entidades.Venta.tipoComprobanteEnum.X.ToString()),
-                    Observaciones = request.Observaciones ?? "",
-                    FormaPago = formaPagoVenta,
-                    EnCtaCte = formaPagoVenta == Entidades.Venta.formaPagoEnum.CtaCte.ToString(),
-                    PagoMixtoEfectivo = !conCobroSaldo && request.EsPagoMixto ? request.Efectivo : 0
-                };
-
-                if (venta.EnCtaCte && (!venta.FormaPago.Equals(Entidades.Venta.formaPagoEnum.CtaCte.ToString())
-                    || persona.idPersona.Equals(_param.GetInt(ParamKeys.IdConsumidorFinal, 0))))
-                {
-                    return Json(new
-                    {
-                        ok = false,
-                        msg = "Las ventas en Cuenta Corriente (CTA.CTE.) no pueden ser a Consumidor Final" +
-                              "\n\nPor favor, revisa los datos ingresados y vuelva a intentarlo."
-                    });
-                }
-
-                // Bug real encontrado leyendo el clasico (Web/Controllers/VentasController.cs:596):
-                // ahi ya usaba "operador", no "user" -- WebCore se habia desviado (tercera ronda
-                // de pedidos, 2026-09-10, ver docs/DECISIONS.md).
-                // Siempre con la fecha de CREACION (fechaCreacion), NO con venta.FechaVenta: una venta con fecha
-                // editada no puede "colarse" en una caja que ya no esta abierta ahora.
-                bool cajaAbierta = _oCierreN.validarCajaAbiertaVendedor(fechaCreacion, venta.Sucursal, operador);
-                if (!cajaAbierta && !puedeOperarSinCajaEnCurso)
-                    // cajaCerrada: el POS corta la venta, la resguarda y pide abrir caja de nuevo (pos-caja-vigilante.js).
-                    return Json(new { ok = false, cajaCerrada = true, msg = "La caja ha sido cerrada." });
-
-                List<Entidades.LineaVenta> lineasVenta = ConstruirLineasVentaDesdeRequest(request);
-                CompletarAnulacionesVenta(lineasVenta);
-
-                venta.LineasVenta = lineasVenta;
-                venta.ListaExpendios = (request.ListaExpendios ?? new List<int>())
-                    .Where(x => x > 0)
-                    .Distinct()
-                    .ToList();
-
-                // Cobro junto con la venta: se valida TODO antes de guardar nada (importe, forma, mixto, caja abierta),
-                // asi un cobro mal armado no deja una venta a cta cte sin su cobro.
-                List<Negocio.CobroJuntoVenta.ParteCobro> partesCobro = null;
-                if (conCobroSaldo)
-                {
-                    var errorCobro = ValidarCobroJuntoVenta(request.CobroSaldo, venta, cierreParaFecha, out partesCobro);
-                    if (errorCobro != null)
-                        return Json(new { ok = false, msg = errorCobro });
-                }
+                // Validacion y armado de la venta (compartido con el cobro con Point, 2026-12-15): un retorno temprano es
+                // un rechazo o la venta ya registrada de un reintento.
+                var corte = PrepararVentaPos(request, out var prep);
+                if (corte != null) return corte;
+                var user = prep.User;
+                var operador = prep.Operador;
+                var venta = prep.Venta;
+                bool conClaveUnica = prep.ConClaveUnica;
+                bool conCobroSaldo = prep.ConCobroSaldo;
+                var partesCobro = prep.PartesCobro;
+                var cierreParaFecha = prep.CierreParaFecha;
 
                 int idVenta;
                 if (conClaveUnica)
@@ -4533,6 +4583,10 @@ namespace WebCore.Controllers
                 WebCore.Helpers.AutorizacionProvisoriaPosHelper.Revocar(
                     HttpContext.Session, CrearAutorizacionPosRepo(), request.PosInstanceId,
                     Negocio.AutorizacionesProvisoriasPos.AccionBonificar, null, "guardado");
+
+                // Cobro con el Point tipeado a mano (etapa 3 de Mercado Pago Point): se registra para la conciliacion.
+                if (request.PointManual != null && !conCobroSaldo)
+                    RegistrarCobroPointManual(request, venta, idVenta, user);
 
                 if (conCobroSaldo)
                 {
@@ -5207,71 +5261,18 @@ namespace WebCore.Controllers
         }
 
         // Tara que informa el POS para una linea: entre 0 y 1000 kg (tope de Negocio.TaraBalanza), 3 decimales; fuera de eso null.
-        internal static decimal? TaraKgValida(decimal? taraKg)
-        {
-            if (!taraKg.HasValue || taraKg.Value <= 0m || taraKg.Value > Negocio.TaraBalanza.MaximoKg) return null;
-            return Math.Round(taraKg.Value, 3, MidpointRounding.AwayFromZero);
-        }
+        // Delegan en Helpers.PosVentaLineas (extraido 2026-12-15 para crear la venta del Point sin la PC; mismo codigo).
+        internal static decimal? TaraKgValida(decimal? taraKg) => WebCore.Helpers.PosVentaLineas.TaraKgValida(taraKg);
 
         private List<Entidades.LineaVenta> ConstruirLineasVentaDesdeRequest(FinalizarVentaRequest request)
         {
-            var lineasVenta = new List<Entidades.LineaVenta>();
-
-            foreach (var l in request.LineasVenta)
-            {
-                var linea = new Entidades.LineaVenta
-                {
-                    Corte = _oCorteN.findCorteByCodigoEmpresa(l.Codigo, _usuarioActual.IdEmpresa, false),
-                    KgsTotalCalculado = l.CantKg,
-                    CantKg = l.CantKg,
-                    PrecioKg = l.PrecioKg,
-                    Bonificacion = l.Bonificacion,
-                    Estado = l.Estado,
-                    IndexAnulado = l.IndexAnulado,
-                    PesoBalanza = l.Balanza,
-                    // Solo con el peso leido de la balanza; el navegador no decide la tara de una linea tipeada.
-                    TaraKg = l.Balanza ? TaraKgValida(l.TaraKg) : null,
-                    IdExpendio = l.IdExpendio
-                };
-
-                lineasVenta.Add(linea);
-            }
-
-            return lineasVenta;
+            return WebCore.Helpers.PosVentaLineas.Construir(request.LineasVenta,
+                codigo => _oCorteN.findCorteByCodigoEmpresa(codigo, _usuarioActual.IdEmpresa, false));
         }
 
         private void CompletarAnulacionesVenta(List<Entidades.LineaVenta> lineasVenta)
         {
-            var lineasAnuladas = new List<Entidades.LineaVenta>();
-            int cantLineaParam = lineasVenta.Count;
-
-            for (int index = 0; index < lineasVenta.Count; index++)
-            {
-                if (Entidades.LineaVenta.esAnulado(lineasVenta[index].Estado) && lineasVenta[index].IndexAnulado == -1)
-                {
-                    lineasVenta[index].Estado = 0;
-
-                    var oLineaVenta = new Entidades.LineaVenta
-                    {
-                        Corte = lineasVenta[index].Corte,
-                        Venta = lineasVenta[index].Venta,
-                        CantKg = lineasVenta[index].CantKg * -1,
-                        KgsTotalCalculado = lineasVenta[index].KgsTotalCalculado * -1,
-                        KgsAjusteTarj = lineasVenta[index].KgsAjusteTarj * -1,
-                        PrecioKg = lineasVenta[index].PrecioKg,
-                        Estado = 1,
-                        Bonificacion = lineasVenta[index].Bonificacion,
-                        IndexAnulado = index,
-                        IdExpendio = lineasVenta[index].IdExpendio
-                    };
-
-                    lineasVenta[index].IndexAnulado = cantLineaParam++;
-                    lineasAnuladas.Add(oLineaVenta);
-                }
-            }
-
-            for (int index = 0; index < lineasAnuladas.Count; index++)
-                lineasVenta.Add(lineasAnuladas[index]);
+            WebCore.Helpers.PosVentaLineas.CompletarAnulaciones(lineasVenta);
         }
     }
 }

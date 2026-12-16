@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 0
 permiso: PENDIENTE (no se verificó en esta revisión qué permiso exige la pantalla)
-revisada: 2026-12-12
+revisada: 2026-12-16
 ---
 ## Para qué sirve
 Registrar ventas en el mostrador. **Esta ayuda cubre solo lo que se agregó el 2026-10-19: el saldo de cuenta corriente del cliente y su opción en el ticket, y la opción de no imprimir el nombre de la empresa en el ticket no fiscal; y, desde el 2026-10-20, qué muestra **Mis ventas** (F6); y, desde el 2026-10-21, cobrar el saldo del cliente junto con la venta («El cliente paga ahora»). y, desde el 2026-10-29, el filtro «Persona» del modal Expendios; y, desde el 2026-11-02, el tema gris del POS; y, desde el 2026-11-03, el aviso «Tu sesión se cerró» del POS bloqueado; y, desde el 2026-11-09, la ventana «Venta completada», los atajos, la ventana «Línea de venta» (cantidad, eliminar, bonificar) y los videos tutoriales; y, desde el 2026-11-10, el aviso «Peso inestable» debajo de Cantidad; y, desde el 2026-11-11, qué pasa si te cierran la caja con el POS abierto, el tema gris más oscuro y el botón de brillo de pantalla; y, desde el 2026-11-13, el botón de tamaño de letra del carrito; y, desde el 2026-11-26, vender sin conexión; y, desde el 2026-12-03, la fecha al modificar una venta; y, desde el 2026-12-07, el aviso de tara de la balanza.** El resto del POS (formas de pago, apertura de caja, borradores) está pendiente de documentar.
@@ -239,6 +239,23 @@ Si el encargado cierra tu caja desde otra computadora, el POS lo detecta solo (r
 
 ## Factura que se abre sola al cobrar (débito, crédito, QR, transferencia)
 Verificado en el código y grabado el 2026-11-10 (`POS.cshtml` `facturaElectronicaRequeridaPorFormaPagoPOS`, `factura-electronica.js`): si la empresa tiene certificado de AFIP, las formas de pago que el administrador tildó en el parámetro **Formas de pago que abren la factura al cobrar** (pantalla [Parámetros](ayuda:pantalla/Parametros.Index)) abren la **factura electrónica** de la venta apenas se cobra. **Sin cargar, rige lo de siempre: Débito, Crédito, QR y Transferencia** (no Efectivo). Se puede tildar también **Efectivo** (para facturar todo) o dejar **ninguna** (nada se abre solo). Cuenta corriente sin cobro nunca abre la factura; en un **pago mixto** se abre si alguna de las dos partes está tildada (la parte que no es efectivo, o el efectivo si está tildado). *Rediseño 2026-11-10, no probado en el POS real: PENDIENTE verificar con una venta de cada forma de pago.* **Alt+R** (o **Registrar factura**) la emite y vuelve a «Venta completada» con «Factura registrada correctamente» y su número. **Cerrar venta sin facturar** (o **Supr**, con el foco fuera de un campo) pide confirmar, deja la venta registrada sin factura y pasa a una venta nueva; se puede facturar después desde Mis ventas → Abrir detalle → Factura / Imprimir. Con las formas de pago no tildadas (por defecto efectivo y cuenta corriente) la factura se hace con el **5** de «Venta completada».
+
+## Cobrar con el Point de Mercado Pago (desde 2026-12-15)
+Solo si la sucursal tiene **Points habilitados** (configurados en [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index)). Sin Points, el POS funciona exactamente igual que antes.
+
+1. Elegí **Débito**, **Crédito** o **QR** y confirmá como siempre. En vez de guardar la venta, se abre **Cobro con Point**: el monto ya viaja solo al aparato (si la PC tiene un Point elegido; si no, elegilo en la lista y tocá **Enviar al Point**).
+2. El cliente paga en el Point. Cuando Mercado Pago lo aprueba, la venta se registra sola y el POS sigue como siempre (factura si la forma de pago la abre, o «Venta completada»). En la factura viene elegido el **titular dueño del Point**; se puede cambiar.
+3. Si el pago se rechaza, se cancela o pasan 15 minutos sin pagar, volvés a la ventana de formas de pago **con el carrito intacto**.
+
+Botones de la ventana:
+- **Verificar cobro**: pregunta a Mercado Pago cómo está el cobro (por ejemplo, si se cortó internet).
+- **Cancelar**: cancela el cobro en el Point (si el cliente ya está pagando, puede no poder cancelarse).
+- **Volver**: vuelve a las formas de pago sin cobrar (aparece mientras no hay un cobro en curso).
+- **Ingresé el cobro manualmente**: si el Point no responde y cobraste tipeando el monto en el aparato. Guarda la venta como siempre y deja registrado el cobro (el número de operación es opcional, pero con él la conciliación es exacta).
+
+Mientras espera, debajo se lee *¿No ves el monto en el aparato «nombre»? Tocá Cancelar*: sirve para cuando se llevaron el Point sin cambiarle la sucursal en CarniSys. Si el aparato ya había tomado el cobro, la cancelación puede quedar pendiente hasta que se confirme en el Point; vence sola a los 15 minutos. Si el Point ya no está disponible en la sucursal (lo cambiaron de sucursal o lo desactivaron), al enviar se avisa y se saca de la lista sin recargar; si no queda ninguno, terminá con el cobro manual o volvé y elegí otra forma de pago (desde ahí el POS guarda la venta como siempre, sin Point).
+
+Otros avisos: *Hay un cobro pendiente en este Point* (dice de qué cajero es y hace cuánto se mandó; si es de un compañero que está cobrando, no lo canceles: esperá y volvé a enviar. Si lo cancelás y el cliente de la otra caja ya había pagado, no se cancela: su venta queda registrada en la caja que lo mandó y el tuyo sale igual); *El Point no tomó el cobro* (está apagado o sin internet: usá otro Point o el cobro manual); *la cuenta de Mercado Pago necesita reconectarse* (avisá al administrador). Si cerrás el POS mientras se cobra, la venta se registra igual al aprobarse y, al volver a abrir el POS, pasa a facturación. No van al Point: el **pago mixto**, el **cobro del saldo**, la **modificación** de una venta ni «solo forma de pago»: siguen como siempre. El Point de cada PC se configura en [Dispositivos seguros](ayuda:pantalla/DispositivosSeguros.Index); el elegido en el POS vale hasta cerrar sesión. PENDIENTE: no probado con un Point real.
 
 ## Después de cobrar: la ventana «Venta completada»
 Al cobrar aparece **Venta completada** con cinco opciones. Cada una tiene su **tecla** (el número del botón) y funciona solo mientras el foco no esté en un campo de texto:

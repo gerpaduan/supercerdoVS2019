@@ -78,9 +78,91 @@ namespace WebCore.Controllers
                 }
             }
 
+            CargarPoints(model);
+
             ViewBag.Title = "Dispositivos seguros";
             ViewBag.Seccion = "Dispositivos seguros";
             return View("~/Views/DispositivosSeguros/Index.cshtml", model);
+        }
+
+        // Seccion "Cobro con Point" (Mercado Pago Point, etapa 3, 2026-12-15): solo si la empresa tiene Points cargados.
+        private void CargarPoints(DispositivosSegurosIndexVm model)
+        {
+            var points = WebCore.Infrastructure.NegocioFactory.CrearMpPointRepository(_empresa);
+            var config = WebCore.Infrastructure.NegocioFactory.CrearMpPosConfigRepository(_empresa);
+            if (points == null || config == null) return;
+            var lista = points.Listar().Where(p => p.Activo && p.Vinculado).ToList();
+            if (points.Listar().Count == 0) return;
+
+            model.PointsOpciones = lista
+                .OrderBy(p => p.Alias, StringComparer.CurrentCultureIgnoreCase)
+                .Select(p => new DispositivoPointOpcionVm { Id = p.Id, Nombre = p.Alias ?? ("Point #" + p.Id), IdSucursal = p.IdSucursal })
+                .ToList();
+            model.Sucursales = WebCore.Infrastructure.NegocioFactory.CrearSucursal(_empresa).findAll()
+                .Select(s => new DispositivoPointOpcionVm { Id = s.IdSucursal, Nombre = s.SucursalNombre ?? ("Sucursal " + s.IdSucursal) })
+                .ToList();
+            model.Points = config.ListarDispositivos()
+                .Select(d => new DispositivoPointFilaVm
+                {
+                    IdDispositivo = d.IdDispositivo,
+                    Descripcion = d.Descripcion ?? "",
+                    IdSucursal = d.IdSucursal,
+                    IdPointPredeterminado = d.IdPointPredeterminado
+                })
+                .ToList();
+        }
+
+        // Sucursal y Point predeterminado de una PC autorizada (la "caja", decision 8 del plan). El Point tiene que ser de
+        // esa sucursal; sin sucursal elegida se toma la del Point. Vacio = sin predeterminado.
+        // asistenteTitular: se guardo desde el paso "Point de cada PC" del asistente de Mercado Pago (etapa 4) y vuelve ahi.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult GuardarPointDispositivo(int idDispositivo, int? idSucursal, int? idPoint, int? asistenteTitular)
+        {
+            if (!PuedeAdministrar(OperadorActivo))
+                return RedirectToAction("AutorizarModulo", new { returnUrl = Url.Action("Index", "DispositivosSeguros") });
+
+            var points = WebCore.Infrastructure.NegocioFactory.CrearMpPointRepository(_empresa);
+            var config = WebCore.Infrastructure.NegocioFactory.CrearMpPosConfigRepository(_empresa);
+            string? error = null;
+            if (points == null || config == null) error = "Mercado Pago no está disponible en este servidor.";
+
+            Entidades.MpPoint? point = null;
+            if (error == null && idPoint.HasValue && idPoint.Value > 0)
+            {
+                point = points!.Obtener(idPoint.Value);
+                if (point == null || !point.Activo || !point.Vinculado) error = "Ese Point no está disponible.";
+                else if (idSucursal.HasValue && idSucursal.Value > 0 && point.IdSucursal != idSucursal) error = "El Point elegido es de otra sucursal.";
+            }
+            int? sucursal = idSucursal.HasValue && idSucursal.Value > 0 ? idSucursal : point?.IdSucursal;
+            if (error == null && sucursal.HasValue)
+            {
+                var suc = WebCore.Infrastructure.NegocioFactory.CrearSucursal(_empresa).findById(sucursal.Value);
+                if (suc == null || suc.IdEmpresa != _empresa.IdEmpresa) error = "La sucursal no existe.";
+            }
+
+            if (error == null)
+            {
+                try
+                {
+                    config!.GuardarDispositivo(idDispositivo, sucursal, point?.Id);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    error = ex.Message;
+                }
+            }
+
+            if (asistenteTitular.HasValue)
+            {
+                TempData[error == null ? "MercadoPagoMensaje" : "MercadoPagoError"] = error ?? "Se guardó el Point de la PC.";
+                return RedirectToAction("Paso", "MercadoPagoAsistente",
+                    new { idTitular = asistenteTitular.Value, paso = (int)WebCore.Services.MercadoPago.MpPasoAsistente.PorCaja });
+            }
+            TempData["AlertType"] = error == null ? "success" : "danger";
+            TempData["AlertTitle"] = "Cobro con Point";
+            TempData["AlertMsg"] = error ?? "Se guardó el Point predeterminado de la PC.";
+            return RedirectToAction("Index");
         }
 
         [HttpPost]

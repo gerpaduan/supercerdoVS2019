@@ -39,6 +39,22 @@ builder.Services.AddScoped<WebCore.Services.ICertificadoArcaEstado, WebCore.Serv
 builder.Services.AddScoped<WebCore.Services.IPadronPlataforma, WebCore.Services.PadronPlataformaService>();
 builder.Services.AddScoped<WebCore.Services.IPadronAfipGateway, WebCore.Services.PadronAfipGateway>();
 
+// Mercado Pago Point por titular (2026-12-15, ver docs/03-modulos/mercadopago-point.md). Credenciales y clave de cifrado
+// por variables de entorno (Helpers/MercadoPagoSettings). El HttpClient tiene timeout propio: un Mercado Pago lento no
+// debe colgar el pedido del admin ni el job. El job diario solo trabaja si las variables estan cargadas.
+builder.Services.AddHttpClient(WebCore.Services.MercadoPago.MercadoPagoOAuthClient.NombreHttpClient,
+    cliente => cliente.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddSingleton<WebCore.Services.MercadoPago.IMercadoPagoOAuthClient, WebCore.Services.MercadoPago.MercadoPagoOAuthClient>();
+builder.Services.AddSingleton<WebCore.Services.MercadoPago.IMpAvisoAdmins, WebCore.Services.MercadoPago.MpAvisoAdminsMail>();
+builder.Services.AddSingleton<WebCore.Services.MercadoPago.IMercadoPagoPointApi, WebCore.Services.MercadoPago.MercadoPagoPointApi>();
+// Etapa 3 (cobro desde el POS): servicio de cobro por empresa, creador de la venta y procesador en segundo plano
+// (avisos de Mercado Pago, consulta de respaldo y conciliacion diaria).
+builder.Services.AddSingleton<WebCore.Services.MercadoPago.IMpVentaCreador, WebCore.Services.MercadoPago.MpVentaCreador>();
+builder.Services.AddSingleton<WebCore.Services.MercadoPago.MpCobroServicios>();
+builder.Services.AddHostedService<WebCore.Services.MercadoPago.MpEventosService>();
+builder.Services.AddHostedService<WebCore.Services.MercadoPago.MpConciliacionService>();
+builder.Services.AddHostedService<WebCore.Services.MercadoPago.MpTokenRenewalService>();
+
 builder.Services
     .AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>

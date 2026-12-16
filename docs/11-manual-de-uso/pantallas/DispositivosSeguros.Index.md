@@ -5,7 +5,7 @@ rol: admin
 modulo: Acceso y seguridad
 orden: 10
 permiso: Admin de la empresa
-revisada: 2026-10-22
+revisada: 2026-12-15
 ---
 ## Para qué sirve
 Administrar los **dispositivos autorizados** para ingresar cuando la empresa (o un usuario) exige [dispositivo seguro](ayuda:concepto/dispositivo-seguro). Está en *Configuración → Dispositivos seguros*, y el ítem lo ve **cualquier usuario**, pero la pantalla solo la opera un **administrador**:
@@ -36,6 +36,9 @@ Si el dispositivo ya está cargado **y bloqueado**, no se re-autoriza: primero h
 - Un dispositivo autorizado además **no queda frenado por la IP** cuando alguien se equivoca de contraseña; el bloqueo por usuario (7 errores) sigue aplicando.
 - Aprobar y rechazar solicitudes, y cada ingreso desde estos dispositivos, queda en la [Auditoría de accesos](ayuda:pantalla/AuditoriaLogin.Index). **Bloquear, habilitar fichaje, no bloquear sesión y eliminar no dejan registro de quién lo hizo.**
 - Si el servidor no tiene aplicada la tabla de solicitudes, la tarjeta de pendientes simplemente no aparece. **PENDIENTE:** confirmar si en Postgres se pueden cargar dos veces el mismo número de serie (en SQL Server no).
+
+## Cobro con Point por PC (desde 2026-12-15)
+Si la empresa tiene Points de Mercado Pago aparece la tarjeta **Cobro con Point por PC**: para cada dispositivo autorizado se elige la **sucursal** y el **Point predeterminado** y se toca **Guardar**. En el [punto de venta](ayuda:pantalla/Ventas.POS) esa PC manda el cobro a ese Point sin preguntar (el cajero lo puede cambiar; el cambio vale hasta cerrar sesión). Si no se elige, el POS usa el último Point usado en esa PC o, si hay uno solo, ese. Solo se puede elegir un Point de la sucursal elegida. Limitación: una PC autorizada solo por el agente (sin la cookie del navegador) no se reconoce en el POS.
 
 ## Configuraciones relacionadas
 [Exigir dispositivo seguro (Mi Empresa)](ayuda:pantalla/Empresa.Index) · [Requiere dispositivo seguro (por usuario)](ayuda:pantalla/Usuarios.Editar) · [mapa de configuraciones](ayuda:referencia/configuraciones)

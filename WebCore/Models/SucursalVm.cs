@@ -65,6 +65,9 @@ namespace WebCore.Models
     {
         public int IdTitularActual { get; set; }
         public int PuntoVentaActual { get; set; }
+        // Mercado Pago Point (etapa 3, 2026-12-15): "Permitir Points de otros titulares" en el POS de esta sucursal.
+        // null = la empresa no tiene Points cargados (la opcion no se muestra).
+        public bool? PermitirPointsOtrosTitulares { get; set; }
         public List<SucursalTitularOpcionVm> Opciones { get; set; } = new List<SucursalTitularOpcionVm>();
     }
 

@@ -38,6 +38,8 @@ El titular **principal** es la propia empresa (su CUIT es el de *Mi Empresa*); s
 - Sin punto de venta definido en la sucursal el titular no puede facturar ahí.
 - **PENDIENTE verificar con ARCA real** (homologación con dos CUIT): *Traer de ARCA* (qué puntos de venta se consideran activos) y factura A a un monotributista.
 
+- **Cobros con tarjeta** (botón de la fila, 2026-12-15): abre [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index) para conectar la cuenta de Mercado Pago de ese titular (no aparece al trabajar sobre otra empresa).
+
 Ver también: [certificado ARCA](ayuda:pantalla/CertificadoArca.Index) · [mapa de configuraciones](ayuda:referencia/configuraciones)
 
 ## Administrador del sistema sobre otra empresa

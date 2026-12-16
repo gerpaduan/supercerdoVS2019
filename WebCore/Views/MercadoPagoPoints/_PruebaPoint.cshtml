@@ -1,0 +1,103 @@
+@* Prueba de $1 de un Point (etapa 2, 2026-12-15; separada en parcial en la etapa 4, 2026-12-16, para usarla en la
+   pantalla de Points y en el asistente). Cada boton con clase mp-probar, data-point (id) y data-alias la inicia.
+   Acciones JSON de MercadoPagoPointsController (IniciarPrueba, EstadoPrueba, CancelarPrueba, DevolverPrueba). *@
+    <div id="mp-prueba" class="card border-primary shadow-sm mb-3 d-none" aria-live="polite">
+        <div class="card-body">
+            @Html.AntiForgeryToken()
+            <div class="fw-semibold mb-1">Prueba de $1 en <span id="mp-prueba-point"></span></div>
+            <div id="mp-prueba-mensaje" class="mb-2"></div>
+            <button type="button" id="mp-prueba-cancelar" class="btn btn-sm btn-outline-danger">Cancelar prueba</button>
+            <button type="button" id="mp-prueba-devolver" class="btn btn-sm btn-warning d-none">Devolver el $1</button>
+            <button type="button" id="mp-prueba-cerrar" class="btn btn-sm btn-outline-secondary d-none">Cerrar</button>
+        </div>
+    </div>
+
+<script>
+    // Prueba de $1: inicia la orden y consulta el estado cada 2 s hasta que termina (el servidor cancela solo la orden
+    // cuando el Point la muestra). Devolver el $1 pide confirmacion explicita.
+    (function () {
+        const POLL_MS = 2000;
+        const panel = document.getElementById('mp-prueba');
+        const token = panel.querySelector('input[name="__RequestVerificationToken"]').value;
+        const txt = document.getElementById('mp-prueba-mensaje');
+        const btnCancelar = document.getElementById('mp-prueba-cancelar');
+        const btnDevolver = document.getElementById('mp-prueba-devolver');
+        const btnCerrar = document.getElementById('mp-prueba-cerrar');
+        let idCobro = null;
+        let timer = null;
+
+        async function post(accion, datos) {
+            const r = await fetch('@Url.Action("Accion", "MercadoPagoPoints")'.replace('Accion', accion), {
+                method: 'POST',
+                headers: { 'RequestVerificationToken': token, 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams(datos)
+            });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }
+
+        function mostrar(estado) {
+            txt.textContent = estado.mensaje || '';
+            if (estado.final) {
+                clearTimeout(timer);
+                btnCancelar.classList.add('d-none');
+                btnCerrar.classList.remove('d-none');
+                btnDevolver.classList.toggle('d-none', !estado.puedeDevolver);
+                panel.classList.toggle('border-success', !!estado.exitosa);
+            }
+        }
+
+        async function consultar() {
+            try {
+                const estado = await post('EstadoPrueba', { idCobro });
+                mostrar(estado);
+                if (!estado.final) timer = setTimeout(consultar, POLL_MS);
+            } catch (e) {
+                txt.textContent = 'Sin respuesta del servidor; reintentando…';
+                timer = setTimeout(consultar, POLL_MS);
+            }
+        }
+
+        // Delegado: los botones .mp-probar pueden estar despues de este script en la pagina.
+        document.addEventListener('click', async (ev) => {
+            const b = ev.target.closest('.mp-probar');
+            if (!b) return;
+            // Una prueba por vez: mientras hay una en curso (sin boton Cerrar) no se arranca otra.
+            if (idCobro !== null && btnCerrar.classList.contains('d-none')) return;
+            idCobro = null;
+            document.getElementById('mp-prueba-point').textContent = b.dataset.alias;
+            panel.classList.remove('d-none', 'border-success');
+            btnCancelar.classList.remove('d-none');
+            btnDevolver.classList.add('d-none');
+            btnCerrar.classList.add('d-none');
+            txt.textContent = 'Enviando $1 al Point…';
+            panel.scrollIntoView({ behavior: 'smooth' });
+            try {
+                const r = await post('IniciarPrueba', { idPoint: b.dataset.point });
+                if (!r.ok) { mostrar({ final: true, mensaje: r.mensaje }); return; }
+                idCobro = r.idCobro;
+                txt.textContent = r.mensaje + ' Esperando que el Point lo muestre…';
+                timer = setTimeout(consultar, POLL_MS);
+            } catch (e) {
+                mostrar({ final: true, mensaje: 'No se pudo iniciar la prueba (' + e.message + ').' });
+            }
+        });
+
+        btnCancelar.addEventListener('click', async () => {
+            if (idCobro === null) return;
+            try { mostrar(await post('CancelarPrueba', { idCobro })); } catch (e) { txt.textContent = 'No se pudo cancelar (' + e.message + ').'; }
+        });
+
+        btnDevolver.addEventListener('click', async () => {
+            if (idCobro === null) return;
+            if (!confirm('¿Devolver el $1 cobrado en la prueba?\n\nSe pide a Mercado Pago la devolución total de ese cobro.')) return;
+            try {
+                const r = await post('DevolverPrueba', { idCobro, confirmar: true });
+                txt.textContent = r.mensaje;
+                if (r.ok) btnDevolver.classList.add('d-none');
+            } catch (e) { txt.textContent = 'No se pudo pedir la devolución (' + e.message + ').'; }
+        });
+
+        btnCerrar.addEventListener('click', () => window.location.reload());
+    })();
+</script>
