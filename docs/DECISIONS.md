@@ -54,6 +54,12 @@
 - **Riesgo aceptado:** si se pierde `MERCADOPAGO_TOKEN_KEY` hay que reconectar todas las cuentas (procedimiento en `configuracion-de-entorno.md`). Desconectar no revoca el permiso en Mercado Pago (no hay endpoint documentado).
 - **Verificado (2026-12-15):** WebCore compila; `WebCore.Tests` 594/594 (34 nuevos: cifrado, clasificación de errores, PKCE contra RFC 7636, vuelta del OAuth, renovación con rotación, `invalid_grant` contra caída); arnés contra Postgres local 14/14 (RLS, state de un solo uso, job entre empresas, `FOR UPDATE` que espera y lee el refresh nuevo, rollback sin confirmar). Migraciones aplicadas en la base local. **Navegador (WebCore local + Mercado Pago falso en node, usuario de prueba borrado al final):** sin variables lista lo que falta; Conectar → autorización → vuelta → *Conectada* con nombre de la cuenta (el falso validó PKCE S256, `redirect_uri` y secret); tokens cifrados en la base, state y verifier borrados; enlace inventado, vencido, cancelado y reusado → mensaje correcto; vencida → ⚠ en el menú; Volver a conectar y Desconectar OK; ningún token en el log. Corregido en la prueba: una cuenta desconectada seguía mostrando el nombre de la última cuenta. **No probado:** una conexión real con Mercado Pago (la hace el usuario) ni el mail de cuenta vencida (SMTP real en local).
 
+## 2026-12-15 - Remitos electronicos carnicos: solo carnisys.com, y la compra con medias y kilos propios
+
+- **Decidido (usuario):** la funcionalidad va solo en carnisys.com (Postgres). La compra se asocia al remito y puede tener mas o menos medias y mas o menos kilos que el remito.
+- **Descartado:** sumar SQL Server (Servidor SM y San Lorenzo) y obligar a que las medias o los kilos de la compra coincidan con el remito.
+- Sin codigo todavia. Plan: `docs/06-datos-e-integraciones/remitos-carnicos-plan.md`.
+
 ## 2026-12-15 - «Otro … nuevo»: abrir otro registro vacío desde la pantalla de alta, sin cerrar el actual (Elaborados, Movimientos, Stock)
 
 - **Pedido del usuario:** al abrir un segundo Nuevo, el aviso de siempre ofrece «Seguir con ese acá», que trae lo cargado y **cierra** la otra pantalla; se quiere poder tener dos cargas abiertas a propósito.
