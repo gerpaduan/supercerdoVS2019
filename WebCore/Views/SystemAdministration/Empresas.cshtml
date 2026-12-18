@@ -63,6 +63,11 @@
                                     <span class="badge @(item.Activa ? "badge-success" : "badge-secondary")">
                                         @(item.Activa ? "Activa" : "Inactiva")
                                     </span>
+                                    @if (item.EsDemo)
+                                    {
+                                        @* Empresas demo (2026-12-18, ver docs/DECISIONS.md) *@
+                                        <span class="badge badge-warning">Demo</span>
+                                    }
                                 </td>
                                 <td class="text-center">
                                     <a class="btn btn-sm btn-outline-primary" href="@Url.Action("EditarEmpresa", "SystemAdministration", new { id = item.IdEmpresa })">

@@ -20,6 +20,7 @@ namespace WebCore.Models
         public string Telefono { get; set; } = "";
         public string Email { get; set; } = "";
         public bool Activa { get; set; }
+        public bool EsDemo { get; set; }
     }
 
     public class SystemAdministrationEmpresaIndexVm
@@ -66,6 +67,14 @@ namespace WebCore.Models
         // clasificacion admin, default false -- solo sysadmin las edita (AltaRapidaEmpresa.cshtml).
         public bool EmpresaPropia { get; set; }
         public bool EsCarniceria { get; set; }
+
+        // Empresas demo (2026-12-18, ver docs/DECISIONS.md "Empresas demo para mostrar a clientes"):
+        // EsDemo obliga a facturar en homologacion de AFIP (lo fuerza el controller y lo exige la base).
+        // IdEmpresaOrigenProductos: solo en el alta; 0 = sin copia, si no, id de la empresa demo de la que
+        // se copian productos y tipos. EmpresasDemo: opciones del selector (las demo existentes).
+        public bool EsDemo { get; set; }
+        public int IdEmpresaOrigenProductos { get; set; }
+        public List<SelectListItem> EmpresasDemo { get; set; } = new List<SelectListItem>();
 
         public long CodigoGenericoCodigo { get; set; } = 999999;
         public string CodigoGenericoNombre { get; set; } = "Codigo Generico";

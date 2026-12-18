@@ -72,6 +72,7 @@ namespace WebCore.Controllers
             }
 
             model.EsEdicion = id > 0;
+            CargarEmpresasDemo(model);
             ViewBag.Title = model.EsEdicion ? "Modificar empresa" : "Nueva empresa";
             ViewBag.AlicuotasIva = _repo.ObtenerAlicuotasIva();
             ViewBag.CondicionesIva = _repo.ObtenerCondicionesIva();
@@ -88,6 +89,7 @@ namespace WebCore.Controllers
             {
                 ViewBag.Title = model.IdEmpresa > 0 ? "Modificar empresa" : "Nueva empresa";
                 model.EsEdicion = model.IdEmpresa > 0;
+                CargarEmpresasDemo(model);
                 ViewBag.AlicuotasIva = _repo.ObtenerAlicuotasIva();
                 ViewBag.CondicionesIva = _repo.ObtenerCondicionesIva();
                 return View("EditarEmpresa", model);
@@ -115,6 +117,7 @@ namespace WebCore.Controllers
                 ModelState.AddModelError("", ex.Message);
                 ViewBag.Title = model.IdEmpresa > 0 ? "Modificar empresa" : "Nueva empresa";
                 model.EsEdicion = model.IdEmpresa > 0;
+                CargarEmpresasDemo(model);
                 ViewBag.AlicuotasIva = _repo.ObtenerAlicuotasIva();
                 ViewBag.CondicionesIva = _repo.ObtenerCondicionesIva();
                 return View("EditarEmpresa", model);
@@ -314,6 +317,7 @@ namespace WebCore.Controllers
                 TieneActivaSucursal = _repo.TablaSucursalTieneActiva()
             };
 
+            CargarEmpresasDemo(model.Empresa);
             ViewBag.Title = "Alta rapida de empresa";
             ViewBag.AlicuotasIva = _repo.ObtenerAlicuotasIva();
             ViewBag.CondicionesIva = _repo.ObtenerCondicionesIva();
@@ -334,6 +338,7 @@ namespace WebCore.Controllers
 
             if (!ModelState.IsValid)
             {
+                CargarEmpresasDemo(model.Empresa);
                 ViewBag.Title = "Alta rapida de empresa";
                 ViewBag.AlicuotasIva = _repo.ObtenerAlicuotasIva();
                 ViewBag.CondicionesIva = _repo.ObtenerCondicionesIva();
@@ -351,6 +356,7 @@ namespace WebCore.Controllers
             catch (Exception ex)
             {
                 ModelState.AddModelError("", ex.Message);
+                CargarEmpresasDemo(model.Empresa);
                 ViewBag.Title = "Alta rapida de empresa";
                 ViewBag.AlicuotasIva = _repo.ObtenerAlicuotasIva();
                 ViewBag.CondicionesIva = _repo.ObtenerCondicionesIva();
@@ -454,6 +460,48 @@ namespace WebCore.Controllers
                 if (!usuarioValidador.EsEmailValido(model.Email))
                     ModelState.AddModelError("Email", "El email no es valido.");
             }
+
+            ValidarDemoYCopiaProductos(model);
+        }
+
+        // Empresas demo (2026-12-18, ver docs/DECISIONS.md "Empresas demo para mostrar a clientes").
+        // - Una demo factura SIEMPRE en homologacion: se fuerza aca, ignorando lo que venga del form
+        //   (la base ademas lo exige con el CHECK ck_empresas_demo_solo_homologacion).
+        // - La copia de productos solo existe en el alta y solo desde una empresa demo.
+        // - Las dos cosas usan columnas que solo existen en Postgres.
+        private void ValidarDemoYCopiaProductos(SystemAdministrationEmpresaEditVm model)
+        {
+            if (model.IdEmpresa > 0)
+                model.IdEmpresaOrigenProductos = 0;
+
+            if ((model.EsDemo || model.IdEmpresaOrigenProductos > 0) && !WebCore.Infrastructure.NegocioFactory.UsarPostgres)
+            {
+                ModelState.AddModelError("EsDemo", "Las empresas demo y la copia de productos requieren Postgres.");
+                return;
+            }
+
+            if (model.EsDemo)
+                model.EntornoHomoProd = AFIP.AfipEntorno.Homologacion;
+
+            if (model.IdEmpresaOrigenProductos > 0
+                && !_repo.ObtenerEmpresas().Any(e => e.IdEmpresa == model.IdEmpresaOrigenProductos && e.EsDemo))
+                ModelState.AddModelError("IdEmpresaOrigenProductos", "Solo se pueden copiar productos de una empresa demo.");
+        }
+
+        // Opciones del selector "Copiar productos de" (solo en el alta): las empresas demo existentes.
+        private void CargarEmpresasDemo(SystemAdministrationEmpresaEditVm model)
+        {
+            if (model == null || model.IdEmpresa > 0) return;
+
+            model.EmpresasDemo = _repo.ObtenerEmpresas()
+                .Where(e => e.EsDemo)
+                .Select(e => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
+                {
+                    Value = e.IdEmpresa.ToString(),
+                    Text = string.IsNullOrWhiteSpace(e.NombreFantasia) ? e.RazonSocialAfip : e.NombreFantasia,
+                    Selected = e.IdEmpresa == model.IdEmpresaOrigenProductos
+                })
+                .ToList();
         }
     }
 }

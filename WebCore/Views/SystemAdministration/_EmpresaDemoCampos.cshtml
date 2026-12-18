@@ -1,0 +1,34 @@
+@* Empresas demo (2026-12-18, ver docs/DECISIONS.md "Empresas demo para mostrar a clientes").
+   Campos compartidos por EditarEmpresa (model = Model) y AltaRapidaEmpresa (for = Empresa, prefijo
+   "Empresa."): marca de empresa demo y, solo en el alta, de que empresa demo copiar productos.
+   El entorno de AFIP de una demo lo fuerza el controller a homologacion. *@
+@model WebCore.Models.SystemAdministrationEmpresaEditVm
+<div class="border rounded p-3 mb-3">
+    <h6 class="font-weight-bold text-primary mb-1">Empresa demo</h6>
+    <p class="text-muted small mb-2">Para que un cliente pruebe el sistema. Factura siempre en el entorno de prueba de AFIP (comprobantes sin validez fiscal). Si el cliente contrata, destildala y cambiá el entorno.</p>
+    <div class="form-row">
+        <div class="form-group col-md-4">
+            <div class="custom-control custom-switch">
+                @Html.CheckBoxFor(m => m.EsDemo, new { @class = "custom-control-input" })
+                <label class="custom-control-label" for="@Html.IdFor(m => m.EsDemo)">Es empresa demo</label>
+            </div>
+            @Html.ValidationMessageFor(m => m.EsDemo, "", new { @class = "text-danger small" })
+        </div>
+        @if (!Model.EsEdicion)
+        {
+            <div class="form-group col-md-6">
+                <label for="@Html.IdFor(m => m.IdEmpresaOrigenProductos)">Copiar productos de</label>
+                @if (Model.EmpresasDemo.Any())
+                {
+                    @Html.DropDownListFor(m => m.IdEmpresaOrigenProductos, Model.EmpresasDemo, "(no copiar)", new { @class = "form-control" })
+                    <small class="form-text text-muted">Copia los productos de esa empresa demo con sus códigos y precios.</small>
+                }
+                else
+                {
+                    <p class="form-control-plaintext text-muted small mb-0">Todavía no hay empresas demo para copiar.</p>
+                }
+                @Html.ValidationMessageFor(m => m.IdEmpresaOrigenProductos, "", new { @class = "text-danger small" })
+            </div>
+        }
+    </div>
+</div>

@@ -49,7 +49,8 @@ namespace WebCore.Helpers
                     CondicionIVA = e.CondicionIVA ?? "",
                     Telefono = e.Telefono ?? "",
                     Email = e.Email ?? "",
-                    Activa = e.Activa == 1
+                    Activa = e.Activa == 1,
+                    EsDemo = e.EsDemo
                 })
                 .ToList();
         }
@@ -86,7 +87,8 @@ namespace WebCore.Helpers
                 Activa = e.Activa == 1,
                 Observaciones = e.Observaciones ?? "",
                 EmpresaPropia = e.EmpresaPropia,
-                EsCarniceria = e.EsCarniceria
+                EsCarniceria = e.EsCarniceria,
+                EsDemo = e.EsDemo
             };
         }
 
@@ -97,7 +99,7 @@ namespace WebCore.Helpers
             string nombre = !string.IsNullOrWhiteSpace(model.CodigoGenericoNombre) ? model.CodigoGenericoNombre : "Codigo Generico";
             int idAlicuotaIva = model.CodigoGenericoIdAlicuotaIva > 0 ? model.CodigoGenericoIdAlicuotaIva : 4;
 
-            return _repo.CrearEmpresa(empresa, codigo, nombre, idAlicuotaIva);
+            return _repo.CrearEmpresa(empresa, codigo, nombre, idAlicuotaIva, model.IdEmpresaOrigenProductos);
         }
 
         public void ActualizarEmpresa(SystemAdministrationEmpresaEditVm model)
@@ -133,7 +135,8 @@ namespace WebCore.Helpers
                 Activa = (byte)(model.Activa ? 1 : 0),
                 Observaciones = model.Observaciones,
                 EmpresaPropia = model.EmpresaPropia,
-                EsCarniceria = model.EsCarniceria
+                EsCarniceria = model.EsCarniceria,
+                EsDemo = model.EsDemo
             };
         }
 
@@ -288,7 +291,8 @@ namespace WebCore.Helpers
             var usuario = MapUsuarioEntidad(model.Usuario);
             var hash = string.IsNullOrWhiteSpace(model.Usuario.Clave) ? null : PasswordSecurity.HashPassword(model.Usuario.Clave.Trim());
 
-            return _repo.CrearAltaRapida(empresa, codigo, nombre, idAlicuotaIva, sucursal, usuario, hash?.Hash, hash?.Salt, hash?.Iterations ?? 0);
+            return _repo.CrearAltaRapida(empresa, codigo, nombre, idAlicuotaIva, sucursal, usuario, hash?.Hash, hash?.Salt, hash?.Iterations ?? 0,
+                model.Empresa.IdEmpresaOrigenProductos);
         }
 
         public bool ExisteCuit(long cuit, int idEmpresaExcluir) => _repo.ExisteCuit(cuit, idEmpresaExcluir);

@@ -158,7 +158,8 @@ namespace DatosPostgres
                 Observaciones = GetString(dr, "observaciones"),
                 // Item 6 (2026-09-11, ver docs/DECISIONS.md): mismo helper defensivo que EsRRII.
                 EmpresaPropia = GetBool(dr, "empresa_propia"),
-                EsCarniceria = GetBool(dr, "es_carniceria")
+                EsCarniceria = GetBool(dr, "es_carniceria"),
+                EsDemo = GetBool(dr, "es_demo")
             };
         }
 
@@ -224,7 +225,7 @@ namespace DatosPostgres
         public List<Entidades.Empresa> ObtenerEmpresas()
         {
             const string sql = @"
-                SELECT idempresa, razonsocialafip, nombrefantasia, cuit, condicioniva, telefono, email, activa
+                SELECT idempresa, razonsocialafip, nombrefantasia, cuit, condicioniva, telefono, email, activa, es_demo
                 FROM empresas
                 ORDER BY activa DESC, razonsocialafip ASC, idempresa ASC;";
 
@@ -241,13 +242,13 @@ namespace DatosPostgres
             return list.Count > 0 ? list[0] : null;
         }
 
-        public int CrearEmpresa(Entidades.Empresa empresa, long codigoGenericoCodigo, string codigoGenericoNombre, int codigoGenericoIdAlicuotaIva)
+        public int CrearEmpresa(Entidades.Empresa empresa, long codigoGenericoCodigo, string codigoGenericoNombre, int codigoGenericoIdAlicuotaIva, int idEmpresaOrigenProductos = 0)
         {
             using (var cn = AbrirAdmin(out var tx))
             {
                 try
                 {
-                    int idEmpresa = CrearEmpresaInterna(cn, tx, empresa, codigoGenericoCodigo, codigoGenericoNombre, codigoGenericoIdAlicuotaIva);
+                    int idEmpresa = CrearEmpresaInterna(cn, tx, empresa, codigoGenericoCodigo, codigoGenericoNombre, codigoGenericoIdAlicuotaIva, idEmpresaOrigenProductos);
                     tx.Commit();
                     return idEmpresa;
                 }
@@ -261,7 +262,7 @@ namespace DatosPostgres
         // productos fijos de Corte. LOCK TABLE en vez de SERIALIZABLE+UPDLOCK/HOLDLOCK: el alta
         // de empresa es rarisima, el lock de tabla evita el riesgo de serialization_failure sin
         // necesitar logica de reintento (decision documentada en docs/DECISIONS.md).
-        private int CrearEmpresaInterna(NpgsqlConnection cn, NpgsqlTransaction tx, Entidades.Empresa empresa, long codigoGenericoCodigo, string codigoGenericoNombre, int codigoGenericoIdAlicuotaIva)
+        private int CrearEmpresaInterna(NpgsqlConnection cn, NpgsqlTransaction tx, Entidades.Empresa empresa, long codigoGenericoCodigo, string codigoGenericoNombre, int codigoGenericoIdAlicuotaIva, int idEmpresaOrigenProductos)
         {
             using (var cmdLock = new NpgsqlCommand("LOCK TABLE empresas IN SHARE ROW EXCLUSIVE MODE;", cn, tx))
                 cmdLock.ExecuteNonQuery();
@@ -297,11 +298,11 @@ namespace DatosPostgres
                 INSERT INTO empresas (idempresa, razonsocialafip, cuit, nombrefantasia, slogan1, slogan2, slogan3,
                     iibb, condicioniva, inicioactividad, tenantslug, domicilio, ciudad, pais, telefono, email,
                     basepath, esrrii, nombrecertificado_pfx, entorno_homo_prod, basedatosnombre, activa, observaciones,
-                    empresa_propia, es_carniceria)
+                    empresa_propia, es_carniceria, es_demo)
                 VALUES (@idEmpresa, @razonSocialAfip, @cuit, @nombreFantasia, @slogan1, @slogan2, @slogan3,
                     @iibb, @condicionIVA, @inicioActividad, @tenantSlug, @domicilio, @ciudad, @pais, @telefono,
                     @email, @basePath, @esRRII, @nombreCertificadoPfx, @entornoHomoProd, @baseDatosNombre,
-                    @activa, @observaciones, @empresaPropia, @esCarniceria);", cn, tx))
+                    @activa, @observaciones, @empresaPropia, @esCarniceria, @esDemo);", cn, tx))
             {
                 cmd.Parameters.AddWithValue("idEmpresa", idEmpresa);
                 cmd.Parameters.AddWithValue("razonSocialAfip", NullIfEmpty(empresa.RazonSocialAfip));
@@ -328,6 +329,7 @@ namespace DatosPostgres
                 cmd.Parameters.AddWithValue("observaciones", NullIfEmpty(empresa.Observaciones));
                 cmd.Parameters.AddWithValue("empresaPropia", empresa.EmpresaPropia);
                 cmd.Parameters.AddWithValue("esCarniceria", empresa.EsCarniceria);
+                cmd.Parameters.AddWithValue("esDemo", empresa.EsDemo);
                 cmd.ExecuteNonQuery();
             }
 
@@ -363,6 +365,11 @@ namespace DatosPostgres
             InsertarProductoAjusteFormula(cn, tx, idEmpresa);
             InsertarProductoCodigoGenerico(cn, tx, idEmpresa, codigoGenericoCodigo, codigoGenericoNombre, codigoGenericoIdAlicuotaIva);
 
+            // Empresas demo (2026-12-18): productos de arranque copiados de una empresa demo, en la misma
+            // transaccion que el alta (si la copia falla no queda una empresa a medias).
+            if (idEmpresaOrigenProductos > 0)
+                CopiarProductosDeEmpresaDemo(cn, tx, idEmpresaOrigenProductos, idEmpresa);
+
             return idEmpresa;
         }
 
@@ -388,6 +395,71 @@ namespace DatosPostgres
                 if (value == null || value == DBNull.Value)
                     throw new InvalidOperationException("No se pudo crear el titular de facturación principal de la empresa.");
                 return Convert.ToInt32(value);
+            }
+        }
+
+        // Copia los productos (corte) y los tipos de producto propios de una empresa DEMO a otra empresa
+        // (ver docs/DECISIONS.md "Empresas demo para mostrar a clientes"). Usos: arrancar una demo nueva
+        // desde una plantilla (Demo Verduleria, Demo Carniceria...) o darle el catalogo inicial a un
+        // cliente nuevo del mismo rubro.
+        // Asume: corre con el rol carnisys_sysadmin_bypass dentro de la transaccion del alta.
+        // Reglas:
+        //  - el origen TIENE que ser es_demo: nunca se copian datos de un cliente real a otra empresa;
+        //  - se saltean los codigos que el destino ya tiene (los 2 fijos del alta: -1 y el generico);
+        //  - la jerarquia (idcortemaestro, ej. cortes que cuelgan de su media res) se reconecta a los ids
+        //    nuevos; un maestro que no se copio queda en 0 (raiz), igual que el catalogo global;
+        //  - idmarca no se copia: las marcas son personas de la empresa origen;
+        //  - precios, IVA, pesable, porcentajes de desposte y demas columnas de negocio van tal cual.
+        // Devuelve la cantidad de productos copiados.
+        private int CopiarProductosDeEmpresaDemo(NpgsqlConnection cn, NpgsqlTransaction tx, int idEmpresaOrigen, int idEmpresaDestino)
+        {
+            using (var cmd = new NpgsqlCommand("SELECT es_demo FROM empresas WHERE idempresa = @idOrigen;", cn, tx))
+            {
+                cmd.Parameters.AddWithValue("idOrigen", idEmpresaOrigen);
+                object esDemo = cmd.ExecuteScalar();
+                if (esDemo == null || esDemo == DBNull.Value || !Convert.ToBoolean(esDemo))
+                    throw new InvalidOperationException("Solo se pueden copiar productos de una empresa demo.");
+            }
+
+            // Tipos de producto propios de la demo (los globales, idempresa = 0, ya los ven todas).
+            using (var cmd = new NpgsqlCommand(@"
+                INSERT INTO tiposproducto (tipo, orden, reservadosistema, creado, idempresa)
+                SELECT t.tipo, t.orden, t.reservadosistema, now(), @idDestino
+                FROM tiposproducto t
+                WHERE t.idempresa = @idOrigen
+                  AND NOT EXISTS (SELECT 1 FROM tiposproducto d
+                                  WHERE d.idempresa IN (0, @idDestino) AND upper(d.tipo) = upper(t.tipo));", cn, tx))
+            {
+                cmd.Parameters.AddWithValue("idOrigen", idEmpresaOrigen);
+                cmd.Parameters.AddWithValue("idDestino", idEmpresaDestino);
+                cmd.ExecuteNonQuery();
+            }
+
+            // Ids nuevos reservados de antemano (nextval) para poder reconectar idcortemaestro en un solo
+            // INSERT: el CTE "mapa" se materializa una vez (nextval es volatil), asi que el JOIN para el
+            // maestro ve exactamente los mismos ids que el INSERT.
+            using (var cmd = new NpgsqlCommand(@"
+                WITH mapa AS (
+                    SELECT c.idcorte AS id_origen, nextval(pg_get_serial_sequence('corte', 'idcorte')) AS id_nuevo
+                    FROM corte c
+                    WHERE c.idempresa = @idOrigen
+                      AND NOT EXISTS (SELECT 1 FROM corte d WHERE d.idempresa = @idDestino AND d.codigo = c.codigo)
+                )
+                INSERT INTO corte
+                    (idcorte, idempresa, codigo, corte, tipo, idcortemaestro, porcentaje, preciokg, porcentajehueso,
+                     independiente, desvioestandar, creado, mayorista, encierrestock, promedio, habilitado,
+                     idalicuotaiva, alicuotaiva, ingresorapidoembutido, nivel, pesable, puntostock, idmarca)
+                SELECT m.id_nuevo, @idDestino, c.codigo, c.corte, c.tipo, COALESCE(mm.id_nuevo, 0), c.porcentaje,
+                       c.preciokg, c.porcentajehueso, c.independiente, c.desvioestandar, now(), c.mayorista,
+                       c.encierrestock, c.promedio, c.habilitado, c.idalicuotaiva, c.alicuotaiva,
+                       c.ingresorapidoembutido, c.nivel, c.pesable, c.puntostock, NULL
+                FROM mapa m
+                JOIN corte c ON c.idcorte = m.id_origen
+                LEFT JOIN mapa mm ON mm.id_origen = c.idcortemaestro;", cn, tx))
+            {
+                cmd.Parameters.AddWithValue("idOrigen", idEmpresaOrigen);
+                cmd.Parameters.AddWithValue("idDestino", idEmpresaDestino);
+                return cmd.ExecuteNonQuery();
             }
         }
 
@@ -472,7 +544,8 @@ namespace DatosPostgres
                     domicilio = @domicilio, ciudad = @ciudad, pais = @pais, telefono = @telefono, email = @email,
                     basepath = @basePath, esrrii = @esRRII, nombrecertificado_pfx = @nombreCertificadoPfx,
                     entorno_homo_prod = @entornoHomoProd, basedatosnombre = @baseDatosNombre, activa = @activa,
-                    observaciones = @observaciones, empresa_propia = @empresaPropia, es_carniceria = @esCarniceria
+                    observaciones = @observaciones, empresa_propia = @empresaPropia, es_carniceria = @esCarniceria,
+                    es_demo = @esDemo
                 WHERE idempresa = @idEmpresa;
                 -- Titulares fiscales: el titular principal espeja el CUIT de la empresa (misma transaccion).
                 UPDATE titulares_fiscales SET cuit = @cuit WHERE idempresa = @idEmpresa AND espredeterminado;",
@@ -503,6 +576,7 @@ namespace DatosPostgres
                     p.AddWithValue("observaciones", NullIfEmpty(empresa.Observaciones));
                     p.AddWithValue("empresaPropia", empresa.EmpresaPropia);
                     p.AddWithValue("esCarniceria", empresa.EsCarniceria);
+                    p.AddWithValue("esDemo", empresa.EsDemo);
                 });
         }
 
@@ -767,14 +841,14 @@ namespace DatosPostgres
         // falta el Db.Open(EmpresaContextFijo) tenant-scoped del original porque ya estamos en el
         // rol bypass.
         public int CrearAltaRapida(Entidades.Empresa empresa, long codigoGenericoCodigo, string codigoGenericoNombre, int codigoGenericoIdAlicuotaIva,
-            Entidades.Sucursal sucursal, Entidades.Usuario usuario, string passwordHash, string passwordSalt, int passwordHashIterations)
+            Entidades.Sucursal sucursal, Entidades.Usuario usuario, string passwordHash, string passwordSalt, int passwordHashIterations, int idEmpresaOrigenProductos = 0)
         {
             int idEmpresa;
             using (var cn = AbrirAdmin(out var tx))
             {
                 try
                 {
-                    idEmpresa = CrearEmpresaInterna(cn, tx, empresa, codigoGenericoCodigo, codigoGenericoNombre, codigoGenericoIdAlicuotaIva);
+                    idEmpresa = CrearEmpresaInterna(cn, tx, empresa, codigoGenericoCodigo, codigoGenericoNombre, codigoGenericoIdAlicuotaIva, idEmpresaOrigenProductos);
                     tx.Commit();
                 }
                 catch { tx.Rollback(); throw; }

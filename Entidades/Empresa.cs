@@ -39,6 +39,12 @@ namespace Entidades
         public bool EmpresaPropia { get; set; }
         public bool EsCarniceria { get; set; }
 
+        // Empresa demo (2026-12-18, ver docs/DECISIONS.md "Empresas demo para mostrar a clientes"):
+        // empresa de prueba para mostrarle el sistema a un cliente. La base (CHECK
+        // ck_empresas_demo_solo_homologacion) la obliga a facturar en homologacion de AFIP. Solo la
+        // lee/escribe Administracion del sistema (DatosPostgres/SystemAdministrationPg.cs).
+        public bool EsDemo { get; set; }
+
         // Horario laboral (2 jornadas diarias, ver LoginController.EstaDentroDelHorarioPermitido).
         // Default 00:00-23:59 = sin restriccion real hasta que el admin de la empresa las acote.
         public TimeSpan HorarioDiurnoDesde { get; set; }

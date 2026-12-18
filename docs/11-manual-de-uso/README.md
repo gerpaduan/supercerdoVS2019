@@ -63,7 +63,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Ingreso rápido y desarme de elaborado (listado) | Elaborados | `pantallas/Elaborados.IngresoRapido.md` | 2026-11-13 |
 | pantallas | Líneas de elaborado | Elaborados | `pantallas/Elaborados.Lineas.md` | 2026-12-07 |
 | pantallas | Nuevo Elaborado (carga manual) | Elaborados | `pantallas/Elaborados.Carga.md` | 2026-12-15 |
-| pantallas | Preguntas frecuentes de Cobros con tarjeta | Facturación | `pantallas/MercadoPagoAyuda.Preguntas.md` | 2026-12-18 |
+| pantallas | Preguntas frecuentes de Lectores Point | Facturación | `pantallas/MercadoPagoAyuda.Preguntas.md` | 2026-12-18 |
 | pantallas | Cuenta corriente de una persona | Finanzas | `pantallas/Finanzas.CtaCtePersona.md` | 2026-12-12 |
 | pantallas | Cuentas corrientes | Finanzas | `pantallas/Finanzas.CtasCtes.md` | 2026-11-10 |
 | pantallas | Pago / Cobro | Finanzas | `pantallas/Finanzas.AddOrEditPago.md` | 2026-12-12 |
@@ -86,7 +86,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-12 |
 | pantallas | Facturas | Ventas | `pantallas/Ventas.Facturas.md` | 2026-12-07 |
 | pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-12 |
-| pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-16 |
+| pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-18 |
 | pantallas | Ventas | Ventas | `pantallas/Ventas.Index.md` | 2026-12-12 |
 
 ## Manual del administrador
@@ -99,14 +99,14 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Cajas abiertas y cierre de caja | Caja | `pantallas/Cajas.CajasAbiertas.md` | 2026-12-07 |
 | pantallas | Certificado ARCA | Facturación | `pantallas/CertificadoArca.Index.md` | 2026-10-12 |
 | pantallas | Cobros con Mercado Pago | Facturación | `pantallas/MercadoPagoCobros.Index.md` | 2026-12-18 |
-| pantallas | Cobros con tarjeta (Mercado Pago Point) | Facturación | `pantallas/MercadoPago.Index.md` | 2026-12-18 |
-| pantallas | Cobros con tarjeta paso a paso | Facturación | `pantallas/MercadoPagoAsistente.Paso.md` | 2026-12-18 |
-| pantallas | Cobros con tarjeta paso a paso: elegir el titular | Facturación | `pantallas/MercadoPagoAsistente.Index.md` | 2026-12-18 |
-| pantallas | Contactar soporte (Cobros con tarjeta) | Facturación | `pantallas/MercadoPagoAyuda.Contactar.md` | 2026-12-18 |
+| pantallas | Lectores Point (Mercado Pago) | Facturación | `pantallas/MercadoPago.Index.md` | 2026-12-18 |
+| pantallas | Lectores Point paso a paso | Facturación | `pantallas/MercadoPagoAsistente.Paso.md` | 2026-12-18 |
+| pantallas | Lectores Point paso a paso: elegir el titular | Facturación | `pantallas/MercadoPagoAsistente.Index.md` | 2026-12-18 |
+| pantallas | Contactar soporte (Lectores Point) | Facturación | `pantallas/MercadoPagoAyuda.Contactar.md` | 2026-12-18 |
 | pantallas | Detalle de un cobro con Mercado Pago | Facturación | `pantallas/MercadoPagoCobros.Detalle.md` | 2026-12-18 |
-| pantallas | Points de Mercado Pago de un titular | Facturación | `pantallas/MercadoPagoPoints.Index.md` | 2026-12-18 |
-| pantallas | Sucursal de Mercado Pago | Facturación | `pantallas/MercadoPagoPoints.Tienda.md` | 2026-12-16 |
-| pantallas | Titulares de facturación | Facturación | `pantallas/TitularesFiscales.Index.md` | 2026-10-12 |
+| pantallas | Lectores Point de un titular | Facturación | `pantallas/MercadoPagoPoints.Index.md` | 2026-12-18 |
+| pantallas | Sucursal de Mercado Pago | Facturación | `pantallas/MercadoPagoPoints.Tienda.md` | 2026-12-18 |
+| pantallas | Titulares de facturación | Facturación | `pantallas/TitularesFiscales.Index.md` | 2026-12-18 |
 | pantallas | Mi Empresa | Mi empresa | `pantallas/Empresa.Index.md` | 2026-10-03 |
 | pantallas | Parámetros | Mi empresa | `pantallas/Parametros.Index.md` | 2026-12-03 |
 | pantallas | Reportes | Reportes | `pantallas/Reportes.Index.md` | 2026-12-07 |
@@ -129,9 +129,9 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | Tipo | Titulo | Modulo | Archivo | Revisada |
 |---|---|---|---|---|
 | conceptos | Titular compartido entre empresas (mismo CUIT en varias empresas) | Administración de la plataforma | `conceptos/titular-compartido-entre-empresas.md` | 2026-10-12 |
-| pantallas | Alta rápida de empresa | Administración de la plataforma | `pantallas/SystemAdministration.AltaRapidaEmpresa.md` | 2026-10-03 |
-| pantallas | Empresas (administración del sistema) | Administración de la plataforma | `pantallas/SystemAdministration.Empresas.md` | 2026-10-12 |
-| pantallas | Nueva / Modificar empresa | Administración de la plataforma | `pantallas/SystemAdministration.EditarEmpresa.md` | 2026-10-12 |
+| pantallas | Alta rápida de empresa | Administración de la plataforma | `pantallas/SystemAdministration.AltaRapidaEmpresa.md` | 2026-12-18 |
+| pantallas | Empresas (administración del sistema) | Administración de la plataforma | `pantallas/SystemAdministration.Empresas.md` | 2026-12-18 |
+| pantallas | Nueva / Modificar empresa | Administración de la plataforma | `pantallas/SystemAdministration.EditarEmpresa.md` | 2026-12-18 |
 | pantallas | Nuevo / Modificar usuario (administración del sistema) | Administración de la plataforma | `pantallas/SystemAdministration.EditarUsuario.md` | 2026-10-03 |
 | pantallas | Usuarios (administración del sistema) | Administración de la plataforma | `pantallas/SystemAdministration.Usuarios.md` | 2026-10-03 |
 | referencia | Mapa de configuraciones de la plataforma | Referencia | `referencia/configuraciones-plataforma.md` | 2026-12-18 |
