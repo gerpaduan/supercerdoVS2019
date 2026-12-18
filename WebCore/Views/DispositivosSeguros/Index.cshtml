@@ -4,16 +4,19 @@
 }
 
 <div class="container-fluid dispositivos-seguros-page">
-    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
-        <div>
-            <p class="text-muted mb-0">
-                Son los dispositivos desde los que se puede ingresar cuando la empresa (o el usuario) exige <strong>dispositivo seguro</strong>
-                (<em>Mi Empresa</em> / edición de usuario). Además, no quedan bloqueados por intentos fallidos de login desde su IP;
-                el bloqueo por usuario (7 errores de contraseña) sigue aplicando igual.
-                Los celulares y navegadores los autoriza cada empleado con un código enviado a su mail (origen <em>Autoservicio</em>);
-                desde acá podés bloquear cualquiera.
-            </p>
-        </div>
+    @* Explicación en una línea; el texto completo se abre con «Ver más» (rediseño 2026-12-16, docs/DECISIONS.md). *@
+    <p class="ds-intro mb-2">
+        <i class="fas fa-shield-alt me-1" aria-hidden="true"></i>
+        Desde estos dispositivos se puede ingresar cuando se exige <strong>dispositivo seguro</strong>.
+        <a href="#dsDetalleIntro" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="dsDetalleIntro">Ver más</a>
+    </p>
+    <div class="collapse" id="dsDetalleIntro">
+        <p class="ds-detalle mb-3">
+            La exigencia se configura en <em>Mi Empresa</em> o en la edición de cada usuario. Estos dispositivos además no quedan
+            bloqueados por intentos fallidos de login desde su IP; el bloqueo por usuario (7 errores de contraseña) sigue aplicando
+            igual. Los celulares y navegadores los autoriza cada empleado con un código enviado a su mail (origen
+            <em>Autoservicio</em>); desde acá podés bloquear cualquiera.
+        </p>
     </div>
 
     @if (Model.PuedeAdministrar)
@@ -72,7 +75,7 @@
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-hover table-bordered mb-0">
+                    <table class="table table-hover mb-0">
                         <thead class="thead-light">
                             <tr>
                                 <th>Usuario</th>
@@ -118,24 +121,22 @@
         </div>
     }
 
+    @* Listado (rediseño 2026-12-16): número de serie + descripción en «Dispositivo»; origen, mail, fecha y creador en «Alta».
+       Fichaje y bloqueo de sesión son interruptores: cada uno es un form que envía el valor contrario al actual. *@
     <div class="card shadow-sm">
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover table-bordered mb-0">
+                <table class="table table-hover mb-0 ds-listado">
                     <thead class="thead-light">
                         <tr>
-                            <th>Número de serie</th>
-                            <th>Descripción</th>
-                            <th style="width:110px;">Origen</th>
-                            <th style="width:170px;">Mail de alta</th>
-                            <th style="width:140px;">Creado</th>
-                            <th style="width:130px;">Creado por</th>
-                            <th style="width:90px;">Estado</th>
-                            <th style="width:110px;">Fichaje</th>
-                            <th style="width:110px;" title="Si está en 'No se bloquea', la sesión no se cierra ni se bloquea por inactividad en este dispositivo.">Sesión</th>
+                            <th>Dispositivo</th>
+                            <th style="width:220px;">Alta</th>
+                            <th style="width:110px;">Estado</th>
+                            <th style="width:100px;">Fichaje</th>
+                            <th style="width:140px;" title="En «No», la sesión no se cierra ni se bloquea por inactividad en ese dispositivo. Rige desde el próximo inicio de sesión.">Bloqueo de sesión</th>
                             @if (Model.PuedeAdministrar)
                             {
-                                <th style="width:280px;">Acciones</th>
+                                <th style="width:190px;">Acciones</th>
                             }
                         </tr>
                     </thead>
@@ -143,97 +144,105 @@
                         @if (Model.Items == null || Model.Items.Count == 0)
                         {
                             <tr>
-                                <td colspan="10" class="text-center text-muted py-4">No hay dispositivos seguros registrados.</td>
+                                <td colspan="6" class="text-center text-muted py-4">No hay dispositivos seguros registrados.</td>
                             </tr>
                         }
                         else
                         {
                             foreach (var item in Model.Items)
                             {
+                                // Los navegadores se identifican por el hash de su cookie ("web:<sha256>"): no es
+                                // legible ni sirve para copiar, se muestra abreviado.
+                                string serieItem = item.NumeroSerie ?? "";
+                                bool esNavegador = serieItem.StartsWith("web:", StringComparison.Ordinal);
+                                string serieMostrada = esNavegador ? "Navegador " + serieItem.Substring(4, Math.Min(8, serieItem.Length - 4)) + "…" : serieItem;
+                                string nombreItem = string.IsNullOrWhiteSpace(item.Descripcion) ? serieMostrada : item.Descripcion;
                                 <tr>
-                                    @{
-                                        // Los navegadores se identifican por el hash de su cookie ("web:<sha256>"): no es
-                                        // legible ni sirve para copiar, se muestra abreviado.
-                                        string serieItem = item.NumeroSerie ?? "";
-                                        bool esNavegador = serieItem.StartsWith("web:", StringComparison.Ordinal);
-                                        string serieMostrada = esNavegador ? "Navegador (" + serieItem.Substring(4, Math.Min(8, serieItem.Length - 4)) + "…)" : serieItem;
-                                    }
-                                    <td><code title="@serieItem">@serieMostrada</code></td>
-                                    <td>@item.Descripcion</td>
-                                    <td>@item.Origen</td>
-                                    <td>@item.EmailAlta</td>
-                                    <td>@item.CreadoUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                                    <td>@item.NombreUsuarioCreador</td>
                                     <td>
-                                        @if (item.Bloqueado)
+                                        <div class="ds-equipo">
+                                            <i class="fas @(esNavegador ? "fa-globe" : "fa-desktop")" aria-hidden="true"></i>
+                                            <div>
+                                                <div class="ds-nombre">@item.Descripcion</div>
+                                                <div class="ds-detalle ds-serie" title="@serieItem">@serieMostrada</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div>@item.CreadoUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                                        <div class="ds-detalle">@string.Join(" · ", new[] { item.NombreUsuarioCreador, item.Origen }.Where(t => !string.IsNullOrWhiteSpace(t)))</div>
+                                        @if (!string.IsNullOrWhiteSpace(item.EmailAlta))
                                         {
-                                            <span class="badge badge-danger bg-danger">Bloqueado</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge badge-success bg-success">Activo</span>
+                                            <div class="ds-detalle">@item.EmailAlta</div>
                                         }
                                     </td>
                                     <td>
-                                        @if (item.HabilitadoFichaje)
+                                        <span class="ds-pill @(item.Bloqueado ? "ds-pill-bloqueado" : "ds-pill-activo")">@(item.Bloqueado ? "Bloqueado" : "Activo")</span>
+                                    </td>
+                                    <td>
+                                        @* Fichaje de jornada (2026-09-29, ver docs/DECISIONS.md): un dispositivo
+                                           habilitado para fichaje permite a cualquier empleado marcar su entrada/
+                                           salida sin contraseña (Jornadas/Fichaje) -- solo dispositivos de confianza
+                                           fisica (tablet en la puerta del local). *@
+                                        @if (Model.PuedeAdministrar)
                                         {
-                                            <span class="badge badge-success bg-success">Habilitado</span>
+                                            <form asp-controller="DispositivosSeguros" asp-action="CambiarHabilitadoFichaje" method="post" class="m-0">
+                                                @Html.AntiForgeryToken()
+                                                @Html.Hidden("id", item.Id)
+                                                @Html.Hidden("habilitar", item.HabilitadoFichaje ? "false" : "true")
+                                                <button type="submit" class="ds-switch" role="switch" aria-checked="@(item.HabilitadoFichaje ? "true" : "false")"
+                                                        aria-label="Fichaje en @nombreItem" title="@(item.HabilitadoFichaje ? "Deshabilitar fichaje" : "Habilitar fichaje")">
+                                                    <span class="ds-switch-riel" aria-hidden="true"></span>
+                                                    <span aria-hidden="true">@(item.HabilitadoFichaje ? "Sí" : "No")</span>
+                                                </button>
+                                            </form>
                                         }
                                         else
                                         {
-                                            <span class="badge badge-secondary bg-secondary">No</span>
+                                            @(item.HabilitadoFichaje ? "Sí" : "No")
                                         }
                                     </td>
                                     <td>
-                                        @if (item.NoBloquearSesion)
+                                        @* Bloqueo por inactividad (2026-10-15, ver docs/DECISIONS.md): se apaga para la PC propia
+                                           de un administrador. Por defecto se bloquea (interruptor encendido). *@
+                                        @if (Model.PuedeAdministrar)
                                         {
-                                            <span class="badge badge-warning bg-warning text-dark">No se bloquea</span>
+                                            <form asp-controller="DispositivosSeguros" asp-action="CambiarNoBloquearSesion" method="post" class="m-0">
+                                                @Html.AntiForgeryToken()
+                                                @Html.Hidden("id", item.Id)
+                                                @Html.Hidden("noBloquear", item.NoBloquearSesion ? "false" : "true")
+                                                <button type="submit" class="ds-switch" role="switch" aria-checked="@(item.NoBloquearSesion ? "false" : "true")"
+                                                        aria-label="Bloqueo de sesión en @nombreItem" title="@(item.NoBloquearSesion ? "Volver a bloquear sesión" : "No bloquear sesión")">
+                                                    <span class="ds-switch-riel" aria-hidden="true"></span>
+                                                    <span aria-hidden="true">@(item.NoBloquearSesion ? "No" : "Sí")</span>
+                                                </button>
+                                            </form>
                                         }
                                         else
                                         {
-                                            <span class="badge badge-secondary bg-secondary">Se bloquea</span>
+                                            @(item.NoBloquearSesion ? "No" : "Sí")
                                         }
                                     </td>
                                     @if (Model.PuedeAdministrar)
                                     {
                                         <td>
-                                            <form asp-controller="DispositivosSeguros" asp-action="CambiarBloqueo" method="post" class="d-inline">
-                                                @Html.AntiForgeryToken()
-                                                @Html.Hidden("id", item.Id)
-                                                @Html.Hidden("bloquear", item.Bloqueado ? "false" : "true")
-                                                <button type="submit" class="btn btn-sm @(item.Bloqueado ? "btn-outline-success" : "btn-outline-warning")">
-                                                    @(item.Bloqueado ? "Desbloquear" : "Bloquear")
-                                                </button>
-                                            </form>
-                                            @* Fichaje de jornada (2026-09-29, ver docs/DECISIONS.md): un dispositivo
-                                               habilitado para fichaje permite a cualquier empleado marcar su entrada/
-                                               salida sin contraseña (Jornadas/Fichaje) -- solo dispositivos de confianza
-                                               fisica (tablet en la puerta del local). *@
-                                            <form asp-controller="DispositivosSeguros" asp-action="CambiarHabilitadoFichaje" method="post" class="d-inline">
-                                                @Html.AntiForgeryToken()
-                                                @Html.Hidden("id", item.Id)
-                                                @Html.Hidden("habilitar", item.HabilitadoFichaje ? "false" : "true")
-                                                <button type="submit" class="btn btn-sm @(item.HabilitadoFichaje ? "btn-outline-secondary" : "btn-outline-primary")">
-                                                    @(item.HabilitadoFichaje ? "Deshabilitar fichaje" : "Habilitar fichaje")
-                                                </button>
-                                            </form>
-                                            @* Bloqueo por inactividad (2026-10-15, ver docs/DECISIONS.md): "No bloquear sesión"
-                                               para la PC propia de un administrador. Por defecto se bloquea. *@
-                                            <form asp-controller="DispositivosSeguros" asp-action="CambiarNoBloquearSesion" method="post" class="d-inline">
-                                                @Html.AntiForgeryToken()
-                                                @Html.Hidden("id", item.Id)
-                                                @Html.Hidden("noBloquear", item.NoBloquearSesion ? "false" : "true")
-                                                <button type="submit" class="btn btn-sm @(item.NoBloquearSesion ? "btn-outline-secondary" : "btn-outline-primary")">
-                                                    @(item.NoBloquearSesion ? "Volver a bloquear sesión" : "No bloquear sesión")
-                                                </button>
-                                            </form>
-                                            <form asp-controller="DispositivosSeguros" asp-action="Eliminar" method="post" class="d-inline">
-                                                @Html.AntiForgeryToken()
-                                                @Html.Hidden("id", item.Id)
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar este dispositivo de la lista de seguros?');">
-                                                    Eliminar
-                                                </button>
-                                            </form>
+                                            <div class="ds-acciones">
+                                                <form asp-controller="DispositivosSeguros" asp-action="CambiarBloqueo" method="post" class="m-0">
+                                                    @Html.AntiForgeryToken()
+                                                    @Html.Hidden("id", item.Id)
+                                                    @Html.Hidden("bloquear", item.Bloqueado ? "false" : "true")
+                                                    <button type="submit" class="btn btn-sm @(item.Bloqueado ? "btn-outline-success" : "btn-outline-secondary")">
+                                                        @(item.Bloqueado ? "Desbloquear" : "Bloquear")
+                                                    </button>
+                                                </form>
+                                                <form asp-controller="DispositivosSeguros" asp-action="Eliminar" method="post" class="m-0">
+                                                    @Html.AntiForgeryToken()
+                                                    @Html.Hidden("id", item.Id)
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar" aria-label="Eliminar @nombreItem"
+                                                            onclick="return confirm('¿Eliminar este dispositivo de la lista de seguros?');">
+                                                        <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
                                         </td>
                                     }
                                 </tr>
@@ -381,6 +390,103 @@
         line-height: 1.05;
         padding-top: .42rem;
         padding-bottom: .42rem;
+    }
+
+    .dispositivos-seguros-page .ds-intro {
+        font-size: .88rem;
+        color: var(--ui-text);
+    }
+
+    .dispositivos-seguros-page .ds-detalle {
+        font-size: .76rem;
+        color: var(--ui-text-soft);
+    }
+
+    .dispositivos-seguros-page .ds-equipo {
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+    }
+
+    .dispositivos-seguros-page .ds-equipo > i {
+        width: 1.3rem;
+        flex: none;
+        text-align: center;
+        font-size: 1.05rem;
+        color: var(--ui-text-soft);
+    }
+
+    .dispositivos-seguros-page .ds-nombre {
+        font-size: .88rem;
+        font-weight: 700;
+    }
+
+    .dispositivos-seguros-page .ds-serie {
+        font-family: SFMono-Regular, Consolas, monospace;
+        word-break: break-all;
+    }
+
+    .dispositivos-seguros-page .ds-pill {
+        display: inline-block;
+        padding: .22rem .65rem;
+        border-radius: 1rem;
+        font-size: .74rem;
+        font-weight: 700;
+        white-space: nowrap;
+        color: #fff;
+    }
+
+    .dispositivos-seguros-page .ds-pill-activo { background: #198754; }
+    .dispositivos-seguros-page .ds-pill-bloqueado { background: #c0392b; }
+
+    /* Interruptor: botón de envío con un riel dibujado; el texto va en el color normal para que se lea. */
+    .dispositivos-seguros-page .ds-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: .45rem;
+        padding: .35rem .15rem;
+        border: 0;
+        border-radius: .4rem;
+        background: none;
+        color: var(--ui-text);
+        font-size: .82rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .dispositivos-seguros-page .ds-switch-riel {
+        position: relative;
+        flex: none;
+        width: 2.2rem;
+        height: 1.2rem;
+        border-radius: 1rem;
+        background: #8a94a3;
+    }
+
+    .dispositivos-seguros-page .ds-switch-riel::after {
+        content: "";
+        position: absolute;
+        top: .15rem;
+        left: .15rem;
+        width: .9rem;
+        height: .9rem;
+        border-radius: 50%;
+        background: #fff;
+        transition: left .15s ease;
+    }
+
+    .dispositivos-seguros-page .ds-switch[aria-checked="true"] .ds-switch-riel { background: #198754; }
+    .dispositivos-seguros-page .ds-switch[aria-checked="true"] .ds-switch-riel::after { left: 1.15rem; }
+
+    .dispositivos-seguros-page .ds-switch:focus-visible {
+        outline: 2px solid var(--ui-primary);
+        outline-offset: 2px;
+    }
+
+    .dispositivos-seguros-page .ds-acciones {
+        display: flex;
+        align-items: center;
+        gap: .4rem;
     }
 
     @@media (min-width: 1200px) {

@@ -1,3 +1,10 @@
+## 2026-12-16 - Dispositivos seguros rediseñada y menú lateral plegable como Mercado Pago
+
+- **Pedido del usuario** (mockup aprobado): las etiquetas grises de *Fichaje* y *Sesión* no se leían. El listado pasa de 10 columnas a 6; Fichaje y Bloqueo de sesión son interruptores que envían el form de siempre (sin cambios de controller) y guardan al tocarlos, igual que los botones que reemplazan.
+- **Menú:** se saca el botón redondo del pie. Expandido, un botón de panel al lado del logo; contraído (franja de 4.5rem, antes 6.5rem), el logo se cambia por ese ícono al pasar el mouse y expande. **Costo aceptado:** contraído, el logo ya no lleva al inicio. Al contraer se cierran los submenús abiertos (quedaban recortados y el primer clic no hacía nada) y se reabren al expandir. Descartado: que un solo enlace haga las dos cosas (lo intercepta el aviso *Salir sin guardar*).
+- **Celular sin cambios** (barra del pie).
+- **Logo del menú** redibujado desde el PNG oficial (el SVG anterior era una aproximación: el naranja pisaba al azul). Variante elegida por el usuario: azul más abierto que el oficial para que la línea blanca se vea a 35px; descartado copiarlo exacto (línea menor a 1px, borrosa). Favicon e íconos de las apps instaladas no cambian.
+
 ## 2026-12-18 - Mercado Pago Point, etapa 5: ayuda en pantalla, preguntas frecuentes y contacto con soporte
 
 - **Textos cortos en un JSON embebido** (`WebCore/Recursos/Ayuda/mercadopago.es.json`, leído por `MpAyudaTextos`): "qué vamos a hacer", ayuda, imagen y preguntas de cada paso y pantalla, más las preguntas frecuentes. Es independiente del manual general (`AyudaService`, que sigue leyendo los `.md` de `docs/11-manual-de-uso`): lo corto del flujo vive acá y el detalle de cada pantalla sigue en su `.md`. Alternativa descartada: meter los textos en los `.md` de pantalla (no sirven para armar un desplegable por paso con sus propias preguntas). Los textos del asistente que ya estaban escritos en `Paso.cshtml` (dinámicos con el titular y el estado) **no se movieron**: el desplegable agrega ayuda, no reemplaza la guía.

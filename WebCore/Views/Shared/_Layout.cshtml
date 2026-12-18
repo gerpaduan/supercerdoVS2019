@@ -466,14 +466,25 @@
                 padding: .25rem 0;
             }
 
+            /* Modo contraido (2026-12-16): franja angosta de solo iconos, como el menu de Mercado Pago. */
             .sidebar.toggled {
-                width: 6.5rem;
+                width: 4.5rem;
             }
 
             .sidebar.toggled .nav-item .nav-link {
                 text-align: center;
-                width: 6.5rem;
-                padding: .75rem .5rem;
+                width: 3.7rem;
+                margin: 0 .4rem;
+                padding: .7rem 0;
+            }
+
+            .sidebar.toggled .nav-item .nav-link i {
+                font-size: 1.15rem;
+            }
+
+            /* La animacion de ancho se activa recien con el primer clic: al cargar la pagina no tiene que moverse solo. */
+            .sidebar.sidebar-animada {
+                transition: width .18s ease;
             }
 
             .sidebar.toggled .nav-item .nav-link span,
@@ -484,7 +495,7 @@
 
             .sidebar.toggled .collapse-inner {
                 position: absolute;
-                left: calc(6.5rem + .75rem);
+                left: calc(4.5rem + .75rem);
                 top: 2px;
                 box-shadow: 0 .15rem 1.75rem 0 rgba(58, 59, 69, .15);
                 border-radius: .35rem;
@@ -497,44 +508,102 @@
             }
         }
 
-        /* Boton contraer/expandir (2026-10-05): antes era un circulo vacio de ~1rem que costaba
-           acertar con el mouse. Ahora es un circulo de 2.75rem con flecha doble (fa-angle-double-left)
-           que se da vuelta cuando el menu esta contraido (.sidebar.toggled), asi indica la accion. */
-        #sidebarToggle {
+        /* Contraer/expandir desde la cabecera (2026-12-16, como el menu de Mercado Pago; reemplaza el boton redondo del pie):
+           expandido = logo (va al inicio) + boton de panel a la derecha; contraido = solo el logo, que al pasar el mouse
+           (o con foco de teclado) se cambia por el icono de panel y al tocarlo expande. Solo escritorio (>= 768px). */
+        .sidebar .sidebar-contraer,
+        .sidebar .sidebar-expandir {
             display: none;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: #fff;
+            cursor: pointer;
         }
 
-        #sidebarToggle i {
-            transition: transform .2s ease;
+        /* Logo (2026-12-16): trazado sobre el oficial (Content/img/CarniSys_Logo_sinSlogan.png, coordenadas en sus pixeles). El azul
+           va un poco mas abierto que en el original para que la linea blanca con el naranja no quede menor a 1px a este tamano.
+           Recuadro blanco pleno y sin borde: con el fondo traslucido de ui-refresh.css se veia lavado. */
+        body.app-shell .sidebar .sidebar-brand-mark {
+            width: 2.5rem;
+            height: 2.5rem;
+            background: #fff;
+            border: 0;
+            box-shadow: none;
         }
 
-        .sidebar.toggled #sidebarToggle i {
-            transform: rotate(180deg);
+        body.app-shell .sidebar .sidebar-brand-mark svg:not(.sidebar-icono-panel) {
+            width: 2.2rem;
+            height: 2.2rem;
+        }
+
+        /* El icono de panel va sobre el recuadro claro del logo, por eso es oscuro; se muestra solo al pasar el mouse. */
+        body.app-shell .sidebar-brand-mark svg.sidebar-icono-panel {
+            display: none;
+            width: 1.4rem;
+            height: 1.4rem;
+            color: #243446;
         }
 
         @@media (min-width: 768px) {
-            #sidebarToggle {
-                display: inline-flex;
+            .sidebar .sidebar-cabecera {
+                display: flex;
                 align-items: center;
-                justify-content: center;
-                width: 2.75rem;
-                height: 2.75rem;
-                margin: .25rem 0 .75rem;
-                font-size: 1.35rem;
-                line-height: 1;
-                color: #fff;
-                background: rgba(255, 255, 255, .2);
-                cursor: pointer;
-                transition: background-color .15s ease;
+                flex-shrink: 0;
             }
 
-            #sidebarToggle:hover {
-                background: rgba(255, 255, 255, .35);
+            .sidebar .sidebar-cabecera .sidebar-brand {
+                flex: 1;
+                min-width: 0;
+                justify-content: flex-start !important;
+                padding-left: .9rem;
             }
 
-            #sidebarToggle:focus-visible {
+            .sidebar .sidebar-contraer {
+                display: inline-flex;
+                width: 2.25rem;
+                height: 2.25rem;
+                margin-right: .6rem;
+                border-radius: .6rem;
+            }
+
+            .sidebar .sidebar-contraer svg {
+                width: 1.3rem;
+                height: 1.3rem;
+            }
+
+            .sidebar .sidebar-contraer:hover {
+                background: rgba(255, 255, 255, .14);
+            }
+
+            .sidebar.toggled .sidebar-cabecera .sidebar-brand,
+            .sidebar.toggled .sidebar-contraer {
+                display: none !important;
+            }
+
+            .sidebar.toggled .sidebar-expandir {
+                display: flex;
+                width: 4.5rem;
+                height: 4.375rem;
+            }
+
+            body.app-shell .sidebar.toggled .sidebar-expandir:hover .sidebar-brand-mark svg,
+            body.app-shell .sidebar.toggled .sidebar-expandir:focus-visible .sidebar-brand-mark svg {
+                display: none;
+            }
+
+            body.app-shell .sidebar.toggled .sidebar-expandir:hover .sidebar-brand-mark svg.sidebar-icono-panel,
+            body.app-shell .sidebar.toggled .sidebar-expandir:focus-visible .sidebar-brand-mark svg.sidebar-icono-panel {
+                display: block;
+            }
+
+            .sidebar .sidebar-contraer:focus-visible,
+            .sidebar .sidebar-expandir:focus-visible {
                 outline: 2px solid #fff;
-                outline-offset: 2px;
+                outline-offset: -2px;
             }
         }
 
@@ -581,16 +650,35 @@
         @* data-pantalla-dividida-url: lo lee menu-ventana-independiente.js para ofrecer «Abrir en pantalla dividida» (2026-11-20). *@
         <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar" tabindex="0" aria-label="Menú de navegación. Usá las flechas o Av Pág/Re Pág para desplazar."
             data-pantalla-dividida-url="@Url.Action("Index", "PantallaDividida")">
-            <li class="nav-item">
+            <li class="nav-item sidebar-cabecera">
                 <a class="sidebar-brand d-flex align-items-center justify-content-center" href="@Url.Action("Index", "Home")">
                     <div class="sidebar-brand-icon sidebar-brand-mark">
-                        <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-                            <path d="M50 6 L93 92 H79 L50 34 L21 92 H7 Z" fill="#35479b"></path>
-                            <path d="M50 25 L78 81 H67 L50 47 L33 81 H69 L73 89 H17 L21 81 Z" fill="#e19143"></path>
+                        <svg viewBox="551.5 95 840 840" aria-hidden="true" focusable="false">
+                            <path d="M971.5 200 L1352 807 H1270 L971.5 319 L672.5 807 H591 Z" fill="#2f3f91"></path>
+                            <path d="M960.5 383 Q963 378 971.5 378 Q980 378 983 383 L1165.5 694.5 H1085 L971.5 503 L830.5 743 H1194 L1223.5 794 Q1227 803.5 1215 803.5 H728 Q716 803.5 720 793 Z" fill="#dd8f48"></path>
                         </svg>
                     </div>
-                    <div class="sidebar-brand-text mx-3">CarniSys</div>
+                    <div class="sidebar-brand-text">CarniSys</div>
                 </a>
+                @* Menu plegable (2026-12-16): con el menu contraido este boton ocupa el lugar del logo (ver CSS de la cabecera). *@
+                <button type="button" class="sidebar-expandir" id="sidebarExpandir" title="Expandir menú" aria-label="Expandir el menú">
+                    <span class="sidebar-brand-mark">
+                        <svg viewBox="551.5 95 840 840" aria-hidden="true" focusable="false">
+                            <path d="M971.5 200 L1352 807 H1270 L971.5 319 L672.5 807 H591 Z" fill="#2f3f91"></path>
+                            <path d="M960.5 383 Q963 378 971.5 378 Q980 378 983 383 L1165.5 694.5 H1085 L971.5 503 L830.5 743 H1194 L1223.5 794 Q1227 803.5 1215 803.5 H728 Q716 803.5 720 793 Z" fill="#dd8f48"></path>
+                        </svg>
+                        <svg class="sidebar-icono-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <rect x="3.5" y="4" width="17" height="16" rx="2.5"></rect>
+                            <path d="M9.5 4v16"></path>
+                        </svg>
+                    </span>
+                </button>
+                <button type="button" class="sidebar-contraer" id="sidebarContraer" title="Contraer menú" aria-label="Contraer el menú">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <rect x="3.5" y="4" width="17" height="16" rx="2.5"></rect>
+                        <path d="M9.5 4v16"></path>
+                    </svg>
+                </button>
             </li>
             <li class="nav-item">
                 <hr class="sidebar-divider my-0">
@@ -835,13 +923,6 @@
                     </div>
                 </li>
             }
-
-            <li class="nav-item">
-                <hr class="sidebar-divider">
-            </li>
-            <li class="nav-item text-center d-none d-md-inline">
-                <button type="button" class="rounded-circle border-0" id="sidebarToggle" title="Contraer/expandir menú" aria-label="Contraer o expandir el menú"><i class="fas fa-angle-double-left" aria-hidden="true"></i></button>
-            </li>
         </ul>
 
         <div id="content-wrapper" class="d-flex flex-column">
@@ -1284,18 +1365,16 @@
         })();
     </script>
 
-    @* Toggle a modo iconos del sidebar (2026-09-04, adaptado 2026-09-05 a los nombres de clase
-       reales del clasico -- ".sidebar"/".toggled"/"#sidebarToggle") -- vanilla JS, no depende del
-       orden de carga de jQuery. Solo escritorio: en celular (2026-12-04) el menu se abre como hoja desde
-       «Más» de la barra del pie (menu-pie.js) y se retiraron el boton hamburguesa #sidebarToggleTop y el
-       gesto de deslizar que usaban este mismo toggle. *@
+    @* Toggle a modo iconos del sidebar (2026-09-04; desde 2026-12-16 con los botones de la cabecera
+       #sidebarContraer/#sidebarExpandir) -- vanilla JS, no depende del orden de carga de jQuery. Solo
+       escritorio: en celular (2026-12-04) el menu se abre como hoja desde «Más» de la barra del pie (menu-pie.js). *@
     <script>
         (function () {
             var STORAGE_KEY = "carnisys-sidebar-collapsed";
             var sidebar = document.querySelector(".sidebar");
-            var toggleBtns = [document.getElementById("sidebarToggle")]
-                .filter(function (b) { return !!b; });
-            if (!sidebar || toggleBtns.length === 0) return;
+            var btnContraer = document.getElementById("sidebarContraer");
+            var btnExpandir = document.getElementById("sidebarExpandir");
+            if (!sidebar || !btnContraer || !btnExpandir) return;
 
             // Titulos accesibles cuando el sidebar queda en modo iconos -- se generan del texto
             // visible de cada link en vez de escribirlos a mano en las 20+ filas del menu.
@@ -1306,9 +1385,33 @@
                 if (texto) link.setAttribute("title", texto);
             });
 
+            // Submenus que se cerraron al contraer, para reabrirlos al expandir. Contraido, un submenu abierto queda
+            // recortado fuera de la franja (no se ve) y el primer clic en su item solo lo cerraba.
+            var cerradosAlContraer = [];
+
+            function disparador(collapseEl) {
+                return sidebar.querySelector('[data-bs-target="#' + collapseEl.id + '"]');
+            }
+
+            function marcarSubmenu(collapseEl, abierto) {
+                collapseEl.classList.toggle("show", abierto);
+                var link = disparador(collapseEl);
+                if (link) link.setAttribute("aria-expanded", abierto ? "true" : "false");
+            }
+
             function applyCollapsed(collapsed) {
                 sidebar.classList.toggle("toggled", collapsed);
                 document.documentElement.classList.remove("sidebar-toggled-pref");
+
+                if (collapsed && window.matchMedia("(min-width: 768px)").matches) {
+                    sidebar.querySelectorAll(".nav-item > .collapse.show").forEach(function (collapseEl) {
+                        cerradosAlContraer.push(collapseEl);
+                        marcarSubmenu(collapseEl, false);
+                    });
+                } else if (!collapsed) {
+                    cerradosAlContraer.forEach(function (collapseEl) { marcarSubmenu(collapseEl, true); });
+                    cerradosAlContraer = [];
+                }
             }
 
             var collapsedGuardado = false;
@@ -1318,17 +1421,19 @@
 
             applyCollapsed(collapsedGuardado);
 
-            function toggleSidebar() {
-                var collapsed = !sidebar.classList.contains("toggled");
+            function cambiar(collapsed) {
+                sidebar.classList.add("sidebar-animada");
                 applyCollapsed(collapsed);
                 try {
                     localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
                 } catch (e) { }
+                // El boton tocado queda oculto: el foco pasa al que lo reemplaza (teclado). focusVisible false evita
+                // que, con el mouse, el logo quede mostrando el icono de panel.
+                (collapsed ? btnExpandir : btnContraer).focus({ preventScroll: true, focusVisible: false });
             }
 
-            toggleBtns.forEach(function (btn) {
-                btn.addEventListener("click", toggleSidebar);
-            });
+            btnContraer.addEventListener("click", function () { cambiar(true); });
+            btnExpandir.addEventListener("click", function () { cambiar(false); });
 
         })();
     </script>
