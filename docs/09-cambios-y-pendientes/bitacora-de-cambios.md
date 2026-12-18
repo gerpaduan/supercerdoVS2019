@@ -5,7 +5,7 @@
 - **Cambio:** el agente de impresion 2.2.0 identifica la PC con una llave propia (firma un desafio del servidor) en vez del codigo de procesador, que se repetia entre PCs iguales. El menu de usuario *Numero de serie* pasa a **Autorizar esta PC** (estado + enviar la solicitud a los administradores; sin agente ofrece descargarlo). El login deja de aceptar codigos de navegador o de PC pegados en el campo oculto. `docs/DECISIONS.md` 2026-12-16.
 - **Configuracion nueva (opcional):** `DispositivoSeguro:Origenes` y `DispositivoSeguro:AceptarCodigoProcesador` (default `true`). Sin cambios de base.
 - **Corregido de paso:** el login por CUIT no recargaba la pagina con la identidad de la PC cuando la huella estaba habilitada, asi que las PC autorizadas no veian la lista de usuarios.
-- **Verificado:** `WebCore.Tests` 857/857; flujo completo en el navegador contra la base local con el agente 2.2.0 en modo prueba (detalle en `DECISIONS.md`). **Pendiente:** publicar el agente 2.2.0, migrar las PCs autorizadas por codigo de procesador y despues apagar `AceptarCodigoProcesador`.
+- **Verificado:** `WebCore.Tests` 857/857; flujo completo en el navegador contra la base local con el agente 2.2.0 en modo prueba (detalle en `DECISIONS.md`). **Agente 2.2.0 compilado en limpio y puesto en `WebCore/wwwroot/Content/downloads/` (2026-12-18, SHA-256 `4c480a07…9802`, 100.352 bytes, sin firma como el 2.1.0).** **Pendiente:** instalar el agente 2.2.0 en cada PC desde Utilidades, migrar las PCs autorizadas por codigo de procesador y despues apagar `AceptarCodigoProcesador`.
 
 ## 2026-12-12 - Guardar sin permiso: clave del operador o de otro usuario, sin perder lo cargado
 
