@@ -35,6 +35,14 @@ namespace CarniSys.PrintAgent
         public int TicketMm { get; set; }
     }
 
+    // Pedido de firma de la identidad de la PC (POST /identidad/firmar, 2026-12-16): el desafio lo emite el servidor.
+    [DataContract]
+    public class FirmaIdentidadRequest
+    {
+        [DataMember(Name = "desafio")]
+        public string Desafio { get; set; }
+    }
+
     [DataContract]
     public class PrinterInfo
     {

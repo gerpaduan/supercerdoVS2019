@@ -25,7 +25,16 @@ namespace WebCore.Models
         // en silencio el JS de Views/Login/Index.cshtml (print-agent.js) si el agente esta corriendo
         // en la PC; vacio en celular o PC sin agente (ahi se identifica por la cookie del navegador,
         // ver Helpers/DispositivoNavegador.cs). Login solo desde dispositivos seguros, 2026-09-19.
+        // Desde 2026-12-16 solo se acepta como codigo de procesador del agente viejo (ver DispositivoSeguroSettings
+        // .AceptarCodigoProcesador): nunca como "web:..." o "pc:..." (eso permitia pegar el codigo copiado de otro dispositivo).
         public string NumeroSerieDispositivo { get; set; } = "";
+
+        // Identidad propia de la PC (agente 2.2.0+, 2026-12-16, ver Helpers/IdentidadPc.cs). PcDesafio lo emite el
+        // controller en cada render; el JS de la pagina le pide al agente la firma y completa los otros tres.
+        public string PcDesafio { get; set; } = "";
+        public string PcClave { get; set; } = "";
+        public string PcFirma { get; set; } = "";
+        public string PcOrigen { get; set; } = "";
 
         // ---- Login por CUIT (2026-10-02, ver docs/DECISIONS.md "Login por CUIT, clave rapida (PIN)
         // y politica de clave"). Todo esto lo completa el controller (no viene del formulario). ----

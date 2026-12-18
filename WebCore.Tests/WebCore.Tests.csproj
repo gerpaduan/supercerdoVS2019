@@ -23,4 +23,10 @@
     <ProjectReference Include="..\WebCore\WebCore.csproj" />
   </ItemGroup>
 
+  <!-- Firma del agente de impresion (net472) compilada aca para probar que el servidor verifica lo que firma el agente
+       (IdentidadPcTests). El archivo no depende de otras clases del agente. -->
+  <ItemGroup>
+    <Compile Include="..\PrintAgent\IdentidadEquipo.cs" Link="PrintAgent\IdentidadEquipo.cs" />
+  </ItemGroup>
+
 </Project>

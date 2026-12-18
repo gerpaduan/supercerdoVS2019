@@ -40,8 +40,9 @@
                                         <i class="fas fa-info-circle"></i>
                                     </button>
                                 </label>
-                                <input type="text" class="form-control" id="NumeroSerie" name="numeroSerie" autocomplete="off" placeholder="Se completa solo si el agente de impresión está corriendo" />
-                                <small class="form-text text-muted" id="dispositivoAgenteEstado"></small>
+                                @* 2026-12-16: ya no se autocompleta con el codigo de procesador del agente (describe el
+                                   modelo de procesador, no la PC). Lo normal es aprobar la solicitud que manda la PC. *@
+                                <input type="text" class="form-control" id="NumeroSerie" name="numeroSerie" autocomplete="off" placeholder="Lo normal es aprobar la solicitud que manda la PC" />
                             </div>
                         </div>
                         <div class="col-12 col-md-5">
@@ -91,6 +92,15 @@
                                 <tr>
                                     <td>@solicitud.NombreUsuario <span class="text-muted small">(@solicitud.Usuario)</span></td>
                                     <td>
+                                        @* Que se autoriza al aprobar: la PC entera (agente 2.2.0+) o solo un navegador. *@
+                                        @if (WebCore.Helpers.IdentidadPc.EsSeriePc(solicitud.Serie))
+                                        {
+                                            <span class="badge badge-primary mr-1" title="PC con el agente de impresión: queda autorizada con cualquier navegador. Código @WebCore.Helpers.IdentidadPc.CodigoCorto(solicitud.Serie)"><i class="fas fa-desktop mr-1"></i>PC</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-secondary mr-1" title="Solo este navegador: si se borran sus datos o se usa otro, hay que autorizarlo de nuevo"><i class="fas fa-globe mr-1"></i>Navegador</span>
+                                        }
                                         @solicitud.Nombre
                                         @if (!string.IsNullOrWhiteSpace(solicitud.Mensaje))
                                         {
@@ -151,11 +161,16 @@
                         {
                             foreach (var item in Model.Items)
                             {
-                                // Los navegadores se identifican por el hash de su cookie ("web:<sha256>"): no es
-                                // legible ni sirve para copiar, se muestra abreviado.
+                                // Tres tipos de serie (2026-12-16, Helpers/IdentidadPc.cs): "web:<sha256>" = un navegador
+                                // (hash de su cookie); "pc:<clave>" = una PC con el agente 2.2.0+; cualquier otra = codigo de
+                                // procesador del agente viejo (se repite entre PCs con el mismo procesador). Las dos primeras
+                                // no son legibles: se muestran abreviadas.
                                 string serieItem = item.NumeroSerie ?? "";
-                                bool esNavegador = serieItem.StartsWith("web:", StringComparison.Ordinal);
-                                string serieMostrada = esNavegador ? "Navegador " + serieItem.Substring(4, Math.Min(8, serieItem.Length - 4)) + "…" : serieItem;
+                                bool esNavegador = WebCore.Helpers.IdentidadPc.EsSerieNavegador(serieItem);
+                                bool esPc = WebCore.Helpers.IdentidadPc.EsSeriePc(serieItem);
+                                string serieMostrada = esNavegador ? "Navegador " + serieItem.Substring(4, Math.Min(8, serieItem.Length - 4)) + "…"
+                                    : esPc ? "PC " + WebCore.Helpers.IdentidadPc.CodigoCorto(serieItem) + "…"
+                                    : "Código de procesador (método anterior): " + serieItem;
                                 string nombreItem = string.IsNullOrWhiteSpace(item.Descripcion) ? serieMostrada : item.Descripcion;
                                 <tr>
                                     <td>
@@ -334,11 +349,15 @@
                 <button type="button" class="close" data-dismiss="modal">&times;</button>
             </div>
             <div class="modal-body">
+                @* Texto actualizado 2026-12-16 (identidad propia de la PC en el agente, Helpers/IdentidadPc.cs). *@
                 <p>
-                    En una <strong>PC</strong>, no es un número que se pueda buscar a mano -- es un identificador único de esa máquina que solo se obtiene automáticamente si el <strong>agente de impresión CarniSys</strong> está instalado y corriendo ahí. Cuando un empleado intenta ingresar desde una PC no autorizada, la pantalla de login le muestra ese código para que te lo pase y lo completes en este campo (también puede consultarlo desde el menú de usuario, "Número de serie").
+                    En una <strong>PC</strong> con el <strong>agente de impresión CarniSys</strong> no hace falta cargar nada a mano: desde esa PC, el usuario entra al menú de usuario → <em>Autorizar esta PC</em> (o intenta ingresar) y te llega una <strong>solicitud</strong> arriba de esta lista, marcada <em>PC</em>. Al aprobarla, la PC queda autorizada con cualquier navegador.
+                </p>
+                <p>
+                    En un <strong>celular</strong> (o una PC sin agente) se autoriza solo ese navegador: por solicitud (marcada <em>Navegador</em>) o con un código que le llega al usuario por mail (origen <em>Autoservicio</em>).
                 </p>
                 <p class="mb-0">
-                    En un <strong>celular</strong> (o una PC sin agente) no hace falta que cargues nada: el empleado se autoriza solo con un código que le llega a su mail y aparece en esta lista con origen <em>Autoservicio</em>. Si un dispositivo no te cierra, lo bloqueás desde la lista.
+                    Este campo queda para casos puntuales. Los <em>códigos de procesador</em> del agente anterior se repiten entre PCs con el mismo procesador: conviene reemplazarlos por la solicitud de la PC. Si un dispositivo no te cierra, lo bloqueás desde la lista.
                 </p>
             </div>
         </div>
@@ -507,31 +526,5 @@
     }
 </style>
 
-@* Gap real cerrado 2026-09-10 (cuarta ronda de pedidos, ver docs/DECISIONS.md "Batch 6"): el JS
-   de abajo (window.CarniSysPrintAgent.getDeviceId()) ya existia y ya funcionaba en clasico, pero
-   nunca se habia portado el script que expone window.CarniSysPrintAgent -- el "if (!window.
-   CarniSysPrintAgent) return;" cortaba siempre, en silencio. print-agent.js ahora se carga
-   globalmente en _Layout.cshtml (lo necesita tambien el modal de autoservicio del dropdown de
-   usuario, _ModalMiDispositivo.cshtml) -- no hace falta incluirlo de nuevo aca. *@
-<script>
-    // Los scripts de _LayoutBase.cshtml (jQuery incluido) se cargan al final del body, despues
-    // del contenido de esta vista -- si esto corriera inline ni jQuery ni window.CarniSysPrintAgent
-    // existirian todavia. window.onload espera a que termine de cargar/ejecutar todo lo anterior
-    // (no usa jQuery a proposito, para no depender de que ya haya cargado).
-    window.addEventListener('load', function () {
-        var $numeroSerie = document.getElementById('NumeroSerie');
-        var $estado = document.getElementById('dispositivoAgenteEstado');
-        if (!$numeroSerie || !window.CarniSysPrintAgent) return;
-
-        window.CarniSysPrintAgent.getDeviceId()
-            .done(function (resp) {
-                if (resp && resp.ok && resp.deviceId) {
-                    $numeroSerie.value = resp.deviceId;
-                    if ($estado) $estado.textContent = 'Detectado automáticamente desde el agente de impresión.';
-                }
-            })
-            .fail(function () {
-                // Silencioso: el agente no esta instalado/corriendo en esta maquina -- se completa a mano.
-            });
-    });
-</script>
+@* 2026-12-16: se saco el script que autocompletaba el numero de serie con el codigo de procesador del agente
+   (getDeviceId): describe el modelo de procesador, no la PC. La PC se autoriza aprobando su solicitud. *@

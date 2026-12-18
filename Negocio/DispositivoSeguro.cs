@@ -76,6 +76,10 @@ namespace Negocio
         public const int LargoMaximoNombreSolicitud = 100;
         public const int LargoMaximoMensajeSolicitud = 500;
 
+        // Tope de solicitudes pendientes por usuario (evita llenar la bandeja del admin cambiando de navegador una y otra
+        // vez). Lo usan el login (LoginController) y el menu "Autorizar esta PC" (DispositivosSegurosController).
+        public const int MaxSolicitudesPendientesPorUsuario = 5;
+
         // Devuelve el Id (de la nueva solicitud o de la pendiente existente para esa serie). Lanza
         // ArgumentException con mensaje para el usuario si el nombre no es valido.
         public int CrearSolicitud(Entidades.DispositivoSolicitud solicitud)

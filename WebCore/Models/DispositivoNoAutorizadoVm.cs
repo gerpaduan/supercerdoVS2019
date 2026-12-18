@@ -17,6 +17,11 @@ namespace WebCore.Models
         public string CodigoDispositivo { get; set; } = "";
         public bool SolicitudPendiente { get; set; }
 
+        // El agente de impresion 2.2.0+ firmo: lo que se autorice (por mail o por el administrador) es la PC, no solo este
+        // navegador (2026-12-16, Helpers/IdentidadPc.cs). UrlAgente: descarga publica del agente, para la PC que no lo tiene.
+        public bool EsPc { get; set; }
+        public string UrlAgente { get; set; } = "";
+
         public string? Error { get; set; }
         public string? Success { get; set; }
     }

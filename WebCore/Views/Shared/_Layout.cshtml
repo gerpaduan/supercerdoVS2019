@@ -1040,9 +1040,11 @@
                                        dispositivo" quedaba muy largo/confuso en el dropdown -- el
                                        icono de laptop + el contexto (modal que se llama igual) ya
                                        aclaran de que se trata. *@
-                                    <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#modalMiDispositivo" title="Ver número de serie de este dispositivo">
-                                        <i class="fas fa-laptop fa-sm fa-fw mr-2 text-gray-400"></i>
-                                        Número de serie
+                                    @* 2026-12-16: pasa a "Autorizar esta PC" (identidad propia de la PC en el agente de
+                                       impresion, ver _ModalMiDispositivo.cshtml): muestra el estado y manda el pedido. *@
+                                    <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#modalMiDispositivo" title="Ver si esta PC está autorizada o pedir que la autoricen">
+                                        <i class="fas fa-desktop fa-sm fa-fw mr-2 text-gray-400"></i>
+                                        Autorizar esta PC
                                     </a>
                                     @* "Mi jornada" (2026-09-29/30, ver docs/DECISIONS.md): visible para cualquier
                                        usuario logueado que tenga un Empleado asociado, independiente de permisos

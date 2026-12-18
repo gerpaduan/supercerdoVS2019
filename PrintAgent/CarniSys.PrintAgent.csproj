@@ -7,7 +7,8 @@
     <AssemblyName>CarniSys.PrintAgent</AssemblyName>
     <LangVersion>latest</LangVersion>
     <!-- 2.0.0: instalador de un solo archivo, carpeta fija, instancia unica, /status, enlace carnisys-agentes y vigilante (2026-12-09). -->
-    <Version>2.1.0</Version>
+    <!-- 2.2.0: identidad propia de la PC (clave CNG no exportable) y POST /identidad/firmar para dispositivos seguros (2026-12-16). -->
+    <Version>2.2.0</Version>
     <!-- Ícono del .exe (Descargas, Escritorio, Explorador). Sale del mismo dibujo que la bandeja:
          se regenera con Scripts\generar-icono-agente.ps1 -Agente impresion si cambia BrandUi.Dibujar. -->
     <ApplicationIcon>agente-impresion.ico</ApplicationIcon>

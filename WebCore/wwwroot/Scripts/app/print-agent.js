@@ -42,8 +42,20 @@
         getPrinters: function () {
             return ajax('/printers');
         },
+        // Codigo de procesador del agente 2.1 o anterior. Se mantiene solo para la transicion (DispositivoSeguro:
+        // AceptarCodigoProcesador): describe el modelo de procesador, no la PC.
         getDeviceId: function () {
             return ajax('/device-id');
+        },
+        // Identidad propia de la PC (agente 2.2.0+, 2026-12-16, ver WebCore/Helpers/IdentidadPc.cs): el agente firma el
+        // desafio del servidor y devuelve { ok, clave, firma, origen }. Un agente viejo responde 404. La primera vez crea
+        // la clave de la PC (por eso el timeout mas largo).
+        firmarIdentidad: function (desafio) {
+            return ajax('/identidad/firmar', {
+                method: 'POST',
+                data: { desafio: desafio || '' },
+                timeout: 4000
+            });
         },
         getConfig: function () {
             return ajax('/config');

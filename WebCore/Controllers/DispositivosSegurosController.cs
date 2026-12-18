@@ -186,6 +186,16 @@ namespace WebCore.Controllers
                 return RedirectToAction("Index");
             }
 
+            // Codigo de procesador del agente viejo (2026-12-16): se repite entre PCs con el mismo procesador. Cuando se
+            // apaga DispositivoSeguro:AceptarCodigoProcesador el login ya no lo usa, asi que tampoco se deja cargar.
+            if (!DispositivoSeguroSettings.AceptarCodigoProcesador && IdentidadPc.EsCodigoProcesador(numeroSerie))
+            {
+                TempData["AlertType"] = "error";
+                TempData["AlertTitle"] = "Dispositivos seguros";
+                TempData["AlertMsg"] = "Ese código es del método anterior (código de procesador) y ya no se acepta. Pedile al usuario que, desde esa PC, use la opción \"Autorizar esta PC\" del menú, o que ingrese y te mande la solicitud.";
+                return RedirectToAction("Index");
+            }
+
             try
             {
                 _oDispositivoN.Agregar(new Entidades.DispositivoSeguro
@@ -457,5 +467,137 @@ namespace WebCore.Controllers
         {
             return usuario != null && usuario.IdEmpresa == _empresa.IdEmpresa && usuario.Admin;
         }
+
+        // ---------------------------------------------------------------------------------
+        // Menu de usuario "Autorizar esta PC" (modal _ModalMiDispositivo, 2026-12-16, ver docs/DECISIONS.md "Identidad
+        // propia de la PC en el agente de impresion"). Para CUALQUIER usuario logueado (no exige admin): solo consulta el
+        // estado de la PC desde la que se esta usando el sistema y deja una solicitud pendiente para los administradores.
+        // La PC se identifica por la firma del agente de impresion 2.2.0+ (Helpers/IdentidadPc.cs), nunca por un codigo
+        // que mande el navegador. Flujo: DesafioEsteEquipo -> el agente firma -> EstadoEsteEquipo; para pedir la
+        // autorizacion se repite el desafio y la firma (cada desafio sirve una sola vez) -> SolicitarEsteEquipo.
+        // ---------------------------------------------------------------------------------
+
+        // Desafio para que el agente lo firme. Atado a la cookie de este navegador y valido 30 minutos.
+        [HttpGet]
+        public IActionResult DesafioEsteEquipo()
+        {
+            string serieNavegador = Negocio.DispositivoSeguro.SerieDeToken(DispositivoNavegador.AsegurarToken(HttpContext));
+            return Json(new { ok = true, desafio = IdentidadPc.CrearDesafio(ProveedorProteccion(), serieNavegador) });
+        }
+
+        // Estado de la PC firmada: autorizado / bloqueado / pendiente / sin_autorizar, o error si la firma no vale.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult EstadoEsteEquipo(string? clave, string? firma, string? desafio, string? origen)
+        {
+            string? seriePc = VerificarFirmaEsteEquipo(clave, firma, desafio, origen);
+            if (seriePc == null)
+                return Json(new { ok = false, error = MensajeFirmaInvalida });
+
+            try
+            {
+                return Json(EstadoDe(seriePc));
+            }
+            catch (Exception ex)
+            {
+                Logger().LogError(ex, "No se pudo consultar el estado de la PC para el menu Autorizar esta PC.");
+                return Json(new { ok = false, error = "No pudimos consultar el estado de esta PC. Probá de nuevo en unos minutos." });
+            }
+        }
+
+        // Deja la solicitud pendiente para los administradores (bandeja de /DispositivosSeguros + mail si hay SMTP).
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult SolicitarEsteEquipo(string? clave, string? firma, string? desafio, string? origen, string? nombre, string? mensaje)
+        {
+            string? seriePc = VerificarFirmaEsteEquipo(clave, firma, desafio, origen);
+            if (seriePc == null)
+                return Json(new { ok = false, error = MensajeFirmaInvalida });
+
+            var usuario = _usuarioActual;
+            try
+            {
+                // Si ya esta autorizada, bloqueada o pedida, no se crea otra solicitud: se devuelve ese estado.
+                var estado = EstadoDe(seriePc);
+                if (estado.estado != EstadoSinAutorizar)
+                    return Json(estado);
+
+                int pendientesDelUsuario = _oDispositivoN.ListarSolicitudesPendientes(_empresa.IdEmpresa).Count(s => s.IdUsuario == usuario.Id);
+                if (pendientesDelUsuario >= Negocio.DispositivoSeguro.MaxSolicitudesPendientesPorUsuario)
+                    return Json(new { ok = false, error = "Ya tenés varias solicitudes pendientes. Esperá a que un administrador las resuelva." });
+
+                var solicitud = new Entidades.DispositivoSolicitud
+                {
+                    IdEmpresa = _empresa.IdEmpresa,
+                    IdUsuario = usuario.Id,
+                    Serie = seriePc,
+                    Nombre = nombre ?? "",
+                    Mensaje = mensaje ?? "",
+                    Ip = ClientIp.Obtener(HttpContext)
+                };
+                solicitud.Id = _oDispositivoN.CrearSolicitud(solicitud);
+
+                RegistrarEventoSolicitud(solicitud, "Autorización de PC solicitada desde el menú (Autorizar esta PC): " + solicitud.Nombre);
+                AvisoSolicitudDispositivo.Enviar(WebCore.Infrastructure.NegocioFactory.CrearUsuario(_empresa), usuario, solicitud.Nombre,
+                    Url.Action("Index", "DispositivosSeguros", null, Request.Scheme) ?? "", Logger());
+
+                return Json(EstadoDe(seriePc));
+            }
+            catch (ArgumentException ex)
+            {
+                // Dato invalido tipeado por el usuario (nombre vacio o demasiado largo): se le muestra.
+                return Json(new { ok = false, error = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                Logger().LogError(ex, "No se pudo registrar la solicitud de autorizacion de PC del usuario {IdUsuario}.", usuario.Id);
+                return Json(new { ok = false, error = "No pudimos enviar la solicitud. Intentá de nuevo en unos minutos o avisale a tu administrador." });
+            }
+        }
+
+        private const string EstadoSinAutorizar = "sin_autorizar";
+        private const string MensajeFirmaInvalida = "No pudimos confirmar la identidad de esta PC. Cerrá este aviso y probá de nuevo.";
+
+        // Estado para el modal. codigo: primeros caracteres de la clave, para que el admin la reconozca en su pantalla.
+        private EstadoEquipoRespuesta EstadoDe(string seriePc)
+        {
+            string codigo = IdentidadPc.CodigoCorto(seriePc);
+            var dispositivo = _oDispositivoN.ObtenerPorSerie(seriePc, _empresa.IdEmpresa);
+            if (dispositivo != null)
+                return new EstadoEquipoRespuesta(dispositivo.Bloqueado ? "bloqueado" : "autorizado", dispositivo.Descripcion ?? "", codigo);
+
+            var pendiente = _oDispositivoN.ListarSolicitudesPendientes(_empresa.IdEmpresa).FirstOrDefault(s => s.Serie == seriePc);
+            if (pendiente != null)
+                return new EstadoEquipoRespuesta("pendiente", pendiente.Nombre ?? "", codigo);
+
+            return new EstadoEquipoRespuesta(EstadoSinAutorizar, "", codigo);
+        }
+
+        // Respuesta JSON del modal (propiedades en minuscula: las lee el JS tal cual).
+        private sealed record EstadoEquipoRespuesta(string estado, string nombre, string codigo)
+        {
+            public bool ok => true;
+        }
+
+        private string? VerificarFirmaEsteEquipo(string? clave, string? firma, string? desafio, string? origen)
+        {
+            var datos = new FirmaPc { Clave = clave ?? "", Firma = firma ?? "", Desafio = desafio ?? "", Origen = origen ?? "" };
+            string serieNavegador = Negocio.DispositivoSeguro.SerieDeToken(DispositivoNavegador.AsegurarToken(HttpContext));
+            var origenes = IdentidadPc.OrigenesDelPedido(HttpContext);
+            string? serie = IdentidadPc.Verificar(ProveedorProteccion(), datos, serieNavegador, origenes);
+            if (serie == null && !datos.Vacia)
+            {
+                // Sin datos secretos: el origen y la lista permitida sirven para diagnosticar un proxy que cambia el Host.
+                Logger().LogWarning("Firma de PC rechazada en Autorizar esta PC (origen informado {Origen}; permitidos {Permitidos}).",
+                    datos.Origen, string.Join(",", origenes));
+            }
+            return serie;
+        }
+
+        private Microsoft.AspNetCore.DataProtection.IDataProtectionProvider ProveedorProteccion() =>
+            HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>();
+
+        private ILogger<DispositivosSegurosController> Logger() =>
+            HttpContext.RequestServices.GetRequiredService<ILogger<DispositivosSegurosController>>();
     }
 }

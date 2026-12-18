@@ -1395,6 +1395,16 @@ Ver `docs/DECISIONS.md` 2026-12-07 (f). El aviso al vendedor y la marca de peso 
 4. Rollback: ejecutar el .exe anterior (igual que el de balanza, con `cmd /c "git show <commit>:... > anterior.exe"`). Las versiones anteriores a 2.0.0 eran un zip: se descomprime y se ejecuta; queda fuera de la carpeta fija.
 - **PENDIENTE**: no se instaló en ninguna PC todavía (2026-12-09).
 
+## Agente de impresión 2.2.0: identidad propia de la PC (dispositivo seguro, 2026-12-18)
+
+Ver `docs/DECISIONS.md` (2026-12-16, "Identidad propia de la PC en el agente de impresion"). Orden:
+1. Publicar el agente 2.2.0 con `scripts\publicar-agente-impresion.ps1` (paso 0 de la sección anterior) y desplegar WebCore. **PENDIENTE**: todavía no se publicó el .exe 2.2.0 (2026-12-18).
+2. Detrás de un proxy, o si se entra por más de una dirección, completar `DispositivoSeguro:Origenes` en `WebCore.dll.config` del servidor con las direcciones completas (ej. `https://sm.carnisys.com,https://192.168.x.x:puerto`). Vacío = se toma del pedido. Síntoma de que está mal: en el log de WebCore aparece `Firma de PC rechazada ... (origen informado X; permitidos Y)` y la PC queda como navegador. **PENDIENTE**: definir el valor de Servidor SM y San Lorenzo.
+3. En cada PC autorizada hoy por **código de procesador** (en *Dispositivos seguros* se ven como "Código de procesador (método anterior)"): actualizar el agente desde Utilidades → menú de usuario → **Autorizar esta PC** → **Enviar a los administradores** → un admin aprueba la solicitud (marcada *PC*) → borrar la fila vieja.
+4. Cuando no quede ninguna PC que dependa del código de procesador: `DispositivoSeguro:AceptarCodigoProcesador=false` en `WebCore.dll.config` y reiniciar el sitio. Rollback: volver a `true`.
+- Verificar en una PC: `http://127.0.0.1:18777/status` trae `"version":"2.2.0"`; el modal **Autorizar esta PC** muestra un código de 8 caracteres y el estado.
+- La llave vive en el almacén de claves del usuario de Windows (CNG, `CarniSys.PrintAgent.Identidad.<instancia>`): reinstalar Windows o entrar con otro usuario de Windows da otra identidad (hay que autorizar de nuevo). Desinstalar el agente no la borra.
+
 ## Agentes locales: desinstalar a mano (balanza e impresión, 2026-12-09)
 
 No hay desinstalador. Con el vigilante activo, hay que borrar la tarea **primero** (si no, el agente vuelve a los 2 minutos). En PowerShell, como el usuario de Windows del POS:

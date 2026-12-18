@@ -21,13 +21,21 @@ namespace WebCore.Helpers
             if (EsTokenValido(actual))
                 return actual!;
 
+            // El token nuevo se recuerda para el resto del pedido (2026-12-16): sin esto, dos llamadas en el mismo pedido
+            // generaban dos tokens distintos y el desafio de la PC (IdentidadPc) quedaba atado al que no se guardaba.
+            if (contexto.Items[ItemTokenNuevo] is string yaGenerado)
+                return yaGenerado;
+
             byte[] bytes = new byte[16];
             RandomNumberGenerator.Fill(bytes);
             string token = Base64Url(bytes);
 
             contexto.Response.Cookies.Append(CookieToken, token, OpcionesCookie(contexto, TimeSpan.FromDays(730)));
+            contexto.Items[ItemTokenNuevo] = token;
             return token;
         }
+
+        private const string ItemTokenNuevo = "DispositivoNavegador.TokenNuevo";
 
         public static void GuardarNoncePedido(HttpContext contexto, string nonce)
         {

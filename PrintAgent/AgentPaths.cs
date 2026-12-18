@@ -99,6 +99,13 @@ namespace CarniSys.PrintAgent
             return "CarniSys.PrintAgent.Configurar." + SufijoInstancia();
         }
 
+        // Nombre de la clave de identidad de la PC en el almacen de Windows (IdentidadEquipo, 2026-12-16): uno por carpeta,
+        // asi un agente de prueba (CARNISYS_PRINT_DIR) no usa ni crea la identidad del real.
+        public static string NombreClaveIdentidad()
+        {
+            return "CarniSys.PrintAgent.Identidad." + SufijoInstancia();
+        }
+
         public static string NombreEventoSalir()
         {
             return "CarniSys.PrintAgent.Salir." + SufijoInstancia();

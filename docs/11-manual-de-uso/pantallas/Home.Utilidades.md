@@ -5,7 +5,7 @@ rol: usuario
 modulo: Configuración
 orden: 1
 permiso: ninguno (el ítem Utilidades del menú Configuración lo ve todo usuario; verificado en `Views/Shared/_Layout.cshtml`)
-revisada: 2026-12-10
+revisada: 2026-12-18
 ---
 ## Para qué sirve
 Reúne las herramientas auxiliares que cualquier usuario puede necesitar sin entrar a otra pantalla: el **contador de billetes** y la descarga de los **agentes locales** (impresora y balanza) que se instalan en cada PC.
@@ -36,7 +36,7 @@ La tarjeta **Agentes de esta PC** muestra los dos agentes (balanza e impresión)
 ### Preparar esta PC (asistente)
 - El botón **Preparar esta PC** (arriba a la derecha de la tarjeta) te guía en 5 pasos cortos. En cualquier paso podés tocar **Salir**.
   1. **Balanza:** si el agente ya está funcionando lo informa; si no, pregunta «¿Esta PC tiene una balanza conectada?». **Sí, instalar** abre la descarga guiada (la misma de **Instalar**) y espera a que quede instalado; **No, saltar** pasa al paso siguiente.
-  2. **Impresora de tickets:** lo mismo con el agente de impresión.
+  2. **Impresora de tickets:** lo mismo con el agente de impresión. Desde la versión 2.2.0 (2026-12-18) este agente también **identifica la PC** para [dispositivo seguro](ayuda:concepto/dispositivo-seguro): conviene instalarlo en las PC del local aunque no impriman tickets.
   3. **Inicio automático** (solo si quedó algún agente instalado): tocá **Activar**. El navegador pregunta si querés abrir el agente de CarniSys (el nombre que muestra depende del navegador): tildá **«Permitir siempre…»** y tocá **Abrir**. Así, si alguien cierra un agente, CarniSys lo vuelve a abrir al entrar sin preguntar. Si el navegador no pregunta, puede que ya estuviera permitido.
   4. **Acceso en el escritorio:** **Punto de venta** o **Punto de expendio** abren la ventana chica para instalar esa app (ver «Aplicaciones instalables»); **Saltar** sigue.
   5. **Resumen:** qué quedó listo, qué se saltó y qué falta (si un agente no se detectó, volvé a intentar con su botón **Instalar**).

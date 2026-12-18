@@ -173,12 +173,18 @@ namespace CarniSys.PrintAgent
                 }
 
                 int contentLength = 0;
+                // Origin lo pone el navegador (la pagina no lo puede cambiar): la firma de identidad lo incluye.
+                string origin = null;
                 string line;
                 while (!string.IsNullOrEmpty(line = reader.ReadLine()))
                 {
                     if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
                     {
                         int.TryParse(line.Substring("Content-Length:".Length).Trim(), out contentLength);
+                    }
+                    else if (line.StartsWith("Origin:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        origin = line.Substring("Origin:".Length).Trim();
                     }
                 }
 
@@ -196,11 +202,11 @@ namespace CarniSys.PrintAgent
                     body = new string(buffer, 0, read);
                 }
 
-                HandleRequest(stream, method, path.ToLowerInvariant(), body);
+                HandleRequest(stream, method, path.ToLowerInvariant(), body, origin);
             }
         }
 
-        private void HandleRequest(Stream stream, string method, string path, string body)
+        private void HandleRequest(Stream stream, string method, string path, string body, string origin)
         {
             if (method == "OPTIONS")
             {
@@ -236,6 +242,29 @@ namespace CarniSys.PrintAgent
                 {
                     ok = !string.IsNullOrEmpty(deviceId),
                     deviceId = deviceId ?? ""
+                });
+                return;
+            }
+
+            // Identidad propia de la PC (2026-12-16, ver IdentidadEquipo.cs): firma el desafio del servidor con la clave de
+            // esta PC. Sin encabezado Origin (no viene de un navegador) no se firma.
+            if (path == "/identidad/firmar" && method == "POST")
+            {
+                var req = Deserialize<FirmaIdentidadRequest>(body);
+                string desafio = req != null ? req.Desafio : null;
+                if (!IdentidadEquipo.OrigenValido(origin) || !IdentidadEquipo.DesafioValido(desafio))
+                {
+                    WriteJson(stream, new { ok = false, message = "Pedido de identidad inválido." }, 400);
+                    return;
+                }
+
+                var firma = IdentidadEquipo.FirmarDesafio(AgentPaths.NombreClaveIdentidad(), origin, desafio);
+                WriteJson(stream, new
+                {
+                    ok = true,
+                    clave = IdentidadEquipo.Base64Url(firma.ClavePublica),
+                    firma = IdentidadEquipo.Base64Url(firma.Valor),
+                    origen = origin
                 });
                 return;
             }

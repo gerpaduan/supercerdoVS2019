@@ -113,6 +113,13 @@
                     @Html.AntiForgeryToken()
                     @Html.HiddenFor(m => m.ReturnUrl)
                     @Html.HiddenFor(m => m.NumeroSerieDispositivo)
+                    @* Identidad propia de la PC (2026-12-16, Helpers/IdentidadPc.cs): el desafio es nuevo en cada render; los otros
+                       tres los completa el script del pie con la firma del agente. Inputs a mano (no HiddenFor) a proposito: tras un
+                       POST con error, HiddenFor repetiria los valores posteados, ya usados. *@
+                    <input type="hidden" id="PcDesafio" name="PcDesafio" value="@Model.PcDesafio" />
+                    <input type="hidden" id="PcClave" name="PcClave" value="" />
+                    <input type="hidden" id="PcFirma" name="PcFirma" value="" />
+                    <input type="hidden" id="PcOrigen" name="PcOrigen" value="" />
                     @* Login desde el celular (2026-12-08): login-celular.js lo pone en true solo en celulares; con true el servidor
                        recuerda el usuario tras un ingreso correcto. Siempre arranca en false (no se arrastra lo posteado). *@
                     <input type="hidden" id="RecordarUsuario" name="RecordarUsuario" value="false" />
@@ -347,13 +354,25 @@
         </script>
     }
     <script>
+        // Dispositivo seguro en una PC con el agente de impresion (2026-12-16, ver Helpers/IdentidadPc.cs): se le pide al
+        // agente que firme el desafio de la pagina con la clave propia de la PC. Si el agente es viejo (no conoce
+        // /identidad/firmar, responde 404) se usa el codigo de procesador de antes, que el servidor acepta solo mientras
+        // DispositivoSeguro:AceptarCodigoProcesador siga encendido. El envio del formulario espera hasta 1,5 s la respuesta.
         (function () {
             var form = document.querySelector('form.carnisys-login-form');
             var campo = document.getElementById('NumeroSerieDispositivo');
-            if (!form || !campo || !window.CarniSysPrintAgent) return;
+            var desafio = document.getElementById('PcDesafio');
+            if (!form || !campo || !desafio || !window.CarniSysPrintAgent) return;
 
             var pendiente = true;
             var enviarAlTerminar = false;
+            var esLoginPorCuit = @(Model.Cuit.HasValue ? "true" : "false");
+            var hayLista = @(Model.MostrarListaUsuarios ? "true" : "false");
+            // Login por CUIT en una PC con agente: el servidor no sabe todavia que PC es. Si no hay lista de usuarios, se
+            // recarga UNA vez la misma pagina con la identidad para que, si la PC esta autorizada, el servidor arme la lista.
+            // Solo cuentan los errores visibles: el recuadro de error de la huella (#passkeyLoginEstado) siempre esta en la
+            // pagina, oculto, y antes de 2026-12-18 frenaba esta recarga en todo servidor con huella habilitada.
+            var puedeRecargar = esLoginPorCuit && !hayLista && !/[?&](pcClave|serie)=/.test(location.search) && !document.querySelector('.login-alert-error:not([hidden])');
 
             function terminar() {
                 if (!pendiente) return;
@@ -361,21 +380,38 @@
                 if (enviarAlTerminar) form.submit();
             }
 
-            window.CarniSysPrintAgent.getDeviceId()
+            function codigoProcesadorViejo() {
+                window.CarniSysPrintAgent.getDeviceId()
+                    .done(function (resp) {
+                        if (resp && resp.ok && resp.deviceId) {
+                            campo.value = resp.deviceId;
+                            if (puedeRecargar) location.replace(location.pathname + '?serie=' + encodeURIComponent(resp.deviceId));
+                        }
+                    })
+                    .always(terminar);
+            }
+
+            window.CarniSysPrintAgent.firmarIdentidad(desafio.value)
                 .done(function (resp) {
-                    if (resp && resp.ok && resp.deviceId) {
-                        campo.value = resp.deviceId;
-                        // Login por CUIT en una PC con agente: el servidor no conoce el ID de hardware hasta
-                        // ahora. Si todavia no hay lista de usuarios, se recarga UNA vez la misma pagina con el
-                        // ID para que, si el equipo esta autorizado, el servidor arme la lista.
-                        var esLoginPorCuit = @(Model.Cuit.HasValue ? "true" : "false");
-                        var hayLista = @(Model.MostrarListaUsuarios ? "true" : "false");
-                        if (esLoginPorCuit && !hayLista && location.search.indexOf('serie=') === -1 && !document.querySelector('.login-alert-error')) {
-                            location.replace(location.pathname + '?serie=' + encodeURIComponent(resp.deviceId));
+                    if (resp && resp.ok && resp.clave && resp.firma) {
+                        document.getElementById('PcClave').value = resp.clave;
+                        document.getElementById('PcFirma').value = resp.firma;
+                        document.getElementById('PcOrigen').value = resp.origen || '';
+                        if (puedeRecargar) {
+                            location.replace(location.pathname
+                                + '?pcClave=' + encodeURIComponent(resp.clave)
+                                + '&pcFirma=' + encodeURIComponent(resp.firma)
+                                + '&pcDesafio=' + encodeURIComponent(desafio.value)
+                                + '&pcOrigen=' + encodeURIComponent(resp.origen || ''));
+                            return;
                         }
                     }
+                    terminar();
                 })
-                .always(terminar);
+                .fail(function (xhr) {
+                    if (xhr && xhr.status === 404) codigoProcesadorViejo();
+                    else terminar();
+                });
 
             form.addEventListener('submit', function (evento) {
                 if (!pendiente) return;

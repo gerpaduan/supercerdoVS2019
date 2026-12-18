@@ -1,37 +1,72 @@
 @{
-    // Autoservicio de numero de serie (item 8 de la cuarta ronda de pedidos, 2026-09-10, ver
-    // docs/DECISIONS.md "Batch 6: Dispositivos Seguros -- numero de serie + auto-deteccion +
-    // autoservicio"). Problema real: /DispositivosSeguros ya existe, pero (a) el link del menu
-    // "Configuracion" es admin-only (_Layout.cshtml, mostrarConfiguracion) y (b) el campo
-    // NumeroSerie autocompletado esta detras de @@if (Model.PuedeAdministrar) -- un usuario
-    // no-admin no tiene NINGUNA forma de ver el numero de serie de su propia PC. Este modal es
-    // 100% cliente (reusa window.CarniSysPrintAgent.getDeviceId() -- print-agent.js se carga
-    // globalmente en _Layout.cshtml, DESPUES de este partial, ver ese archivo -- habla directo
-    // contra http://127.0.0.1:18777, no contra WebCore), no requiere ningun controller/permiso
-    // nuevo. Disponible para CUALQUIER usuario logueado, no solo admin -- deliberadamente NO se
-    // amplia el gate de "Configuracion" (eso expondria Usuarios/Parametros/Mi Empresa/Sucursales a
-    // no-admins, fuera de alcance).
+    // Menu de usuario "Autorizar esta PC" (2026-12-16, ver docs/DECISIONS.md "Identidad propia de la PC en el agente
+    // de impresion"; antes, desde 2026-09-10, solo mostraba el codigo de procesador para copiar). Para CUALQUIER usuario
+    // logueado. Con el agente de impresion 2.2.0+ la PC se identifica por una clave propia que el agente firma
+    // (Helpers/IdentidadPc.cs): el modal muestra si la PC ya esta autorizada, bloqueada o pedida y, si no, deja mandar
+    // la solicitud a los administradores (DispositivosSegurosController.*EsteEquipo). Sin agente, o con uno viejo, ofrece
+    // descargarlo. print-agent.js se carga en _Layout.cshtml DESPUES de este partial: se usa recien al abrir el modal.
+    string urlAgente = Url.Content("~/Content/downloads/CarniSys.PrintAgent.exe");
+    string urlUtilidades = Url.Action("Utilidades", "Home") ?? "";
 }
-<div class="modal fade" id="modalMiDispositivo" tabindex="-1" role="dialog">
+<style>
+    #modalMiDispositivo .modal-body, #modalMiDispositivo .form-control, #modalMiDispositivo .btn { font-size: 0.85rem; }
+    #modalMiDispositivo .modal-title { font-size: 1rem; }
+    #modalMiDispositivo .md-estado { display: flex; gap: 10px; align-items: flex-start; }
+    #modalMiDispositivo .md-estado i.md-icono { font-size: 1.6rem; margin-top: 2px; }
+    #modalMiDispositivo .md-codigo { font-family: Consolas, monospace; font-size: 0.8rem; color: #6c757d; }
+</style>
+<div class="modal fade" id="modalMiDispositivo" tabindex="-1" role="dialog"
+     data-url-desafio="@Url.Action("DesafioEsteEquipo", "DispositivosSeguros")"
+     data-url-estado="@Url.Action("EstadoEsteEquipo", "DispositivosSeguros")"
+     data-url-solicitar="@Url.Action("SolicitarEsteEquipo", "DispositivosSeguros")">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-laptop mr-2"></i> Número de serie de este dispositivo</h5>
+                <h5 class="modal-title"><i class="fas fa-desktop mr-2"></i> Autorizar esta PC</h5>
                 <button type="button" class="close" data-bs-dismiss="modal">&times;</button>
             </div>
             <div class="modal-body">
-                <p class="small text-muted mb-3">
-                    No es un número que se pueda buscar en la PC a mano -- es un identificador único de esta máquina que solo se obtiene automáticamente si el <strong>agente de impresión CarniSys</strong> está instalado y corriendo acá. Copiá este código y enviáselo a un administrador para que agregue este dispositivo a la lista de dispositivos seguros.
-                </p>
-                <div class="input-group mb-2">
-                    <input type="text" class="form-control" id="miDispositivoNumeroSerie" readonly placeholder="Detectando..." />
-                    <div class="input-group-append">
-                        <button type="button" class="btn btn-outline-secondary" id="btnCopiarMiDispositivo" disabled>
-                            <i class="fas fa-copy mr-1"></i> Copiar
-                        </button>
+                @* Buscando: mientras se consulta el agente y el servidor. *@
+                <div id="mdBuscando" class="md-estado">
+                    <i class="fas fa-spinner fa-spin md-icono text-gray-400"></i>
+                    <div>Buscando el agente de impresión de CarniSys en esta PC…</div>
+                </div>
+
+                @* Sin agente, o con una version anterior a 2.2.0. *@
+                <div id="mdSinAgente" class="md-estado" hidden>
+                    <i class="fas fa-download md-icono text-primary"></i>
+                    <div>
+                        <p class="mb-2" id="mdSinAgenteTexto"></p>
+                        <p class="mb-2 small text-muted">Con el agente se autoriza la PC entera: sirve con cualquier navegador y aunque se borren sus datos. Si estás en un celular, esto no hace falta.</p>
+                        <a class="btn btn-primary btn-sm" href="@urlAgente" download><i class="fas fa-download mr-1"></i> Descargar el agente</a>
+                        <a class="btn btn-outline-secondary btn-sm ml-1" href="@urlUtilidades">Ver en Utilidades</a>
+                        <button type="button" class="btn btn-link btn-sm" id="mdReintentar">Ya lo abrí, probar de nuevo</button>
                     </div>
                 </div>
-                <small class="form-text text-muted" id="miDispositivoEstado"></small>
+
+                @* Estado de la PC segun el servidor. *@
+                <div id="mdResultado" class="md-estado" hidden>
+                    <i class="fas md-icono" id="mdResultadoIcono"></i>
+                    <div>
+                        <p class="mb-1" id="mdResultadoTexto"></p>
+                        <div class="md-codigo">Código de esta PC: <span id="mdCodigo"></span></div>
+                    </div>
+                </div>
+
+                @* Sin autorizar: pedido a los administradores. *@
+                <form id="mdFormSolicitud" class="mt-3" hidden autocomplete="off">
+                    <div class="form-group mb-2">
+                        <label for="mdNombre" class="mb-1">Nombre para reconocer esta PC</label>
+                        <input type="text" class="form-control form-control-sm" id="mdNombre" maxlength="100" required placeholder="Ej.: PC de la caja 1" />
+                    </div>
+                    <div class="form-group mb-2">
+                        <label for="mdMensaje" class="mb-1">Mensaje para el administrador (opcional)</label>
+                        <input type="text" class="form-control form-control-sm" id="mdMensaje" maxlength="500" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm" id="mdEnviar"><i class="fas fa-paper-plane mr-1"></i> Enviar a los administradores</button>
+                </form>
+
+                <div class="alert alert-danger small mt-3 mb-0" id="mdError" role="alert" hidden></div>
             </div>
         </div>
     </div>
@@ -39,62 +74,127 @@
 
 <script>
     (function () {
-        var $modal = document.getElementById('modalMiDispositivo');
-        if (!$modal) return;
+        var modal = document.getElementById('modalMiDispositivo');
+        if (!modal) return;
 
-        var consultado = false;
+        var buscando = document.getElementById('mdBuscando');
+        var sinAgente = document.getElementById('mdSinAgente');
+        var resultado = document.getElementById('mdResultado');
+        var form = document.getElementById('mdFormSolicitud');
+        var error = document.getElementById('mdError');
+        var enviar = document.getElementById('mdEnviar');
 
-        function consultarNumeroSerie() {
-            if (consultado) return;
-            consultado = true;
+        // Textos e iconos por estado (los estados los devuelve DispositivosSegurosController.EstadoDe).
+        var ESTADOS = {
+            autorizado: { icono: 'fa-check-circle text-success', texto: function (n) { return 'Esta PC ya está autorizada' + (n ? ' como «' + n + '»' : '') + '. Podés ingresar desde acá con cualquier navegador.'; } },
+            bloqueado: { icono: 'fa-ban text-danger', texto: function () { return 'Esta PC fue bloqueada por un administrador. Si es un error, hablá con él.'; } },
+            pendiente: { icono: 'fa-hourglass-half text-warning', texto: function (n) { return 'Ya se pidió autorizar esta PC' + (n ? ' («' + n + '»)' : '') + '. Falta que un administrador la apruebe en Dispositivos seguros.'; } },
+            sin_autorizar: { icono: 'fa-exclamation-circle text-primary', texto: function () { return 'Esta PC todavía no está autorizada. Mandale el pedido a los administradores: cuando lo aprueben, cualquier usuario va a poder ingresar desde acá.'; } }
+        };
 
-            var $input = document.getElementById('miDispositivoNumeroSerie');
-            var $estado = document.getElementById('miDispositivoEstado');
-            var $btnCopiar = document.getElementById('btnCopiarMiDispositivo');
-
-            if (!window.CarniSysPrintAgent) {
-                $input.value = '';
-                $input.placeholder = 'No disponible';
-                $estado.textContent = 'No se pudo cargar el detector -- contactá a soporte.';
-                return;
-            }
-
-            window.CarniSysPrintAgent.getDeviceId()
-                .done(function (resp) {
-                    if (resp && resp.ok && resp.deviceId) {
-                        $input.value = resp.deviceId;
-                        $estado.textContent = 'Detectado automáticamente desde el agente de impresión.';
-                        $btnCopiar.disabled = false;
-                    } else {
-                        $input.placeholder = 'No se pudo detectar';
-                        $estado.textContent = 'El agente respondió, pero sin un número de serie válido.';
-                    }
-                })
-                .fail(function () {
-                    $input.placeholder = 'No se pudo detectar';
-                    $estado.textContent = 'No se pudo detectar automáticamente. Verificá que el agente de impresión CarniSys esté instalado y corriendo en esta PC, o contactá a un administrador.';
-                });
+        function mostrarSolo(elemento) {
+            [buscando, sinAgente, resultado].forEach(function (e) { e.hidden = e !== elemento; });
+            form.hidden = true;
         }
 
-        $modal.addEventListener('shown.bs.modal', consultarNumeroSerie);
+        function mostrarError(texto) {
+            error.textContent = texto;
+            error.hidden = !texto;
+        }
 
-        var $btnCopiar = document.getElementById('btnCopiarMiDispositivo');
-        if ($btnCopiar) {
-            $btnCopiar.addEventListener('click', function () {
-                var $input = document.getElementById('miDispositivoNumeroSerie');
-                if (!$input || !$input.value) return;
+        function token() {
+            var campo = document.querySelector('input[name="__RequestVerificationToken"]');
+            return campo ? campo.value : '';
+        }
 
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText($input.value);
-                } else {
-                    $input.select();
-                    document.execCommand('copy');
-                }
+        function mostrarEstado(resp) {
+            var def = ESTADOS[resp.estado] || ESTADOS.sin_autorizar;
+            document.getElementById('mdResultadoIcono').className = 'fas md-icono ' + def.icono;
+            document.getElementById('mdResultadoTexto').textContent = def.texto(resp.nombre || '');
+            document.getElementById('mdCodigo').textContent = resp.codigo || '';
+            mostrarSolo(resultado);
+            form.hidden = resp.estado !== 'sin_autorizar';
+        }
 
-                var textoOriginal = $btnCopiar.innerHTML;
-                $btnCopiar.innerHTML = '<i class="fas fa-check mr-1"></i> Copiado';
-                setTimeout(function () { $btnCopiar.innerHTML = textoOriginal; }, 1500);
+        function sinAgenteONuevo(xhr) {
+            // 404: el agente responde pero no conoce /identidad/firmar (version anterior a 2.2.0).
+            var viejo = xhr && xhr.status === 404;
+            document.getElementById('mdSinAgenteTexto').textContent = viejo
+                ? 'El agente de impresión de esta PC es una versión anterior. Descargá el nuevo y abrilo: se actualiza solo y conserva la impresora configurada.'
+                : 'No se encontró el agente de impresión de CarniSys en esta PC. Descargalo y abrilo para poder autorizarla.';
+            mostrarSolo(sinAgente);
+        }
+
+        // Pide un desafio al servidor y la firma al agente. Cada desafio sirve una sola vez, por eso se repite para
+        // consultar y para pedir. Devuelve una promesa jQuery con { clave, firma, desafio, origen }.
+        function firmar() {
+            var resultadoFirma = $.Deferred();
+            $.getJSON(modal.getAttribute('data-url-desafio'))
+                .done(function (d) {
+                    window.CarniSysPrintAgent.firmarIdentidad(d.desafio)
+                        .done(function (f) {
+                            if (f && f.ok && f.clave && f.firma) resultadoFirma.resolve({ clave: f.clave, firma: f.firma, desafio: d.desafio, origen: f.origen || '' });
+                            else resultadoFirma.reject({ agente: true, status: 0 });
+                        })
+                        .fail(function (xhr) { resultadoFirma.reject({ agente: true, status: xhr ? xhr.status : 0 }); });
+                })
+                .fail(function () { resultadoFirma.reject({ agente: false }); });
+            return resultadoFirma.promise();
+        }
+
+        function postear(url, firma, extra) {
+            return $.ajax({
+                url: url,
+                type: 'POST',
+                data: $.extend({ __RequestVerificationToken: token() }, firma, extra || {}),
+                dataType: 'json'
             });
         }
+
+        function fallo(motivo) {
+            if (motivo && motivo.agente) sinAgenteONuevo(motivo);
+            else { mostrarSolo(null); mostrarError('No pudimos consultar el estado de esta PC. Probá de nuevo en unos minutos.'); }
+        }
+
+        function consultar() {
+            mostrarError('');
+            mostrarSolo(buscando);
+            if (!window.CarniSysPrintAgent || !window.CarniSysPrintAgent.firmarIdentidad) { sinAgenteONuevo(null); return; }
+
+            firmar()
+                .done(function (firma) {
+                    postear(modal.getAttribute('data-url-estado'), firma)
+                        .done(function (resp) {
+                            if (resp && resp.ok) mostrarEstado(resp);
+                            else { mostrarSolo(null); mostrarError((resp && resp.error) || 'No pudimos consultar el estado de esta PC.'); }
+                        })
+                        .fail(function () { fallo(null); });
+                })
+                .fail(fallo);
+        }
+
+        form.addEventListener('submit', function (evento) {
+            evento.preventDefault();
+            var nombre = document.getElementById('mdNombre').value.trim();
+            if (!nombre) { mostrarError('Poné un nombre para reconocer esta PC.'); return; }
+            mostrarError('');
+            enviar.disabled = true;
+
+            firmar()
+                .done(function (firma) {
+                    postear(modal.getAttribute('data-url-solicitar'), firma, { nombre: nombre, mensaje: document.getElementById('mdMensaje').value })
+                        .done(function (resp) {
+                            if (resp && resp.ok) mostrarEstado(resp);
+                            else mostrarError((resp && resp.error) || 'No pudimos enviar el pedido.');
+                        })
+                        .fail(function () { mostrarError('No pudimos enviar el pedido. Probá de nuevo en unos minutos.'); });
+                })
+                .fail(fallo)
+                .always(function () { enviar.disabled = false; });
+        });
+
+        // Cada vez que se abre se consulta de nuevo (el admin pudo haberla aprobado mientras tanto).
+        modal.addEventListener('shown.bs.modal', consultar);
+        document.getElementById('mdReintentar').addEventListener('click', consultar);
     })();
 </script>

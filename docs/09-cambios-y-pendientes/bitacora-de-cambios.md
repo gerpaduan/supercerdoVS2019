@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-18 - Dispositivo seguro: identidad propia de la PC con el agente de impresion 2.2.0
+
+- **Cambio:** el agente de impresion 2.2.0 identifica la PC con una llave propia (firma un desafio del servidor) en vez del codigo de procesador, que se repetia entre PCs iguales. El menu de usuario *Numero de serie* pasa a **Autorizar esta PC** (estado + enviar la solicitud a los administradores; sin agente ofrece descargarlo). El login deja de aceptar codigos de navegador o de PC pegados en el campo oculto. `docs/DECISIONS.md` 2026-12-16.
+- **Configuracion nueva (opcional):** `DispositivoSeguro:Origenes` y `DispositivoSeguro:AceptarCodigoProcesador` (default `true`). Sin cambios de base.
+- **Corregido de paso:** el login por CUIT no recargaba la pagina con la identidad de la PC cuando la huella estaba habilitada, asi que las PC autorizadas no veian la lista de usuarios.
+- **Verificado:** `WebCore.Tests` 857/857; flujo completo en el navegador contra la base local con el agente 2.2.0 en modo prueba (detalle en `DECISIONS.md`). **Pendiente:** publicar el agente 2.2.0, migrar las PCs autorizadas por codigo de procesador y despues apagar `AceptarCodigoProcesador`.
+
 ## 2026-12-12 - Guardar sin permiso: clave del operador o de otro usuario, sin perder lo cargado
 
 - **Cambio:** en Elaborados, Stock, Movimientos y Compras, al guardar sin permiso para la fecha se pide la clave en la misma pantalla y, si no alcanza, la de un usuario con permiso; queda la constancia en el registro y en Actividades. `docs/DECISIONS.md` 2026-12-12.

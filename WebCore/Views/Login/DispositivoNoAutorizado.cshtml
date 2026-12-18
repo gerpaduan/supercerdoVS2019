@@ -5,11 +5,9 @@
 @*
     Login solo desde dispositivos seguros (2026-09-19, ver docs/DECISIONS.md "Dispositivo seguro
     como condicion de login"). El usuario ya puso bien su clave pero este dispositivo no esta
-    autorizado: todavia no hay sesion. Dos vias para autorizarlo:
-      - PC con el agente de impresion: se muestra el ID de hardware para copiarlo y pasarselo al
-        administrador (que lo carga en /DispositivosSeguros).
-      - Celular / equipo sin agente: codigo de 6 digitos por mail, se escribe aca y el navegador
-        queda autorizado sin intervencion del administrador.
+    autorizado: todavia no hay sesion. Vias para autorizarlo: pedido al administrador o codigo de 6
+    digitos por mail. Si el agente de impresion 2.2.0+ firmo en el login (Model.EsPc), lo que se
+    autoriza es la PC; si no, este navegador (desde 2026-12-16; antes se copiaba el ID de hardware).
 *@
 <!DOCTYPE html>
 <html lang="es">
@@ -97,20 +95,28 @@
                     }
                 </div>
 
+                @* PC con el agente (2026-12-16, Helpers/IdentidadPc.cs): si el agente 2.2.0+ firmo, lo que se autorice abajo es la
+                   PC entera. Si no, se avisa que con el agente se autoriza la PC y no solo el navegador (el codigo de procesador
+                   para copiar se saco: se repetia entre PCs iguales). *@
                 <div class="disp-opcion" id="opcionPc">
-                    <h3><i class="fas fa-desktop mr-2"></i> Estoy en una PC con el agente de CarniSys</h3>
-                    <p>Copiá el código de este equipo y enviáselo a tu administrador: él lo agrega en <em>Dispositivos seguros</em> y después ya podés ingresar.</p>
-                    <div id="pcConAgente" style="display:none">
-                        <input type="text" id="codigoEquipo" class="disp-codigo" readonly />
-                        <button type="button" class="login-submit disp-sec" id="btnCopiarCodigoEquipo"><i class="fas fa-copy"></i> Copiar código del equipo</button>
-                    </div>
-                    <p id="pcSinAgente" class="disp-small" style="margin:0">
-                        Buscando el agente de impresión de CarniSys en esta PC…
-                    </p>
+                    @if (Model.EsPc)
+                    {
+                        <h3><i class="fas fa-desktop mr-2"></i> Esta PC tiene el agente de CarniSys</h3>
+                        <p style="margin:0">Lo que autorices (pedido al administrador o código por mail) queda para <strong>esta PC</strong>, con cualquier navegador.</p>
+                    }
+                    else
+                    {
+                        <h3><i class="fas fa-desktop mr-2"></i> ¿Estás en una PC del local?</h3>
+                        <p>Con el <strong>agente de impresión de CarniSys</strong> se autoriza la PC entera: sirve con cualquier navegador y aunque se borren sus datos. Sin él se autoriza solo este navegador.</p>
+                        <p id="pcEstadoAgente" class="disp-small" style="margin:0">Buscando el agente de impresión en esta PC…</p>
+                        <a href="@Model.UrlAgente" id="pcDescargarAgente" class="login-submit disp-sec" style="display:none;margin-top:10px;text-align:center;text-decoration:none" download>
+                            <i class="fas fa-download"></i> Descargar el agente
+                        </a>
+                    }
                 </div>
 
                 <div class="disp-opcion" id="opcionMail">
-                    <h3><i class="fas fa-mobile-alt mr-2"></i> Estoy en un celular, o no tengo el agente</h3>
+                    <h3><i class="fas fa-envelope mr-2"></i> Autorizarlo yo con un código por mail</h3>
                     @if (!Model.TieneEmail)
                     {
                         <p class="disp-small" style="margin:0">Tu usuario no tiene un mail válido cargado, así que no podemos mandarte un código. Pedile a tu administrador que cargue tu mail o que autorice este dispositivo.</p>
@@ -147,7 +153,14 @@
 
                 <div class="login-support">
                     <i class="fas fa-info-circle" aria-hidden="true"></i>
-                    <span>Si borrás los datos del navegador o usás otro navegador, hay que autorizarlo de nuevo.</span>
+                    @if (Model.EsPc)
+                    {
+                        <span>La PC queda autorizada aunque cambies de navegador. Hay que autorizarla de nuevo si se reinstala Windows o se entra con otro usuario de Windows.</span>
+                    }
+                    else
+                    {
+                        <span>Si borrás los datos del navegador o usás otro navegador, hay que autorizarlo de nuevo.</span>
+                    }
                 </div>
             </div>
         </section>
@@ -173,40 +186,27 @@
         })();
     </script>
     <script>
+        // Sin firma de la PC: se mira si el agente esta (responde /health). Si esta, es una version anterior a 2.2.0 (o
+        // la firma no paso): se ofrece actualizarlo. Si no esta, se ofrece descargarlo. En los dos casos, despues hay que
+        // volver a ingresar para que el login pida la firma.
         (function () {
-            var sinAgente = document.getElementById('pcSinAgente');
-            var conAgente = document.getElementById('pcConAgente');
-            var campo = document.getElementById('codigoEquipo');
-            var btn = document.getElementById('btnCopiarCodigoEquipo');
+            var estado = document.getElementById('pcEstadoAgente');
+            var descargar = document.getElementById('pcDescargarAgente');
+            if (!estado || !descargar) return;
 
-            function noDetectado() {
-                sinAgente.textContent = 'No se detectó el agente de impresión de CarniSys en esta PC. Para autorizarla necesitás tenerlo instalado y corriendo (pedile el instalador a tu administrador); si estás en un celular usá la opción de abajo.';
+            function mostrar(texto) {
+                estado.textContent = texto;
+                descargar.style.display = 'block';
             }
 
-            if (!window.CarniSysPrintAgent) { noDetectado(); return; }
+            var sinAgente = 'No se encontró el agente en esta PC. Si es una PC del local, descargalo, abrilo y volvé a ingresar. Si estás en un celular, usá las otras opciones.';
+            if (!window.CarniSysPrintAgent) { mostrar(sinAgente); return; }
 
-            window.CarniSysPrintAgent.getDeviceId()
-                .done(function (resp) {
-                    if (resp && resp.ok && resp.deviceId) {
-                        campo.value = resp.deviceId;
-                        conAgente.style.display = '';
-                        sinAgente.style.display = 'none';
-                    } else {
-                        noDetectado();
-                    }
+            window.CarniSysPrintAgent.health()
+                .done(function () {
+                    mostrar('El agente de esta PC es una versión anterior. Descargá el nuevo, abrilo (se actualiza solo y conserva la impresora) y volvé a ingresar.');
                 })
-                .fail(noDetectado);
-
-            btn.addEventListener('click', function () {
-                if (!campo.value) return;
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(campo.value);
-                } else {
-                    campo.select();
-                    document.execCommand('copy');
-                }
-                btn.innerHTML = '<i class="fas fa-check"></i> Copiado';
-            });
+                .fail(function () { mostrar(sinAgente); });
         })();
     </script>
 </body>

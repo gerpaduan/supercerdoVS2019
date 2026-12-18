@@ -54,6 +54,14 @@
     <add key="Passkeys:ServerDomain" value="carnisys.com" />
     <add key="Passkeys:Origins" value="https://carnisys.com" />
     <add key="Passkeys:ServerName" value="CarniSys" />
+    <!-- Dispositivo seguro: identidad propia de la PC firmada por el agente de impresion 2.2.0+ (2026-12-16, ver
+         docs/DECISIONS.md "Identidad propia de la PC en el agente de impresion"). TODAS opcionales.
+         Origenes: direcciones completas (esquema://host[:puerto], sin barra final) desde las que se usa el sistema,
+         separadas por coma. Vacio = se toman del pedido (Host / X-Forwarded-Host); conviene completarlo detras de un
+         proxy. AceptarCodigoProcesador: "false" deja de aceptar el codigo de procesador del agente viejo (se repite
+         entre PCs con el mismo procesador); apagarlo cuando las PC autorizadas asi ya pidieron la autorizacion nueva. -->
+    <add key="DispositivoSeguro:Origenes" value="" />
+    <add key="DispositivoSeguro:AceptarCodigoProcesador" value="true" />
     <!-- AFIP/ARCA (2026-09-24, ver docs/06-datos-e-integraciones/afip-y-facturacion.md). TODAS opcionales:
          sin la clave valen los endpoints oficiales de AFIP y estos umbrales. El entorno (homologacion o
          produccion) NO va aca: es de cada empresa (Empresa.Entorno_HOMO_PROD). Solo se aceptan URLs https. -->

@@ -24,6 +24,7 @@ using Fido2NetLib.Objects;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Utilidades;
 using WebCore.Helpers;
@@ -78,16 +79,22 @@ namespace WebCore.Controllers
         // de sus usuarios activos (no admin) y la clave acepta el PIN; si no (o si el CUIT no existe),
         // se muestra el formulario normal, sin listar a nadie ni revelar si el CUIT existe.
         [HttpGet("Login/{cuit:long}")]
-        public IActionResult IndexPorCuit(long cuit, string returnUrl = "", string? serie = "")
+        public IActionResult IndexPorCuit(long cuit, string returnUrl = "", string? serie = "",
+            string? pcClave = "", string? pcFirma = "", string? pcDesafio = "", string? pcOrigen = "")
         {
             DispositivoNavegador.AsegurarToken(HttpContext);
 
             var model = new LoginIndexVm
             {
                 ReturnUrl = returnUrl ?? "",
-                // ID de hardware que el JS de la pagina obtiene del agente de impresion y reenvia aca para
-                // que una PC autorizada por hardware (no por cookie) tambien vea la lista de usuarios.
+                // Identidad de la PC que el JS de la pagina obtiene del agente de impresion y reenvia aca para que una PC
+                // autorizada (no por cookie) tambien vea la lista de usuarios: la firma (agente 2.2.0+) o, del agente
+                // viejo, el codigo de procesador. ArmarVistaLogin los verifica y los descarta.
                 NumeroSerieDispositivo = LimitarSerie(serie),
+                PcClave = pcClave ?? "",
+                PcFirma = pcFirma ?? "",
+                PcDesafio = pcDesafio ?? "",
+                PcOrigen = pcOrigen ?? "",
                 Error = TempData["Error"] as string,
                 Success = TempData["Success"] as string
             };
@@ -138,15 +145,17 @@ namespace WebCore.Controllers
             if (candidato != null && empresaCuit != null && candidato.IdEmpresa != empresaCuit.IdEmpresa)
                 candidato = null;
 
-            // Un dispositivo es "seguro" por (a) el ID de hardware que informa el agente de impresion
-            // (PC) o (b) la cookie del navegador ya autorizada (celular / PC sin agente). Un
-            // dispositivo bloqueado por el admin no cuenta como seguro ni se puede re-autorizar.
+            // Un dispositivo es "seguro" por (a) la firma de la PC que hace el agente de impresion 2.2.0+
+            // (IdentidadPc), (b) la cookie del navegador ya autorizada (celular / PC sin agente) o, en la
+            // transicion, (c) el codigo de procesador del agente viejo. Un dispositivo bloqueado por el
+            // admin no cuenta como seguro ni se puede re-autorizar.
             string tokenNavegador = DispositivoNavegador.AsegurarToken(HttpContext);
             string serieToken = Negocio.DispositivoSeguro.SerieDeToken(tokenNavegador);
+            string? seriePc = VerificarFirmaPc(model.PcClave, model.PcFirma, model.PcDesafio, model.PcOrigen, serieToken);
             Entidades.DispositivoSeguro? dispositivoAutorizado = null;
             Entidades.DispositivoSeguro? dispositivoBloqueado = null;
             if (candidato != null)
-                (dispositivoAutorizado, dispositivoBloqueado) = ResolverDispositivo(candidato.IdEmpresa, model.NumeroSerieDispositivo, serieToken);
+                (dispositivoAutorizado, dispositivoBloqueado) = ResolverDispositivo(candidato.IdEmpresa, model.NumeroSerieDispositivo, serieToken, seriePc);
             bool esDispositivoSeguro = dispositivoAutorizado != null;
 
             if (!esDispositivoSeguro && LoginRateLimiter.IsBlocked(ip, model.Usuario, out var retryAfter))
@@ -230,7 +239,8 @@ namespace WebCore.Controllers
                         model.Error = MensajeFueraDeHorario;
                         return VistaLogin(model, cuit);
                     case ReglaPostCredencial.DispositivoNoAutorizado:
-                        return DispositivoNoAutorizadoTrasClaveValida(user, ip, model, serieToken, dispositivoBloqueado);
+                        // Con el agente nuevo se autoriza la PC (sirve con cualquier navegador); si no, este navegador.
+                        return DispositivoNoAutorizadoTrasClaveValida(user, ip, model, seriePc ?? serieToken, dispositivoBloqueado);
                 }
 
                 string motivoLogin = metodoAuth == MetodoAuthPin
@@ -330,6 +340,15 @@ namespace WebCore.Controllers
             model.UsuariosLista = new List<LoginUsuarioItem>();
             model.DispositivoSeguro = false;
 
+            // Identidad de la PC (2026-12-16): se toma la firma recibida (por la URL del login por CUIT o por el POST) y la
+            // pagina sale con un desafio nuevo para que el agente firme otra vez (cada desafio sirve una sola vez).
+            string serieToken = Negocio.DispositivoSeguro.SerieDeToken(DispositivoNavegador.AsegurarToken(HttpContext));
+            var firmaRecibida = new FirmaPc { Clave = model.PcClave, Firma = model.PcFirma, Desafio = model.PcDesafio, Origen = model.PcOrigen };
+            model.PcClave = "";
+            model.PcFirma = "";
+            model.PcOrigen = "";
+            model.PcDesafio = IdentidadPc.CrearDesafio(HttpContext.RequestServices.GetRequiredService<IDataProtectionProvider>(), serieToken);
+
             // Login desde el celular (2026-12-08): usuario recordado en este navegador. Se usa si el
             // formulario viene vacio (GET) o vuelve con ese mismo usuario (clave mal); si tipeo otro, no.
             string? recordado = LoginCelularCookies.LeerUltimoUsuario(HttpContext);
@@ -358,19 +377,21 @@ namespace WebCore.Controllers
             model.Cuit = cuit;
             model.EmpresaNombre = !string.IsNullOrWhiteSpace(empresa.NombreFantasia) ? empresa.NombreFantasia : (empresa.RazonSocialAfip ?? "");
 
-            string serieToken = Negocio.DispositivoSeguro.SerieDeToken(DispositivoNavegador.AsegurarToken(HttpContext));
-
-            // Un ID de hardware recibido por la URL solo se usa si esta IP no viene probando muchos
-            // (evita adivinar IDs de equipos autorizados para ver la lista de usuarios).
+            // Una identidad recibida por la URL solo se usa si esta IP no viene probando muchas (evita
+            // adivinar codigos de procesador de equipos autorizados para ver la lista de usuarios).
             string ip = ObtenerDireccionIp();
             string? serieHardware = model.NumeroSerieDispositivo;
-            if (!string.IsNullOrEmpty(serieHardware) && SerieProbeThrottle.EstaBloqueada(ip))
+            bool vinoIdentidad = !string.IsNullOrEmpty(serieHardware) || !firmaRecibida.Vacia;
+            string? seriePc = null;
+            if (vinoIdentidad && SerieProbeThrottle.EstaBloqueada(ip))
                 serieHardware = null;
+            else
+                seriePc = VerificarFirmaPc(firmaRecibida.Clave, firmaRecibida.Firma, firmaRecibida.Desafio, firmaRecibida.Origen, serieToken);
 
-            var (autorizado, _) = ResolverDispositivo(empresa.IdEmpresa, serieHardware, serieToken);
+            var (autorizado, _) = ResolverDispositivo(empresa.IdEmpresa, serieHardware, serieToken, seriePc);
             if (autorizado == null)
             {
-                if (!string.IsNullOrEmpty(serieHardware))
+                if (vinoIdentidad)
                     SerieProbeThrottle.RegistrarIntentoFallido(ip);
                 return model;
             }
@@ -885,14 +906,15 @@ namespace WebCore.Controllers
         }
 
         // Paso 2: verifica la firma que devolvio el autenticador y, si es valida, inicia sesion.
-        // serieDispositivo = ID de hardware que informa el agente de impresion (igual que el login
-        // por clave, para que el dispositivo seguro se reconozca tambien con la huella).
+        // serieDispositivo (codigo de procesador del agente viejo) y pcClave/pcFirma/pcDesafio/pcOrigen (firma de la PC del
+        // agente 2.2.0+): igual que el login por clave, para que el dispositivo seguro se reconozca tambien con la huella.
         // recordarUsuario: mismo criterio que LoginIndexVm.RecordarUsuario (lo manda passkey.js en celulares).
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> PasskeyLogin(
             [FromBody] AuthenticatorAssertionRawResponse clientResponse, string? returnUrl = "", string? serieDispositivo = "",
-            bool recordarUsuario = false)
+            bool recordarUsuario = false,
+            string? pcClave = "", string? pcFirma = "", string? pcDesafio = "", string? pcOrigen = "")
         {
             if (!PasskeySettings.Habilitado)
                 return NotFound();
@@ -967,7 +989,8 @@ namespace WebCore.Controllers
 
             // Mismo criterio de dispositivo seguro que el login por clave.
             string serieToken = Negocio.DispositivoSeguro.SerieDeToken(DispositivoNavegador.AsegurarToken(HttpContext));
-            var (dispositivoAutorizado, dispositivoBloqueado) = ResolverDispositivo(user.IdEmpresa, serieDispositivo, serieToken);
+            string? seriePc = VerificarFirmaPc(pcClave, pcFirma, pcDesafio, pcOrigen, serieToken);
+            var (dispositivoAutorizado, dispositivoBloqueado) = ResolverDispositivo(user.IdEmpresa, serieDispositivo, serieToken, seriePc);
 
             switch (EvaluarReglasPostCredencial(user, dispositivoAutorizado != null))
             {
@@ -981,7 +1004,7 @@ namespace WebCore.Controllers
                     }
 
                     // Mismo flujo que el login por clave: codigo por mail para autorizar el dispositivo.
-                    string nonce = VerificacionDispositivoStore.Instancia.CrearPedido(user.Id, user.IdEmpresa, serieToken, returnUrl ?? "");
+                    string nonce = VerificacionDispositivoStore.Instancia.CrearPedido(user.Id, user.IdEmpresa, seriePc ?? serieToken, returnUrl ?? "");
                     DispositivoNavegador.GuardarNoncePedido(HttpContext, nonce);
                     RegistrarAcceso(user, false, "Dispositivo no autorizado", ip, null);
                     return Json(new { ok = true, redirectUrl = Url.Action(nameof(DispositivoNoAutorizado)) });
@@ -1295,9 +1318,8 @@ namespace WebCore.Controllers
         // /DispositivosSeguros; no autoriza nada por si sola.
         // ---------------------------------------------------------------------------------
 
-        // Tope de solicitudes pendientes por usuario (evita llenar la bandeja del admin cambiando de
-        // navegador una y otra vez).
-        private const int MaxSolicitudesPendientesPorUsuario = 5;
+        // Tope de solicitudes pendientes por usuario: vive en Negocio (lo comparte el menu "Autorizar esta PC").
+        private const int MaxSolicitudesPendientesPorUsuario = Negocio.DispositivoSeguro.MaxSolicitudesPendientesPorUsuario;
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -1378,40 +1400,19 @@ namespace WebCore.Controllers
             }
         }
 
-        // Mail (si hay SMTP) a los administradores de la empresa que tengan mail cargado. Nunca debe
-        // impedir la solicitud: la bandeja de /DispositivosSeguros es la via principal.
+        // Mail a los administradores (ver Helpers/AvisoSolicitudDispositivo.cs, compartido con el menu "Autorizar esta PC").
         private void AvisarSolicitudDispositivoAAdministradores(Entidades.Usuario solicitante, string nombreDispositivo)
         {
-            if (!SmtpMailHelper.IsConfigured())
-                return;
-
-            try
-            {
-                string url = Url.Action("Index", "DispositivosSeguros", null, Request.Scheme) ?? "";
-                var admins = CrearUsuarioNegocio(solicitante.IdEmpresa).ListarAdministradoresActivos(solicitante.IdEmpresa)
-                    .Where(a => SmtpMailHelper.IsValidEmail(a.Email))
-                    .ToList();
-
-                foreach (var admin in admins)
-                {
-                    string cuerpo =
-                        "<p>Hola " + System.Net.WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(admin.Nombre) ? "administrador" : admin.Nombre) + ".</p>" +
-                        "<p><strong>" + System.Net.WebUtility.HtmlEncode(solicitante.Nombre ?? solicitante.User ?? "Un usuario") + "</strong> pidió autorizar un dispositivo" +
-                        (nombreDispositivo.Length > 0 ? " (<em>" + System.Net.WebUtility.HtmlEncode(nombreDispositivo) + "</em>)" : "") + " para poder ingresar a CarniSys.</p>" +
-                        "<p><a href=\"" + System.Net.WebUtility.HtmlEncode(url) + "\">Revisá y aprobá o rechazá la solicitud en Dispositivos seguros</a></p>" +
-                        "<p>Si no reconocés el pedido, rechazalo.</p>";
-                    SmtpMailHelper.SendMail(admin.Email, admin.Nombre, "Solicitud de autorización de dispositivo - CarniSys", cuerpo);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "No se pudo avisar por mail a los administradores de la solicitud de dispositivo del usuario {IdUsuario}.", solicitante.Id);
-            }
+            AvisoSolicitudDispositivo.Enviar(
+                CrearUsuarioNegocio(solicitante.IdEmpresa), solicitante, nombreDispositivo,
+                Url.Action("Index", "DispositivosSeguros", null, Request.Scheme) ?? "", _logger);
         }
 
         private IActionResult DispositivoNoAutorizadoTrasClaveValida(
-            Entidades.Usuario user, string ip, LoginIndexVm model, string serieToken, Entidades.DispositivoSeguro? dispositivoBloqueado)
+            Entidades.Usuario user, string ip, LoginIndexVm model, string serieAAutorizar, Entidades.DispositivoSeguro? dispositivoBloqueado)
         {
+            // serieAAutorizar: "pc:..." si el agente firmo (se autoriza la PC) o "web:..." (se autoriza este navegador). Es lo
+            // que despues dan de alta el codigo por mail y la solicitud al administrador.
             if (dispositivoBloqueado != null)
             {
                 RegistrarAcceso(user, false, "Dispositivo bloqueado por el administrador", ip, dispositivoBloqueado);
@@ -1420,7 +1421,7 @@ namespace WebCore.Controllers
                 return VistaLogin(model, model.Cuit);
             }
 
-            string nonce = VerificacionDispositivoStore.Instancia.CrearPedido(user.Id, user.IdEmpresa, serieToken, model.ReturnUrl);
+            string nonce = VerificacionDispositivoStore.Instancia.CrearPedido(user.Id, user.IdEmpresa, serieAAutorizar, model.ReturnUrl);
             DispositivoNavegador.GuardarNoncePedido(HttpContext, nonce);
             RegistrarAcceso(user, false, "Dispositivo no autorizado", ip, null);
             return RedirectToAction(nameof(DispositivoNoAutorizado));
@@ -1439,6 +1440,8 @@ namespace WebCore.Controllers
                 SmtpConfigurado = SmtpMailHelper.IsConfigured(),
                 CodigoEnviado = pedido.CodigoExpiraUtc.HasValue && pedido.CodigoExpiraUtc.Value > DateTime.UtcNow,
                 CodigoDispositivo = pedido.SerieDispositivo ?? "",
+                EsPc = IdentidadPc.EsSeriePc(pedido.SerieDispositivo),
+                UrlAgente = Url.Content("~/Content/downloads/CarniSys.PrintAgent.exe"),
                 SolicitudPendiente = ExisteSolicitudPendiente(pedido),
                 Error = TempData[TempDispError] as string,
                 Success = TempData[TempDispSuccess] as string
@@ -1448,23 +1451,57 @@ namespace WebCore.Controllers
         // Autorizado = ID de hardware (agente) o token del navegador registrado y NO bloqueado.
         // Bloqueado = alguno de los dos registrado pero bloqueado por el admin (solo se informa si
         // ninguno esta autorizado).
+        // seriePc: identidad de la PC ya verificada (VerificarFirmaPc). serieHardware: lo que mando el navegador como codigo
+        // de procesador del agente viejo; solo cuenta si DispositivoSeguro:AceptarCodigoProcesador sigue encendido y si de
+        // verdad es un codigo de procesador (hasta 2026-12-16 se podia mandar ahi el "web:..." copiado de otro navegador o
+        // una "pc:..." sin firma y pasaba por ese dispositivo).
         private (Entidades.DispositivoSeguro? autorizado, Entidades.DispositivoSeguro? bloqueado) ResolverDispositivo(
-            int idEmpresa, string? serieHardware, string serieToken)
+            int idEmpresa, string? serieHardware, string serieToken, string? seriePc = null)
         {
             // Con el tenant real de la empresa (dispositivosseguros tiene RLS en Postgres: con
             // EmpresaContextNulo el filtro nunca encuentra filas).
             var oDispositivoN = WebCore.Infrastructure.NegocioFactory.CrearDispositivoSeguro(new EmpresaContextFijo(idEmpresa));
 
             var candidatos = new List<Entidades.DispositivoSeguro?>();
-            if (!string.IsNullOrWhiteSpace(serieHardware))
-                candidatos.Add(oDispositivoN.ObtenerPorSerie(serieHardware.Trim(), idEmpresa));
+            if (!string.IsNullOrWhiteSpace(seriePc))
+                candidatos.Add(oDispositivoN.ObtenerPorSerie(seriePc, idEmpresa));
             if (!string.IsNullOrWhiteSpace(serieToken))
                 candidatos.Add(oDispositivoN.ObtenerPorSerie(serieToken, idEmpresa));
+            if (DispositivoSeguroSettings.AceptarCodigoProcesador && IdentidadPc.EsCodigoProcesador(serieHardware))
+                candidatos.Add(oDispositivoN.ObtenerPorSerie(serieHardware!.Trim(), idEmpresa));
 
             var autorizado = candidatos.FirstOrDefault(d => d != null && !d.Bloqueado);
             var bloqueado = autorizado == null ? candidatos.FirstOrDefault(d => d != null && d.Bloqueado) : null;
             return (autorizado, bloqueado);
         }
+
+        // Identidad de la PC firmada por el agente 2.2.0+ (2026-12-16, ver Helpers/IdentidadPc.cs). Devuelve "pc:<clave>" o
+        // null (sin firma, firma invalida, desafio vencido/usado u origen no permitido). El resultado se recuerda para el
+        // resto del pedido: el desafio sirve una vez y el POST con error vuelve a armar la pagina con la misma firma.
+        private string? VerificarFirmaPc(string? clave, string? firma, string? desafio, string? origen, string serieToken)
+        {
+            var datos = new FirmaPc { Clave = clave ?? "", Firma = firma ?? "", Desafio = desafio ?? "", Origen = origen ?? "" };
+            if (datos.Vacia) return null;
+
+            string claveItem = ItemFirmaPcVerificada + datos.Desafio;
+            if (HttpContext.Items.TryGetValue(claveItem, out object? yaVerificada))
+                return yaVerificada as string;
+
+            var origenes = IdentidadPc.OrigenesDelPedido(HttpContext);
+            string? serie = IdentidadPc.Verificar(
+                HttpContext.RequestServices.GetRequiredService<IDataProtectionProvider>(), datos, serieToken, origenes);
+            if (serie == null)
+            {
+                // Sin datos secretos: el origen y la lista permitida sirven para diagnosticar un proxy que cambia el Host.
+                _logger.LogWarning("Firma de PC rechazada en el login (origen informado {Origen}; permitidos {Permitidos}).",
+                    datos.Origen, string.Join(",", origenes));
+            }
+
+            HttpContext.Items[claveItem] = serie;
+            return serie;
+        }
+
+        private const string ItemFirmaPcVerificada = "IdentidadPc.Verificada:";
 
         // recordarUsuario: el login vino de un celular (ver LoginIndexVm.RecordarUsuario); se recuerda el
         // nombre de acceso real (no lo tipeado: puede ser el email) para el proximo ingreso.

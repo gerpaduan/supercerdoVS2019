@@ -115,9 +115,15 @@
                     var returnUrl = document.getElementById('ReturnUrl');
                     // Celular: recordar el usuario igual que el login por clave (lo completa login-celular.js).
                     var recordar = document.getElementById('RecordarUsuario');
+                    // Identidad de la PC firmada por el agente (2026-12-16): la completa el script del pie de Login/Index.
+                    var valor = function (id) { var el = document.getElementById(id); return el ? el.value : ''; };
                     var url = boton.getAttribute('data-login-url')
                         + '?returnUrl=' + encodeURIComponent(returnUrl ? returnUrl.value : '')
                         + '&serieDispositivo=' + encodeURIComponent(serie ? serie.value : '')
+                        + '&pcClave=' + encodeURIComponent(valor('PcClave'))
+                        + '&pcFirma=' + encodeURIComponent(valor('PcFirma'))
+                        + '&pcDesafio=' + encodeURIComponent(valor('PcDesafio'))
+                        + '&pcOrigen=' + encodeURIComponent(valor('PcOrigen'))
                         + '&recordarUsuario=' + (recordar && recordar.value === 'true' ? 'true' : 'false');
 
                     return postJson(url, {
