@@ -37,6 +37,9 @@
         </div>
     </div>
 
+    @* Ayuda y soporte (etapa 5, 2026-12-18): textos en Recursos/Ayuda/mercadopago.es.json, contexto "cobros-tarjeta". *@
+    @await Html.PartialAsync("_MpAyuda", new WebCore.Models.MpAyudaPanelVm { Clave = "cobros-tarjeta" })
+
     @if (!Model.Soportado)
     {
         <div class="alert alert-warning">El cobro con Mercado Pago Point requiere la base Postgres. No está disponible en este ambiente.</div>

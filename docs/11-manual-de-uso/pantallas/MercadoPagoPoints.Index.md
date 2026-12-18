@@ -5,7 +5,7 @@ rol: admin
 modulo: Facturación
 orden: 7
 permiso: Admin de la empresa
-revisada: 2026-12-16
+revisada: 2026-12-18
 ---
 ## Para qué sirve
 Cargar los **Points** (los aparatos de Mercado Pago para cobrar con tarjeta) de un titular de facturación, dejarlos en **modo integrado** y probarlos con **$1**. En modo integrado, el monto de la venta aparece solo en el Point al cobrar desde el [punto de venta](ayuda:pantalla/Ventas.POS) (corregido el 2026-12-16: antes decía que llegaba en una etapa posterior). Se abre con el botón **Points** de [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index), en la fila de un titular con la cuenta **Conectada**. Solo para el administrador de la empresa. El botón **Asistente paso a paso** de arriba hace lo mismo guiado (ver [Cobros con tarjeta paso a paso](ayuda:pantalla/MercadoPagoAsistente.Paso)).
@@ -59,5 +59,8 @@ En **Editar**, elegí la sucursal nueva. Si el Point ya tiene caja en Mercado Pa
 - Después CarniSys mira dónde quedó el aparato: si ya figura en la sucursal nueva, listo. Si no, el mensaje te pide revisarlo en la app de Mercado Pago o vincularlo de nuevo y tocar **Ya lo vinculé: buscar**.
 
 *PENDIENTE: no probado con un Point real; Mercado Pago no documenta si el aparato se muda solo junto con su caja.*
+
+## Ayuda en pantalla y soporte
+Arriba de la pantalla hay un desplegable **¿Necesitás ayuda?**: explica qué vamos a hacer, muestra una imagen y las preguntas frecuentes de esta pantalla. Desde ahí se abren las [Preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas) completas y **Contactar soporte** ([formulario](ayuda:pantalla/MercadoPagoAyuda.Contactar)), que manda tu mensaje a soporte junto con un diagnóstico (nunca contraseñas ni claves) y te da un número de caso.
 
 Ver también: [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index), [Sucursal de Mercado Pago](ayuda:pantalla/MercadoPagoPoints.Tienda)

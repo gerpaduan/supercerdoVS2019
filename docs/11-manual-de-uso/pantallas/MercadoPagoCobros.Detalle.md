@@ -6,7 +6,7 @@ modulo: Facturación
 orden: 10
 alias: MercadoPagoCobros.Reintentar
 permiso: Admin de la empresa
-revisada: 2026-12-15
+revisada: 2026-12-18
 ---
 ## Para qué sirve
 Ver todo de un cobro con Point: monto, sucursal, cajero, titular que cobró y titular de la factura, Point, venta, tarjeta (solo marca y últimos 4 números), conciliación y el **historial** completo (quién, cuándo y qué cambió). Se abre desde [Cobros con Mercado Pago](ayuda:pantalla/MercadoPagoCobros.Index).

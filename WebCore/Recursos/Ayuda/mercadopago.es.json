@@ -1,0 +1,310 @@
+{
+  "_comentario": "Textos de ayuda de Cobros con tarjeta (Mercado Pago Point), etapa 5, 2026-12-18. Se embeben en el .dll (WebCore.csproj, nombre logico ayuda-mp/mercadopago.es.json) y los lee Services/MercadoPago/MpAyudaTextos.cs. Editar solo texto: {titular} se reemplaza por el nombre del titular de la pantalla. 'imagen' es una ruta dentro de wwwroot/ayuda/media/ (vacia = sin imagen): para cambiar una imagen alcanza con reemplazar el archivo. 'preguntas' son ids de la lista de abajo. Sin HTML: cada texto de 'ayuda' y 'respuesta' es un parrafo.",
+
+  "contextos": {
+    "asistente-1": {
+      "titulo": "Elegir el titular",
+      "queVamosAHacer": "Elegís qué titular de facturación va a cobrar con Point. Cada titular usa su propia cuenta de Mercado Pago.",
+      "ayuda": [
+        "La plata de cada venta entra a la cuenta de Mercado Pago del titular dueño del Point, y la factura sale a nombre de ese titular.",
+        "Si la empresa tiene más de un titular, repetís el asistente para cada uno."
+      ],
+      "imagen": "MercadoPagoAsistente/paso-1.svg",
+      "preguntas": ["que-hace", "cuenta-de-quien"]
+    },
+    "asistente-2": {
+      "titulo": "Antes de empezar",
+      "queVamosAHacer": "Revisás que tengas a mano todo lo necesario para no cortar el proceso a la mitad.",
+      "ayuda": [
+        "Necesitás el usuario y la clave de la cuenta de Mercado Pago de {titular}, los Points prendidos y con internet, y, si el Point es nuevo, el celular con la app de Mercado Pago de esa cuenta.",
+        "Podés salir cuando quieras: el asistente sigue desde donde quedaste."
+      ],
+      "imagen": "MercadoPagoAsistente/paso-2.svg",
+      "preguntas": ["cuenta-de-quien", "sin-configurar"]
+    },
+    "asistente-3": {
+      "titulo": "Conectar la cuenta",
+      "queVamosAHacer": "Vas a la página de Mercado Pago, iniciás sesión con la cuenta de {titular} y autorizás a CarniSys.",
+      "ayuda": [
+        "Tocá «Conectar con Mercado Pago», iniciá sesión con la cuenta de {titular} y tocá «Autorizar». Volvés solo a este paso.",
+        "Tenés 10 minutos para completarlo. Si se te pasa el tiempo, volvé a tocar «Conectar».",
+        "CarniSys nunca ve la contraseña de Mercado Pago: Mercado Pago le da un permiso que se puede quitar cuando quieras."
+      ],
+      "imagen": "MercadoPagoAsistente/paso-3.svg",
+      "preguntas": ["cuenta-de-quien", "ve-contrasena", "conectar-vencio-tiempo", "sin-configurar"]
+    },
+    "asistente-4": {
+      "titulo": "Cargar los Points",
+      "queVamosAHacer": "Cargás en CarniSys los aparatos de {titular}, con un nombre y la sucursal donde están.",
+      "ayuda": [
+        "Si el Point ya lo usás con la app de Mercado Pago de {titular}, tocá «Buscar mis Points» y cargalo.",
+        "Si es nuevo o no aparece, primero la sucursal tiene que estar creada en Mercado Pago (con su dirección); después agregás el Point y lo vinculás con la app del celular.",
+        "Cuando termines de vincularlo, tocá «Ya lo vinculé: buscar»."
+      ],
+      "imagen": "MercadoPagoAsistente/paso-4.svg",
+      "preguntas": ["point-nuevo", "point-otro-titular", "mover-de-sucursal"]
+    },
+    "asistente-5": {
+      "titulo": "Dejar los Points listos",
+      "queVamosAHacer": "Preparás cada Point para que reciba el monto desde CarniSys.",
+      "ayuda": [
+        "Tocá «Dejarlo listo» en cada Point. Si el aparato estaba configurado para cobrar tipeando el importe, después apagalo y prendelo una vez."
+      ],
+      "imagen": "MercadoPagoAsistente/paso-5.svg",
+      "preguntas": ["reiniciar-point"]
+    },
+    "asistente-6": {
+      "titulo": "Probar con $1",
+      "queVamosAHacer": "Mandás $1 a cada Point para comprobar que el monto llega a la pantalla del aparato.",
+      "ayuda": [
+        "Cuando el Point muestra el $1, la prueba se cancela sola: no se cobra nada.",
+        "Tené el Point prendido y a la vista. Podés saltear la prueba y hacerla después desde la pantalla de Points."
+      ],
+      "imagen": "MercadoPagoAsistente/paso-6.svg",
+      "preguntas": ["prueba-de-1", "prueba-no-llega", "point-ocupado"]
+    },
+    "asistente-7": {
+      "titulo": "Point de cada PC",
+      "queVamosAHacer": "Elegís con qué Point cobra cada PC del punto de venta.",
+      "ayuda": [
+        "Solo hace falta si una sucursal tiene más de un Point. Si tiene uno solo, el punto de venta lo usa directamente.",
+        "El cajero lo puede cambiar desde el punto de venta; ese cambio vale hasta que cierra la sesión."
+      ],
+      "imagen": "MercadoPagoAsistente/paso-7.svg",
+      "preguntas": ["varias-pc", "sin-points-en-pos"]
+    },
+    "asistente-8": {
+      "titulo": "Resumen",
+      "queVamosAHacer": "Mirás cómo quedó todo. Desde ahora, Débito, Crédito y QR mandan el monto solo al Point.",
+      "ayuda": [
+        "Los cobros, los rechazos y el control diario contra Mercado Pago se ven en Finanzas > Cobros Mercado Pago.",
+        "Si algo no te cierra, mirá las preguntas frecuentes o escribinos desde «Contactar soporte»."
+      ],
+      "imagen": "MercadoPagoAsistente/paso-8.svg",
+      "preguntas": ["que-hace", "factura-a-nombre-de", "cobro-manual"]
+    },
+
+    "cobros-tarjeta": {
+      "titulo": "Cobros con tarjeta",
+      "queVamosAHacer": "Conectás la cuenta de Mercado Pago de cada titular de facturación y entrás a sus Points.",
+      "ayuda": [
+        "Si es la primera vez, el asistente paso a paso te guía de punta a punta.",
+        "Si un titular figura como «Vencida», hay que volver a conectarlo: mientras tanto sus Points no reciben el monto solos, pero se puede cobrar tipeando el importe en el Point."
+      ],
+      "imagen": "",
+      "preguntas": ["cuenta-vencida", "cuenta-de-quien", "ve-contrasena", "sin-configurar"]
+    },
+    "points": {
+      "titulo": "Points",
+      "queVamosAHacer": "Cargás, preparás y probás los aparatos de un titular.",
+      "ayuda": [
+        "Un Point pertenece a un solo titular. Para pasarlo a otro titular hay que confirmarlo.",
+        "Un Point con un cobro abierto no se puede mover ni probar hasta que ese cobro termine o se cancele."
+      ],
+      "imagen": "",
+      "preguntas": ["point-nuevo", "point-otro-titular", "mover-de-sucursal", "prueba-de-1", "point-ocupado"]
+    },
+    "cobros": {
+      "titulo": "Cobros con Mercado Pago",
+      "queVamosAHacer": "Ves los cobros hechos desde el punto de venta y las diferencias contra Mercado Pago.",
+      "ayuda": [
+        "Cada cobro muestra su historia completa: quién lo mandó, cuándo y cómo terminó.",
+        "Las diferencias de la conciliación son avisos para revisar, no errores: marcalas como revisadas cuando las controles."
+      ],
+      "imagen": "",
+      "preguntas": ["pago-sin-venta", "conciliacion", "cobro-manual", "factura-a-nombre-de"]
+    }
+  },
+
+  "preguntas": [
+    {
+      "id": "que-hace",
+      "categoria": "General",
+      "pregunta": "¿Qué hace esta función?",
+      "respuesta": [
+        "Cuando en el punto de venta elegís Débito, Crédito o QR, el monto de la venta se manda solo al Point. Cuando el cliente paga, la venta queda registrada y se abre la factura.",
+        "Si la sucursal no tiene ningún Point listo, el punto de venta funciona exactamente como siempre."
+      ]
+    },
+    {
+      "id": "cuenta-de-quien",
+      "categoria": "Conexión",
+      "pregunta": "¿Con qué cuenta de Mercado Pago tengo que entrar?",
+      "respuesta": [
+        "Con la cuenta del titular de facturación dueño de los Points, la del CUIT que figura en la pantalla. No la de otro titular: la plata de cada cobro entra a esa cuenta.",
+        "Si entraste con la cuenta equivocada, volvé a conectar con la correcta."
+      ]
+    },
+    {
+      "id": "ve-contrasena",
+      "categoria": "Conexión",
+      "pregunta": "¿CarniSys ve mi contraseña de Mercado Pago?",
+      "respuesta": [
+        "No. La clave la escribís en la página de Mercado Pago. CarniSys recibe un permiso limitado para mandar los montos a los Points, que se guarda cifrado y que podés quitar desde tu cuenta de Mercado Pago cuando quieras."
+      ]
+    },
+    {
+      "id": "conectar-vencio-tiempo",
+      "categoria": "Conexión",
+      "pregunta": "Al volver de Mercado Pago dice que la conexión venció o no se puede completar",
+      "respuesta": [
+        "El pedido de conexión dura 10 minutos y se usa una sola vez. Volvé a tocar «Conectar con Mercado Pago» y completalo sin demorarte; no uses el botón «Atrás» del navegador."
+      ]
+    },
+    {
+      "id": "cuenta-vencida",
+      "categoria": "Conexión",
+      "pregunta": "Dice que hay que volver a conectar la cuenta",
+      "respuesta": [
+        "La autorización de Mercado Pago venció, se revocó o la quitaron desde la cuenta. Tocá «Volver a conectar» e iniciá sesión con la cuenta del titular.",
+        "Mientras tanto los Points de ese titular no reciben el monto solos: se puede seguir cobrando tipeando el importe en el Point y tocando «Ingresé el cobro manualmente» en el punto de venta."
+      ]
+    },
+    {
+      "id": "sin-configurar",
+      "categoria": "Conexión",
+      "pregunta": "Dice que Mercado Pago no está configurado en este servidor",
+      "respuesta": [
+        "Falta cargar datos de la aplicación de CarniSys en el servidor (no los puede cargar el administrador de la empresa). La pantalla de Cobros con tarjeta indica qué nombres faltan: pasale ese detalle a soporte desde «Contactar soporte»."
+      ]
+    },
+    {
+      "id": "point-nuevo",
+      "categoria": "Points",
+      "pregunta": "¿Cómo cargo un Point nuevo?",
+      "respuesta": [
+        "Primero la sucursal tiene que estar creada en Mercado Pago, con su dirección (CarniSys la crea desde «crearla en Mercado Pago»). Después agregás el Point con un nombre y la sucursal, y lo vinculás con la app de Mercado Pago del celular: escaneás el QR que muestra el aparato, elegís la sucursal y la caja que te indica CarniSys y ponés la clave de la terminal.",
+        "Al terminar, tocá «Ya lo vinculé: buscar»."
+      ]
+    },
+    {
+      "id": "point-otro-titular",
+      "categoria": "Points",
+      "pregunta": "Dice que el Point ya está cargado en otro titular",
+      "respuesta": [
+        "Un Point cobra para un solo titular. Si de verdad lo querés pasar, usá «Pasarlo a este titular»: pide confirmación, el aparato tiene que aparecer en la cuenta de Mercado Pago del titular nuevo y no puede tener un cobro abierto. Queda sin usar hasta que lo dejes listo y lo pruebes."
+      ]
+    },
+    {
+      "id": "mover-de-sucursal",
+      "categoria": "Points",
+      "pregunta": "Cambié un Point de sucursal, ¿hay que hacer algo en Mercado Pago?",
+      "respuesta": [
+        "Al editar el Point podés tildar «Cambiarlo también en Mercado Pago»: CarniSys mueve la caja a la sucursal nueva y después revisa dónde quedó el aparato. Para eso la sucursal de destino tiene que estar creada en Mercado Pago.",
+        "Si no tildás la casilla, solo cambia en CarniSys y el aviso lo aclara. Si después de mover el aparato el Point no cobra, vinculalo de nuevo con la app de Mercado Pago."
+      ]
+    },
+    {
+      "id": "reiniciar-point",
+      "categoria": "Points",
+      "pregunta": "¿Por qué tengo que apagar y prender el Point?",
+      "respuesta": [
+        "Para recibir montos desde CarniSys el aparato tiene que estar en el modo «punto de venta». Mercado Pago aplica ese cambio cuando el aparato se reinicia."
+      ]
+    },
+    {
+      "id": "prueba-de-1",
+      "categoria": "Points",
+      "pregunta": "¿Qué hace la prueba de $1? ¿Se cobra?",
+      "respuesta": [
+        "Manda $1 al Point para ver que lo muestre. Apenas lo muestra, CarniSys cancela la orden: no se cobra nada. Si alguien llega a pagar igual, la pantalla ofrece devolver el $1 (con confirmación).",
+        "La prueba la puede hacer solo un administrador."
+      ]
+    },
+    {
+      "id": "prueba-no-llega",
+      "categoria": "Points",
+      "pregunta": "La prueba de $1 no aparece en el Point",
+      "respuesta": [
+        "Revisá que el Point esté prendido, con internet y en la pantalla principal (no en un menú). Si estaba en otro modo, apagalo y prendelo una vez.",
+        "Si pasan 30 segundos y el Point no la tomó, CarniSys la cancela y te avisa. Si saliste de la pantalla antes de que termine, la prueba se libera sola en unos 3 minutos."
+      ]
+    },
+    {
+      "id": "point-ocupado",
+      "categoria": "Cobros",
+      "pregunta": "Dice que el Point tiene un cobro en curso",
+      "respuesta": [
+        "Un Point atiende un solo cobro a la vez. Puede ser un cobro de otro cajero o una prueba sin terminar. Esperá a que termine o cancelalo: en el punto de venta aparece «Cancelar», y el cartel dice de qué cajero es y hace cuánto. Una prueba abandonada se libera sola en unos 3 minutos."
+      ]
+    },
+    {
+      "id": "monto-no-aparece",
+      "categoria": "Cobros",
+      "pregunta": "Mandé el cobro y el Point no muestra el monto",
+      "respuesta": [
+        "Revisá que el Point esté prendido, con internet y en la pantalla principal. Si a los pocos segundos no aparece, tocá «Cancelar» en el punto de venta: la venta no se pierde, vuelve el carrito y podés reintentar o cobrar a mano.",
+        "Para cobrar a mano, tipeá el importe en el Point y tocá «Ingresé el cobro manualmente»."
+      ]
+    },
+    {
+      "id": "cobro-manual",
+      "categoria": "Cobros",
+      "pregunta": "¿Cuándo uso «Ingresé el cobro manualmente»?",
+      "respuesta": [
+        "Cuando cobraste tipeando el importe en el Point porque el monto no llegó solo (Point apagado, cuenta vencida, sin internet). La venta se guarda como siempre y el cobro queda registrado como «Ingresado a mano».",
+        "Si tenés el número de operación del comprobante, cargalo: así la conciliación lo cruza exacto con el pago de Mercado Pago."
+      ]
+    },
+    {
+      "id": "pago-sin-venta",
+      "categoria": "Cobros",
+      "pregunta": "El cliente pagó pero no se registró la venta",
+      "respuesta": [
+        "No se pierde: el cobro queda aprobado y CarniSys reintenta crear la venta. En Finanzas > Cobros Mercado Pago abrí el cobro y tocá «Consultar a Mercado Pago y registrar la venta»; nunca duplica una venta ya creada.",
+        "Si el monto aprobado no coincide con el de la venta, el cobro queda «Para revisar» y se avisa por mail a los administradores."
+      ]
+    },
+    {
+      "id": "sin-points-en-pos",
+      "categoria": "Cobros",
+      "pregunta": "En el punto de venta no me aparece el Point",
+      "respuesta": [
+        "El Point tiene que estar activo, vinculado, en modo punto de venta, ser de la sucursal y tener la cuenta de su titular conectada. Un Point de otro titular solo aparece si la sucursal no tiene titular propio o tiene tildado «Permitir Points de otros titulares».",
+        "Si ninguno cumple, el punto de venta funciona como siempre, sin el paso del Point."
+      ]
+    },
+    {
+      "id": "varias-pc",
+      "categoria": "Cobros",
+      "pregunta": "Dos PC comparten un Point, ¿se pisan?",
+      "respuesta": [
+        "No se mezclan, pero un Point atiende un cobro a la vez: la segunda PC verá «cobro en curso» hasta que el primero termine o se cancele. Si cada PC tiene su aparato, elegí el Point de cada una en «Point de cada PC»."
+      ]
+    },
+    {
+      "id": "factura-a-nombre-de",
+      "categoria": "Cobros",
+      "pregunta": "¿A nombre de quién sale la factura?",
+      "respuesta": [
+        "Del titular dueño del Point que cobró: viene preseleccionado y el cajero lo puede cambiar, igual que siempre. Si se factura con otro titular distinto del que cobró, queda anotado en el cobro.",
+        "En un cobro manual se preselecciona el titular por defecto de la sucursal."
+      ]
+    },
+    {
+      "id": "pago-mixto",
+      "categoria": "Cobros",
+      "pregunta": "¿Se puede pagar parte en efectivo y parte con tarjeta?",
+      "respuesta": [
+        "Todavía no se manda solo al Point: en el pago mixto la parte de tarjeta se cobra tipeando el monto en el Point, como hasta ahora."
+      ]
+    },
+    {
+      "id": "conciliacion",
+      "categoria": "Cobros",
+      "pregunta": "¿Qué es la conciliación y qué hago con las diferencias?",
+      "respuesta": [
+        "Cada día CarniSys compara los cobros del día anterior con los pagos aprobados en Mercado Pago. Lo que no coincide aparece como diferencia: pago sin venta, venta sin pago, monto distinto, etc.",
+        "Cada diferencia es un aviso para mirar. Cuando la controlás, marcala como revisada."
+      ]
+    },
+    {
+      "id": "soporte",
+      "categoria": "General",
+      "pregunta": "¿Cuándo escribo a soporte?",
+      "respuesta": [
+        "Cuando probaste lo de estas preguntas y sigue sin andar, o cuando algo no coincide con lo que dice la ayuda. Desde «Contactar soporte» se manda un mail con tu mensaje y datos de diagnóstico (nunca contraseñas ni claves), y te queda un número de caso."
+      ]
+    }
+  ]
+}

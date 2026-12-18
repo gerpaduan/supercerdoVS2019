@@ -1,0 +1,71 @@
+@model WebCore.Models.MercadoPagoContactoVm
+@* Contactar soporte (Mercado Pago Point, etapa 5, 2026-12-18): el admin escribe que le pasa y CarniSys manda un mail a
+   la casilla de soporte con el mensaje y un diagnostico de lista blanca (se muestra abajo, antes de enviar: nunca lleva
+   tokens ni claves). Al enviar, queda un numero de caso. Ver MercadoPagoAyudaController y Services/MercadoPago/MpSoporte.cs. *@
+@{
+    ViewBag.Title = "Contactar soporte";
+    string? caso = ViewBag.Caso as string;
+}
+<div class="container-fluid mercadopago-ayuda-page">
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+        <h4 class="mb-0">Contactar soporte · Cobros con tarjeta</h4>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Preguntas" asp-route-desde="@Model.Desde">Ver preguntas frecuentes</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(caso))
+    {
+        <div class="alert alert-success" role="alert">
+            Mandamos tu pedido a soporte. Tu número de caso es <strong>@caso</strong>: anotalo y mencionalo si volvés a escribir.
+            Te van a responder por mail.
+        </div>
+    }
+    @* Sin casilla/SMTP el aviso de abajo ya lo explica: no se repite como error. *@
+    @if (!string.IsNullOrEmpty(Model.Error) && Model.Disponible)
+    {
+        <div class="alert alert-danger" role="alert">@Model.Error</div>
+    }
+    @if (!Model.Disponible)
+    {
+        <div class="alert alert-warning">El envío de mails a soporte no está configurado en este servidor. Pedile a quien administra el servidor que cargue la casilla de soporte, o comunicate con soporte por tu canal habitual.</div>
+    }
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <form asp-action="Enviar" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="desde" value="@Model.Desde" />
+                <input type="hidden" name="idTitular" value="@Model.IdTitular" />
+                <label for="mpMensaje" class="form-label fw-semibold">¿Qué te pasa?</label>
+                <textarea id="mpMensaje" name="mensaje" class="form-control form-control-sm" rows="6" minlength="@WebCore.Services.MercadoPago.MpSoporte.MinimoMensaje"
+                          maxlength="@WebCore.Services.MercadoPago.MpSoporte.MaximoMensaje" required
+                          placeholder="Contanos qué estabas haciendo, qué esperabas que pasara y qué pasó. No escribas contraseñas ni claves.">@Model.Mensaje</textarea>
+                <div class="text-muted small mt-1">Responden por mail a la dirección de tu usuario. @if (!string.IsNullOrEmpty(Model.NombreTitular)) { <span>Titular: <strong>@Model.NombreTitular</strong>.</span> }</div>
+                <button type="submit" class="btn btn-primary btn-sm mt-2" disabled="@(!Model.Disponible)">Enviar a soporte</button>
+            </form>
+        </div>
+    </div>
+
+    <details class="mb-3">
+        <summary class="fw-semibold">Datos de diagnóstico que se envían junto con tu mensaje</summary>
+        <div class="text-muted small my-1">Son solo estados y cantidades para que soporte no te pregunte lo básico. <strong>Nunca</strong> se envían contraseñas, claves ni permisos de Mercado Pago.</div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <tbody>
+                    @foreach (var linea in Model.Diagnostico)
+                    {
+                        <tr><td class="text-muted" style="width:50%;">@linea.Key</td><td>@linea.Value</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
+</div>
+
+<style>
+    .mercadopago-ayuda-page { font-size: .9rem; }
+    .mercadopago-ayuda-page .card-body { padding: .82rem 1rem; }
+    .mercadopago-ayuda-page .table { font-size: .84rem; }
+    .mercadopago-ayuda-page .table td { padding: .35rem .58rem; line-height: 1.15; }
+    .mercadopago-ayuda-page .btn { font-size: .78rem; padding: .23rem .5rem; }
+    .mercadopago-ayuda-page .alert, .mercadopago-ayuda-page .small, .mercadopago-ayuda-page .text-muted { font-size: .8rem !important; }
+</style>

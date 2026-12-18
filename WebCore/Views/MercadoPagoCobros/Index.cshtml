@@ -40,6 +40,9 @@
         <a class="btn btn-outline-secondary btn-sm" asp-controller="MercadoPago" asp-action="Index">Cuentas y Points</a>
     </div>
 
+    @* Ayuda y soporte (etapa 5, 2026-12-18): textos en Recursos/Ayuda/mercadopago.es.json, contexto "cobros". *@
+    @await Html.PartialAsync("_MpAyuda", new WebCore.Models.MpAyudaPanelVm { Clave = "cobros" })
+
     @if (!Model.Soportado)
     {
         <div class="alert alert-warning">El cobro con Mercado Pago Point requiere la base Postgres. No está disponible en este ambiente.</div>

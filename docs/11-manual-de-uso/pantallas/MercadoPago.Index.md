@@ -6,7 +6,7 @@ modulo: Facturación
 orden: 6
 alias: MercadoPago.Callback
 permiso: Admin de la empresa
-revisada: 2026-12-16
+revisada: 2026-12-18
 ---
 ## Para qué sirve
 Conectar la **cuenta de Mercado Pago de cada titular de facturación** y, desde el botón **Points**, cargar sus aparatos, para que el monto de cada venta aparezca solo en el Point al cobrar desde el [punto de venta](ayuda:pantalla/Ventas.POS). El botón **Ver cobros y conciliación** abre [Cobros con Mercado Pago](ayuda:pantalla/MercadoPagoCobros.Index). Cada titular cobra con **su propia** cuenta: la plata de la venta entra a la cuenta del titular dueño del Point. Está en *Configuración → Cobros con tarjeta* y en el botón **Cobros con tarjeta** de cada fila de [Titulares de facturación](ayuda:pantalla/TitularesFiscales.Index). Solo para el administrador de la empresa y solo en la versión con base Postgres.
@@ -39,5 +39,8 @@ Conectar la **cuenta de Mercado Pago de cada titular de facturación** y, desde 
 ## Reglas
 - Solo se ofrecen titulares sin la titularidad cancelada. Un titular deshabilitado se puede conectar igual (queda listo para cuando se lo habilite).
 - **PENDIENTE verificar con la cuenta real de Mercado Pago**: el nombre de la cuenta (si Mercado Pago no lo informa se muestra "Cuenta n.º …") y que la conexión traiga *offline_access*.
+
+## Ayuda en pantalla y soporte
+Arriba de la pantalla hay un desplegable **¿Necesitás ayuda?**: explica qué vamos a hacer, muestra una imagen y las preguntas frecuentes de esta pantalla. Desde ahí se abren las [Preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas) completas y **Contactar soporte** ([formulario](ayuda:pantalla/MercadoPagoAyuda.Contactar)), que manda tu mensaje a soporte junto con un diagnóstico (nunca contraseñas ni claves) y te da un número de caso.
 
 Ver también: [Titulares de facturación](ayuda:pantalla/TitularesFiscales.Index), [Points de Mercado Pago](ayuda:pantalla/MercadoPagoPoints.Index), [Cobros con tarjeta paso a paso](ayuda:pantalla/MercadoPagoAsistente.Index)

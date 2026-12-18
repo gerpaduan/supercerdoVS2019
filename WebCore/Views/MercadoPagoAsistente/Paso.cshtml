@@ -38,6 +38,9 @@
 
     @await Html.PartialAsync("_Progreso", Model)
 
+    @* Ayuda y soporte (etapa 5, 2026-12-18): contexto "asistente-N" de Recursos/Ayuda/mercadopago.es.json. *@
+    @await Html.PartialAsync("_MpAyuda", new WebCore.Models.MpAyudaPanelVm { Clave = MpAyudaTextos.ClaveAsistente(n), Titular = titular, IdTitular = d.IdTitular })
+
     @if (TempData["MercadoPagoMensaje"] is string mensajeOk)
     {
         <div class="alert alert-success" role="alert">@mensajeOk</div>

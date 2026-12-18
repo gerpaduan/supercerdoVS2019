@@ -1,0 +1,71 @@
+@model WebCore.Models.MercadoPagoPreguntasVm
+@* Preguntas frecuentes de Cobros con tarjeta (Mercado Pago Point, etapa 5, 2026-12-18). Textos: Recursos/Ayuda/mercadopago.es.json.
+   Las preguntas del contexto desde el que se llego van primero y abiertas. Ver MercadoPagoAyudaController. *@
+@{
+    ViewBag.Title = "Preguntas frecuentes de Cobros con tarjeta";
+    var categorias = Model.Preguntas.Select(p => p.Categoria).Distinct().ToList();
+    // Si se llego desde una pantalla, esas preguntas se agrupan arriba bajo "Para esta pantalla".
+    var destacadas = Model.Preguntas.Where(p => Model.Destacadas.Contains(p.Id)).ToList();
+    var resto = Model.Preguntas.Where(p => !Model.Destacadas.Contains(p.Id)).ToList();
+}
+<div class="container-fluid mercadopago-ayuda-page">
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+        <h4 class="mb-0">Preguntas frecuentes · Cobros con tarjeta</h4>
+        <div class="d-flex gap-1">
+            @if (Model.PuedeContactar)
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-action="Contactar" asp-route-desde="@Model.Desde">Contactar soporte</a>
+            }
+            @if (Model.PuedeContactar)
+            {
+                <a class="btn btn-outline-primary btn-sm" asp-controller="MercadoPago" asp-action="Index">Cobros con tarjeta</a>
+            }
+        </div>
+    </div>
+
+    @if (destacadas.Count > 0)
+    {
+        <div class="fw-semibold mb-1">Para la pantalla desde la que venís</div>
+        <div class="card shadow-sm mb-3"><div class="card-body">
+            @foreach (var p in destacadas)
+            {
+                <details class="mpf-pregunta" open>
+                    <summary>@p.Pregunta</summary>
+                    @foreach (var parrafo in p.Respuesta) { <p class="mb-1">@WebCore.Services.MercadoPago.MpAyudaTextos.Rellenar(parrafo, null)</p> }
+                </details>
+            }
+        </div></div>
+    }
+
+    @foreach (var categoria in categorias)
+    {
+        var deLaCategoria = resto.Where(p => p.Categoria == categoria).ToList();
+        if (deLaCategoria.Count == 0) { continue; }
+        <div class="fw-semibold mb-1">@categoria</div>
+        <div class="card shadow-sm mb-3"><div class="card-body">
+            @foreach (var p in deLaCategoria)
+            {
+                <details class="mpf-pregunta">
+                    <summary>@p.Pregunta</summary>
+                    @foreach (var parrafo in p.Respuesta) { <p class="mb-1">@WebCore.Services.MercadoPago.MpAyudaTextos.Rellenar(parrafo, null)</p> }
+                </details>
+            }
+        </div></div>
+    }
+
+    @if (Model.PuedeContactar)
+    {
+        <p class="text-muted small">¿No encontraste lo que buscabas? <a asp-action="Contactar" asp-route-desde="@Model.Desde">Contactá a soporte</a>.</p>
+    }
+</div>
+
+<style>
+    .mercadopago-ayuda-page { font-size: .9rem; }
+    .mercadopago-ayuda-page .card-body { padding: .6rem 1rem; }
+    .mercadopago-ayuda-page .btn { font-size: .78rem; padding: .23rem .5rem; }
+    .mercadopago-ayuda-page .small, .mercadopago-ayuda-page .text-muted { font-size: .8rem !important; }
+    .mpf-pregunta { border-top: 1px solid #e5e7eb; padding: .35rem 0; }
+    .mpf-pregunta:first-child { border-top: 0; }
+    .mpf-pregunta > summary { cursor: pointer; font-weight: 600; font-size: .86rem; }
+    .mpf-pregunta p { margin-top: .3rem; padding-left: .9rem; color: #495057; }
+</style>

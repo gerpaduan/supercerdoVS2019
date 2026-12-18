@@ -15,6 +15,9 @@
         <a class="btn btn-outline-secondary btn-sm" asp-controller="MercadoPago" asp-action="Index">Salir del asistente</a>
     </div>
 
+    @* Ayuda y soporte (etapa 5, 2026-12-18): contexto "asistente-1" de Recursos/Ayuda/mercadopago.es.json. *@
+    @await Html.PartialAsync("_MpAyuda", new WebCore.Models.MpAyudaPanelVm { Clave = WebCore.Services.MercadoPago.MpAyudaTextos.ClaveAsistente(1) })
+
     <div class="mpa-paso-chico text-muted">Paso 1 de 8 · Titular</div>
 
     @if (!Model.Soportado)

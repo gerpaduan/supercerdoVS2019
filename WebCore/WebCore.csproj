@@ -54,6 +54,10 @@
        lo normaliza). Markdig: parser de markdown (ver el servicio). -->
   <ItemGroup>
     <EmbeddedResource Include="..\docs\11-manual-de-uso\**\*.md" LogicalName="manual/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Textos cortos de ayuda de Cobros con tarjeta (Mercado Pago Point, etapa 5): Services/MercadoPago/MpAyudaTextos.
+         WithCulture="false" es OBLIGATORIO: sin eso MSBuild toma el ".es." del nombre como una cultura y manda el
+         recurso a un ensamblado satelite (es/WebCore.resources.dll) en vez del WebCore.dll (encontrado al probarlo). -->
+    <EmbeddedResource Include="Recursos\Ayuda\mercadopago.es.json" LogicalName="ayuda-mp/mercadopago.es.json" WithCulture="false" />
   </ItemGroup>
 
   <PropertyGroup>

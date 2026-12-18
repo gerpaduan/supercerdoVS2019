@@ -20,7 +20,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 
 **Regla**: toda vista o comportamiento nuevo/modificado actualiza su `.md` y, si hay una configuracion nueva, `referencia/configuraciones.md`, en el mismo commit. Lo no verificado contra el codigo se marca `PENDIENTE`; si la doc contradice al codigo, manda el codigo. Control: `powershell -File scripts\check-ayuda.ps1`.
 
-## Cobertura (80 de 111 pantallas)
+## Cobertura (82 de 113 pantallas)
 
 ## Manual del usuario
 
@@ -62,6 +62,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Ingreso rápido y desarme de elaborado (listado) | Elaborados | `pantallas/Elaborados.IngresoRapido.md` | 2026-11-13 |
 | pantallas | Líneas de elaborado | Elaborados | `pantallas/Elaborados.Lineas.md` | 2026-12-07 |
 | pantallas | Nuevo Elaborado (carga manual) | Elaborados | `pantallas/Elaborados.Carga.md` | 2026-12-15 |
+| pantallas | Preguntas frecuentes de Cobros con tarjeta | Facturación | `pantallas/MercadoPagoAyuda.Preguntas.md` | 2026-12-18 |
 | pantallas | Cuenta corriente de una persona | Finanzas | `pantallas/Finanzas.CtaCtePersona.md` | 2026-12-12 |
 | pantallas | Cuentas corrientes | Finanzas | `pantallas/Finanzas.CtasCtes.md` | 2026-11-10 |
 | pantallas | Pago / Cobro | Finanzas | `pantallas/Finanzas.AddOrEditPago.md` | 2026-12-12 |
@@ -96,12 +97,13 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Dispositivos seguros | Acceso y seguridad | `pantallas/DispositivosSeguros.Index.md` | 2026-12-15 |
 | pantallas | Cajas abiertas y cierre de caja | Caja | `pantallas/Cajas.CajasAbiertas.md` | 2026-12-07 |
 | pantallas | Certificado ARCA | Facturación | `pantallas/CertificadoArca.Index.md` | 2026-10-12 |
-| pantallas | Cobros con Mercado Pago | Facturación | `pantallas/MercadoPagoCobros.Index.md` | 2026-12-16 |
-| pantallas | Cobros con tarjeta (Mercado Pago Point) | Facturación | `pantallas/MercadoPago.Index.md` | 2026-12-16 |
-| pantallas | Cobros con tarjeta paso a paso | Facturación | `pantallas/MercadoPagoAsistente.Paso.md` | 2026-12-16 |
-| pantallas | Cobros con tarjeta paso a paso: elegir el titular | Facturación | `pantallas/MercadoPagoAsistente.Index.md` | 2026-12-16 |
-| pantallas | Detalle de un cobro con Mercado Pago | Facturación | `pantallas/MercadoPagoCobros.Detalle.md` | 2026-12-15 |
-| pantallas | Points de Mercado Pago de un titular | Facturación | `pantallas/MercadoPagoPoints.Index.md` | 2026-12-16 |
+| pantallas | Cobros con Mercado Pago | Facturación | `pantallas/MercadoPagoCobros.Index.md` | 2026-12-18 |
+| pantallas | Cobros con tarjeta (Mercado Pago Point) | Facturación | `pantallas/MercadoPago.Index.md` | 2026-12-18 |
+| pantallas | Cobros con tarjeta paso a paso | Facturación | `pantallas/MercadoPagoAsistente.Paso.md` | 2026-12-18 |
+| pantallas | Cobros con tarjeta paso a paso: elegir el titular | Facturación | `pantallas/MercadoPagoAsistente.Index.md` | 2026-12-18 |
+| pantallas | Contactar soporte (Cobros con tarjeta) | Facturación | `pantallas/MercadoPagoAyuda.Contactar.md` | 2026-12-18 |
+| pantallas | Detalle de un cobro con Mercado Pago | Facturación | `pantallas/MercadoPagoCobros.Detalle.md` | 2026-12-18 |
+| pantallas | Points de Mercado Pago de un titular | Facturación | `pantallas/MercadoPagoPoints.Index.md` | 2026-12-18 |
 | pantallas | Sucursal de Mercado Pago | Facturación | `pantallas/MercadoPagoPoints.Tienda.md` | 2026-12-16 |
 | pantallas | Titulares de facturación | Facturación | `pantallas/TitularesFiscales.Index.md` | 2026-10-12 |
 | pantallas | Mi Empresa | Mi empresa | `pantallas/Empresa.Index.md` | 2026-10-03 |
@@ -131,7 +133,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Nueva / Modificar empresa | Administración de la plataforma | `pantallas/SystemAdministration.EditarEmpresa.md` | 2026-10-12 |
 | pantallas | Nuevo / Modificar usuario (administración del sistema) | Administración de la plataforma | `pantallas/SystemAdministration.EditarUsuario.md` | 2026-10-03 |
 | pantallas | Usuarios (administración del sistema) | Administración de la plataforma | `pantallas/SystemAdministration.Usuarios.md` | 2026-10-03 |
-| referencia | Mapa de configuraciones de la plataforma | Referencia | `referencia/configuraciones-plataforma.md` | 2026-11-27 |
+| referencia | Mapa de configuraciones de la plataforma | Referencia | `referencia/configuraciones-plataforma.md` | 2026-12-18 |
 
 ## Pantallas sin ayuda todavia
 

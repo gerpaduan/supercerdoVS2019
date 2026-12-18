@@ -5,7 +5,7 @@ rol: admin
 modulo: Facturación
 orden: 11
 permiso: Admin de la empresa
-revisada: 2026-12-16
+revisada: 2026-12-18
 ---
 ## Para qué sirve
 Es el **paso 1** del asistente que deja andando el cobro con **Mercado Pago Point**: elegís con qué titular de facturación vas a cobrar. Cada titular cobra con **su propia** cuenta de Mercado Pago (la plata entra a la cuenta del titular dueño del Point y la factura sale a su nombre), así que el asistente se hace **una vez por titular**. Solo para el administrador de la empresa y solo en la versión con base Postgres.
@@ -21,5 +21,8 @@ Tocá el titular. Cada uno muestra cómo está: **Sin empezar**, **Empezado**, *
 
 ## Reglas
 - Solo se ofrecen titulares sin la titularidad cancelada.
+
+## Ayuda en pantalla y soporte
+Arriba de la pantalla hay un desplegable **¿Necesitás ayuda?**: explica qué vamos a hacer, muestra una imagen y las preguntas frecuentes de esta pantalla. Desde ahí se abren las [Preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas) completas y **Contactar soporte** ([formulario](ayuda:pantalla/MercadoPagoAyuda.Contactar)), que manda tu mensaje a soporte junto con un diagnóstico (nunca contraseñas ni claves) y te da un número de caso.
 
 Ver también: [Cobros con tarjeta paso a paso](ayuda:pantalla/MercadoPagoAsistente.Paso), [Titulares de facturación](ayuda:pantalla/TitularesFiscales.Index)

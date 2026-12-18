@@ -159,6 +159,39 @@ namespace WebCore.Models
         };
     }
 
+    // Ayuda y soporte (etapa 5, 2026-12-18). Ver MercadoPagoAyudaController y Views/Shared/_MpAyuda.cshtml.
+    // Modelo del desplegable "¿Necesitás ayuda?" de cada pantalla.
+    public class MpAyudaPanelVm
+    {
+        // Clave del contexto en mercadopago.es.json ("asistente-3", "cobros-tarjeta", "points", "cobros"...).
+        public string Clave { get; set; } = "";
+        // Para completar {titular} en los textos y para que "Contactar soporte" lleve el titular.
+        public string? Titular { get; set; }
+        public int? IdTitular { get; set; }
+    }
+
+    public class MercadoPagoPreguntasVm
+    {
+        public string Desde { get; set; } = "";
+        public List<WebCore.Services.MercadoPago.MpAyudaPregunta> Preguntas { get; set; } = new();
+        // Ids de las preguntas del contexto desde el que se llego: se muestran primero y abiertas.
+        public HashSet<string> Destacadas { get; set; } = new();
+        public bool PuedeContactar { get; set; }
+    }
+
+    public class MercadoPagoContactoVm
+    {
+        public string Desde { get; set; } = "";
+        public int? IdTitular { get; set; }
+        public string NombreTitular { get; set; } = "";
+        public string Mensaje { get; set; } = "";
+        public string? Error { get; set; }
+        // Hay casilla de soporte valida y SMTP configurado en el servidor.
+        public bool Disponible { get; set; }
+        // Lo que se manda ademas del mensaje (lista blanca de MpSoporteDiagnostico), para que el admin lo vea antes de enviar.
+        public IReadOnlyList<KeyValuePair<string, string>> Diagnostico { get; set; } = new List<KeyValuePair<string, string>>();
+    }
+
     public class MercadoPagoCobroDetalleVm
     {
         public Entidades.MpCobro Cobro { get; set; } = new Entidades.MpCobro();

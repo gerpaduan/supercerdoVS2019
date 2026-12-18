@@ -6,7 +6,7 @@ modulo: Facturación
 orden: 9
 alias: MercadoPagoCobros.Conciliar, MercadoPagoCobros.MarcarRevisado
 permiso: Admin de la empresa
-revisada: 2026-12-16
+revisada: 2026-12-18
 ---
 ## Para qué sirve
 Ver los **cobros hechos con los Points** desde el punto de venta (y los que el cajero ingresó a mano) y las **diferencias con Mercado Pago** que encuentra la conciliación diaria. Está en *Finanzas → Cobros Mercado Pago*; también se abre con **Ver cobros y conciliación** en [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index). Solo para el administrador de la empresa y solo con base Postgres.
@@ -33,5 +33,8 @@ Ver los **cobros hechos con los Points** desde el punto de venta (y los que el c
 - Un mismo pago de Mercado Pago concilia un solo cobro.
 - Si el cajero cargó el número de operación al ingresar el cobro a mano, el cruce es exacto.
 - PENDIENTE: no se verificó con una cuenta real de Mercado Pago (la búsqueda de pagos y si los cobros tipeados a mano en el Point aparecen en ella).
+
+## Ayuda en pantalla y soporte
+Arriba de la pantalla hay un desplegable **¿Necesitás ayuda?**: explica qué vamos a hacer, muestra una imagen y las preguntas frecuentes de esta pantalla. Desde ahí se abren las [Preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas) completas y **Contactar soporte** ([formulario](ayuda:pantalla/MercadoPagoAyuda.Contactar)), que manda tu mensaje a soporte junto con un diagnóstico (nunca contraseñas ni claves) y te da un número de caso.
 
 Ver también: [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index), [Punto de venta](ayuda:pantalla/Ventas.POS)

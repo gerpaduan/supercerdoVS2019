@@ -1,8 +1,8 @@
 # Mercado Pago Point por titular de facturación
 
-Estado al 2026-12-16: **etapas 1, 2, 3 y 4 hechas** (modelo de datos + conexión OAuth de la cuenta de cada titular; alta de
+Estado al 2026-12-18: **etapas 1, 2, 3, 4 y 5 hechas** (modelo de datos + conexión OAuth de la cuenta de cada titular; alta de
 Points con sucursal/caja de Mercado Pago, modo integrado y prueba de $1; cobro desde el POS, avisos de Mercado Pago,
-pantalla de cobros y conciliación diaria; asistente paso a paso). Pendiente: etapa 5 (ayuda y soporte). Nada publicado todavía. Plan aprobado y decisiones del
+pantalla de cobros y conciliación diaria; asistente paso a paso; ayuda en pantalla, preguntas frecuentes y contacto con soporte). Nada publicado todavía. Plan aprobado y decisiones del
 usuario: `docs/DECISIONS.md` "Mercado Pago Point por titular". API de Mercado Pago verificada (fuente de verdad de
 endpoints, campos y PENDIENTEs): [mercadopago-api-verificada.md](../06-datos-e-integraciones/mercadopago-api-verificada.md).
 
@@ -280,6 +280,25 @@ lo escriben; no hay columna propia).
 (`MpAsistente.OfrecerAlEntrar`); además, botón *Asistente paso a paso* arriba, *Asistente* por titular y en la pantalla de
 Points.
 
+## Piezas (etapa 5)
+
+| Pieza | Archivo |
+|---|---|
+| Textos | `WebCore/Recursos/Ayuda/mercadopago.es.json` (embebido con `WithCulture="false"`, ver DECISIONS 2026-12-18), leído por `WebCore/Services/MercadoPago/MpAyudaTextos.cs` (`IMpAyudaTextos`) |
+| Desplegable | `WebCore/Views/Shared/_MpAyuda.cshtml` (modelo `MpAyudaPanelVm`); imágenes en `WebCore/wwwroot/ayuda/media/MercadoPagoAsistente/paso-N.svg` |
+| Pantallas | `WebCore/Controllers/MercadoPagoAyudaController.cs` (`Preguntas`, `Contactar`, `Enviar`), `Views/MercadoPagoAyuda/Preguntas.cshtml` y `Contactar.cshtml` |
+| Soporte | `WebCore/Services/MercadoPago/MpSoporte.cs` (diagnóstico de lista blanca, número de caso, validación, armado del mail, `MpSoporteLimite`, `IMpSoporteMail` / `MpSoporteMailSmtp`) |
+| Configuración | `MercadoPago:SoporteEmail` en `appSettings` (`WebCore/App.config.example`), leída por `MercadoPagoSettings.SoporteEmail` |
+| Tests | `WebCore.Tests/MercadoPagoAyudaSoporteTests.cs` |
+
+## Ayuda y soporte (etapa 5)
+
+- **Desplegable "¿Necesitás ayuda?"** arriba de *Cobros con tarjeta*, *Points*, *Cobros con Mercado Pago* y cada paso del asistente (claves de contexto: `asistente-1` a `asistente-8`, `cobros-tarjeta`, `points`, `cobros`). Muestra "qué vamos a hacer", la ayuda, la imagen y las preguntas del contexto; `{titular}` en los textos se reemplaza por el nombre. Un contexto que no está en el JSON no dibuja nada. Todo el texto sale codificado (no se interpreta HTML).
+- **Preguntas frecuentes** (`GET /MercadoPagoAyuda/Preguntas?desde=<contexto>`): cualquier usuario logueado; las del contexto de origen van primero y abiertas. `desde` solo se acepta si es una clave conocida (si no, "otra").
+- **Contactar soporte** (`GET /MercadoPagoAyuda/Contactar`, `POST /MercadoPagoAyuda/Enviar`): solo admin, antiforgery. Valida el mensaje (10 a 2000 letras, sin caracteres de control), limita a 3 pedidos cada 10 min por empresa y manda un mail a `MercadoPago:SoporteEmail` (Reply-To = mail del usuario). Sin casilla válida o sin SMTP no manda nada y lo dice. Al enviar queda un número de caso `MP-AAAAMMDD-XXXXX` (sin tabla: vive en el mail, la pantalla y el log).
+- **Diagnóstico = lista blanca** (`MpSoporteDiagnostico.Lineas()`): versión (fecha de compilación), empresa y usuario, pantalla, titular, estado de la cuenta, si es real o de prueba, si permite renovar, cuándo vence la conexión, fecha del último error, paso del asistente, Points (cargados / vinculados / listos / probados), PCs con Point, si el servidor está configurado y qué variables faltan (solo nombres), cobros de 7 días por estado. **Nunca** tokens, `ultimoerror`, nombre o número de la cuenta de MP ni ids de aparatos. Si la base falla al armarlo, se manda lo básico (pedir ayuda no queda trabado por lo mismo que se reporta).
+- **Pruebas locales**: `IMpSoporteMail` se reemplaza en los tests (el SMTP del entorno local es real); sin `MercadoPago:SoporteEmail` en el `App.config` local no sale ningún mail.
+
 ## Pantalla "Cobros con Mercado Pago"
 
 `/MercadoPagoCobros` (admin; menú *Finanzas → Cobros Mercado Pago* y botón *Ver cobros y conciliación* en *Cobros con tarjeta*): cobros por fecha, sucursal y
@@ -309,4 +328,6 @@ Sin las variables, la pantalla dice qué falta (solo nombres) y el job no hace n
   [MercadoPagoCobros.Detalle](../11-manual-de-uso/pantallas/MercadoPagoCobros.Detalle.md),
   [Ventas.POS](../11-manual-de-uso/pantallas/Ventas.POS.md),
   [MercadoPagoPoints.Index](../11-manual-de-uso/pantallas/MercadoPagoPoints.Index.md),
-  [MercadoPagoPoints.Tienda](../11-manual-de-uso/pantallas/MercadoPagoPoints.Tienda.md).
+  [MercadoPagoPoints.Tienda](../11-manual-de-uso/pantallas/MercadoPagoPoints.Tienda.md),
+  [MercadoPagoAyuda.Preguntas](../11-manual-de-uso/pantallas/MercadoPagoAyuda.Preguntas.md),
+  [MercadoPagoAyuda.Contactar](../11-manual-de-uso/pantallas/MercadoPagoAyuda.Contactar.md).

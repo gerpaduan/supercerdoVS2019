@@ -22,6 +22,20 @@ namespace WebCore.Helpers
         public const string ApiBaseUrlOficial = "https://api.mercadopago.com";
         public const string AuthBaseUrlOficial = "https://auth.mercadopago.com";
 
+        // Casilla de soporte que recibe "Contactar soporte" (etapa 5). NO es secreto: va en App.config (appSettings
+        // "MercadoPago:SoporteEmail", como el resto de la configuracion comun de WebCore) y no en el entorno. Vacia o
+        // invalida = el formulario no manda nada y lo explica.
+        public const string ClaveSoporteEmail = "MercadoPago:SoporteEmail";
+
+        public static string SoporteEmail
+        {
+            get
+            {
+                string valor = (System.Configuration.ConfigurationManager.AppSettings[ClaveSoporteEmail] ?? "").Trim();
+                return Utilidades.SmtpMailHelper.IsValidEmail(valor) ? valor : "";
+            }
+        }
+
         public static string ClientId => Leer(VarClientId);
         public static string ClientSecret => Leer(VarClientSecret);
         public static string RedirectUri => Leer(VarRedirectUri);

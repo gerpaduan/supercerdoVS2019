@@ -46,6 +46,10 @@ builder.Services.AddHttpClient(WebCore.Services.MercadoPago.MercadoPagoOAuthClie
     cliente => cliente.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<WebCore.Services.MercadoPago.IMercadoPagoOAuthClient, WebCore.Services.MercadoPago.MercadoPagoOAuthClient>();
 builder.Services.AddSingleton<WebCore.Services.MercadoPago.IMpAvisoAdmins, WebCore.Services.MercadoPago.MpAvisoAdminsMail>();
+// Ayuda y soporte de Cobros con tarjeta (etapa 5): textos del JSON embebido, mail a soporte y limite de pedidos por empresa.
+builder.Services.AddSingleton<WebCore.Services.MercadoPago.IMpAyudaTextos, WebCore.Services.MercadoPago.MpAyudaTextos>();
+builder.Services.AddSingleton<WebCore.Services.MercadoPago.IMpSoporteMail, WebCore.Services.MercadoPago.MpSoporteMailSmtp>();
+builder.Services.AddSingleton<WebCore.Services.MercadoPago.MpSoporteLimite>();
 builder.Services.AddSingleton<WebCore.Services.MercadoPago.IMercadoPagoPointApi, WebCore.Services.MercadoPago.MercadoPagoPointApi>();
 // Etapa 3 (cobro desde el POS): servicio de cobro por empresa, creador de la venta y procesador en segundo plano
 // (avisos de Mercado Pago, consulta de respaldo y conciliacion diaria).

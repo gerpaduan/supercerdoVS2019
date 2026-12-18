@@ -3,7 +3,7 @@ titulo: Mapa de configuraciones de la plataforma
 rol: superadmin
 modulo: Referencia
 orden: 1
-revisada: 2026-11-27
+revisada: 2026-12-18
 ---
 # Mapa de configuraciones de la plataforma
 
@@ -28,6 +28,7 @@ Lo que se configura **a nivel de plataforma o servidor** (no por empresa). Para 
 | `Security:PasswordResetTokenMinutes` | 60 | Vigencia de los enlaces de recuperación de contraseña y de desbloqueo. |
 | `Security:TrustedProxies` | vacío | IPs/redes de proxies de confianza **además** de loopback y redes privadas. Hace falta solo si el proxy (Caddy, IIS+ARR, balanceador) está en una IP pública distinta de la app. Si está mal, el freno por IP ve la IP del proxy para todos. **Al cambiar de servidor, revisarlo.** |
 | `Movimientos:ReplicaEntreBases` | `true` con SQL Server, `false` con Postgres | [Movimientos](ayuda:pantalla/Movimientos.Editar): `true` = esta base replica sus movimientos con otra (Servidor SM ↔ San Lorenzo) y el botón **Eliminar** queda deshabilitado, porque la copia en la otra base no se borra sola. Poner `false` cuando se unifiquen las bases. |
+| `MercadoPago:SoporteEmail` | vacío | Casilla que recibe **Contactar soporte** de [Cobros con tarjeta](ayuda:pantalla/MercadoPagoAyuda.Contactar) (mensaje del administrador + diagnóstico sin claves ni tokens). Vacía o inválida: el formulario avisa que falta configurarla y no manda nada. Necesita el correo saliente (`SmtpHost` / `SmtpFromEmail`) configurado. No es un secreto. Las credenciales de Mercado Pago, en cambio, **no** van acá: viven en variables de entorno del servidor (ver la doc de operación). |
 | `ExistenciaCarga:MaxConcurrentes` | 2 | [Existencia por sucursales](ayuda:pantalla/Stock.ExistenciaPorSucursales): cálculos de stock simultáneos a partir de los cuales las **actualizaciones automáticas** se postergan ("servidor ocupado"). **0** pospone todas las automáticas (sirve para probar el aviso). El botón **Buscar** nunca se bloquea. Rango 0–50. |
 | `ExistenciaCarga:UmbralLatenciaMs` | 5000 | Si el último cálculo de existencia tardó más que esto (milisegundos), el servidor se considera cargado y las automáticas esperan. Rango 500–120000. Normal: ~1000 ms. |
 | `ExistenciaCarga:ReintentoSegundos` | 120 | Cada cuántos segundos reintenta una automática postergada, y cuánto dura la espera tras un cálculo lento (pasada esa espera deja entrar **una** prueba cuya duración reemplaza a la anterior). Rango 10–3600. |

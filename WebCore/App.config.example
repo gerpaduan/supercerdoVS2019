@@ -25,6 +25,9 @@
          "CarniSys" a proposito, ese mail lo firma la plataforma, no una empresa puntual. Los mails
          de comprobantes SI llevan nombre por empresa via SmtpMailHelper.BuildTenantFromName. -->
     <add key="SmtpFromName" value="CarniSys" />
+    <!-- Casilla de soporte que recibe "Contactar soporte" de Cobros con tarjeta (Mercado Pago Point, etapa 5).
+         Vacia = el formulario no manda nada y avisa que falta configurarla. Requiere el SMTP de arriba. -->
+    <add key="MercadoPago:SoporteEmail" value="" />
     <!-- Postgres es la base oficial y unica de la plataforma (2026-09-05, ver docs/DECISIONS.md).
          SQL Server queda solo como legado -- el switch (WebCore/Infrastructure/NegocioFactory.cs)
          se mantiene por compatibilidad, pero el default real es "Postgres". -->

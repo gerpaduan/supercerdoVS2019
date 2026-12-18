@@ -6,7 +6,7 @@ modulo: Facturación
 orden: 12
 alias: MercadoPagoAsistente.Avanzar
 permiso: Admin de la empresa
-revisada: 2026-12-16
+revisada: 2026-12-18
 ---
 ## Para qué sirve
 Guía, una pantalla por paso, para que un titular de facturación cobre con **Mercado Pago Point**: al terminar, cuando en el [punto de venta](ayuda:pantalla/Ventas.POS) elegís *Débito*, *Crédito* o *QR*, el monto va solo al Point. Se abre desde [el paso 1](ayuda:pantalla/MercadoPagoAsistente.Index) o con el botón **Asistente** del titular. Solo para el administrador de la empresa.
@@ -38,5 +38,8 @@ Si salís y volvés, el asistente **sigue en el paso que falta**, mirando cómo 
 - Los mensajes de cada botón (por ejemplo *El Point no está vinculado…* o *Ese Point no está disponible*) son los mismos que en [Points](ayuda:pantalla/MercadoPagoPoints.Index) y en [Dispositivos seguros](ayuda:pantalla/DispositivosSeguros.Index).
 
 *PENDIENTE: no probado con una cuenta y un Point reales de Mercado Pago.*
+
+## Ayuda en pantalla y soporte
+Arriba de la pantalla hay un desplegable **¿Necesitás ayuda?**: explica qué vamos a hacer, muestra una imagen y las preguntas frecuentes de esta pantalla. Desde ahí se abren las [Preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas) completas y **Contactar soporte** ([formulario](ayuda:pantalla/MercadoPagoAyuda.Contactar)), que manda tu mensaje a soporte junto con un diagnóstico (nunca contraseñas ni claves) y te da un número de caso.
 
 Ver también: [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index), [Points de Mercado Pago](ayuda:pantalla/MercadoPagoPoints.Index), [Cobros con Mercado Pago](ayuda:pantalla/MercadoPagoCobros.Index)

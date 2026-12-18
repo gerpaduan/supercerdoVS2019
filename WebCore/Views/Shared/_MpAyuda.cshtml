@@ -1,0 +1,60 @@
+@model WebCore.Models.MpAyudaPanelVm
+@inject WebCore.Services.MercadoPago.IMpAyudaTextos Textos
+@using WebCore.Services.MercadoPago
+@* Desplegable "¿Necesitás ayuda?" de las pantallas de Cobros con tarjeta (Mercado Pago Point, etapa 5, 2026-12-18).
+   Muestra "que vamos a hacer", la ayuda, la imagen y las preguntas del contexto (Recursos/Ayuda/mercadopago.es.json, via
+   IMpAyudaTextos). Uso: @await Html.PartialAsync("_MpAyuda", new MpAyudaPanelVm { Clave = "points", Titular = ..., IdTitular = ... }).
+   Sin contexto en el JSON no dibuja nada. Todo el texto sale codificado (nada se interpreta como HTML). Solo se usa en
+   pantallas de administrador (por eso muestra "Contactar soporte" sin mirar el rol). *@
+@{
+    var contexto = Textos.Contexto(Model.Clave);
+    var preguntas = Textos.PreguntasDe(Model.Clave);
+}
+@if (contexto != null)
+{
+    <details class="mp-ayuda mb-3">
+        <summary>¿Necesitás ayuda? <span class="text-muted">· @MpAyudaTextos.Rellenar(contexto.Titulo, Model.Titular)</span></summary>
+        <div class="mp-ayuda-cuerpo">
+            @if (!string.IsNullOrWhiteSpace(contexto.QueVamosAHacer))
+            {
+                <p class="mb-1"><strong>Qué vamos a hacer:</strong> @MpAyudaTextos.Rellenar(contexto.QueVamosAHacer, Model.Titular)</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(contexto.Imagen))
+            {
+                <img class="mp-ayuda-imagen" src="~/ayuda/media/@contexto.Imagen" alt="Ilustración de ayuda: @contexto.Titulo" loading="lazy" onerror="this.remove()" />
+            }
+            @foreach (var parrafo in contexto.Ayuda)
+            {
+                <p class="mb-1">@MpAyudaTextos.Rellenar(parrafo, Model.Titular)</p>
+            }
+            @if (preguntas.Count > 0)
+            {
+                <div class="fw-semibold mt-2 mb-1">Preguntas frecuentes</div>
+                @foreach (var p in preguntas)
+                {
+                    <details class="mp-ayuda-pregunta">
+                        <summary>@p.Pregunta</summary>
+                        @foreach (var parrafo in p.Respuesta)
+                        {
+                            <p class="mb-1">@MpAyudaTextos.Rellenar(parrafo, Model.Titular)</p>
+                        }
+                    </details>
+                }
+            }
+            <div class="mt-2 d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary btn-sm" asp-controller="MercadoPagoAyuda" asp-action="Preguntas" asp-route-desde="@Model.Clave">Ver todas las preguntas frecuentes</a>
+                <a class="btn btn-outline-secondary btn-sm" asp-controller="MercadoPagoAyuda" asp-action="Contactar" asp-route-desde="@Model.Clave" asp-route-idTitular="@Model.IdTitular">Contactar soporte</a>
+            </div>
+        </div>
+    </details>
+    <style>
+        .mp-ayuda { border: 1px solid #dee2e6; border-radius: .4rem; background: #f8f9fa; font-size: .85rem; }
+        .mp-ayuda > summary { cursor: pointer; padding: .4rem .7rem; font-weight: 600; font-size: .85rem; }
+        .mp-ayuda-cuerpo { padding: .2rem .8rem .7rem; }
+        .mp-ayuda-imagen { display: block; max-width: 100%; max-height: 180px; margin: .3rem 0 .5rem; border: 1px solid #dee2e6; border-radius: .3rem; background: #fff; }
+        .mp-ayuda-pregunta { border-top: 1px solid #e5e7eb; padding: .25rem 0; }
+        .mp-ayuda-pregunta > summary { cursor: pointer; font-size: .83rem; }
+        .mp-ayuda-pregunta p { padding-left: .9rem; color: #495057; }
+        .mp-ayuda .btn { font-size: .78rem; padding: .23rem .5rem; }
+    </style>
+}
