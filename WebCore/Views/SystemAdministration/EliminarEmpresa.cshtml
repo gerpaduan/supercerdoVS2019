@@ -1,0 +1,220 @@
+@model WebCore.Models.SystemAdministrationEliminarEmpresaVm
+@{
+    ViewData["Title"] = "Eliminar empresa";
+    // Borrado completo de una empresa (2026-12-18, ver docs/03-modulos/administracion-sistema.md "Borrado de
+    // empresas"). Doble validacion: escribir el CUIT o la razon social + la contraseña del superadministrador.
+    bool sePuede = Model.Motivos.Count == 0;
+    string nombre = string.IsNullOrWhiteSpace(Model.NombreFantasia) ? Model.RazonSocial : Model.NombreFantasia;
+    var culturaAr = System.Globalization.CultureInfo.GetCultureInfo("es-AR");
+}
+
+<div class="sysadmin-eliminar-page">
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+    <div>
+        <h4 class="mb-1">Eliminar empresa</h4>
+        <p class="text-muted mb-0">Se borra la empresa y <strong>todos</strong> sus datos. No se puede deshacer.</p>
+    </div>
+    <a class="btn btn-outline-secondary mt-3 mt-md-0" href="@Url.Action("Empresas", "SystemAdministration")">Volver a Empresas</a>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center">
+            <h5 class="mb-0 mr-2">@nombre</h5>
+            <span class="badge @(Model.Activa ? "badge-success" : "badge-secondary") mr-1">@(Model.Activa ? "Activa" : "Inactiva")</span>
+            @if (Model.EsDemo)
+            {
+                <span class="badge badge-warning">Demo</span>
+            }
+        </div>
+        <div class="text-muted mt-1">Razón social: @Model.RazonSocial · CUIT @Model.Cuit · Id @Model.IdEmpresa</div>
+        <div class="mt-2">
+            @if (Model.EsDemo)
+            {
+                <span>Es una <strong>empresa demo</strong>: solo facturó en homologación, se puede eliminar directo.</span>
+            }
+            else
+            {
+                <span>Es una <strong>empresa real</strong>: tiene que estar desactivada y hay que bajar la copia de sus datos antes de eliminarla.</span>
+            }
+        </div>
+    </div>
+</div>
+
+@if (Model.Motivos.Count > 0)
+{
+    <div class="alert alert-warning">
+        <strong>Todavía no se puede eliminar:</strong>
+        <ul class="mb-0 mt-1">
+            @foreach (var motivo in Model.Motivos)
+            {
+                <li>@motivo</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (!Model.EsDemo)
+{
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <h6 class="mb-1">Copia de los datos</h6>
+            <p class="text-muted mb-2">
+                Baja un archivo .zip con todos los datos de la empresa (comprobantes, ventas, clientes...) para guardarlo.
+                No incluye contraseñas ni tokens, pero sí datos personales: guardalo en un lugar seguro.
+                La copia habilita el borrado durante @Model.HorasValidezCopia horas.
+            </p>
+            <div class="mb-2">
+                Última copia:
+                @if (Model.UltimaCopiaUtc.HasValue)
+                {
+                    <strong>@Model.UltimaCopiaUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong>
+                }
+                else
+                {
+                    <strong>nunca</strong>
+                }
+            </div>
+            <form method="post" action="@Url.Action("DescargarCopiaEmpresa", "SystemAdministration")" class="d-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.IdEmpresa" />
+                <button type="submit" class="btn btn-outline-primary"><i class="fas fa-download mr-1"></i>Bajar copia</button>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body p-0">
+        <div class="px-3 pt-3 pb-2">
+            <h6 class="mb-0">Qué se va a borrar</h6>
+            <small class="text-muted">@Model.TotalFilas.ToString("N0", culturaAr) filas en @Model.Filas.Count tablas.</small>
+        </div>
+        <div class="table-responsive sysadmin-eliminar-tabla">
+            <table class="table table-sm table-bordered mb-0">
+                <thead>
+                    <tr><th>Tabla</th><th class="text-right">Filas</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in Model.Filas)
+                    {
+                        <tr><td>@f.Tabla</td><td class="text-right">@f.Filas.ToString("N0", culturaAr)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-danger">
+    <div class="card-body">
+        <h6 class="text-danger mb-2">Confirmar el borrado</h6>
+        @if (!string.IsNullOrEmpty(Model.Error))
+        {
+            <div class="alert alert-danger" id="errorEliminar" data-segundos="@Model.SegundosBloqueo">@Model.Error</div>
+        }
+        <form method="post" action="@Url.Action("ConfirmarEliminarEmpresa", "SystemAdministration")" autocomplete="off" id="formEliminar">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.IdEmpresa" />
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="confirmacion">Escribí el CUIT o la razón social de la empresa</label>
+                    <input type="text" class="form-control" id="confirmacion" name="confirmacion" placeholder="@Model.Cuit" @(sePuede ? "" : "disabled") />
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="clave">Tu contraseña</label>
+                    <input type="password" class="form-control" id="clave" name="clave" autocomplete="current-password" @(sePuede ? "" : "disabled") />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-danger" id="btnEliminar" @(sePuede ? "" : "disabled")>
+                <i class="fas fa-trash-alt mr-1"></i>Eliminar empresa y todos sus datos
+            </button>
+        </form>
+    </div>
+</div>
+</div>
+
+<style>
+    .sysadmin-eliminar-page {
+        font-size: .9rem;
+    }
+
+    .sysadmin-eliminar-page .card-body {
+        padding: .82rem 1rem;
+    }
+
+    .sysadmin-eliminar-page .form-control,
+    .sysadmin-eliminar-page .btn {
+        font-size: .87rem !important;
+        min-height: 2.3rem !important;
+        padding: .32rem .58rem !important;
+        border-radius: .55rem;
+    }
+
+    .sysadmin-eliminar-page label {
+        font-size: .8rem;
+    }
+
+    .sysadmin-eliminar-page .alert,
+    .sysadmin-eliminar-page .small,
+    .sysadmin-eliminar-page small,
+    .sysadmin-eliminar-page .text-muted {
+        font-size: .8rem !important;
+    }
+
+    .sysadmin-eliminar-page h5 {
+        font-size: 1.05rem;
+    }
+
+    .sysadmin-eliminar-page h6 {
+        font-size: .92rem;
+        font-weight: 600;
+    }
+
+    .sysadmin-eliminar-tabla {
+        max-height: 18rem;
+        overflow-y: auto;
+    }
+
+    .sysadmin-eliminar-page .table {
+        font-size: .82rem;
+    }
+
+    .sysadmin-eliminar-page .table th,
+    .sysadmin-eliminar-page .table td {
+        padding: .3rem .5rem;
+        line-height: 1.15;
+    }
+
+    .sysadmin-eliminar-page .table thead th {
+        font-size: .72rem !important;
+    }
+</style>
+
+@section Scripts {
+<script>
+    (function () {
+        // Ultimo aviso antes de mandar: el borrado no tiene vuelta atras.
+        $("#formEliminar").on("submit", function (e) {
+            if (!window.confirm("¿Eliminar definitivamente esta empresa y todos sus datos? No se puede deshacer.")) {
+                e.preventDefault();
+            }
+        });
+
+        // Bloqueo por demasiados intentos: deshabilita el boton hasta que pase el tiempo.
+        var $error = $("#errorEliminar");
+        var segundos = parseInt($error.attr("data-segundos") || "0", 10);
+        if (segundos > 0) {
+            var $btn = $("#btnEliminar").prop("disabled", true);
+            var timer = setInterval(function () {
+                segundos -= 1;
+                if (segundos <= 0) {
+                    clearInterval(timer);
+                    $btn.prop("disabled", false);
+                    $error.text("Ya podés volver a intentar.");
+                }
+            }, 1000);
+        }
+    })();
+</script>
+}

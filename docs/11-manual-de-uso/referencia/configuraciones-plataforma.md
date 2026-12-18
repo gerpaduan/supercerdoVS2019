@@ -26,6 +26,8 @@ Lo que se configura **a nivel de plataforma o servidor** (no por empresa). Para 
 |---|---|---|
 | `Security:AccountLockoutMaxAttempts` | 7 | Intentos fallidos por usuario antes del bloqueo. |
 | `Security:LoginMaxAttempts` / `LoginWindowMinutes` / `LoginLockoutMinutes` | 7 / 10 / 15 | Freno por IP (en dispositivos no autorizados): intentos, ventana y minutos de bloqueo. |
+| `SystemAdministration:BorradoEmpresaHorasValidezCopia` | 24 | Horas que la copia bajada en [Eliminar empresa](ayuda:pantalla/SystemAdministration.EliminarEmpresa) habilita el borrado de una empresa real (1 a 720). |
+| `Security:BorradoEmpresaStepUpMaxAttempts` / `...WindowMinutes` / `...LockoutMinutes` | 5 / 5 / 5 | Contraseñas equivocadas al confirmar [Eliminar empresa](ayuda:pantalla/SystemAdministration.EliminarEmpresa): intentos, ventana y minutos de bloqueo (por sesión). |
 | `Security:PasswordResetTokenMinutes` | 60 | Vigencia de los enlaces de recuperación de contraseña y de desbloqueo. |
 | `Security:TrustedProxies` | vacío | IPs/redes de proxies de confianza **además** de loopback y redes privadas. Hace falta solo si el proxy (Caddy, IIS+ARR, balanceador) está en una IP pública distinta de la app. Si está mal, el freno por IP ve la IP del proxy para todos. **Al cambiar de servidor, revisarlo.** |
 | `Movimientos:ReplicaEntreBases` | `true` con SQL Server, `false` con Postgres | [Movimientos](ayuda:pantalla/Movimientos.Editar): `true` = esta base replica sus movimientos con otra (Servidor SM ↔ San Lorenzo) y el botón **Eliminar** queda deshabilitado, porque la copia en la otra base no se borra sola. Poner `false` cuando se unifiquen las bases. |

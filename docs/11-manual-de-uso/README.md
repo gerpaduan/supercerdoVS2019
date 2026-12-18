@@ -20,7 +20,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 
 **Regla**: toda vista o comportamiento nuevo/modificado actualiza su `.md` y, si hay una configuracion nueva, `referencia/configuraciones.md`, en el mismo commit. Lo no verificado contra el codigo se marca `PENDIENTE`; si la doc contradice al codigo, manda el codigo. Control: `powershell -File scripts\check-ayuda.ps1`.
 
-## Cobertura (82 de 113 pantallas)
+## Cobertura (83 de 114 pantallas)
 
 ## Manual del usuario
 
@@ -130,6 +130,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 |---|---|---|---|---|
 | conceptos | Titular compartido entre empresas (mismo CUIT en varias empresas) | Administración de la plataforma | `conceptos/titular-compartido-entre-empresas.md` | 2026-10-12 |
 | pantallas | Alta rápida de empresa | Administración de la plataforma | `pantallas/SystemAdministration.AltaRapidaEmpresa.md` | 2026-12-18 |
+| pantallas | Eliminar empresa | Administración de la plataforma | `pantallas/SystemAdministration.EliminarEmpresa.md` | 2026-12-18 |
 | pantallas | Empresas (administración del sistema) | Administración de la plataforma | `pantallas/SystemAdministration.Empresas.md` | 2026-12-18 |
 | pantallas | Nueva / Modificar empresa | Administración de la plataforma | `pantallas/SystemAdministration.EditarEmpresa.md` | 2026-12-18 |
 | pantallas | Nuevo / Modificar usuario (administración del sistema) | Administración de la plataforma | `pantallas/SystemAdministration.EditarUsuario.md` | 2026-10-03 |

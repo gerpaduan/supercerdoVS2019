@@ -196,4 +196,34 @@ namespace WebCore.Models
         public SystemAdministrationSucursalEditVm Sucursal { get; set; } = new SystemAdministrationSucursalEditVm { Activa = true };
         public SystemAdministrationUsuarioEditVm Usuario { get; set; } = new SystemAdministrationUsuarioEditVm { Activo = true, Admin = true };
     }
+    // Pantalla "Eliminar empresa" (2026-12-18, ver docs/03-modulos/administracion-sistema.md "Borrado de
+    // empresas"): datos de la empresa, vista previa de lo que se borra y motivos que lo impiden.
+    public class SystemAdministrationEliminarEmpresaVm
+    {
+        public int IdEmpresa { get; set; }
+        public string RazonSocial { get; set; } = "";
+        public string NombreFantasia { get; set; } = "";
+        public string Cuit { get; set; } = "";
+        public bool EsDemo { get; set; }
+        public bool Activa { get; set; }
+        public DateTime? UltimaCopiaUtc { get; set; }
+        public int HorasValidezCopia { get; set; }
+
+        // Filas por tabla que se borrarian (solo tablas con alguna fila) y el total.
+        public List<SystemAdministrationFilasTablaVm> Filas { get; set; } = new List<SystemAdministrationFilasTablaVm>();
+        public long TotalFilas { get; set; }
+
+        // Vacio = se puede borrar.
+        public List<string> Motivos { get; set; } = new List<string>();
+
+        // Error del ultimo intento de confirmar (confirmacion, clave o regla de la base).
+        public string Error { get; set; }
+        public int SegundosBloqueo { get; set; }
+    }
+
+    public class SystemAdministrationFilasTablaVm
+    {
+        public string Tabla { get; set; } = "";
+        public long Filas { get; set; }
+    }
 }

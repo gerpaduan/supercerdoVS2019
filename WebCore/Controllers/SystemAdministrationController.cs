@@ -7,6 +7,7 @@
 // OnActionExecuting para todo el controller; aca se puebla accion por accion donde se necesita
 // (EditarEmpresa/GuardarEmpresa/AltaRapidaEmpresa/GuardarAltaRapidaEmpresa), mismo resultado.
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -376,6 +377,218 @@ namespace WebCore.Controllers
                 .ToList();
 
             return Json(items);
+        }
+
+        // ------------------------------------------------------------------ Eliminar empresa
+        // Borrado completo de una empresa (2026-12-18, ver docs/03-modulos/administracion-sistema.md "Borrado
+        // de empresas"). Solo superadministrador (gate de OnActionExecuting) y solo Postgres. Doble validacion:
+        // escribir el CUIT o la razon social + la contraseña del propio superadministrador. Una demo se borra
+        // directo; una real tiene que estar desactivada y con copia bajada en las ultimas horas configuradas.
+        // Las reglas duras las vuelve a verificar la funcion empresa_borrar de la base.
+
+        private const string MensajeBorradoSoloPostgres = "Eliminar empresas solo funciona con la base Postgres.";
+
+        [HttpGet]
+        public IActionResult EliminarEmpresa(int id)
+        {
+            var datos = WebCore.Infrastructure.NegocioFactory.CrearBorradoEmpresa();
+            if (datos == null)
+                return VolverAEmpresas("warning", MensajeBorradoSoloPostgres);
+
+            var model = ArmarEliminarEmpresa(datos, id);
+            if (model == null)
+                return VolverAEmpresas("error", "No se encontro la empresa seleccionada.");
+
+            ViewBag.Title = "Eliminar empresa";
+            return View(model);
+        }
+
+        // Baja la copia completa (.zip) y la registra: eso habilita el borrado de una empresa real. POST con
+        // antiforgery porque deja registro (cambia estado).
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult DescargarCopiaEmpresa(int id)
+        {
+            var datos = WebCore.Infrastructure.NegocioFactory.CrearBorradoEmpresa();
+            if (datos == null)
+                return VolverAEmpresas("warning", MensajeBorradoSoloPostgres);
+
+            var empresa = id > 0 ? _repo.ObtenerEmpresa(id) : null;
+            if (empresa == null)
+                return VolverAEmpresas("error", "No se encontro la empresa seleccionada.");
+
+            long.TryParse(empresa.Cuit, out long cuit);
+            DateTime ahoraUtc = DateTime.UtcNow;
+            string rutaTemporal = System.IO.Path.GetTempFileName();
+            try
+            {
+                List<DatosPostgres.BorradoEmpresaPg.FilasTabla> copiadas;
+                using (var archivo = System.IO.File.Create(rutaTemporal))
+                    copiadas = BorradoEmpresaCopia.EscribirZip(datos, id, empresa.RazonSocialAfip, cuit, archivo, ahoraUtc);
+
+                // Recien con el zip completo se deja constancia de la copia.
+                var usuario = _sesion.UsuarioActual;
+                datos.RegistrarCopia(id, usuario.Id, usuario.User, copiadas);
+
+                // El archivo temporal se borra solo al terminar de mandarlo (DeleteOnClose).
+                var lectura = new System.IO.FileStream(rutaTemporal, System.IO.FileMode.Open, System.IO.FileAccess.Read,
+                    System.IO.FileShare.Read | System.IO.FileShare.Delete, 81920, System.IO.FileOptions.DeleteOnClose);
+                return File(lectura, "application/zip", BorradoEmpresaCopia.NombreArchivo(id, cuit, ahoraUtc));
+            }
+            catch (Exception ex)
+            {
+                // Se informa en pantalla con el motivo; el temporal a medio escribir no sirve.
+                TryBorrarArchivo(rutaTemporal);
+                TempData["AlertType"] = "error";
+                TempData["AlertTitle"] = "Eliminar empresa";
+                TempData["AlertMsg"] = "No se pudo armar la copia: " + ex.Message;
+                return RedirectToAction("EliminarEmpresa", new { id });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult ConfirmarEliminarEmpresa(int id, string confirmacion, string clave)
+        {
+            var datos = WebCore.Infrastructure.NegocioFactory.CrearBorradoEmpresa();
+            if (datos == null)
+                return VolverAEmpresas("warning", MensajeBorradoSoloPostgres);
+
+            var model = ArmarEliminarEmpresa(datos, id);
+            if (model == null)
+                return VolverAEmpresas("error", "No se encontro la empresa seleccionada.");
+            ViewBag.Title = "Eliminar empresa";
+
+            if (model.Motivos.Count > 0)
+            {
+                model.Error = "Todavía no se puede eliminar: revisá los motivos de arriba.";
+                return View("EliminarEmpresa", model);
+            }
+
+            // 1) Que escribio el nombre o el CUIT de ESTA empresa (evita borrar otra por un clic equivocado).
+            long.TryParse(model.Cuit, out long cuit);
+            if (!BorradoEmpresaReglas.ConfirmacionCoincide(confirmacion, cuit, model.RazonSocial))
+            {
+                model.Error = "Lo que escribiste no coincide con el CUIT ni con la razón social de la empresa.";
+                return View("EliminarEmpresa", model);
+            }
+
+            // 2) La contraseña del propio superadministrador, con limite de intentos por sesion.
+            string sessionId = ObtenerSessionIdEstable();
+            if (BorradoEmpresaStepUpRateLimiter.IsBlocked(sessionId, out var retryAfter))
+            {
+                model.Error = "Demasiados intentos. Esperá un momento antes de volver a probar.";
+                model.SegundosBloqueo = (int)Math.Ceiling(retryAfter.TotalSeconds);
+                return View("EliminarEmpresa", model);
+            }
+
+            var usuario = _sesion.UsuarioActual;
+            var validado = string.IsNullOrWhiteSpace(clave)
+                ? null
+                : WebCore.Infrastructure.NegocioFactory.CrearUsuario(_sesion.Empresa, _sesion.Parametros).ValidarUsuarioWeb(usuario.User, clave);
+            if (validado == null || validado.Id != usuario.Id)
+            {
+                var fallo = BorradoEmpresaStepUpRateLimiter.RegisterFailure(sessionId);
+                model.Error = fallo.SeBloqueo
+                    ? "Demasiados intentos. Esperá un momento antes de volver a probar."
+                    : fallo.ConAviso("La contraseña es incorrecta.");
+                model.SegundosBloqueo = fallo.SeBloqueo ? fallo.SegundosBloqueo : 0;
+                return View("EliminarEmpresa", model);
+            }
+            BorradoEmpresaStepUpRateLimiter.Reset(sessionId);
+
+            // 3) Borrado en una sola transaccion. Si la base rechaza (regla dura), no se borra nada y se muestra
+            //    el motivo que da la funcion.
+            List<DatosPostgres.BorradoEmpresaPg.FilasTabla> borradas;
+            try
+            {
+                borradas = datos.Borrar(id, usuario.Id, usuario.User, HorasValidezCopia());
+            }
+            catch (Npgsql.PostgresException ex)
+            {
+                model.Error = "La base no permitió eliminar la empresa: " + ex.MessageText;
+                return View("EliminarEmpresa", model);
+            }
+
+            long total = borradas.Sum(b => b.Filas);
+            return VolverAEmpresas("success",
+                "Se eliminó la empresa \"" + model.RazonSocial + "\" (" + total + " filas en " + borradas.Count + " tablas).");
+        }
+
+        // Arma la pantalla: datos, vista previa y motivos. null si la empresa no existe.
+        private SystemAdministrationEliminarEmpresaVm ArmarEliminarEmpresa(DatosPostgres.BorradoEmpresaPg datos, int id)
+        {
+            var empresa = id > 0 ? _repo.ObtenerEmpresa(id) : null;
+            if (empresa == null)
+                return null;
+
+            int horas = HorasValidezCopia();
+            DateTime? ultimaCopia = datos.UltimaCopiaUtc(id);
+            var filas = datos.ContarFilas(id)
+                .Select(f => new SystemAdministrationFilasTablaVm { Tabla = f.Tabla, Filas = f.Filas })
+                .ToList();
+
+            var estado = new BorradoEmpresaReglas.EstadoEmpresa
+            {
+                IdEmpresa = empresa.IdEmpresa,
+                EsDemo = empresa.EsDemo,
+                Activa = empresa.Activa,
+                EmpresaPropia = empresa.EmpresaPropia,
+                UltimaCopiaUtc = ultimaCopia
+            };
+
+            return new SystemAdministrationEliminarEmpresaVm
+            {
+                IdEmpresa = empresa.IdEmpresa,
+                RazonSocial = empresa.RazonSocialAfip ?? "",
+                NombreFantasia = empresa.NombreFantasia ?? "",
+                Cuit = empresa.Cuit ?? "",
+                EsDemo = empresa.EsDemo,
+                Activa = empresa.Activa,
+                UltimaCopiaUtc = ultimaCopia,
+                HorasValidezCopia = horas,
+                Filas = filas,
+                TotalFilas = filas.Sum(f => f.Filas),
+                Motivos = BorradoEmpresaReglas.MotivosBloqueo(estado, _sesion.UsuarioActual.IdEmpresa, DateTime.UtcNow, horas)
+            };
+        }
+
+        private static int HorasValidezCopia()
+        {
+            string valor = System.Configuration.ConfigurationManager.AppSettings["SystemAdministration:BorradoEmpresaHorasValidezCopia"];
+            return int.TryParse(valor, out int horas) && horas > 0 && horas <= 24 * 30
+                ? horas
+                : BorradoEmpresaReglas.HorasValidezCopiaPorDefecto;
+        }
+
+        private IActionResult VolverAEmpresas(string tipo, string mensaje)
+        {
+            TempData["AlertType"] = tipo;
+            TempData["AlertTitle"] = "Empresas";
+            TempData["AlertMsg"] = mensaje;
+            return RedirectToAction("Empresas");
+        }
+
+        private static void TryBorrarArchivo(string ruta)
+        {
+            try
+            {
+                if (System.IO.File.Exists(ruta)) System.IO.File.Delete(ruta);
+            }
+            catch (System.IO.IOException ex)
+            {
+                // No es grave (queda un temporal huerfano), pero se deja rastro.
+                System.Diagnostics.Trace.TraceWarning("No se pudo borrar el temporal de la copia de empresa " + ruta + ": " + ex.Message);
+            }
+        }
+
+        // Ver ComprasController.ObtenerSessionIdEstable: Session no manda la cookie hasta el primer write, y sin
+        // eso el limite de intentos por sesion nunca acumula.
+        private string ObtenerSessionIdEstable()
+        {
+            if (string.IsNullOrEmpty(Microsoft.AspNetCore.Http.SessionExtensions.GetString(HttpContext.Session, "_estable")))
+                Microsoft.AspNetCore.Http.SessionExtensions.SetString(HttpContext.Session, "_estable", "1");
+            return HttpContext.Session.Id;
         }
 
         private void ValidarSucursal(SystemAdministrationSucursalEditVm model, bool permitirEmpresaPendiente = false)

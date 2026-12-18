@@ -1,3 +1,11 @@
+## 2026-12-18 - Borrado de empresas (solo superadministrador)
+
+- **Que:** pantalla *Eliminar empresa* que borra una empresa con todos sus datos. Doble validacion (CUIT o razon social escrita + contraseña del superadmin), vista previa por tabla, todo en una transaccion y registro de quien borro. Demo: directo. Real: desactivada y con copia (.zip) bajada en las ultimas 24 h (configurable). Detalle en `docs/03-modulos/administracion-sistema.md` "Borrado de empresas"; manual en `pantallas/SystemAdministration.EliminarEmpresa.md`.
+- **Por que funciones SECURITY DEFINER en la base:** la base no tiene claves foraneas hacia `empresas` (no hay cascada) y tiene ~90 tablas con `idempresa`. Las funciones leen la lista del catalogo en cada llamada (una tabla nueva entra sola) y llevan adentro las reglas duras (empresa 0, propia, con superadmin, real activa o sin copia), asi ningun camino las saltea. **Descartado:** `GRANT DELETE` tabla por tabla al rol de superadmin (hoy tiene DELETE en 7 de 91; cada tabla nueva habria que acordarse de darle permiso) y la logica solo en C# (un script u otra sesion podria saltear las reglas).
+- **Descartado (diseño inicial de la otra sesion):** borrar tambien `certificados_arca_cuit` y los `.pfx` del disco con la regla de "CUIT no compartido". Se dejan: van por CUIT, pueden estar compartidos con otra empresa o titular, el disco vive en el volumen del contenedor y un certificado borrado no se recupera. Si hace falta se borran a mano.
+- **Demo vs real (pedido del usuario):** la demo no requiere desactivar ni copia porque solo facturo en homologacion (no hay comprobantes con validez fiscal que guardar). El plazo legal de guarda de la copia de una real lo define el contador (PENDIENTE).
+- **Riesgo aceptado:** `carnisys_user` hereda los privilegios de `carnisys_sysadmin_bypass` (es miembro), asi que tambien puede ejecutar las funciones; es la misma exposicion que ya tiene al poder hacer `SET ROLE carnisys_sysadmin_bypass`. La copia contiene datos personales (no contraseñas ni tokens): la guarda el superadmin.
+
 ## 2026-12-18 - Empresas demo para mostrar a clientes
 
 - **Problema:** para mostrarle el sistema a un cliente de otro rubro (verduleria, carniceria, kiosco) habia que crear una empresa a mano y cargarle productos uno por uno; una empresa de prueba era igual a una real (podia facturar en produccion de AFIP).

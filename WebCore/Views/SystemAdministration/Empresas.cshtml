@@ -77,6 +77,11 @@
                                     <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Index", "TitularesFiscales", new { idEmpresa = item.IdEmpresa })">
                                         Titulares
                                     </a>
+                                    @* Borrado completo (2026-12-18): la pantalla siguiente muestra que se borra y que lo
+                                       impide (empresa propia, empresa con la que estas conectado, empresa real activa...). *@
+                                    <a class="btn btn-sm btn-outline-danger" href="@Url.Action("EliminarEmpresa", "SystemAdministration", new { id = item.IdEmpresa })">
+                                        Eliminar
+                                    </a>
                                 </td>
                             </tr>
                         }

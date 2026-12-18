@@ -46,6 +46,13 @@ namespace WebCore.Infrastructure
             return new WebCore.Helpers.SystemAdministrationRepositoryPg(PgConnString);
         }
 
+        // Borrado completo de empresas (2026-12-18, ver docs/03-modulos/administracion-sistema.md "Borrado de
+        // empresas"): solo existe en Postgres (usa funciones de la base). null con SQL Server: la pantalla avisa.
+        public static DatosPostgres.BorradoEmpresaPg CrearBorradoEmpresa()
+        {
+            return UsarPostgres ? new DatosPostgres.BorradoEmpresaPg(PgConnString) : null;
+        }
+
         public static Negocio.CatalogoGlobalProducto CrearCatalogoGlobalProducto(IEmpresaContext empresa, IParametrosContext param = null)
         {
             if (!UsarPostgres) return new Negocio.CatalogoGlobalProducto(empresa, param);
