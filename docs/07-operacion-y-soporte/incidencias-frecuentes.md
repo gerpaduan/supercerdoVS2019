@@ -11,6 +11,11 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - Verificaciones
 - Resolucion
 
+## 2026-12-19 - Agentes: la descarga queda como «Sin confirmar NNN.crdownload» y no se puede abrir
+- **Sintoma**: en Utilidades → Instalar (balanza o impresión), en *Descargas* aparece «Sin confirmar 56996.crdownload» en vez de `CarniSys.PrintAgent.exe` / `Carnisys.Balanza.Agent.exe`, y no se puede ejecutar.
+- **Causa**: no es una descarga cortada. Chrome/Edge retienen un `.exe` sin firma digital y con pocas descargas hasta que el usuario elija conservarlo; el aviso queda en el ícono de descargas y pasa desapercibido. Cada versión nueva vuelve a empezar sin reputación. El servidor entrega bien el archivo (HTTPS, `application/vnd.microsoft.portable-executable`, tamaño completo; verificado con `curl -I`).
+- **Resolucion**: `Ctrl+J` → en el archivo, **Conservar** / **Descargar de todos modos**; después abrirlo (Windows puede pedir «Más información» → «Ejecutar de todas formas»). Desde 2026-12-19 la guía de `agente-instalador.js` lo explica y, si a los 20 s no aparece el agente, muestra el recuadro «¿No se abre?». Solución de fondo (firma de código, paga) descartada en `docs/DECISIONS.md` (2026-11-20).
+
 ## 2026-12-12 - Un cajero modificaba pagos ajenos; con la cuenta de producción no veía los suyos a cuentas reservadas
 - **Sintoma**: desde Cta. Cte. en el POS se podía modificar cualquier cobro; con la cuenta de producción, el cobro propio a un cliente reservado no se podía abrir.
 - **Causa**: la fila de `CtaCtePersona.cshtml` abre sin `desdePos=true` y `AddOrEditPagoPost` no controlaba nada en ese caso; además el pago y su movimiento se guardaban a nombre de la cuenta compartida y no del operador.

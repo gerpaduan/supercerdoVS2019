@@ -409,6 +409,13 @@ public class HomeController : Controller
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 
+    // Los dos avisos esperables al bajar un agente sin firma digital (navegador que retiene el .exe y SmartScreen al abrirlo),
+    // 2026-12-19. Va en la nota de cada tarjeta para quien usa «Descargar solo el archivo», que no pasa por la guia de
+    // agente-instalador.js.
+    private const string AvisosDescargaAgente =
+        "Si el navegador avisa que el archivo no se descarga con frecuencia (o en Descargas queda «Sin confirmar … .crdownload»), apretá Ctrl+J y elegí «Conservar» o «Descargar de todos modos». " +
+        "Si Windows muestra «Windows protegió su PC», tocá «Más información» y «Ejecutar de todas formas».";
+
     // Port de Web/Controllers/HomeController.cs Utilidades()/DescargarAgenteImpresion() --
     // pagina de descarga de agentes locales (balanza/impresion), 100% estatica (sin acceso a
     // base de datos). Server.MapPath (MVC5) -> IWebHostEnvironment.WebRootPath (Core), mismo
@@ -426,7 +433,7 @@ public class HomeController : Controller
                     "Lee la balanza desde la PC local y expone la API en 127.0.0.1 para POS y otras pantallas web.",
                     "Content/downloads/Carnisys.Balanza.Agent.exe",
                     "Carnisys.Balanza.Agent.exe",
-                    "Instalar: baja el archivo y te guía para abrirlo; se instala solo (sin permisos de administrador), busca la balanza y queda junto al reloj. Si ya lo tenés instalado, Actualizar lo hace el propio agente. Si Windows muestra «Windows protegió su PC», tocá «Más información» y «Ejecutar de todas formas»."),
+                    "Instalar: baja el archivo y te guía para abrirlo; se instala solo (sin permisos de administrador), busca la balanza y queda junto al reloj. Si ya lo tenés instalado, Actualizar lo hace el propio agente. " + AvisosDescargaAgente),
                 // Desde 2026-12-09 (agente 2.0.0) es un .exe que se instala solo, como el de balanza (antes un zip que corria desde
                 // donde se descomprimia). Lo genera scripts/publicar-agente-impresion.ps1.
                 BuildUtilityItem(
@@ -436,7 +443,7 @@ public class HomeController : Controller
                     "Imprime los tickets en la impresora térmica de esta PC, sin el cuadro de impresión del navegador.",
                     "Content/downloads/CarniSys.PrintAgent.exe",
                     "CarniSys.PrintAgent.exe",
-                    "Instalar: baja el archivo y te guía para abrirlo; se instala solo (sin permisos de administrador), conserva la impresora elegida y queda junto al reloj. Para actualizarlo se instala la versión nueva encima.")
+                    "Instalar: baja el archivo y te guía para abrirlo; se instala solo (sin permisos de administrador), conserva la impresora elegida y queda junto al reloj. Para actualizarlo se instala la versión nueva encima. " + AvisosDescargaAgente)
             },
             OtrasUtilidades = new System.Collections.Generic.List<UtilityItemVm>
             {
