@@ -43,6 +43,12 @@ namespace CarniSys.PrintAgent
         public static void Save(AgentConfig config)
         {
             Directory.CreateDirectory(BasePath);
+            // La ventana de configuracion y POST /config arman un AgentConfig solo con la impresora: se conservan los origenes
+            // permitidos que ya tenia el archivo (por ejemplo uno de red local agregado a mano).
+            if (config != null && config.Actualizacion == null)
+            {
+                config.Actualizacion = Load().Actualizacion;
+            }
             using (var stream = File.Create(ConfigPath))
             {
                 var serializer = new DataContractJsonSerializer(typeof(AgentConfig));
@@ -61,6 +67,13 @@ namespace CarniSys.PrintAgent
             if (config.TicketMm != 80)
             {
                 config.TicketMm = 58;
+            }
+
+            config.Actualizacion = config.Actualizacion ?? new ActualizacionConfig();
+            if (config.Actualizacion.OrigenesPermitidos == null || config.Actualizacion.OrigenesPermitidos.Count == 0)
+            {
+                config.Actualizacion.OrigenesPermitidos =
+                    new System.Collections.Generic.List<string>(CarniSys.Agentes.Comun.VerificacionAgentes.OrigenesPorDefecto);
             }
 
             return config;

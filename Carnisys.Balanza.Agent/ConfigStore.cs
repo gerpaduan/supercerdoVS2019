@@ -81,8 +81,8 @@ namespace Carnisys.Balanza.Agent
             return config;
         }
 
-        // Origenes por defecto desde los que se acepta actualizar el agente (ver Actualizador).
-        public static readonly string[] OrigenesActualizacionPorDefecto = { "https://carnisys.com", "https://www.carnisys.com" };
+        // Origenes por defecto desde los que se acepta actualizar el agente o instalar el de impresion: los comunes a los dos agentes.
+        public static readonly string[] OrigenesActualizacionPorDefecto = CarniSys.Agentes.Comun.VerificacionAgentes.OrigenesPorDefecto;
 
         public static ActualizacionConfig NormalizeActualizacion(ActualizacionConfig config)
         {

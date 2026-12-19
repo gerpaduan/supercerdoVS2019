@@ -10,6 +10,9 @@
 //  - agente viejo -> "Actualizar": si es actualizable le pide al agente (POST /actualizar) que se baje e instale solo la version publicada
 //                    (verifica la firma y solo acepta pedidos de los sitios autorizados en su config.json); si no, descarga guiada;
 //  - al dia       -> "Reinstalar" (misma guia que Instalar).
+// Instalar con ayuda del otro agente (2026-12-19): si el OTRO agente de la PC responde y declara en /status que sabe instalar este
+// (puedeInstalar, agentes 2.3.0+), se le pide POST /instalar-agente?agente=<clave>: lo baja, verifica la firma y lo instala sin
+// pasar por el navegador (sin el aviso de Chrome/Edge ni el de Windows). Si no hay ayudante o falla, sigue la descarga guiada.
 // window.CarnisysAgenteInstalador.obtener(clave) expone detectar() e instalar() para el asistente «Preparar esta PC»
 // (agentes-preparar-pc.js). Cada deteccion se anota en agentes-locales.js (la PC tiene ese agente).
 (function (window, document) {
@@ -24,6 +27,9 @@
     var AYUDA_DESCARGA_RETENIDA_MS = 20 * 1000;
     var INTERVALO_ACTUALIZACION_MS = 1000;
     var ESPERA_MAXIMA_ACTUALIZACION_MS = 120 * 1000;
+    // Instalar con ayuda del otro agente: bajar ~150 KB e instalar lleva segundos; el de balanza ademas busca la balanza en los
+    // puertos COM (hasta ~1 min con muchos puertos). Pasado este tiempo se sigue con la descarga guiada.
+    var ESPERA_MAXIMA_AYUDANTE_MS = 150 * 1000;
 
     var instancias = {};
     window.CarnisysAgenteInstalador = {
@@ -77,7 +83,8 @@
         var estado = { accion: 'instalar', agente: null, publicada: null };
         var tituloMayuscula = titulo.charAt(0).toUpperCase() + titulo.slice(1);
 
-        // Agente de esta PC: { version (null si es una version anterior sin ese dato), actualizacion } o null si no responde.
+        // Agente de esta PC: { version (null si es una version anterior sin ese dato), actualizacion, puedeInstalar (claves de los
+        // agentes que sabe instalar, 2.3.0+), instalacion (estado de esa instalacion) } o null si no responde.
         // Prueba las rutas en orden: el agente de impresion anterior a 2.0.0 solo tiene /health.
         function detectar() {
             var i = 0;
@@ -89,7 +96,12 @@
                     .then(function (j) {
                         if (!j || j.ok !== true) return probar();
                         if (window.CarnisysAgentesLocales && window.CarnisysAgentesLocales.anotar) window.CarnisysAgentesLocales.anotar([clave]);
-                        return { version: j.version || null, actualizacion: j.actualizacion || null };
+                        return {
+                            version: j.version || null,
+                            actualizacion: j.actualizacion || null,
+                            puedeInstalar: Array.isArray(j.puedeInstalar) ? j.puedeInstalar : [],
+                            instalacion: j.instalacion || null
+                        };
                     })
                     .catch(function () { return probar(); });
             }
@@ -242,6 +254,114 @@
             });
         }
 
+        // ---- Instalar con ayuda del otro agente (2026-12-19) ----
+
+        // Otro agente de esta PC que responde y sabe instalar este, o null. Se prueban en orden (hoy hay uno solo).
+        function buscarAyudante() {
+            var otras = Object.keys(instancias).filter(function (k) { return k !== clave; }).map(function (k) { return instancias[k]; });
+            var i = 0;
+            function probar() {
+                if (i >= otras.length) return Promise.resolve(null);
+                var otra = otras[i++];
+                return otra.detectar().then(function (agente) {
+                    return agente && agente.puedeInstalar.indexOf(clave) >= 0 ? otra : probar();
+                }, probar);
+            }
+            return probar();
+        }
+
+        // Instalar: primero con ayuda del otro agente; si no hay o falla, la descarga guiada. Resuelve con el agente detectado o null.
+        function instalarGuiado() {
+            return buscarAyudante().then(function (ayudante) {
+                if (!ayudante) return guiaDescarga();
+                return instalarConAyudante(ayudante).then(function (r) {
+                    if (r.agente) return r.agente;
+                    return guiaDescarga(r.motivo
+                        ? 'No se pudo instalar desde el ' + ayudante.titulo + ' (' + r.motivo.replace(/\.\s*$/, '') + '). Se instala con la descarga.'
+                        : null);
+                });
+            });
+        }
+
+        // Le pide al ayudante que baje e instale este agente y espera a que responda. Resuelve { agente } si quedo instalado o
+        // { motivo } para seguir con la descarga guiada (motivo null = el ayudante no acepto el pedido, por ejemplo un sitio de red
+        // local que no esta en su config.json: se sigue sin explicar).
+        function instalarConAyudante(ayudante) {
+            return window.fetch(ayudante.api + '/instalar-agente?agente=' + encodeURIComponent(clave), { method: 'POST' })
+                .then(function (r) { return r.status === 202; }, function () { return false; })
+                .then(function (aceptado) {
+                    if (!aceptado) return { motivo: null };
+                    return mostrarProgresoConAyudante(ayudante);
+                });
+        }
+
+        function mostrarProgresoConAyudante(ayudante) {
+            var inicio = Date.now();
+            var sondeo = null;
+            var resultado = null;
+
+            function terminar(r, icono, tituloFinal, texto) {
+                resultado = r;
+                if (sondeo !== null) window.clearInterval(sondeo);
+                sondeo = null;
+                if (!icono) { window.Swal.close(); return; }
+                window.Swal.update({ icon: icono, title: tituloFinal });
+                var p = document.getElementById('agenteAyudanteTexto');
+                if (p) p.textContent = texto;
+                var nota = document.getElementById('agenteAyudanteNota');
+                if (nota) nota.style.display = 'none';
+                window.Swal.hideLoading();
+            }
+
+            return window.Swal.fire({
+                title: 'Instalando el ' + titulo,
+                html: '<p id="agenteAyudanteTexto" class="mb-1 small">El ' + ayudante.titulo + ' lo está bajando de CarniSys. No hace falta descargar ni abrir nada.</p>' +
+                    '<p id="agenteAyudanteNota" class="mb-0 small text-muted">Puede aparecer unos segundos la ventana azul del instalador; se cierra sola.</p>',
+                showConfirmButton: true,
+                confirmButtonText: 'Cerrar',
+                // Mientras instala no se cierra (el cartel termina solo: instalado, error o tiempo agotado).
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                didOpen: function () {
+                    // showLoading cambia «Cerrar» por el indicador de carga hasta que termine (hideLoading).
+                    window.Swal.showLoading();
+
+                    sondeo = window.setInterval(function () {
+                        if (resultado) return;
+                        if (Date.now() - inicio > ESPERA_MAXIMA_AYUDANTE_MS) {
+                            terminar({ motivo: 'El ' + ayudante.titulo + ' tardó demasiado en instalarlo.' });
+                            return;
+                        }
+                        detectar().then(function (agente) {
+                            if (resultado) return;
+                            if (agente) {
+                                terminar({ agente: agente }, 'success', tituloMayuscula + ' instalado',
+                                    'Listo: el agente está funcionando' + (agente.version ? ' (versión ' + agente.version + ')' : '') + '.');
+                                refrescar();
+                                return;
+                            }
+                            return ayudante.detectar().then(function (otro) {
+                                if (resultado) return;
+                                var inst = otro && otro.instalacion;
+                                var texto = document.getElementById('agenteAyudanteTexto');
+                                if (inst && inst.agente === clave && inst.estado === 'error') {
+                                    terminar({ motivo: inst.mensaje || 'El ' + ayudante.titulo + ' no pudo instalarlo.' });
+                                } else if (inst && inst.agente === clave && inst.mensaje && texto) {
+                                    texto.textContent = inst.mensaje;
+                                }
+                            });
+                        });
+                    }, INTERVALO_ACTUALIZACION_MS);
+                },
+                willClose: function () {
+                    if (sondeo !== null) window.clearInterval(sondeo);
+                    sondeo = null;
+                }
+            }).then(function () {
+                return resultado || { motivo: 'El ' + ayudante.titulo + ' no terminó de instalarlo.' };
+            });
+        }
+
         // ---- Actualizar: lo hace el agente (solo los actualizables) ----
 
         function actualizarAutomatico() {
@@ -327,6 +447,7 @@
 
         btn.addEventListener('click', function () {
             if (estado.accion === 'actualizar') actualizarAutomatico();
+            else if (estado.accion === 'instalar') instalarGuiado();
             else guiaDescarga();
         });
         btn.disabled = true;
@@ -338,7 +459,12 @@
             detectar: detectar,
             refrescar: refrescar,
             // Instala (o actualiza si hay uno viejo) y resuelve con el agente detectado o null.
-            instalar: function () { return estado.accion === 'actualizar' ? actualizarAutomatico().then(refrescar) : guiaDescarga(); }
+            instalar: function () {
+                if (estado.accion === 'actualizar') return actualizarAutomatico().then(refrescar);
+                return estado.accion === 'instalar' ? instalarGuiado() : guiaDescarga();
+            },
+            // Para que el otro agente lo use de ayudante (buscarAyudante).
+            api: apiBase
         };
     }
 

@@ -8,7 +8,8 @@
     <LangVersion>latest</LangVersion>
     <!-- 2.0.0: instalador de un solo archivo, carpeta fija, instancia unica, /status, enlace carnisys-agentes y vigilante (2026-12-09). -->
     <!-- 2.2.0: identidad propia de la PC (clave CNG no exportable) y POST /identidad/firmar para dispositivos seguros (2026-12-16). -->
-    <Version>2.2.0</Version>
+    <!-- 2.3.0: se actualiza solo (POST /actualizar, con firma RSA) e instala el agente de balanza (POST /instalar-agente), 2026-12-19. -->
+    <Version>2.3.0</Version>
     <!-- Ícono del .exe (Descargas, Escritorio, Explorador). Sale del mismo dibujo que la bandeja:
          se regenera con Scripts\generar-icono-agente.ps1 -Agente impresion si cambia BrandUi.Dibujar. -->
     <ApplicationIcon>agente-impresion.ico</ApplicationIcon>
@@ -16,6 +17,9 @@
   <ItemGroup>
     <!-- Arranque compartido con el agente de balanza (enlace, vigilante, modo asegurar). -->
     <Compile Include="..\AgentesComun\ArranqueAgentes.cs" Link="AgentesComun\ArranqueAgentes.cs" />
+    <!-- Bajar e instalar agentes (actualizarse o instalar al de balanza) con firma RSA, compartido con el de balanza (2026-12-19). -->
+    <Compile Include="..\AgentesComun\VerificacionAgentes.cs" Link="AgentesComun\VerificacionAgentes.cs" />
+    <Compile Include="..\AgentesComun\InstalacionRemota.cs" Link="AgentesComun\InstalacionRemota.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System.Web.Extensions" />

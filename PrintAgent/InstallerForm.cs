@@ -44,9 +44,14 @@ namespace CarniSys.PrintAgent
         private Button _btnCerrar;
         private Button _btnRegistro;
         private bool _terminado;
+        // Instalacion pedida por un agente (--actualizacion: actualizarse, o instalarlo desde el de balanza): al terminar bien la
+        // ventana se cierra sola, sin esperar el clic en «Listo» (2026-12-19, igual que el instalador de balanza).
+        private readonly bool _automatica;
+        private const int CierreAutomaticoMs = 2500;
 
-        public InstallerForm()
+        public InstallerForm(bool automatica = false)
         {
+            _automatica = automatica;
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
             Text = "Instalar agente de impresión · CarniSys";
@@ -362,6 +367,12 @@ namespace CarniSys.PrintAgent
                 _btnCerrar.Enabled = true;
                 _btnRegistro.Visible = !ok;
                 AcceptButton = _btnCerrar;
+                if (ok && _automatica)
+                {
+                    var cierre = new System.Windows.Forms.Timer { Interval = CierreAutomaticoMs };
+                    cierre.Tick += (s, e) => { cierre.Stop(); cierre.Dispose(); Close(); };
+                    cierre.Start();
+                }
             }));
         }
 

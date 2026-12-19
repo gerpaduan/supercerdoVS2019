@@ -10,6 +10,7 @@ using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
+using CarniSys.Agentes.Comun;
 
 namespace CarniSys.PrintAgent
 {
@@ -202,11 +203,12 @@ namespace CarniSys.PrintAgent
                     body = new string(buffer, 0, read);
                 }
 
-                HandleRequest(stream, method, path.ToLowerInvariant(), body, origin);
+                string query = queryIndex >= 0 ? rawPath.Substring(queryIndex + 1) : string.Empty;
+                HandleRequest(stream, method, path.ToLowerInvariant(), query, body, origin);
             }
         }
 
-        private void HandleRequest(Stream stream, string method, string path, string body, string origin)
+        private void HandleRequest(Stream stream, string method, string path, string query, string body, string origin)
         {
             if (method == "OPTIONS")
             {
@@ -218,7 +220,37 @@ namespace CarniSys.PrintAgent
             // instalado y en que version. /health se mantiene igual porque lo usa ticket-print.js.
             if (path == "/status")
             {
-                WriteJson(stream, new { ok = true, app = "CarniSys.PrintAgent", version = AgentPaths.Version() });
+                WriteJson(stream, new
+                {
+                    ok = true,
+                    app = "CarniSys.PrintAgent",
+                    version = AgentPaths.Version(),
+                    // Desde 2.3.0 (2026-12-19), igual que el de balanza: estado de la actualizacion, agentes que puede instalar
+                    // (POST /instalar-agente) y estado de esa instalacion.
+                    actualizacion = InstalacionRemota.EstadoActualizacion(),
+                    puedeInstalar = InstalacionRemota.AgentesInstalables(),
+                    instalacion = InstalacionRemota.EstadoInstalacion()
+                });
+                return;
+            }
+
+            // La web pide actualizar (solo desde un Origin permitido en config.json; ver InstalacionRemota). Responde enseguida y
+            // sigue en segundo plano: la web consulta el avance en /status.
+            if (path == "/actualizar" && method == "POST")
+            {
+                string motivo;
+                bool aceptada = InstalacionRemota.IniciarActualizacion(origin, OrigenesPermitidos(), out motivo);
+                WriteJson(stream, new { ok = aceptada, mensaje = motivo, version = AgentPaths.Version() }, aceptada ? 202 : 403);
+                return;
+            }
+
+            // POST /instalar-agente?agente=balanza (2026-12-19): baja e instala el agente de balanza con las mismas reglas que
+            // /actualizar. Asi la PC pasa por el navegador (y sus avisos) una sola vez. Avance en /status -> instalacion.
+            if (path == "/instalar-agente" && method == "POST")
+            {
+                string motivo;
+                bool aceptada = InstalacionRemota.IniciarInstalacion(InstalacionRemota.AgenteDeQuery(query), origin, OrigenesPermitidos(), out motivo);
+                WriteJson(stream, new { ok = aceptada, mensaje = motivo, version = AgentPaths.Version() }, aceptada ? 202 : 403);
                 return;
             }
 
@@ -330,6 +362,13 @@ namespace CarniSys.PrintAgent
             WriteJson(stream, new { ok = false, message = "Operación no soportada." }, 404);
         }
 
+        // Sitios autorizados a pedir /actualizar e /instalar-agente (config.json -> actualizacion.origenesPermitidos).
+        private System.Collections.Generic.IEnumerable<string> OrigenesPermitidos()
+        {
+            var config = _getConfig();
+            return config != null && config.Actualizacion != null ? config.Actualizacion.OrigenesPermitidos : null;
+        }
+
         private T Deserialize<T>(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw))
@@ -346,7 +385,9 @@ namespace CarniSys.PrintAgent
 
             string statusText = statusCode == 200 ? "OK" :
                 statusCode == 404 ? "Not Found" :
-                statusCode == 400 ? "Bad Request" : "Internal Server Error";
+                statusCode == 400 ? "Bad Request" :
+                statusCode == 202 ? "Accepted" :
+                statusCode == 403 ? "Forbidden" : "Internal Server Error";
 
             string headers =
                 "HTTP/1.1 " + statusCode + " " + statusText + "\r\n" +

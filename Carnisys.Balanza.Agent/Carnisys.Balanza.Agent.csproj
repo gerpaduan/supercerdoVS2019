@@ -55,8 +55,13 @@
     <Compile Include="..\AgentesComun\ArranqueAgentes.cs">
       <Link>AgentesComun\ArranqueAgentes.cs</Link>
     </Compile>
-    <Compile Include="ActualizacionClave.cs" />
-    <Compile Include="Actualizador.cs" />
+    <!-- Bajar e instalar agentes (actualizarse o instalar al de impresion) con firma RSA, compartido con el de impresion (2026-12-19). -->
+    <Compile Include="..\AgentesComun\VerificacionAgentes.cs">
+      <Link>AgentesComun\VerificacionAgentes.cs</Link>
+    </Compile>
+    <Compile Include="..\AgentesComun\InstalacionRemota.cs">
+      <Link>AgentesComun\InstalacionRemota.cs</Link>
+    </Compile>
     <Compile Include="AgentApplicationContext.cs" />
     <Compile Include="AgentLog.cs" />
     <Compile Include="AgentPaths.cs" />

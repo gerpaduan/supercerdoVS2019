@@ -29,4 +29,10 @@
     <Compile Include="..\PrintAgent\IdentidadEquipo.cs" Link="PrintAgent\IdentidadEquipo.cs" />
   </ItemGroup>
 
+  <!-- Reglas con que los dos agentes aceptan bajar e instalar un .exe (firma, origen, version), 2026-12-19: logica pura del agente
+       (net472) compilada aca para probarla (VerificacionAgentesTests). -->
+  <ItemGroup>
+    <Compile Include="..\AgentesComun\VerificacionAgentes.cs" Link="AgentesComun\VerificacionAgentes.cs" />
+  </ItemGroup>
+
 </Project>

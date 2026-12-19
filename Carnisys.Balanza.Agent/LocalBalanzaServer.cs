@@ -6,6 +6,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
+using CarniSys.Agentes.Comun;
 
 namespace Carnisys.Balanza.Agent
 {
@@ -234,17 +235,30 @@ namespace Carnisys.Balanza.Agent
                     secuencia = lectura.Secuencia,
                     // Version del agente y estado de la actualizacion en curso: la web decide si ofrece Instalar o Actualizar.
                     version = AgentPaths.Version(),
-                    actualizacion = Actualizador.EstadoActual()
+                    actualizacion = InstalacionRemota.EstadoActualizacion(),
+                    // Desde 2.3.0 (2026-12-19): agentes que este puede instalar (POST /instalar-agente) y estado de esa instalacion.
+                    puedeInstalar = InstalacionRemota.AgentesInstalables(),
+                    instalacion = InstalacionRemota.EstadoInstalacion()
                 });
                 return;
             }
 
-            // La web pide actualizar (solo desde un Origin permitido en config.json; ver Actualizador). Responde enseguida y sigue
-            // en segundo plano: la web consulta el avance en /status.
+            // La web pide actualizar (solo desde un Origin permitido en config.json; ver InstalacionRemota). Responde enseguida y
+            // sigue en segundo plano: la web consulta el avance en /status.
             if (path == "/actualizar" && method == "POST")
             {
                 string motivo;
-                bool aceptada = Actualizador.Iniciar(origin, _getConfig(), out motivo);
+                bool aceptada = InstalacionRemota.IniciarActualizacion(origin, OrigenesPermitidos(), out motivo);
+                WriteJson(stream, new { ok = aceptada, mensaje = motivo, version = AgentPaths.Version() }, aceptada ? 202 : 403);
+                return;
+            }
+
+            // POST /instalar-agente?agente=impresion (2026-12-19): baja e instala el agente de impresion con las mismas reglas que
+            // /actualizar. Asi la PC pasa por el navegador (y sus avisos) una sola vez. Avance en /status -> instalacion.
+            if (path == "/instalar-agente" && method == "POST")
+            {
+                string motivo;
+                bool aceptada = InstalacionRemota.IniciarInstalacion(InstalacionRemota.AgenteDeQuery(query), origin, OrigenesPermitidos(), out motivo);
                 WriteJson(stream, new { ok = aceptada, mensaje = motivo, version = AgentPaths.Version() }, aceptada ? 202 : 403);
                 return;
             }
@@ -353,6 +367,13 @@ namespace Carnisys.Balanza.Agent
         }
 
         // Parametro "desde" de la query (entero >= 0); cualquier otra cosa se ignora y /peso responde como siempre.
+        // Sitios autorizados a pedir /actualizar e /instalar-agente (config.json -> actualizacion.origenesPermitidos).
+        private System.Collections.Generic.IEnumerable<string> OrigenesPermitidos()
+        {
+            var config = _getConfig();
+            return config != null && config.Actualizacion != null ? config.Actualizacion.OrigenesPermitidos : null;
+        }
+
         private static bool TryParseDesde(string query, out long desde)
         {
             desde = 0;

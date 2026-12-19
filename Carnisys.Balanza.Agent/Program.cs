@@ -25,6 +25,9 @@ namespace Carnisys.Balanza.Agent
             ArranqueAgentes.LogInfo = AgentLog.Info;
             ArranqueAgentes.LogWarn = AgentLog.Warn;
             ArranqueAgentes.LogError = (m, ex) => AgentLog.Error(m, ex);
+            // Actualizarse y bajar/instalar el agente de impresion (POST /actualizar y /instalar-agente, ver InstalacionRemota).
+            InstalacionRemota.Configurar(ArranqueAgentes.Balanza, typeof(Program).Assembly.GetName().Version,
+                "CarnisysBalanzaAgent/" + AgentPaths.Version());
 
             if (TieneArgumento(args, ArranqueAgentes.ArgAsegurar))
             {

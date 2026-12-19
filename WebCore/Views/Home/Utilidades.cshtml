@@ -105,12 +105,13 @@
     @* Agentes de esta PC (2026-12-09): una tarjeta con «Preparar esta PC» (asistente paso a paso, agentes-preparar-pc.js; tambien se abre
        solo con ?preparar=1 desde el aviso de agentes-locales.js) y una fila por agente con Instalar / Actualizar / Reinstalar segun lo
        que detecta agente-instalador.js en esta PC. Puertos y rutas: los del contrato de cada agente (balanza 5100 /status; impresion
-       18777 /status desde 2.0.0 y /health en las versiones anteriores). Ver docs/06-datos-e-integraciones/balanzas-e-impresoras.md. *@
+       18777 /status desde 2.0.0 y /health en las versiones anteriores). Desde 2026-12-19 (agentes 2.3.0) los dos se actualizan solos y
+       cada uno instala al otro (agente-instalador.js). Ver docs/06-datos-e-integraciones/balanzas-e-impresoras.md. *@
     @{
         var datosAgente = new System.Collections.Generic.Dictionary<string, (string Clave, string Titulo, string Api, string Rutas, string Manifiesto, bool Actualizable)>
         {
             ["agente-balanza"] = ("balanza", "agente de balanza", "http://127.0.0.1:5100", "/status", "~/Content/downloads/Carnisys.Balanza.Agent.json", true),
-            ["agente-impresion"] = ("impresion", "agente de impresión", "http://127.0.0.1:18777", "/status,/health", "~/Content/downloads/CarniSys.PrintAgent.json", false)
+            ["agente-impresion"] = ("impresion", "agente de impresión", "http://127.0.0.1:18777", "/status,/health", "~/Content/downloads/CarniSys.PrintAgent.json", true)
         };
     }
     <div class="card shadow-sm mb-4" id="agentesEstaPc">

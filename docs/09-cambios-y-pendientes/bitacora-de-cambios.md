@@ -1,5 +1,13 @@
 # Bitacora de cambios
 
+## 2026-12-19 - Agentes 2.3.0: el segundo agente lo instala el primero
+
+- **Cambio:** en Utilidades, **Instalar** un agente cuando el otro ya está en la PC (2.3.0) ya no descarga nada: el agente instalado lo baja, verifica la firma de CarniSys y lo instala, sin los avisos del navegador ni de Windows. El agente de impresión pasa a estar firmado (misma clave que el de balanza) y a actualizarse solo con **Actualizar**.
+- **Código común** de los dos agentes en `AgentesComun/` (verificación e instalación remota); `Scripts/firmar-agente.ps1` firma para los dos scripts de publicación.
+- **Sin cambios de base ni de configuración del sitio.** Falta publicar los dos .exe 2.3.0 (no se generaron en `downloads`). Los agentes de impresión 2.2.0 se pasan a mano una vez. En SM y SL sigue la descarga guiada (su origen no está autorizado por defecto).
+- **Verificado:** builds de los dos agentes; `WebCore.Tests` 900/900 (20 nuevos de verificación de firma y orígenes); tests JS 414/414; pruebas de punta a punta en modo prueba (detalle en `DECISIONS.md`).
+- **Archivos:** ver `DECISIONS.md` (2026-12-19, «Un agente instala al otro»).
+
 ## 2026-12-19 - POS sin conexión: pregunta si imprimir el ticket
 
 - **Cambio:** al terminar una venta sin conexión ya no se imprime el ticket directo: el aviso «Venta registrada» ofrece **2 Imprimir ticket** (o Enter) o **1 No imprimir** (o Esc). La venta se guarda igual en la PC y se sube sola al volver internet. Cancelar venta no cambia. `docs/DECISIONS.md` 2026-12-19.

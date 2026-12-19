@@ -10,7 +10,7 @@ namespace CarniSys.PrintAgent
     //  - desde su carpeta es el agente de bandeja, una sola instancia;
     //  - --asegurar (enlace carnisys-agentes:// y vigilante) levanta los agentes instalados que falten y termina.
     // Otros argumentos: --configure (abre la configuracion), --segundo-plano (si ya corre otro, sale en silencio),
-    // --sin-instalar (desarrollo: corre como agente desde donde esta).
+    // --sin-instalar (desarrollo: corre como agente desde donde esta), --actualizacion (instalador sin clics, lo usa InstalacionRemota).
     internal static class Program
     {
         [STAThread]
@@ -27,6 +27,9 @@ namespace CarniSys.PrintAgent
             ArranqueAgentes.LogInfo = AgentLog.Info;
             ArranqueAgentes.LogWarn = AgentLog.Warn;
             ArranqueAgentes.LogError = (m, ex) => AgentLog.Error(m, ex);
+            // Actualizarse y bajar/instalar el agente de balanza (POST /actualizar y /instalar-agente, ver InstalacionRemota).
+            InstalacionRemota.Configurar(ArranqueAgentes.Impresion, typeof(Program).Assembly.GetName().Version,
+                "CarniSysPrintAgent/" + AgentPaths.Version());
 
             if (ArranqueAgentes.TieneArgumento(args, ArranqueAgentes.ArgAsegurar))
             {
@@ -37,11 +40,14 @@ namespace CarniSys.PrintAgent
             bool abrirConfiguracion = ArranqueAgentes.TieneArgumento(args, "--configure") || ArranqueAgentes.TieneArgumento(args, "/configure");
             bool sinInstalar = ArranqueAgentes.TieneArgumento(args, "--sin-instalar");
             bool segundoPlano = ArranqueAgentes.TieneArgumento(args, ArranqueAgentes.ArgSegundoPlano);
+            // --actualizacion: lo ejecuta un agente tras bajar y verificar este .exe (actualizarse, o instalarlo desde el de balanza):
+            // se instala sin esperar clics y la ventana se cierra sola al terminar bien.
+            bool automatica = ArranqueAgentes.TieneArgumento(args, "--actualizacion");
 
             // Ejecutado desde Descargas/Escritorio (no desde la carpeta del agente): es el instalador de un solo archivo.
             if (!sinInstalar && !AgentPaths.EsCopiaInstalada())
             {
-                using (var instalador = new InstallerForm())
+                using (var instalador = new InstallerForm(automatica))
                 {
                     Application.Run(instalador);
                 }

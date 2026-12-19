@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Windows.Forms;
+using CarniSys.Agentes.Comun;
 
 namespace CarniSys.PrintAgent
 {
@@ -32,9 +33,13 @@ namespace CarniSys.PrintAgent
         private int _consultando;
         private int _ticks;
         private int _servidorFallosLogueados;
+        private bool _restosPendientes;
 
         public AgentApplicationContext(bool abrirConfiguracionAlInicio)
         {
+            // Borra el .exe que dejo una instalacion o actualizacion hecha por un agente (carpeta "actualizacion"); si el instalador
+            // sigue abierto se reintenta en cada tick.
+            _restosPendientes = !InstalacionRemota.LimpiarRestos(AgentPaths.Carpeta);
             _config = ConfigStore.Load();
 
             // Handle creado ya, para poder hacer BeginInvoke desde los hilos de fondo.
@@ -67,6 +72,7 @@ namespace CarniSys.PrintAgent
             _timer.Tick += (s, e) =>
             {
                 if (!_servidorActivo) IntentarIniciarServidor();
+                if (_restosPendientes) _restosPendientes = !InstalacionRemota.LimpiarRestos(AgentPaths.Carpeta);
                 if (++_ticks % TicksPorConsulta == 0) ConsultarWindowsEnFondo();
             };
             _timer.Start();

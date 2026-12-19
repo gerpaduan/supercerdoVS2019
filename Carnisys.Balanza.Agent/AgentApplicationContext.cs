@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Threading;
 using System.Windows.Forms;
+using CarniSys.Agentes.Comun;
 
 namespace Carnisys.Balanza.Agent
 {
@@ -31,7 +32,7 @@ namespace Carnisys.Balanza.Agent
         {
             _abrirConfiguracionAlInicio = abrirConfiguracionAlInicio;
             StartupRegistration.EnsureRegistered();
-            _restosPendientes = !Actualizador.LimpiarRestos();
+            _restosPendientes = !InstalacionRemota.LimpiarRestos(AgentPaths.Carpeta);
             _config = ConfigStore.Load();
             _reader = new BalanzaReaderService(_config);
             _reader.Start();
@@ -66,7 +67,7 @@ namespace Carnisys.Balanza.Agent
                 ActualizarIcono();
                 // Si el puerto estaba ocupado al arrancar (ej. el agente anterior todavia lo liberaba al actualizar) se reintenta.
                 if (!_servidorActivo) IntentarIniciarServidor();
-                if (_restosPendientes) _restosPendientes = !Actualizador.LimpiarRestos();
+                if (_restosPendientes) _restosPendientes = !InstalacionRemota.LimpiarRestos(AgentPaths.Carpeta);
             };
             _timerIcono.Start();
             ActualizarIcono();

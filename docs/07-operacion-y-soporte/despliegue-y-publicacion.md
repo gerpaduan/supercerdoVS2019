@@ -1457,6 +1457,16 @@ Ver `docs/DECISIONS.md` 2026-12-07 (f). El aviso al vendedor y la marca de peso 
 4. Rollback: ejecutar el .exe anterior (igual que el de balanza, con `cmd /c "git show <commit>:... > anterior.exe"`). Las versiones anteriores a 2.0.0 eran un zip: se descomprime y se ejecuta; queda fuera de la carpeta fija.
 - **PENDIENTE**: no se instaló en ninguna PC todavía (2026-12-09).
 
+## Agentes 2.3.0: un agente instala al otro y el de impresión se actualiza solo (2026-12-19)
+
+Ver `docs/DECISIONS.md` (2026-12-19, «Un agente instala al otro»). Orden:
+1. Publicar **los dos** agentes 2.3.0: `powershell -ExecutionPolicy Bypass -File Scripts\publicar-agente-balanza.ps1` y `powershell -ExecutionPolicy Bypass -File Scripts\publicar-agente-impresion.ps1`. Los dos firman con `Scripts\firmar-agente.ps1` (clave en `~/hosts/carnisys-balanza-firma.env`); si la firma no cierra con la clave pública del código, abortan. `git add -f` de los 4 archivos de `WebCore/wwwroot/Content/downloads` (`Carnisys.Balanza.Agent.{exe,json}`, `CarniSys.PrintAgent.{exe,json}`), commit, deploy normal de WebCore.
+2. En cada PC: **Utilidades → Actualizar** en el de balanza (2.0.0+ se actualiza solo). El de impresión 2.2.0 o anterior no tiene `/actualizar` (responde 404): su **Actualizar** cae en la descarga guiada **una sola vez**; desde 2.3.0 se actualiza solo. La web usa al otro agente solo en **Instalar** (cuando el agente no responde), no para actualizar uno viejo que sí responde.
+3. Verificar: `http://127.0.0.1:5100/status` y `http://127.0.0.1:18777/status` traen `"version":"2.3.0"` y `puedeInstalar`. En una PC sin el de impresión, **Instalar** muestra «Instalando el agente de impresión» sin descargar nada.
+4. Servidor SM y San Lorenzo: sus orígenes no están en la lista por defecto (`https://carnisys.com`, `https://www.carnisys.com`), así que ahí **Instalar** y **Actualizar** siguen con la descarga guiada salvo que se agregue el origen a `actualizacion.origenesPermitidos` del `config.json` de cada agente.
+5. Rollback: igual que cada agente (ejecutar el .exe anterior; el instalador conserva `config.json`). PENDIENTE: no se probó si el de impresión 2.2.0, que no conoce `actualizacion`, la borra del `config.json` al guardar la impresora (si pasa, al volver a 2.3.0 se usan los orígenes por defecto).
+- **PENDIENTE**: nada publicado todavía (2026-12-19). Probado solo en modo prueba en la PC de desarrollo (ver DECISIONS).
+
 ## Agente de impresión 2.2.0: identidad propia de la PC (dispositivo seguro, 2026-12-18)
 
 Ver `docs/DECISIONS.md` (2026-12-16, "Identidad propia de la PC en el agente de impresion"). Orden:

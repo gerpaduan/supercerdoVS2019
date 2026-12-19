@@ -433,9 +433,9 @@ public class HomeController : Controller
                     "Lee la balanza desde la PC local y expone la API en 127.0.0.1 para POS y otras pantallas web.",
                     "Content/downloads/Carnisys.Balanza.Agent.exe",
                     "Carnisys.Balanza.Agent.exe",
-                    "Instalar: baja el archivo y te guía para abrirlo; se instala solo (sin permisos de administrador), busca la balanza y queda junto al reloj. Si ya lo tenés instalado, Actualizar lo hace el propio agente. " + AvisosDescargaAgente),
+                    "Instalar: si en esta PC ya está el agente de impresión, él lo instala (sin descargar nada); si no, baja el archivo y te guía para abrirlo. Se instala solo (sin permisos de administrador), busca la balanza y queda junto al reloj. Si ya lo tenés instalado, Actualizar lo hace el propio agente. " + AvisosDescargaAgente),
                 // Desde 2026-12-09 (agente 2.0.0) es un .exe que se instala solo, como el de balanza (antes un zip que corria desde
-                // donde se descomprimia). Lo genera scripts/publicar-agente-impresion.ps1.
+                // donde se descomprimia). Lo genera scripts/publicar-agente-impresion.ps1 (firmado desde 2.3.0, 2026-12-19).
                 BuildUtilityItem(
                     "agente-impresion",
                     "Agente de impresión",
@@ -443,7 +443,7 @@ public class HomeController : Controller
                     "Imprime los tickets en la impresora térmica de esta PC, sin el cuadro de impresión del navegador.",
                     "Content/downloads/CarniSys.PrintAgent.exe",
                     "CarniSys.PrintAgent.exe",
-                    "Instalar: baja el archivo y te guía para abrirlo; se instala solo (sin permisos de administrador), conserva la impresora elegida y queda junto al reloj. Para actualizarlo se instala la versión nueva encima. " + AvisosDescargaAgente)
+                    "Instalar: si en esta PC ya está el agente de balanza, él lo instala (sin descargar nada); si no, baja el archivo y te guía para abrirlo. Se instala solo (sin permisos de administrador), conserva la impresora elegida y queda junto al reloj. Desde la versión 2.3.0, Actualizar lo hace el propio agente. " + AvisosDescargaAgente)
             },
             OtrasUtilidades = new System.Collections.Generic.List<UtilityItemVm>
             {
