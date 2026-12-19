@@ -5,7 +5,7 @@ rol: admin
 modulo: Stock
 orden: 3
 permiso: Stock.VerStock (PENDIENTE: en WebCore el chequeo está omitido, ver TODO en StockController.ExistenciaPorSucursales)
-revisada: 2026-11-20
+revisada: 2026-12-19
 ---
 ## Para qué sirve
 Ver el **stock actual de cada producto, una sucursal por grupo de columnas**, para comparar sucursales o ver una sola, saber qué falta (contra el **punto de stock**) y exportarlo.
@@ -13,7 +13,7 @@ Ver el **stock actual de cada producto, una sucursal por grupo de columnas**, pa
 ## Cómo se usa
 1. Al abrir la pantalla **busca sola** y la **autoactualización queda encendida** (botón **Auto**). No hace falta tocar nada para ver el stock.
 2. **Sucursales**: abrí la lista y tildá las que quieras ver (una, varias o todas). Al abrir viene tildada solo **tu sucursal**; siempre tiene que quedar al menos una. Si cambiás la selección después de buscar, aparece *Hay filtros sin aplicar*: tocá **Buscar**.
-3. La tabla tiene **Cód. | Producto | [Stock | Estado] por cada sucursal | [Stock | Estado] Total**. El **Total** aparece solo con 2 o más sucursales y suma las mostradas. Entre una sucursal y la siguiente hay una **doble línea** y un tinte distinto, para no confundirlas.
+3. La tabla tiene **Cód. | Producto | [Stock | Estado] por cada sucursal | [Stock | Estado] Total**. El **Total** aparece solo con 2 o más sucursales y suma las mostradas. Entre una sucursal y la siguiente hay una **doble línea** y un tinte distinto, para no confundirlas. Los productos van **intercalados**: una fila sí y una no lleva un fondo azul grisáceo muy suave, para seguir un producto con la vista hasta la última sucursal o el Total. El intercalado cuenta solo las filas que se ven, así que sigue parejo al ordenar o filtrar. La fila que tiene el mouse encima (o en la que estás escribiendo) se pinta de un azul más fuerte, con una barra azul a la izquierda del código.
 4. **Ordenar**: tocá un encabezado (Cód., Producto, Stock o Estado, de cada sucursal o del Total); tocarlo de nuevo invierte el orden. Cód. y Producto ordenan de menor a mayor; Stock empieza por el mayor; **Estado empieza por los faltantes** (primero los negativos, después los que más les falta). El orden se mantiene cuando la tabla se actualiza sola.
 5. **Producto o código**: el cuadro de búsqueda filtra al escribir lo que ya está en pantalla; con Enter o **Buscar** vuelve a consultar con ese texto.
 6. **Estado** (lista de la barra): *Todos los estados*, *Bien (OK)*, *Faltantes* (negativo, falta o justo en el punto) o *Punto de stock 0* (productos sin punto cargado). Con varias sucursales, un producto entra si **alguna** de las mostradas cumple.
@@ -32,6 +32,17 @@ El botón **Estado** de la barra muestra u oculta estas columnas.
 
 **Editar el punto de stock sin salir**: si tenés permiso para editar productos, en la barra aparece el interruptor **Editar puntos**. Viene **apagado** cada vez que abrís la pantalla (no se recuerda) y los lápices ✎ están ocultos, para no modificar un punto sin querer. Al encenderlo aparece un lápiz ✎ al lado de **pto**; al apagarlo vuelve a ocultarse (y se cierra el editor si estaba abierto). Sin permiso no hay interruptor ni lápiz. Con el lápiz a la vista, tocalo, escribí el número entero y apretá **Enter** (o *Guardar*); la pantalla actualiza el estado y los filtros sin volver a buscar. Es el mismo punto que se edita en Productos → *Ver stock por sucursales*.
 
+## Marcar filas (desde 2026-12-19)
+Para no perder de vista algunos productos mientras recorrés la tabla:
+- **Ctrl + clic** o **Alt + clic** en una fila la **marca en violeta**, con una barra violeta y un punto ● junto al código. Repetirlo sobre una fila marcada la desmarca. Se pueden marcar **varias**.
+- Un **clic sin Ctrl ni Alt** en cualquier fila **desmarca todas**. El doble clic para abrir el detalle también cuenta como clic, así que desmarca.
+- Mientras haya alguna marcada, el pie muestra **● N marcadas ×**: un clic ahí también desmarca todas.
+- Los clics sobre controles (la casilla *A pedir*, las sugerencias, el lápiz, el ⊞, el número sugerido del movimiento) hacen lo de siempre y **no tocan** las marcas.
+- Las marcas **siguen al producto**: se mantienen al ordenar, filtrar, tocar *Buscar* y en la autoactualización, mientras la pantalla esté abierta. Al cerrarla o recargarla se pierden. Si una búsqueda deja afuera un producto marcado, la marca vuelve cuando el producto reaparece.
+- Son **solo visuales**: no cambian filtros, orden, pedido ni exportaciones.
+- El botón violeta **?** arriba a la derecha de la tabla (encabezado de la columna del ⊞) abre un globo con este resumen. El globo flota encima de la tabla y se cierra con la ×, con Esc o con un clic afuera.
+- Funciona en la pantalla normal, en la ventana independiente, en la app instalada y en el panel de stock dentro de un movimiento. En pantallas táctiles (celular) no hay Ctrl ni Alt: no se puede marcar y el **?** no aparece.
+
 ## Filtros avanzados (cerrados hasta que los abras)
 El botón **Filtros** despliega el panel; si hay filtros activos con el panel cerrado, el botón muestra la cantidad (por ejemplo *Filtros (2)*). Todos se aplican con **Buscar**.
 - **Tipos**, **Proveedores** y **Marcas**: lista con buscador; podés tildar **uno o varios** de cada una. Dentro de una lista alcanza con que el producto coincida con **cualquiera** de los tildados; entre listas tiene que cumplir **todas** (tipo **y** proveedor **y** marca). Sin nada tildado = sin filtro ("Todos").
@@ -40,7 +51,7 @@ El botón **Filtros** despliega el panel; si hay filtros activos con el panel ce
 - **Con movimiento** (solo con Postgres): *Solo con al menos [X]*; deja únicamente los productos que **tuvieron movimiento desde la fecha del período hasta ahora** (o hasta la fecha *hasta*, si la agregaste). Medida a elegir: **Salidas (kg/un.)** = lo **vendido más lo que se usó en elaborados** (así un insumo que no se vende pero se gasta en elaborados cuenta como producto con movimiento) o **Días con venta** = en cuántos días distintos se vendió (solo ventas). Con varias sucursales cumple si **alguna** de las mostradas alcanza el mínimo. Sirve para sacar de la vista lo que hace tiempo no se mueve.
 
 ### Modo «stock del destino» (dentro de un movimiento)
-[Nuevo movimiento](ayuda:pantalla/Movimientos.Editar) abre esta misma pantalla como panel de stock de la sucursal **destino** (en un marco de la pantalla o en una ventana independiente). En ese modo: siempre compacta, **solo la sucursal destino**, sin *Ingresar pedido*, exportación, selector de sucursales ni el filtro *Con movimiento*; el **período** (con los atajos 1, 2, 3, 7 y 15 días y la fecha hasta) queda siempre a la vista y hay una columna **Sugerido** (ventas + uso en elaborados del período − stock). El **doble click** en una fila (y el click en el número sugerido) cargan el producto en el movimiento en vez de abrir el detalle, y los productos que el movimiento ya lleva se marcan. Detalle en la página del movimiento. En ese modo las columnas **Producto** y **Stock** van con letra más grande (la misma de las líneas del movimiento, sin cambiar el alto de las filas) y, dentro del movimiento, la tabla llega hasta el pie del panel (2026-11-04).
+[Nuevo movimiento](ayuda:pantalla/Movimientos.Editar) abre esta misma pantalla como panel de stock de la sucursal **destino** (en un marco de la pantalla o en una ventana independiente). En ese modo: siempre compacta, **solo la sucursal destino**, sin *Ingresar pedido*, exportación, selector de sucursales ni el filtro *Con movimiento*; el **período** (con los atajos 1, 2, 3, 7 y 15 días y la fecha hasta) queda siempre a la vista y hay una columna **Sugerido** (ventas + uso en elaborados del período − stock). El **doble click** en una fila (y el click en el número sugerido) cargan el producto en el movimiento en vez de abrir el detalle, y los productos que el movimiento ya lleva se resaltan en azul (no confundir con las [filas marcadas](#marcar-filas-desde-2026-12-19) en violeta). Detalle en la página del movimiento. En ese modo las columnas **Producto** y **Stock** van con letra más grande (la misma de las líneas del movimiento, sin cambiar el alto de las filas) y, dentro del movimiento, la tabla llega hasta el pie del panel (2026-11-04).
 
 ### Resumen de los filtros aplicados
 Con el panel **Filtros** cerrado, si hay filtros avanzados aplicados aparece **una línea bajo la barra** con un chip por cada uno: `Tipo: Cerdo, Vacuno`, `Proveedor: … +1`, `Marca: …` y `Movimiento ≥ 5 salidas · 28/09 al 05/10` (con las listas largas muestra los dos primeros y «+N»; el tooltip trae todo). Así no perdés de vista **por qué faltan productos**. No repite Sucursales, texto ni Estado (siempre están a la vista en la barra) y no ocupa lugar si no hay filtros ni cuando el panel está abierto.

@@ -492,11 +492,43 @@
             <span class="ex-estado-item text-muted" id="lblEstadoConsultaExistencia">Presioná Buscar para consultar stock.</span>
             <span class="ex-estado-item ex-estado-detalle text-muted" id="lblFechaMinimaExistencia"></span>
             <span class="ex-grow ex-estado-detalle"></span>
+            @* Filas marcadas con Ctrl/Alt + clic: solo aparece si hay alguna; un clic desmarca todas (existencia-sucursales.js). No lleva
+               "ex-estado-detalle": tambien se ve en el pie de una linea de la barra plegable. *@
+            <span class="ex-estado-item d-none" id="ctlMarcadasExistencia">
+                <button type="button" class="ex-marcadas-chip" id="btnDesmarcarExistencia" title="Desmarcar todas las filas marcadas">
+                    <span class="ex-mc-punto" aria-hidden="true">&#9679;</span><span id="lblMarcadasExistencia">0</span> marcadas<span class="ex-mc-x" aria-hidden="true">&times;</span>
+                </button>
+            </span>
             <span class="ex-estado-item ex-estado-detalle text-muted" id="lblPieExistencia"></span>
         </div>
 
         <div class="p-0 ex-tabla-wrap" id="contenedorTablaExistenciaSucursales">
             @Html.Partial("~/Views/Stock/_TablaExistenciaPorSucursales.cshtml", Model)
+        </div>
+
+        @* Globo de ayuda de las filas marcadas: lo abre el boton "?" del encabezado de la tabla y flota encima (no le quita altura a la
+           tabla). El enlace al manual solo va con el layout completo: la ventana independiente y el panel del movimiento no tienen el panel
+           de ayuda. *@
+        <div class="ex-pop-marcas" id="popAyudaMarcasExistencia" role="dialog" aria-labelledby="titAyudaMarcasExistencia" hidden>
+            <div class="ex-pop-marcas-tit">
+                <span id="titAyudaMarcasExistencia">Marcar filas</span>
+                <button type="button" class="ex-pop-marcas-cerrar" aria-label="Cerrar">&times;</button>
+            </div>
+            <dl>
+                <dt><kbd>Ctrl</kbd> + clic<br /><kbd>Alt</kbd> + clic</dt>
+                <dd>Marca la fila en violeta. Repetirlo la desmarca. Se pueden marcar varias.</dd>
+                <dt>Clic solo</dt>
+                <dd>Desmarca todas.</dd>
+                <dt><span class="ex-marcadas-chip" aria-hidden="true">&#9679; N marcadas <span class="ex-mc-x">&times;</span></span></dt>
+                <dd>En el pie: también desmarca todas.</dd>
+            </dl>
+            <div class="ex-pop-marcas-pie">
+                Las marcas son solo visuales: no cambian filtros, orden, pedido ni exportaciones.
+                @if (!popup)
+                {
+                    <button type="button" data-ayuda-abrir="pantalla">Más en la ayuda</button>
+                }
+            </div>
         </div>
     </div>
 </div>
@@ -673,9 +705,7 @@
     .existencia-compacto .ex-ped-hint .ex-pista, .existencia-compacto .ex-ped-hint .ex-chip-punto { padding: 0 .4rem; font-size: .7rem; line-height: .945rem; }
     .existencia-compacto .ex-h-lbl { display: none; }
     .existencia-compacto .ex-tp-eq { display: inline; margin-left: .3rem; }
-    /* La fila donde se esta tipeando se resalta de punta a punta: ayuda a seguir producto, stock y estado hasta la casilla. */
-    .existencia-sucursales-page .existencia-producto-row:focus-within > td { background-color: var(--ex-fila-activa, #e7eff9); }
-    html.dark-mode .existencia-sucursales-page { --ex-fila-activa: #2b394d; }
+    /* La fila donde se esta tipeando se resalta de punta a punta (ver "Intercalado por producto, fila activa y filas marcadas", mas abajo). */
     .existencia-compacto .ex-pedido-barra { margin-top: .35rem; padding: .35rem .5rem; }
     .existencia-compacto .ex-pedido-barra.ex-colapsada { padding-top: .25rem; padding-bottom: .25rem; }
 
@@ -805,12 +835,11 @@
     .ex-mov-bloque .ex-ctl-periodo .ex-lbl-fijo { margin: 0; white-space: nowrap; }
     .ex-mov-leyenda { flex: 1 1 14rem; min-width: 0; color: var(--ui-text-soft, #5f6772); }
     .ex-mov-recalculado { margin-left: .4rem; color: var(--ui-text-muted, #6c757d); white-space: nowrap; }
-    /* Fila elegible con doble click (carga el producto en el movimiento) y fila de un producto que ya va en el movimiento. */
+    /* Fila elegible con doble click (carga el producto en el movimiento). El fondo de la fila de un producto que ya va en el movimiento
+       (.ex-en-mov) se pinta en "Intercalado por producto, fila activa y filas marcadas", mas abajo. */
     .ex-modo-mov .existencia-producto-row { cursor: pointer; }
-    .ex-modo-mov .existencia-producto-row.ex-en-mov > td { background-color: var(--ex-fila-mov, #e7eff9); }
     .ex-en-mov-tag { margin-left: .35rem; font-size: .8em; font-weight: 600; color: var(--ui-primary, #2d5b8f); white-space: nowrap; }
     .ex-en-mov-tag.ex-revisar { color: #b7791f; }
-    html.dark-mode .ex-modo-mov { --ex-fila-mov: #2b394d; }
     .ex-sug-celda { white-space: nowrap; }
     .ex-sug-num { border: 1px dashed var(--ui-text-muted, #7a838d); border-radius: .9rem; background: transparent; padding: 0 .5rem; font: inherit; font-weight: 700; cursor: pointer; color: var(--ui-text, #212529); }
     .ex-sug-num:hover { border-color: var(--ui-primary, #2d5b8f); color: var(--ui-primary, #2d5b8f); }
@@ -902,6 +931,79 @@
     .tabla-existencia-sucursales td.ex-alt,
     .tabla-existencia-sucursales th.ex-alt { background-image: linear-gradient(rgba(128, 128, 128, .08), rgba(128, 128, 128, .08)); }
     .ex-grupo-total { font-weight: 600; }
+
+    /* ---------- Intercalado por producto, fila activa y filas marcadas (2026-12-19, docs/DECISIONS.md) ---------- */
+    /* Cada fila de producto pinta TODAS sus celdas con --ex-fila-bg (tambien Cod. y Producto, que son sticky y necesitan fondo opaco). El
+       valor lo decide la fila, de menor a mayor prioridad: base < intercalado < activa (mouse encima, la que se esta tipeando, la que ya va
+       en el movimiento) < marcada < marcada y activa. El tinte del intercalado es azul-gris y no gris, para que se combine con el gris de las
+       sucursales alternas (.ex-alt, que va como background-image encima) sin formar un tablero. */
+    .existencia-sucursales-page {
+        --ex-zebra: #e5ecf5; --ex-fila-activa: #d2e2f5; --ex-fila-activa-barra: var(--ui-primary, #2d5b8f);
+        --ex-marca: #e8dcfb; --ex-marca-activa: #dccaf8; --ex-marca-barra: #7048c4;
+    }
+    html.dark-mode .existencia-sucursales-page {
+        --ex-zebra: #1f2b3d; --ex-fila-activa: #2b3f5a; --ex-fila-activa-barra: #73a8ff;
+        --ex-marca: #3a2f58; --ex-marca-activa: #45386a; --ex-marca-barra: #b197fc;
+    }
+    .tabla-existencia-sucursales tbody > tr.existencia-producto-row { --ex-fila-bg: var(--ui-surface, #fff); }
+    /* El intercalado cuenta solo las filas de producto VISIBLES ("of ..."): las filas de detalle y las que oculta un filtro no rompen la
+       alternancia, y al ordenar o filtrar se recalcula solo, sin JS. Va dentro de ":where()" (no suma especificidad) para que la fila
+       activa y la marcada le ganen sin !important. */
+    .tabla-existencia-sucursales tbody > tr.existencia-producto-row:where(:nth-child(even of .existencia-producto-row:not(.d-none))) { --ex-fila-bg: var(--ex-zebra); }
+    .tabla-existencia-sucursales tbody > tr.existencia-producto-row > td { background-color: var(--ex-fila-bg); }
+    /* Fila activa: azul claramente mas fuerte que el intercalado. Con el mouse o tipeando lleva ademas una barra a la izquierda de Cod. */
+    .tabla-existencia-sucursales tbody > tr.existencia-producto-row:hover,
+    .tabla-existencia-sucursales tbody > tr.existencia-producto-row:focus-within,
+    .ex-modo-mov .tabla-existencia-sucursales tbody > tr.existencia-producto-row.ex-en-mov { --ex-fila-bg: var(--ex-fila-activa); }
+    .tabla-existencia-sucursales tbody > tr.existencia-producto-row:hover > td.ex-col-cod-cell,
+    .tabla-existencia-sucursales tbody > tr.existencia-producto-row:focus-within > td.ex-col-cod-cell { box-shadow: inset 3px 0 0 var(--ex-fila-activa-barra); }
+    /* Fila marcada (Ctrl o Alt + clic, existencia-sucursales.js): violeta, un color que la pantalla no usa para nada mas (azul = activa;
+       rojo, verde y ambar = estados). Barra mas ancha que la de la fila activa y un punto junto a Cod., para no depender solo del color.
+       Llevan el prefijo de la pagina para ganarle a la fila activa y a la del movimiento; marcada y activa a la vez se oscurece (sigue violeta). */
+    .existencia-sucursales-page .tabla-existencia-sucursales tbody > tr.existencia-producto-row.ex-marcada { --ex-fila-bg: var(--ex-marca); }
+    .existencia-sucursales-page .tabla-existencia-sucursales tbody > tr.existencia-producto-row.ex-marcada:hover,
+    .existencia-sucursales-page .tabla-existencia-sucursales tbody > tr.existencia-producto-row.ex-marcada:focus-within { --ex-fila-bg: var(--ex-marca-activa); }
+    .existencia-sucursales-page .tabla-existencia-sucursales tbody > tr.existencia-producto-row.ex-marcada > td.ex-col-cod-cell { box-shadow: inset 5px 0 0 var(--ex-marca-barra); }
+    /* El punto va absoluto en el borde derecho de Cod. (la celda es sticky, o sea posicionada): no cambia el ancho de la columna ni corre el codigo. */
+    .tabla-existencia-sucursales tr.ex-marcada > td.ex-col-cod-cell::after {
+        content: "\25CF"; position: absolute; right: 1px; top: 50%; transform: translateY(-50%); font-size: 7px; line-height: 1; color: var(--ex-marca-barra);
+    }
+    /* Boton "?" en la celda vacia del encabezado (columna del +): abre el globo que explica como marcar. En pantallas tactiles no hay Ctrl ni
+       Alt para marcar, asi que no se muestra. */
+    .tabla-existencia-sucursales.table thead th.existencia-col-toggle { text-align: center; padding-left: .25rem; padding-right: .25rem; }
+    .ex-btn-ayuda-marcas {
+        display: inline-block; width: 1.05rem; height: 1.05rem; padding: 0; border: 0; border-radius: 50%; vertical-align: middle; cursor: pointer;
+        background: var(--ex-marca-barra); color: #fff; font-size: .66rem; font-weight: 700; line-height: 1.05rem; text-transform: none; letter-spacing: 0;
+    }
+    .ex-btn-ayuda-marcas:hover, .ex-btn-ayuda-marcas[aria-expanded="true"] { box-shadow: 0 0 0 3px rgba(112, 72, 196, .28); }
+    @@media (hover: none) { .ex-btn-ayuda-marcas { display: none; } }
+    /* Globo de ayuda de las marcas: flota encima de la tabla (position: fixed), no le quita altura. Lo abre y ubica el JS. */
+    .ex-pop-marcas {
+        position: fixed; z-index: 2000; width: 18.5rem; border-radius: .6rem; font-size: .78rem; color: var(--ui-text, #212529);
+        background: var(--ui-surface, #fff); border: 1px solid var(--ex-marca-barra); box-shadow: 0 10px 28px rgba(15, 23, 42, .2);
+    }
+    .ex-pop-marcas-tit {
+        display: flex; justify-content: space-between; align-items: center; padding: .4rem .65rem .3rem; font-weight: 700;
+        color: var(--ex-marca-barra); border-bottom: 1px solid var(--ui-border, #dee2e6);
+    }
+    .ex-pop-marcas-cerrar { border: 0; background: transparent; padding: 0 .15rem; font-size: 1.05rem; line-height: 1; color: var(--ui-text-muted, #7a838d); cursor: pointer; }
+    .ex-pop-marcas dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem .65rem; margin: 0; padding: .45rem .65rem; }
+    .ex-pop-marcas dt { font-weight: 400; white-space: nowrap; }
+    .ex-pop-marcas dd { margin: 0; }
+    .ex-pop-marcas kbd {
+        padding: 0 .25rem; border: 1px solid var(--ui-border-strong, #ced4da); border-bottom-width: 2px; border-radius: .2rem; box-shadow: none;
+        background: var(--ui-surface-alt, #f6f7f9); color: inherit; font-size: .7rem; font-weight: 600;
+    }
+    .ex-pop-marcas-pie { padding: .3rem .65rem .45rem; border-top: 1px solid var(--ui-border, #dee2e6); color: var(--ui-text-muted, #6c757d); font-size: .72rem; }
+    .ex-pop-marcas-pie button { border: 0; background: transparent; padding: 0; font: inherit; color: var(--ui-primary, #2d5b8f); text-decoration: underline; cursor: pointer; }
+    /* Chip «● N marcadas ×» del pie: solo con alguna fila marcada; un clic desmarca todas. Va en la linea de estado que ya existe (no suma alto). */
+    .ex-marcadas-chip {
+        display: inline-flex; align-items: center; gap: .3rem; padding: 0 .45rem 0 .55rem; border: 1px solid var(--ex-marca-barra); border-radius: 1rem;
+        background: var(--ex-marca); color: var(--ui-text, #212529); font: inherit; font-weight: 600; line-height: 1.35; white-space: nowrap; cursor: pointer;
+    }
+    .ex-marcadas-chip:hover { background: var(--ex-marca-activa); }
+    .ex-marcadas-chip .ex-mc-punto, .ex-marcadas-chip .ex-mc-x { color: var(--ex-marca-barra); }
+    .ex-marcadas-chip .ex-mc-x { font-weight: 700; }
     /* Columna Stock en negrita (el "≈ N un." de al lado queda en peso normal). El Total ya es negrita. */
     .tabla-existencia-sucursales td.ex-col-stock { font-weight: 700; }
     .tabla-existencia-sucursales td.ex-col-stock .existencia-unidades { font-weight: 400; }

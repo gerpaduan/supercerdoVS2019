@@ -86,7 +86,11 @@ else
                     @* Precio e importe: ocultos hasta que el usuario enciende "Ver precios" (clase existencia-precios-on, ver la vista). *@
                     <th rowspan="2" class="ex-pedido-fin ex-col-precio" title="Precio de la última compra (por kg o unidad)">$ últ. compra</th>
                     <th rowspan="2" class="ex-pedido-fin ex-col-precio ex-sortable" data-sort-key="imp" title="Ordenar por el importe estimado">Importe est.</th>
-                    <th rowspan="2" class="existencia-col-toggle"></th>
+                    @* Celda de la columna del +: lleva el "?" que abre el globo de ayuda de las filas marcadas (existencia-sucursales.js). *@
+                    <th rowspan="2" class="existencia-col-toggle">
+                        <button type="button" class="ex-btn-ayuda-marcas" aria-expanded="false" aria-controls="popAyudaMarcasExistencia"
+                                title="Cómo marcar filas (Ctrl o Alt + clic)" aria-label="Cómo marcar filas">?</button>
+                    </th>
                     @* Relleno: absorbe el ancho que sobra para que ninguna otra columna se estire (todas quedan al ancho de su contenido). *@
                     <th rowspan="2" class="ex-col-relleno" aria-hidden="true"></th>
                 </tr>

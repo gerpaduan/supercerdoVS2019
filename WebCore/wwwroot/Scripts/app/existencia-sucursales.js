@@ -716,6 +716,7 @@
         aplicarFiltrosVisuales();
         vincularScrollDetalles();
         ajustarAltoTabla();
+        aplicarMarcas(); // las filas marcadas (Ctrl/Alt + clic) se conservan por id de producto al reemplazarse la tabla
         $page.trigger('existencia:tablaCargada'); // el pedido vuelve a poner las cantidades cargadas en la tabla nueva
     }
 
@@ -1436,6 +1437,95 @@
         toggleDetalleExistencia(target);
         ultimoToqueDetalle = { target: '', time: 0 };
     });
+
+    // ---------- Filas marcadas (Ctrl o Alt + clic; 2026-12-19, docs/DECISIONS.md) ----------
+    // Marca solo visual para seguir productos a ojo: Ctrl/Alt + clic en una fila la marca o la desmarca (varias a la vez); un clic sin
+    // Ctrl ni Alt en cualquier fila desmarca todas, igual que el chip «● N marcadas ×» del pie. Los clics sobre controles (casilla A pedir,
+    // pistas, lapiz, +, sugerido) hacen lo suyo y no tocan las marcas. Las marcas se guardan por id de producto y no en el DOM porque la
+    // tabla se reemplaza entera en cada Buscar y en la autoactualizacion: refrescarVistaTabla las vuelve a poner. Duran mientras la
+    // pantalla esta abierta (no se recuerdan entre visitas) y no cambian filtros, orden, pedido ni exportaciones. Colores en la vista.
+    var marcadas = {}; // data-id-corte -> true
+    var SELECTOR_CONTROLES_FILA = 'input, select, textarea, button, a, label, .ex-pista, .ex-chip-punto, .ex-sug-num, .ex-rs-grip';
+    var $ctlMarcadas = $('#ctlMarcadasExistencia');
+    var $lblMarcadas = $('#lblMarcadasExistencia');
+
+    function hayMarcadas() {
+        for (var id in marcadas) {
+            if (Object.prototype.hasOwnProperty.call(marcadas, id)) return true;
+        }
+        return false;
+    }
+
+    // Pone o saca la clase en las filas de la tabla actual y actualiza el chip del pie, que cuenta las marcadas que estan en la tabla
+    // (aunque un filtro de la barra las oculte). Una marcada que ya no vino en la busqueda sigue guardada y reaparece si vuelve.
+    function aplicarMarcas() {
+        var cantidad = 0;
+        $contenedor.find('tr.existencia-producto-row').each(function () {
+            var marcada = marcadas[this.getAttribute('data-id-corte')] === true;
+            this.classList.toggle('ex-marcada', marcada);
+            if (marcada) cantidad++;
+        });
+        $lblMarcadas.text(cantidad);
+        $ctlMarcadas.toggleClass('d-none', cantidad === 0);
+    }
+
+    function desmarcarTodas() {
+        marcadas = {};
+        aplicarMarcas();
+    }
+
+    $contenedor.on('click', 'tr.existencia-producto-row', function (e) {
+        if ($(e.target).closest(SELECTOR_CONTROLES_FILA).length) return;
+        if (e.ctrlKey || e.altKey) {
+            var id = this.getAttribute('data-id-corte');
+            if (!id) return;
+            e.preventDefault();
+            if (marcadas[id]) delete marcadas[id]; else marcadas[id] = true;
+            aplicarMarcas();
+        } else if (hayMarcadas()) {
+            desmarcarTodas();
+        }
+    });
+
+    $('#btnDesmarcarExistencia').on('click', desmarcarTodas);
+
+    // Globo de ayuda: lo abre el "?" del encabezado (la tabla se reemplaza, por eso el handler va delegado) y se ubica debajo de el con
+    // position: fixed, encima de la tabla. Se cierra con la ×, Esc, un clic afuera o si se desplaza algo (quedaria desubicado).
+    var $popMarcas = $('#popAyudaMarcasExistencia');
+
+    function cerrarAyudaMarcas() {
+        if ($popMarcas.prop('hidden')) return;
+        $popMarcas.prop('hidden', true);
+        $contenedor.find('.ex-btn-ayuda-marcas').attr('aria-expanded', 'false');
+        $(document).off('.exAyudaMarcas');
+        $(window).off('.exAyudaMarcas');
+        // El desplazamiento de la tabla no burbujea: se escucha en captura.
+        document.removeEventListener('scroll', cerrarAyudaMarcas, true);
+    }
+
+    function abrirAyudaMarcas(boton) {
+        $popMarcas.prop('hidden', false);
+        $(boton).attr('aria-expanded', 'true');
+        var r = boton.getBoundingClientRect();
+        var ancho = $popMarcas.outerWidth();
+        var izquierda = Math.max(8, Math.min(r.right - ancho, window.innerWidth - ancho - 8));
+        $popMarcas.css({ top: (r.bottom + 6) + 'px', left: izquierda + 'px' });
+
+        // mousedown (no click): el click que lo abrio ya paso y no lo cierra.
+        $(document).on('mousedown.exAyudaMarcas', function (e) {
+            if (!$(e.target).closest('#popAyudaMarcasExistencia, .ex-btn-ayuda-marcas').length) cerrarAyudaMarcas();
+        });
+        $(document).on('keydown.exAyudaMarcas', function (e) { if (e.key === 'Escape') cerrarAyudaMarcas(); });
+        $(window).on('resize.exAyudaMarcas', cerrarAyudaMarcas);
+        document.addEventListener('scroll', cerrarAyudaMarcas, true);
+    }
+
+    $contenedor.on('click', '.ex-btn-ayuda-marcas', function (e) {
+        e.stopPropagation();
+        if ($popMarcas.prop('hidden')) abrirAyudaMarcas(this); else cerrarAyudaMarcas();
+    });
+    // La × y "Más en la ayuda" (que abre el panel de ayuda por ayuda.js) cierran el globo.
+    $popMarcas.on('click', '.ex-pop-marcas-cerrar, [data-ayuda-abrir]', cerrarAyudaMarcas);
 
     $(window).on('resize', ajustarAltoTabla);
 
