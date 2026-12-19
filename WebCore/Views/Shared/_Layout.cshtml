@@ -1623,6 +1623,34 @@
                 });
             });
 
+            // Submenu desplegado en el menu expandido (2026-12-18): el sidebar tiene altura fija y scroll interno
+            // con la barra oculta, asi que un grupo que queda al final del menu se desplegaba "fuera de vista" sin
+            // ninguna pista. Al terminar de abrirse el grupo se desplaza el sidebar lo justo para ver su ultimo item.
+            // Se escucha "shown" (no "show"): durante la animacion de Bootstrap el alto todavia es el viejo y se
+            // mediria mal. Si el submenu es mas alto que el sidebar, se prioriza dejar visible el titulo del grupo
+            // (el scroll nunca pasa del trigger). No aplica al modo flyout: alli el submenu se acomoda solo.
+            var MARGEN_SCROLL_SUBMENU_PX = 8;
+            sidebar.querySelectorAll(".nav-item > .collapse").forEach(function (collapseEl) {
+                collapseEl.addEventListener("shown.bs.collapse", function () {
+                    if (enModoFlyout()) return;
+                    var items = collapseEl.querySelectorAll(".collapse-item");
+                    var ultimo = items[items.length - 1];
+                    var trigger = sidebar.querySelector('[data-bs-target="#' + collapseEl.id + '"]');
+                    if (!ultimo || !trigger) return;
+
+                    var rectSidebar = sidebar.getBoundingClientRect();
+                    var excedente = ultimo.getBoundingClientRect().bottom + MARGEN_SCROLL_SUBMENU_PX - rectSidebar.bottom;
+                    if (excedente <= 0) return; // ya se ve completo: no se mueve nada
+
+                    var maximoHastaTrigger = trigger.getBoundingClientRect().top - rectSidebar.top - MARGEN_SCROLL_SUBMENU_PX;
+                    var desplazamiento = Math.min(excedente, Math.max(0, maximoHastaTrigger));
+                    if (desplazamiento <= 0) return;
+
+                    var sinAnimacion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                    sidebar.scrollBy({ top: desplazamiento, behavior: sinAnimacion ? "auto" : "smooth" });
+                });
+            });
+
             // Cierra el/los flyout abiertos al tocar/clickear afuera de ellos (y de su propio
             // trigger, para no cerrarlo y reabrirlo en el mismo click). Solo aplica a los que
             // estan en modo flyout -- el accordion expandido de escritorio sigue con su
