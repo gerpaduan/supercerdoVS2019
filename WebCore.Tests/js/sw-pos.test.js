@@ -49,5 +49,6 @@ test('con la app detras de una ruta base (PathBase) respeta la base', () => {
 test('el carrito esta entre los archivos que se guardan para trabajar sin conexion', () => {
     const { ARCHIVOS } = cargarSw('/');
     assert.ok(ARCHIVOS.indexOf('/Scripts/app/pos-offline-carrito.js') >= 0);
+    assert.ok(ARCHIVOS.indexOf('/Scripts/app/pos-offline-pdf.js') >= 0);
     assert.ok(ARCHIVOS.indexOf('/pos-offline.html') >= 0);
 });

@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-19 - POS sin conexión: pregunta si imprimir el ticket
+
+- **Cambio:** al terminar una venta sin conexión ya no se imprime el ticket directo: el aviso «Venta registrada» ofrece **2 Imprimir ticket** (o Enter) o **1 No imprimir** (o Esc). La venta se guarda igual en la PC y se sube sola al volver internet. Cancelar venta no cambia. `docs/DECISIONS.md` 2026-12-19.
+- **También:** tercera opción **3 PDF** (el comprobante de la venta en otra pestaña) y botones **Imprimir** y **PDF** en cada venta de la lista «Ventas sin conexión en esta PC». Archivo nuevo `pos-offline-pdf.js`.
+- **Sin cambios de base ni de configuración.** Las PCs preparadas toman el cambio solas (la huella de archivos renueva el service worker). Falta publicar en VPS luden y en SM.
+- **Archivos:** `WebCore/wwwroot/Scripts/app/pos-offline-app.js`; manual `Ventas.POS.md`; `ventas-y-pos.md`.
+
 ## 2026-12-18 - Dispositivo seguro: identidad propia de la PC con el agente de impresion 2.2.0
 
 - **Cambio:** el agente de impresion 2.2.0 identifica la PC con una llave propia (firma un desafio del servidor) en vez del codigo de procesador, que se repetia entre PCs iguales. El menu de usuario *Numero de serie* pasa a **Autorizar esta PC** (estado + enviar la solicitud a los administradores; sin agente ofrece descargarlo). El login deja de aceptar codigos de navegador o de PC pegados en el campo oculto. `docs/DECISIONS.md` 2026-12-16.

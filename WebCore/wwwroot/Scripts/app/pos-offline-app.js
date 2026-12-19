@@ -2,7 +2,7 @@
  * POS sin conexion: logica de la pagina pos-offline.html (2026-11-26). Flujo:
  *   datos guardados y vigentes? -> quien vende (contraseña o PIN) -> caja (la que informo el servidor, o apertura sin conexion)
  *   -> venta (codigo / F10 / balanza, Consumidor Final, sin descuentos) -> cobro (todas las formas menos Cta Cte)
- *   -> la venta va a la cola (IndexedDB) y sale el ticket. Cuando vuelve la conexion se suben solas (PosOfflineSync).
+ *   -> la venta va a la cola (IndexedDB) y se pregunta si se imprime el ticket. Cuando vuelve la conexion se suben solas (PosOfflineSync).
  * Teclado (2026-11-27, igual que el POS normal): Codigo + Enter -> Cantidad (peso de la balanza o unidades) + Enter ->
  * agrega y vuelve a Codigo; Fin -> "Cobrar con" con 1 Efectivo, 2 Debito, 3 Credito, 4 Cta. Cte. (se ve pero no se puede
  * usar), 5 QR, 6 Transferencia, 7 o + Pago mixto; Enter registra; Esc vuelve a Codigo.
@@ -256,14 +256,17 @@
 
     // Historial de lo hecho sin conexion en esta PC (kv 'historial'): la cola solo guarda lo que falta subir, esto conserva
     // tambien lo ya subido para mostrar "todas las ventas sin conexion". Se poda por cantidad y antiguedad.
-    function agregarHistorial(item, operacion) {
+    // datosTicket (opcional, solo ventas cobradas): lo necesario para reimprimir el ticket desde la lista, aun despues de subida la
+    // venta (la cola borra lo subido). Las anteriores a 2026-12-19 y las canceladas no lo tienen: sin boton Imprimir.
+    function agregarHistorial(item, operacion, datosTicket) {
         return Db.leer('historial').then(function (lista) {
             var limite = Date.now() - DIAS_HISTORIAL * 24 * 3600 * 1000;
             lista = (Array.isArray(lista) ? lista : []).filter(function (h) { return h && h.fecha >= limite; });
             lista.push({
                 clientId: item.clientId, tipo: item.tipo, fecha: item.orden || Date.now(), fechaTexto: item.fechaTexto,
                 vendedor: item.nombreVendedor || '', operacion: operacion, total: item.tipo === 'caja' ? item.pedido.cajaInicio : item.total,
-                observaciones: (item.pedido && item.pedido.observaciones) || ''
+                observaciones: (item.pedido && item.pedido.observaciones) || '',
+                ticket: datosTicket || null
             });
             return Db.guardar('historial', lista.slice(-MAX_HISTORIAL));
         }).catch(function (e) { console.warn('POS sin conexión: no se pudo guardar el historial', e); });
@@ -300,7 +303,34 @@
         }
         tdEstado.appendChild(marca);
         tr.appendChild(tdEstado);
+        // Imprimir y PDF: sacan de nuevo el comprobante de la venta (2026-12-19). Sin datos guardados (aperturas, canceladas y
+        // ventas anteriores a este cambio): celda vacia.
+        var tdComprobante = document.createElement('td');
+        tdComprobante.className = 'text-nowrap';
+        if (h.ticket) {
+            [['ticket', 'Imprimir', 'Imprimir el ticket de esta venta'], ['pdf', 'PDF', 'Abrir el PDF de esta venta']].forEach(function (b) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-sm btn-outline-secondary py-0 me-1';
+                btn.textContent = b[1];
+                btn.title = b[2];
+                btn.addEventListener('click', function () { reimprimirComprobante(b[0], h, btn); });
+                tdComprobante.appendChild(btn);
+            });
+        }
+        tr.appendChild(tdComprobante);
         return tr;
+    }
+
+    // Saca de nuevo el ticket o el PDF de una venta de la lista, con los mismos datos que al cobrar. La venta no se toca (ya
+    // esta en la cola o subida). Al terminar el foco vuelve a Codigo si se esta vendiendo (la impresion se lo lleva).
+    function reimprimirComprobante(modo, h, boton) {
+        boton.disabled = true;
+        return sacarComprobante(modo, Object.assign({ clientId: h.clientId }, h.ticket)).then(function () {
+            boton.disabled = false;
+            window.focus();
+            if (!$('vistaVenta').hidden && estado.paso === 'codigo') $('inputCodigo').focus();
+        });
     }
 
     function refrescarCola() {
@@ -1008,6 +1038,42 @@
         return Promise.resolve();
     }
 
+    // Aviso de "Venta registrada" que pregunta si se imprime el ticket (2026-12-19, pedido del usuario: antes salia solo).
+    // Resuelve 'ticket', 'pdf' o 'no'. Atajos (pedido del usuario, 2026-12-19): 1 = No imprimir, 2 = Imprimir ticket, 3 = PDF
+    // (el comprobante en PDF que el POS con conexion abre en otra pestaña); Enter (foco en "Imprimir ticket") imprime el
+    // ticket; Esc no hace nada.
+    // Sin clic afuera: un clic suelto no tiene que decidir por el cajero. Sin la libreria, el confirm del navegador.
+    function preguntarTicket(titulo, texto) {
+        if (window.Swal) {
+            var atajos = function (e) {
+                if (e.key !== '1' && e.key !== '2' && e.key !== '3') return;
+                e.preventDefault();
+                if (e.key === '1') window.Swal.clickCancel();
+                else if (e.key === '2') window.Swal.clickConfirm();
+                else window.Swal.clickDeny();
+            };
+            return conDialogo(window.Swal.fire({
+                icon: 'success', title: titulo, text: texto, showCancelButton: true, showDenyButton: true,
+                confirmButtonText: 'Imprimir ticket (2)', denyButtonText: 'PDF (3)', cancelButtonText: 'No imprimir (1)',
+                // "PDF" usa el boton de rechazo de Swal (el tercero): se le saca el rojo de peligro.
+                denyButtonColor: '#2b6cb0',
+                focusConfirm: true, allowOutsideClick: false, returnFocus: false,
+                didOpen: function () { enfocarAceptar(); document.addEventListener('keydown', atajos, true); },
+                willClose: function () { document.removeEventListener('keydown', atajos, true); }
+            })).then(function (r) { return r.isConfirmed ? 'ticket' : (r.isDenied ? 'pdf' : 'no'); });
+        }
+        return Promise.resolve(window.confirm(titulo + '\n' + texto + '\n\n¿Imprimir el ticket?') ? 'ticket' : 'no');
+    }
+
+    // Saca el comprobante de una venta: 'ticket' (agente de impresion o dialogo del navegador) o 'pdf' (otra pestaña).
+    // Una falla solo se avisa: la venta ya esta guardada.
+    function sacarComprobante(modo, venta) {
+        var encabezado = estado.catalogo ? estado.catalogo.ticket : null;
+        var hacer = modo === 'pdf' ? window.PosOfflinePdf.abrir : Ticket.imprimir;
+        return Promise.resolve().then(function () { return hacer(venta, encabezado); })
+            .catch(function (e) { console.warn('POS sin conexión: no se pudo sacar el ' + modo, e); });
+    }
+
     // opciones: { cancelar: texto del boton de rechazo, atajoNo: la tecla N lo aprieta (como el "Eliminar el producto" del POS normal) }.
     function confirmar(titulo, texto, boton, opciones) {
         opciones = opciones || {};
@@ -1166,7 +1232,7 @@
         }
     }
 
-    // Arma la venta, la deja en la cola (lo primero: si algo falla despues, la venta ya esta a salvo), avisa e imprime.
+    // Arma la venta, la deja en la cola (lo primero: si algo falla despues, la venta ya esta a salvo), avisa y pregunta si imprime.
     // Una venta traida del POS normal conserva su clientId: si en realidad ya se habia guardado, el servidor no la duplica.
     // opciones.cancelada: "Cancelar venta" (todas las lineas anuladas, total 0, sin ticket).
     // La venta lleva TODAS las lineas del carrito: las anuladas con estado 1, para que el servidor deje el registro.
@@ -1192,6 +1258,12 @@
             return { nombre: l.nombre, cantKg: l.cantKg, precioKg: precioLinea(l, forma) };
         });
         var cantAnuladas = Carrito.anuladas(estado.carrito).length;
+        // Lo que necesitan el ticket y el PDF (tambien para reimprimir desde la lista). La cancelada no lleva: no hay comprobante.
+        var datosTicket = cancelada ? null : {
+            fecha: ahora.getTime(), formaPago: forma, efectivoMixto: esMixto ? efectivoMixto : 0,
+            lineas: lineas, total: total, pagaCon: pagaCon, vuelto: pagaCon > 0 ? pagaCon - total : 0,
+            vendedor: estado.sesion.nombre, observaciones: normalizarComentario(estado.observaciones).trim()
+        };
         var operacion = cancelada ? 'Venta cancelada' : (esMixto ? 'Mixto (efectivo y ' + textoForma(forma) + ')' : textoForma(forma));
         var item = {
             clientId: clientId,
@@ -1225,27 +1297,29 @@
             renderCarrito();
             irACodigo();
             $('textoProducto').textContent = '';
-            agregarHistorial(item, operacion).then(refrescarCola);
+            agregarHistorial(item, operacion, datosTicket).then(refrescarCola);
             var detalle = cancelada
                 ? cantAnuladas + (cantAnuladas === 1 ? ' producto anulado' : ' productos anulados') + ' · total ' + dinero(0) + '. Se sube sola cuando vuelva la conexión.'
                 : operacion + ' · ' + dinero(total) + (pagaCon > total ? ' · vuelto ' + dinero(pagaCon - total) : '')
                     + (cantAnuladas ? ' · ' + cantAnuladas + (cantAnuladas === 1 ? ' línea anulada' : ' líneas anuladas') : '')
                     + '. Se sube sola cuando vuelva la conexión.';
-            avisar('success', cancelada ? 'Venta cancelada registrada' : 'Venta registrada', detalle).then(function () {
+            // Vuelve al cobro: foco en Codigo y, si habia otra venta traida del POS normal esperando, se carga ahora.
+            var seguir = function () {
+                window.focus();
                 irACodigo();
-                // Si habia otra venta traida del POS normal esperando, se carga ahora.
-                cargarTraspaso().then(function () { renderCarrito(); evaluarVueltaSola(); });
-            });
-            // La venta cancelada no imprime ticket (no hay nada que cobrar).
-            if (cancelada) return;
-            // La venta ya esta a salvo: una falla de impresion no se informa como venta no guardada. Se imprime con el aviso
-            // ya abierto y, al terminar, el foco vuelve a Aceptar (la impresion por el navegador se lo lleva).
-            Ticket.imprimir({
-                clientId: clientId, fecha: ahora, formaPago: forma, efectivoMixto: esMixto ? efectivoMixto : 0,
-                lineas: lineas, total: total, pagaCon: pagaCon, vuelto: pagaCon > 0 ? pagaCon - total : 0
-            }, estado.catalogo.ticket)
-                .catch(function (e) { console.warn('POS sin conexión: no se pudo imprimir el ticket', e); })
-                .then(enfocarAceptar);
+                return cargarTraspaso().then(function () { renderCarrito(); evaluarVueltaSola(); });
+            };
+            // La venta cancelada no imprime ticket (no hay nada que cobrar): solo el aviso.
+            if (cancelada) {
+                avisar('success', 'Venta cancelada registrada', detalle).then(seguir);
+                return;
+            }
+            // El ticket ya no sale solo: el cajero elige (1 no, 2 o Enter ticket, 3 PDF; Esc no). La venta ya esta a salvo en la
+            // cola, asi que una falla de impresion no se informa como venta no guardada.
+            preguntarTicket('Venta registrada', detalle).then(function (modo) {
+                if (modo === 'no') return;
+                return sacarComprobante(modo, Object.assign({ clientId: clientId }, datosTicket));
+            }).then(seguir);
         }).catch(function (e) {
             // La venta NO quedo guardada: el carrito sigue en pantalla para reintentar.
             estado.registrando = false;
