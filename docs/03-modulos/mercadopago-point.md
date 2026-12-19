@@ -42,7 +42,7 @@ tablas se borran con `20261215-Drop_mercadopago_heredado.sql`.
 | Repositorios | `DatosPostgres/MpPointPg.cs` (`MpPointPg`, `MpCobroPg`; ambos con RLS) |
 | Cliente API de Point | `WebCore/Services/MercadoPago/MercadoPagoPointApi.cs` (terminales, sucursales, cajas, órdenes; mismo HttpClient `MercadoPago`) |
 | Lógica | `WebCore/Services/MercadoPago/MpPointsService.cs` (alta/mover/activar/baja, prueba de $1; reglas puras estáticas) |
-| Pantallas | `WebCore/Controllers/MercadoPagoPointsController.cs`, `WebCore/Views/MercadoPagoPoints/Index.cshtml` y `Tienda.cshtml`; botón **Points** por titular conectado en `Views/MercadoPago/Index.cshtml` |
+| Pantallas | `WebCore/Controllers/MercadoPagoPointsController.cs`, `WebCore/Views/MercadoPagoPoints/Index.cshtml` y `Tienda.cshtml`; botón **Lectores Point** por titular conectado en `Views/MercadoPago/Index.cshtml` |
 | Tests | `WebCore.Tests/MercadoPagoPointsTests.cs` |
 
 ## Piezas (etapa 3)
@@ -276,7 +276,7 @@ ellos. "Antes de empezar" se omite si la cuenta ya está conectada. **Prueba cor
 igual a uno de los textos `MpPointsService.PruebaCobrada` / `PruebaDevuelta` / `PruebaCancelada` (mismas constantes que
 lo escriben; no hay columna propia).
 
-**Se ofrece** arriba de *Cobros con tarjeta* solo si ningún titular de la empresa está conectado ni lo empezó
+**Se ofrece** arriba de *Lectores Point* solo si ningún titular de la empresa está conectado ni lo empezó
 (`MpAsistente.OfrecerAlEntrar`); además, botón *Asistente paso a paso* arriba, *Asistente* por titular y en la pantalla de
 Points.
 
@@ -293,7 +293,7 @@ Points.
 
 ## Ayuda y soporte (etapa 5)
 
-- **Desplegable "¿Necesitás ayuda?"** arriba de *Cobros con tarjeta*, *Points*, *Cobros con Mercado Pago* y cada paso del asistente (claves de contexto: `asistente-1` a `asistente-8`, `cobros-tarjeta`, `points`, `cobros`). Muestra "qué vamos a hacer", la ayuda, la imagen y las preguntas del contexto; `{titular}` en los textos se reemplaza por el nombre. Un contexto que no está en el JSON no dibuja nada. Todo el texto sale codificado (no se interpreta HTML).
+- **Desplegable "¿Necesitás ayuda?"** arriba de *Lectores Point*, *Lectores Point de un titular*, *Cobros con Mercado Pago* y cada paso del asistente (claves de contexto: `asistente-1` a `asistente-8`, `cobros-tarjeta`, `points`, `cobros`). Muestra "qué vamos a hacer", la ayuda, la imagen y las preguntas del contexto; `{titular}` en los textos se reemplaza por el nombre. Un contexto que no está en el JSON no dibuja nada. Todo el texto sale codificado (no se interpreta HTML).
 - **Preguntas frecuentes** (`GET /MercadoPagoAyuda/Preguntas?desde=<contexto>`): cualquier usuario logueado; las del contexto de origen van primero y abiertas. `desde` solo se acepta si es una clave conocida (si no, "otra").
 - **Contactar soporte** (`GET /MercadoPagoAyuda/Contactar`, `POST /MercadoPagoAyuda/Enviar`): solo admin, antiforgery. Valida el mensaje (10 a 2000 letras, sin caracteres de control), limita a 3 pedidos cada 10 min por empresa y manda un mail a `MercadoPago:SoporteEmail` (Reply-To = mail del usuario). Sin casilla válida o sin SMTP no manda nada y lo dice. Al enviar queda un número de caso `MP-AAAAMMDD-XXXXX` (sin tabla: vive en el mail, la pantalla y el log).
 - **Diagnóstico = lista blanca** (`MpSoporteDiagnostico.Lineas()`): versión (fecha de compilación), empresa y usuario, pantalla, titular, estado de la cuenta, si es real o de prueba, si permite renovar, cuándo vence la conexión, fecha del último error, paso del asistente, Points (cargados / vinculados / listos / probados), PCs con Point, si el servidor está configurado y qué variables faltan (solo nombres), cobros de 7 días por estado. **Nunca** tokens, `ultimoerror`, nombre o número de la cuenta de MP ni ids de aparatos. Si la base falla al armarlo, se manda lo básico (pedir ayuda no queda trabado por lo mismo que se reporta).
@@ -301,7 +301,7 @@ Points.
 
 ## Pantalla "Cobros con Mercado Pago"
 
-`/MercadoPagoCobros` (admin; menú *Finanzas → Cobros Mercado Pago* y botón *Ver cobros y conciliación* en *Cobros con tarjeta*): cobros por fecha, sucursal y
+`/MercadoPagoCobros` (admin; menú *Finanzas → Cobros Mercado Pago* y botón *Ver cobros y conciliación* en *Lectores Point*): cobros por fecha, sucursal y
 estado; diferencias de la conciliación (marcar revisada, conciliar un día); detalle con el historial completo
 (`mp_cobros_eventos`: quién, cuándo, de qué estado a cuál) y *Consultar a Mercado Pago y registrar la venta* para un
 cobro aprobado sin venta (pasa por `ProcesarAsync`, nunca duplica).

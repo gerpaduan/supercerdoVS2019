@@ -47,7 +47,7 @@ namespace WebCore.Services.MercadoPago
                 motivo + "\n\n" +
                 "Mientras tanto, los Points de ese titular no reciben el monto automáticamente: se puede seguir cobrando " +
                 "ingresando el importe a mano en el Point.\n\n" +
-                "Para reconectarla: Configuración > Cobros con tarjeta > \"Volver a conectar\".";
+                "Para reconectarla: Configuración > Lectores Point > \"Volver a conectar\".";
             foreach (var admin in admins)
             {
                 // Un mail por destinatario: si falla uno, los demas igual reciben el aviso.
@@ -80,9 +80,9 @@ namespace WebCore.Services.MercadoPago
                 return;
             }
 
-            // Sin datos de tarjeta: el detalle se ve en Configuracion > Cobros con tarjeta > Cobros.
+            // Sin datos de tarjeta: el detalle se ve en Finanzas > Cobros Mercado Pago.
             string texto = motivo + "\n\n" +
-                "Revisalo en Configuración > Cobros con tarjeta > Cobros con Mercado Pago (cobro n.º " + idCobro + ").";
+                "Revisalo en Finanzas > Cobros Mercado Pago (cobro n.º " + idCobro + ").";
             foreach (var admin in admins)
             {
                 try

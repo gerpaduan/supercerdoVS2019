@@ -1,6 +1,6 @@
 ---
 pantalla: MercadoPagoAsistente.Paso
-titulo: Cobros con tarjeta paso a paso
+titulo: Lectores Point paso a paso
 rol: admin
 modulo: Facturación
 orden: 12
@@ -14,7 +14,7 @@ Guía, una pantalla por paso, para que un titular de facturación cobre con **Me
 ## Cómo se usa
 Arriba está la **barra de pasos**: el paso actual en azul, los hechos con **✓**. Se puede ir a cualquier paso ya habilitado tocándolo. Abajo, **‹ Atrás** y **Siguiente ›**.
 
-Si salís y volvés, el asistente **sigue en el paso que falta**, mirando cómo están de verdad la cuenta, los Points y las PCs. Por ejemplo, si la cuenta ya estaba conectada desde *Cobros con tarjeta*, salta directo a *Points*.
+Si salís y volvés, el asistente **sigue en el paso que falta**, mirando cómo están de verdad la cuenta, los Points y las PCs. Por ejemplo, si la cuenta ya estaba conectada desde *Lectores Point*, salta directo a *Points*.
 
 1. **Titular**: ver [el paso 1](ayuda:pantalla/MercadoPagoAsistente.Index).
 2. **Antes de empezar**: qué se va a hacer y qué tener a mano: el usuario y la clave de la cuenta de Mercado Pago **de ese titular**, los Points prendidos con internet y, si alguno es nuevo, el celular con la app de Mercado Pago y la dirección exacta de la sucursal.
@@ -26,7 +26,7 @@ Si salís y volvés, el asistente **sigue en el paso que falta**, mirando cómo 
 6. **Prueba de $1**: **Probar $1** manda $1 al Point. Cuando el Point lo muestra, la prueba se cancela sola y **no se cobra nada**. Si alguien llega a pagar, aparece **Devolver el $1** (pide confirmar). Se puede **Saltear por ahora**.
    - Esperá a que termine antes de seguir. Si salís antes, el Point queda ocupado y se libera solo en unos 3 minutos.
 7. **Point de cada PC**: si en una sucursal hay más de un Point, elegí la sucursal y el Point de cada PC autorizada y tocá **Guardar** en esa fila. Es lo mismo que *Cobro con Point por PC* en [Dispositivos seguros](ayuda:pantalla/DispositivosSeguros.Index). Si no hay PCs autorizadas, el paso lo explica. Se puede **Saltear por ahora**.
-8. **Resumen**: la cuenta conectada y cada Point con su sucursal, si está listo, si se probó y en cuántas PCs es el predeterminado. **Terminar** vuelve a *Cobros con tarjeta*.
+8. **Resumen**: la cuenta conectada y cada Point con su sucursal, si está listo, si se probó y en cuántas PCs es el predeterminado. **Terminar** vuelve a *Lectores Point*.
 
 ## Reglas
 - **Siguiente** no se habilita en los pasos obligatorios hasta cumplirlos: conectar (3), tener un Point vinculado (4) y tener un Point listo (5). La prueba (6) y el Point de cada PC (7) se pueden saltear.
@@ -42,4 +42,4 @@ Si salís y volvés, el asistente **sigue en el paso que falta**, mirando cómo 
 ## Ayuda en pantalla y soporte
 Arriba de la pantalla hay un desplegable **¿Necesitás ayuda?**: explica qué vamos a hacer, muestra una imagen y las preguntas frecuentes de esta pantalla. Desde ahí se abren las [Preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas) completas y **Contactar soporte** ([formulario](ayuda:pantalla/MercadoPagoAyuda.Contactar)), que manda tu mensaje a soporte junto con un diagnóstico (nunca contraseñas ni claves) y te da un número de caso.
 
-Ver también: [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index), [Points de Mercado Pago](ayuda:pantalla/MercadoPagoPoints.Index), [Cobros con Mercado Pago](ayuda:pantalla/MercadoPagoCobros.Index)
+Ver también: [Lectores Point](ayuda:pantalla/MercadoPago.Index), [Lectores Point de un titular](ayuda:pantalla/MercadoPagoPoints.Index), [Cobros con Mercado Pago](ayuda:pantalla/MercadoPagoCobros.Index)

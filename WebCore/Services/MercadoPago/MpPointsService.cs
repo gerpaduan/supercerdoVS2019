@@ -188,7 +188,7 @@ namespace WebCore.Services.MercadoPago
         public static string MensajeError<T>(MpApiResultado<T> r, string queHacia)
         {
             if (r.Fallo == MpApiFallo.TokenInvalido)
-                return "Mercado Pago rechazó la conexión de este titular. Volvé a conectar la cuenta desde Cobros con tarjeta.";
+                return "Mercado Pago rechazó la conexión de este titular. Volvé a conectar la cuenta desde Lectores Point.";
             if (r.Fallo == MpApiFallo.Transitorio)
                 return "Mercado Pago no respondió al " + queHacia + ". Probá de nuevo en unos minutos.";
             string? c = r.Codigo;

@@ -1,4 +1,4 @@
-// Configuracion > Cobros con tarjeta: conexion de la cuenta de Mercado Pago de cada titular de facturacion (OAuth con
+// Configuracion > Lectores Point: conexion de la cuenta de Mercado Pago de cada titular de facturacion (OAuth con
 // PKCE). Etapa 1 de Mercado Pago Point por titular (2026-12-15) -- detalle en docs/03-modulos/mercadopago-point.md.
 // Solo el administrador de la empresa de la sesion. Solo Postgres. Los Points (etapa 2) y el cobro desde el POS
 // (etapa 3) se suman a este mismo controller.
@@ -87,8 +87,8 @@ namespace WebCore.Controllers
                 }
             }
 
-            ViewBag.Title = "Cobros con tarjeta";
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Title = "Lectores Point";
+            ViewBag.Seccion = "Lectores Point";
             return View(vm);
         }
 
@@ -234,7 +234,7 @@ namespace WebCore.Controllers
 
         private IActionResult AccesoDenegado()
         {
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Seccion = "Lectores Point";
             return View("~/Views/Shared/AccesoDenegado.cshtml");
         }
     }

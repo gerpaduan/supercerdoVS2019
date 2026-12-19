@@ -5,7 +5,7 @@ using Xunit;
 
 namespace WebCore.Tests
 {
-    // Asistente "Cobros con tarjeta paso a paso" (Mercado Pago Point, etapa 4, 2026-12-16): en que paso se retoma, hasta
+    // Asistente "Lectores Point paso a paso" (Mercado Pago Point, etapa 4, 2026-12-16): en que paso se retoma, hasta
     // donde se puede avanzar y que cuenta como hecho. Ver Services/MercadoPago/MpAsistente.cs.
     public class MercadoPagoAsistenteTests
     {

@@ -5,10 +5,10 @@ rol: admin
 modulo: Facturación
 orden: 8
 permiso: Admin de la empresa
-revisada: 2026-12-16
+revisada: 2026-12-18
 ---
 ## Para qué sirve
-Crear, en la cuenta de Mercado Pago de un titular, la **sucursal** donde van a estar sus Points. Mercado Pago la exige para usar un Point en modo integrado. Se abre con **Crear en Mercado Pago** en [Points de Mercado Pago](ayuda:pantalla/MercadoPagoPoints.Index), o con **crearla en Mercado Pago** en el paso *Points* del [asistente](ayuda:pantalla/MercadoPagoAsistente.Paso): en ese caso el botón de arriba dice **Volver al asistente** y al guardar se vuelve ahí. Se hace **una sola vez** por titular y sucursal. Si los Points ya están configurados con la app de Mercado Pago, no hace falta.
+Crear, en la cuenta de Mercado Pago de un titular, la **sucursal** donde van a estar sus Points. Mercado Pago la exige para usar un Point en modo integrado. Se abre con **Crear en Mercado Pago** en [Lectores Point de un titular](ayuda:pantalla/MercadoPagoPoints.Index), o con **crearla en Mercado Pago** en el paso *Points* del [asistente](ayuda:pantalla/MercadoPagoAsistente.Paso): en ese caso el botón de arriba dice **Volver al asistente** y al guardar se vuelve ahí. Se hace **una sola vez** por titular y sucursal. Si los Points ya están configurados con la app de Mercado Pago, no hace falta.
 
 ## Cómo se usa
 1. Revisá **calle, número, ciudad y provincia**: vienen de la sucursal de CarniSys. Mercado Pago pide la dirección exacta del local.
@@ -25,4 +25,4 @@ Crear, en la cuenta de Mercado Pago de un titular, la **sucursal** donde van a e
 - El horario de atención se carga por defecto de 07:00 a 22:00 todos los días; se cambia desde la app de Mercado Pago.
 - Desde CarniSys no se modifica ni se borra la sucursal de Mercado Pago una vez creada.
 
-Ver también: [Points de Mercado Pago](ayuda:pantalla/MercadoPagoPoints.Index)
+Ver también: [Lectores Point de un titular](ayuda:pantalla/MercadoPagoPoints.Index)

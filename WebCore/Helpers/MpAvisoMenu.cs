@@ -1,4 +1,4 @@
-// Aviso en el menu (Configuracion > Cobros con tarjeta) cuando alguna cuenta de Mercado Pago de la empresa quedo
+// Aviso en el menu (Configuracion > Lectores Point) cuando alguna cuenta de Mercado Pago de la empresa quedo
 // "vencida" (2026-12-15, plan de Mercado Pago Point). El menu se dibuja en cada pagina: se cachea por empresa unos
 // minutos para no consultar la base en cada pedido. Un cambio desde la pantalla de Mercado Pago invalida el cache.
 using System.Collections.Concurrent;

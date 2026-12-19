@@ -1,4 +1,4 @@
-// Configuracion > Cobros con tarjeta > Points de un titular: cargar los Points de su cuenta de Mercado Pago, crear la
+// Configuracion > Lectores Point > Lectores de un titular: cargar los Points de su cuenta de Mercado Pago, crear la
 // sucursal y la caja de Mercado Pago, vincular, activar (modo integrado) y la prueba de $1. Etapa 2 de Mercado Pago
 // Point por titular (2026-12-15) -- detalle en docs/03-modulos/mercadopago-point.md. La logica vive en
 // Services/MercadoPago/MpPointsService; aca solo permisos, validacion de formulario y armado de pantallas.
@@ -59,8 +59,8 @@ namespace WebCore.Controllers
                 else (vm.Importables, vm.ErrorTraer) = await servicio.TraerTerminalesAsync(idTitular, ct);
             }
 
-            ViewBag.Title = "Points de " + vm.NombreTitular;
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Title = "Lectores Point de " + vm.NombreTitular;
+            ViewBag.Seccion = "Lectores Point";
             return View(vm);
         }
 
@@ -131,7 +131,7 @@ namespace WebCore.Controllers
                 AsistentePaso = PasoAsistente()
             };
             ViewBag.Title = "Sucursal de Mercado Pago";
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Seccion = "Lectores Point";
             return View(vm);
         }
 
@@ -169,7 +169,7 @@ namespace WebCore.Controllers
                 }
             }
             ViewBag.Title = "Sucursal de Mercado Pago";
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Seccion = "Lectores Point";
             return View(form);
         }
 
@@ -373,7 +373,7 @@ namespace WebCore.Controllers
 
         private IActionResult AccesoDenegado()
         {
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Seccion = "Lectores Point";
             return View("~/Views/Shared/AccesoDenegado.cshtml");
         }
     }

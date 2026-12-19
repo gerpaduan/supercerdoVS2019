@@ -6,7 +6,7 @@ using Xunit;
 
 namespace WebCore.Tests
 {
-    // Ayuda y soporte de Cobros con tarjeta (Mercado Pago Point, etapa 5, 2026-12-18): textos del JSON embebido, diagnostico de
+    // Ayuda y soporte de Lectores Point (Mercado Pago Point, etapa 5, 2026-12-18): textos del JSON embebido, diagnostico de
     // lista blanca (regla del usuario: nunca tokens), numero de caso, validacion del mensaje y limite de pedidos.
     // Ver Services/MercadoPago/MpAyudaTextos.cs y MpSoporte.cs.
     public class MercadoPagoAyudaSoporteTests

@@ -1,5 +1,5 @@
 {
-  "_comentario": "Textos de ayuda de Cobros con tarjeta (Mercado Pago Point), etapa 5, 2026-12-18. Se embeben en el .dll (WebCore.csproj, nombre logico ayuda-mp/mercadopago.es.json) y los lee Services/MercadoPago/MpAyudaTextos.cs. Editar solo texto: {titular} se reemplaza por el nombre del titular de la pantalla. 'imagen' es una ruta dentro de wwwroot/ayuda/media/ (vacia = sin imagen): para cambiar una imagen alcanza con reemplazar el archivo. 'preguntas' son ids de la lista de abajo. Sin HTML: cada texto de 'ayuda' y 'respuesta' es un parrafo.",
+  "_comentario": "Textos de ayuda de Lectores Point (Mercado Pago Point), etapa 5, 2026-12-18. Se embeben en el .dll (WebCore.csproj, nombre logico ayuda-mp/mercadopago.es.json) y los lee Services/MercadoPago/MpAyudaTextos.cs. Editar solo texto: {titular} se reemplaza por el nombre del titular de la pantalla. 'imagen' es una ruta dentro de wwwroot/ayuda/media/ (vacia = sin imagen): para cambiar una imagen alcanza con reemplazar el archivo. 'preguntas' son ids de la lista de abajo. Sin HTML: cada texto de 'ayuda' y 'respuesta' es un parrafo.",
 
   "contextos": {
     "asistente-1": {
@@ -85,7 +85,7 @@
     },
 
     "cobros-tarjeta": {
-      "titulo": "Cobros con tarjeta",
+      "titulo": "Lectores Point",
       "queVamosAHacer": "Conectás la cuenta de Mercado Pago de cada titular de facturación y entrás a sus Points.",
       "ayuda": [
         "Si es la primera vez, el asistente paso a paso te guía de punta a punta.",
@@ -95,7 +95,7 @@
       "preguntas": ["cuenta-vencida", "cuenta-de-quien", "ve-contrasena", "sin-configurar"]
     },
     "points": {
-      "titulo": "Points",
+      "titulo": "Lectores Point",
       "queVamosAHacer": "Cargás, preparás y probás los aparatos de un titular.",
       "ayuda": [
         "Un Point pertenece a un solo titular. Para pasarlo a otro titular hay que confirmarlo.",
@@ -165,7 +165,7 @@
       "categoria": "Conexión",
       "pregunta": "Dice que Mercado Pago no está configurado en este servidor",
       "respuesta": [
-        "Falta cargar datos de la aplicación de CarniSys en el servidor (no los puede cargar el administrador de la empresa). La pantalla de Cobros con tarjeta indica qué nombres faltan: pasale ese detalle a soporte desde «Contactar soporte»."
+        "Falta cargar datos de la aplicación de CarniSys en el servidor (no los puede cargar el administrador de la empresa). La pantalla de Lectores Point indica qué nombres faltan: pasale ese detalle a soporte desde «Contactar soporte»."
       ]
     },
     {

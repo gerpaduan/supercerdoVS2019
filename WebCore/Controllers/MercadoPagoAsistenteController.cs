@@ -1,4 +1,4 @@
-// Configuracion > Cobros con tarjeta > Asistente paso a paso (Mercado Pago Point por titular, etapa 4, 2026-12-16): guia
+// Configuracion > Lectores Point > Asistente paso a paso (Mercado Pago Point por titular, etapa 4, 2026-12-16): guia
 // al admin, una pantalla por paso, desde elegir el titular hasta dejar los Points cobrando. No tiene acciones propias
 // sobre Mercado Pago: sus botones usan las de MercadoPago (conectar), MercadoPagoPoints (cargar, activar, prueba de $1)
 // y DispositivosSeguros (Point de cada PC), que vuelven al paso desde el que se tocaron. El paso en el que se retoma
@@ -47,7 +47,7 @@ namespace WebCore.Controllers
             if (vm.Soportado)
             {
                 var porTitular = cuentas!.Listar().ToDictionary(c => c.IdTitular);
-                // Mismo criterio que Cobros con tarjeta: los titulares con la titularidad cancelada no facturan.
+                // Mismo criterio que Lectores Point: los titulares con la titularidad cancelada no facturan.
                 foreach (var t in titulares!.Listar(IdEmpresa, false).Where(t => !t.Revocado)
                              .OrderByDescending(t => t.EsPredeterminado).ThenBy(t => t.RazonSocial))
                 {
@@ -63,8 +63,8 @@ namespace WebCore.Controllers
                     });
                 }
             }
-            ViewBag.Title = "Cobros con tarjeta paso a paso";
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Title = "Lectores Point paso a paso";
+            ViewBag.Seccion = "Lectores Point";
             return View(vm);
         }
 
@@ -98,8 +98,8 @@ namespace WebCore.Controllers
                 else (vm.Datos.Importables, vm.Datos.ErrorTraer) = await servicio.TraerTerminalesAsync(idTitular, ct);
             }
 
-            ViewBag.Title = "Cobros con tarjeta paso a paso";
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Title = "Lectores Point paso a paso";
+            ViewBag.Seccion = "Lectores Point";
             return View(vm);
         }
 
@@ -180,7 +180,7 @@ namespace WebCore.Controllers
 
         private IActionResult AccesoDenegado()
         {
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Seccion = "Lectores Point";
             return View("~/Views/Shared/AccesoDenegado.cshtml");
         }
     }

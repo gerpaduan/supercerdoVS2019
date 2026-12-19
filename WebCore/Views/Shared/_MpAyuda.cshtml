@@ -1,7 +1,7 @@
 @model WebCore.Models.MpAyudaPanelVm
 @inject WebCore.Services.MercadoPago.IMpAyudaTextos Textos
 @using WebCore.Services.MercadoPago
-@* Desplegable "¿Necesitás ayuda?" de las pantallas de Cobros con tarjeta (Mercado Pago Point, etapa 5, 2026-12-18).
+@* Desplegable "¿Necesitás ayuda?" de las pantallas de Lectores Point (Mercado Pago Point, etapa 5, 2026-12-18).
    Muestra "que vamos a hacer", la ayuda, la imagen y las preguntas del contexto (Recursos/Ayuda/mercadopago.es.json, via
    IMpAyudaTextos). Uso: @await Html.PartialAsync("_MpAyuda", new MpAyudaPanelVm { Clave = "points", Titular = ..., IdTitular = ... }).
    Sin contexto en el JSON no dibuja nada. Todo el texto sale codificado (nada se interpreta como HTML). Solo se usa en

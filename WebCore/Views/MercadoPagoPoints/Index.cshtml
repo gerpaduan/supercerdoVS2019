@@ -7,7 +7,7 @@
     var sucursalesConTienda = Model.Sucursales.Where(s => s.Tienda != null).ToList();
 }
 
-@* Configuracion > Cobros con tarjeta > Points de un titular (Mercado Pago Point por titular, etapa 2, 2026-12-15).
+@* Configuracion > Lectores Point > Lectores de un titular (Mercado Pago Point por titular, etapa 2, 2026-12-15).
    Ver MercadoPagoPointsController, Services/MercadoPago/MpPointsService y docs/03-modulos/mercadopago-point.md. *@
 <div class="container-fluid mercadopago-points-page">
 
@@ -22,12 +22,12 @@
 
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
         <div>
-            <h4 class="mb-0">Points de @Model.NombreTitular</h4>
+            <h4 class="mb-0">Lectores Point de @Model.NombreTitular</h4>
             <div class="text-muted small">CUIT @Model.Cuit · Cuenta de Mercado Pago: @(Model.Cuenta?.NombreCuenta ?? Model.Cuenta?.MpUserId ?? "sin conectar")</div>
         </div>
         <div class="d-flex gap-1">
             <a class="btn btn-outline-primary btn-sm" asp-controller="MercadoPagoAsistente" asp-action="Paso" asp-route-idTitular="@Model.IdTitular">Asistente paso a paso</a>
-            <a class="btn btn-outline-secondary btn-sm" asp-controller="MercadoPago" asp-action="Index">Volver a Cobros con tarjeta</a>
+            <a class="btn btn-outline-secondary btn-sm" asp-controller="MercadoPago" asp-action="Index">Volver a Lectores Point</a>
         </div>
     </div>
 
@@ -40,7 +40,7 @@
     {
         <div class="alert alert-warning py-2">
             La cuenta de Mercado Pago de este titular no está conectada o hay que volver a conectarla.
-            Conectala desde <a asp-controller="MercadoPago" asp-action="Index">Cobros con tarjeta</a> para poder cargar y usar sus Points.
+            Conectala desde <a asp-controller="MercadoPago" asp-action="Index">Lectores Point</a> para poder cargar y usar sus Points.
         </div>
     }
 

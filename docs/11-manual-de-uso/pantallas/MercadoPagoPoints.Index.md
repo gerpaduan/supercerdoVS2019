@@ -1,6 +1,6 @@
 ---
 pantalla: MercadoPagoPoints.Index
-titulo: Points de Mercado Pago de un titular
+titulo: Lectores Point de un titular
 rol: admin
 modulo: Facturación
 orden: 7
@@ -8,7 +8,7 @@ permiso: Admin de la empresa
 revisada: 2026-12-18
 ---
 ## Para qué sirve
-Cargar los **Points** (los aparatos de Mercado Pago para cobrar con tarjeta) de un titular de facturación, dejarlos en **modo integrado** y probarlos con **$1**. En modo integrado, el monto de la venta aparece solo en el Point al cobrar desde el [punto de venta](ayuda:pantalla/Ventas.POS) (corregido el 2026-12-16: antes decía que llegaba en una etapa posterior). Se abre con el botón **Points** de [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index), en la fila de un titular con la cuenta **Conectada**. Solo para el administrador de la empresa. El botón **Asistente paso a paso** de arriba hace lo mismo guiado (ver [Cobros con tarjeta paso a paso](ayuda:pantalla/MercadoPagoAsistente.Paso)).
+Cargar los **Points** (los aparatos de Mercado Pago para cobrar con tarjeta) de un titular de facturación, dejarlos en **modo integrado** y probarlos con **$1**. En modo integrado, el monto de la venta aparece solo en el Point al cobrar desde el [punto de venta](ayuda:pantalla/Ventas.POS) (corregido el 2026-12-16: antes decía que llegaba en una etapa posterior). Se abre con el botón **Points** de [Lectores Point](ayuda:pantalla/MercadoPago.Index), en la fila de un titular con la cuenta **Conectada**. Solo para el administrador de la empresa. El botón **Asistente paso a paso** de arriba hace lo mismo guiado (ver [Lectores Point paso a paso](ayuda:pantalla/MercadoPagoAsistente.Paso)).
 
 ## Cómo se usa
 **Si el Point ya está configurado con la app de Mercado Pago** de ese titular:
@@ -36,7 +36,7 @@ Cargar los **Points** (los aparatos de Mercado Pago para cobrar con tarjeta) de 
 Si al buscar aparece un aparato *Cargado en …* otro titular, no se puede cargar dos veces. **Mover a este titular** pide confirmación y lo pasa a este titular, **desactivado** (hay que activarlo y probarlo de nuevo). Solo se puede si el aparato ya está en la cuenta de Mercado Pago de este titular y no tiene un cobro en curso.
 
 ## Avisos y errores
-- *Primero conectá la cuenta de Mercado Pago de este titular*: hacelo en [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index).
+- *Primero conectá la cuenta de Mercado Pago de este titular*: hacelo en [Lectores Point](ayuda:pantalla/MercadoPago.Index).
 - *Mercado Pago rechazó la conexión de este titular*: volvé a conectar la cuenta.
 - *Este modelo de Point no admite el modo integrado*: el aparato no puede recibir el monto desde el sistema; se sigue cobrando tipeando el importe.
 - *El Point no está vinculado a una sucursal y caja de Mercado Pago*: vinculalo con la app de Mercado Pago (o creá sucursal y caja desde acá).
@@ -63,4 +63,4 @@ En **Editar**, elegí la sucursal nueva. Si el Point ya tiene caja en Mercado Pa
 ## Ayuda en pantalla y soporte
 Arriba de la pantalla hay un desplegable **¿Necesitás ayuda?**: explica qué vamos a hacer, muestra una imagen y las preguntas frecuentes de esta pantalla. Desde ahí se abren las [Preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas) completas y **Contactar soporte** ([formulario](ayuda:pantalla/MercadoPagoAyuda.Contactar)), que manda tu mensaje a soporte junto con un diagnóstico (nunca contraseñas ni claves) y te da un número de caso.
 
-Ver también: [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index), [Sucursal de Mercado Pago](ayuda:pantalla/MercadoPagoPoints.Tienda)
+Ver también: [Lectores Point](ayuda:pantalla/MercadoPago.Index), [Sucursal de Mercado Pago](ayuda:pantalla/MercadoPagoPoints.Tienda)

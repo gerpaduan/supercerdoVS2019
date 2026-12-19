@@ -1,12 +1,12 @@
 @model WebCore.Models.MercadoPagoAsistenteVm
 @using WebCore.Services.MercadoPago
-@* Asistente "Cobros con tarjeta paso a paso", pasos 2 a 8 de un titular (Mercado Pago Point por titular, etapa 4,
+@* Asistente "Lectores Point paso a paso", pasos 2 a 8 de un titular (Mercado Pago Point por titular, etapa 4,
    2026-12-16). Los botones de cada paso usan las acciones de MercadoPago (Conectar), MercadoPagoPoints (Importar,
    Mover, Agregar, Tienda, CrearCaja, BuscarVinculado, Activar, prueba de $1) y DispositivosSeguros
    (GuardarPointDispositivo) con asistentePaso / desdeAsistente / asistenteTitular: vuelven a este paso.
    Siguiente/Saltear: MercadoPagoAsistenteController.Avanzar. Reglas de pasos: Services/MercadoPago/MpAsistente.cs. *@
 @{
-    ViewBag.Title = "Cobros con tarjeta paso a paso";
+    ViewBag.Title = "Lectores Point paso a paso";
     var d = Model.Datos;
     var e = Model.Estado;
     int n = Model.Numero;
@@ -30,7 +30,7 @@
 
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
         <div>
-            <h4 class="mb-0">Cobros con tarjeta paso a paso</h4>
+            <h4 class="mb-0">Lectores Point paso a paso</h4>
             <div class="text-muted small">Titular: <strong>@titular</strong> · CUIT @d.Cuit</div>
         </div>
         <a class="btn btn-outline-secondary btn-sm" asp-controller="MercadoPago" asp-action="Index">Salir del asistente</a>
@@ -451,7 +451,7 @@
                     </ul>
                     <p class="text-muted mb-0">
                         Los cobros, los rechazos y el control diario contra Mercado Pago se ven en <a asp-controller="MercadoPagoCobros" asp-action="Index">Finanzas › Cobros Mercado Pago</a>.
-                        Para agregar más Points, cambiar uno de sucursal o desactivarlo, usá <a asp-controller="MercadoPagoPoints" asp-action="Index" asp-route-idTitular="@d.IdTitular">Points de @titular</a>.
+                        Para agregar más Points, cambiar uno de sucursal o desactivarlo, usá <a asp-controller="MercadoPagoPoints" asp-action="Index" asp-route-idTitular="@d.IdTitular">Lectores Point de @titular</a>.
                     </p>
                     break;
             }

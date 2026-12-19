@@ -65,7 +65,7 @@ namespace WebCore.Controllers
                 CargarNombres(vm);
             }
 
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Seccion = "Cobros Mercado Pago";
             return View("~/Views/MercadoPagoCobros/Index.cshtml", vm);
         }
 
@@ -90,7 +90,7 @@ namespace WebCore.Controllers
                 var u = usuarioN.getUsuarioById(idUsuario);
                 if (u != null) vm.Usuarios[idUsuario] = u.Nombre ?? "";
             }
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Seccion = "Cobros Mercado Pago";
             return View("~/Views/MercadoPagoCobros/Detalle.cshtml", vm);
         }
 
@@ -165,7 +165,7 @@ namespace WebCore.Controllers
 
         private IActionResult AccesoDenegado()
         {
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Seccion = "Cobros Mercado Pago";
             return View("~/Views/Shared/AccesoDenegado.cshtml");
         }
     }

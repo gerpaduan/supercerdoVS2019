@@ -1,8 +1,8 @@
 @model WebCore.Models.MercadoPagoAsistenteTitularesVm
-@* Asistente "Cobros con tarjeta paso a paso", paso 1: elegir el titular (Mercado Pago Point por titular, etapa 4,
+@* Asistente "Lectores Point paso a paso", paso 1: elegir el titular (Mercado Pago Point por titular, etapa 4,
    2026-12-16). Ver MercadoPagoAsistenteController y docs/03-modulos/mercadopago-point.md (seccion "Asistente"). *@
 @{
-    ViewBag.Title = "Cobros con tarjeta paso a paso";
+    ViewBag.Title = "Lectores Point paso a paso";
 }
 <div class="container-fluid mercadopago-asistente-page">
     @if (TempData["MercadoPagoError"] is string mensajeError)
@@ -11,7 +11,7 @@
     }
 
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
-        <h4 class="mb-0">Cobros con tarjeta paso a paso</h4>
+        <h4 class="mb-0">Lectores Point paso a paso</h4>
         <a class="btn btn-outline-secondary btn-sm" asp-controller="MercadoPago" asp-action="Index">Salir del asistente</a>
     </div>
 

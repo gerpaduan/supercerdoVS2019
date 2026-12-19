@@ -1,4 +1,4 @@
-// Textos de ayuda de Cobros con tarjeta (Mercado Pago Point por titular, etapa 5, 2026-12-18): "que vamos a hacer", ayuda e
+// Textos de ayuda de Lectores Point (Mercado Pago Point por titular, etapa 5, 2026-12-18): "que vamos a hacer", ayuda e
 // imagen de cada paso del asistente y de cada pantalla, mas las preguntas frecuentes. Salen de
 // WebCore/Recursos/Ayuda/mercadopago.es.json (embebido en el .dll), asi que se corrigen sin tocar vistas ni logica.
 // Es independiente del manual general (Helpers/AyudaService, que lee los .md de docs/): aca van los textos CORTOS que se

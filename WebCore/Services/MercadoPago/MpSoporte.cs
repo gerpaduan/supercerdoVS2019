@@ -1,4 +1,4 @@
-// "Contactar soporte" de Cobros con tarjeta (Mercado Pago Point por titular, etapa 5, 2026-12-18): arma el mail que le llega
+// "Contactar soporte" de Lectores Point (Mercado Pago Point por titular, etapa 5, 2026-12-18): arma el mail que le llega
 // a soporte con el mensaje del administrador y un diagnostico del estado de Mercado Pago de su empresa.
 //
 // SEGURIDAD (regla del usuario: "nunca loguear tokens"): el diagnostico es una LISTA BLANCA por construccion. Solo viaja lo

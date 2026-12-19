@@ -1,4 +1,4 @@
-// Modelos de la pantalla Configuracion > Cobros con tarjeta (Mercado Pago Point por titular, 2026-12-15).
+// Modelos de la pantalla Configuracion > Lectores Point (Mercado Pago Point por titular, 2026-12-15).
 namespace WebCore.Models
 {
     public class MercadoPagoIndexVm
@@ -55,7 +55,7 @@ namespace WebCore.Models
             idSucursal.HasValue ? (Sucursales.FirstOrDefault(s => s.IdSucursal == idSucursal.Value)?.Nombre ?? "Sucursal " + idSucursal) : "";
     }
 
-    // Asistente "Cobros con tarjeta paso a paso" (etapa 4, 2026-12-16). Ver MercadoPagoAsistenteController y
+    // Asistente "Lectores Point paso a paso" (etapa 4, 2026-12-16). Ver MercadoPagoAsistenteController y
     // Services/MercadoPago/MpAsistente.cs.
     public class MercadoPagoAsistenteTitularesVm
     {

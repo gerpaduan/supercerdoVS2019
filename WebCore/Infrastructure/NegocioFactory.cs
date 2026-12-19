@@ -221,7 +221,7 @@ namespace WebCore.Infrastructure
         }
 
         // Mercado Pago Point por titular (2026-12-15, ver docs/03-modulos/mercadopago-point.md). Solo Postgres: en SQL Server
-        // devuelven null y la seccion "Cobros con tarjeta" informa que no esta disponible.
+        // devuelven null y la seccion "Lectores Point" informa que no esta disponible.
         public static Contratos.IMpCuentaRepository CrearMpCuentaRepository(IEmpresaContext empresa)
         {
             if (!UsarPostgres) return null;

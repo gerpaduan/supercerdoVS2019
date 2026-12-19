@@ -818,7 +818,7 @@
                         <a class="collapse-item @(enFinanzas && (action == "CtasCtes" || action == "CtaCtePersona") ? "active" : "")" href="@Url.Action("CtasCtes", "Finanzas")">Cuentas Corrientes</a>
                         <a class="collapse-item @(enPagos ? "active" : "")" href="@Url.Action("Pagos", "Finanzas")">Pagos</a>
                         @* Control diario de Mercado Pago (2026-12-16): cobros y conciliacion. Solo admin y Postgres, como su controller.
-                           Las cuentas y los Points siguen en Configuracion > Cobros con tarjeta. *@
+                           Las cuentas y los lectores siguen en Configuracion > Lectores Point. *@
                         @if (esAdmin && WebCore.Infrastructure.NegocioFactory.UsarPostgres)
                         {
                             <a class="collapse-item @(controller == "MercadoPagoCobros" ? "active" : "")" href="@Url.Action("Index", "MercadoPagoCobros")">Cobros Mercado Pago</a>
@@ -883,17 +883,11 @@
                                 {
                                     <a class="collapse-item @(controller == "TitularesFiscales" ? "active" : "")" href="@Url.Action("Index", "TitularesFiscales")">Titulares de facturación</a>
                                     @* Mercado Pago Point por titular (2026-12-15): aviso si alguna cuenta quedo vencida (cacheado, ver Helpers/MpAvisoMenu). *@
-                                    <a class="collapse-item @(controller == "MercadoPago" || controller == "MercadoPagoPoints" || controller == "MercadoPagoAsistente" ? "active" : "")" href="@Url.Action("Index", "MercadoPago")">Cobros con tarjeta@(WebCore.Helpers.MpAvisoMenu.HayCuentaVencida(Sesion.Empresa, MpLogger) ? " ⚠" : "")</a>
+                                    <a class="collapse-item @(controller == "MercadoPago" || controller == "MercadoPagoPoints" || controller == "MercadoPagoAsistente" ? "active" : "")" href="@Url.Action("Index", "MercadoPago")">Lectores Point@(WebCore.Helpers.MpAvisoMenu.HayCuentaVencida(Sesion.Empresa, MpLogger) ? " ⚠" : "")</a>
                                 }
                             }
                             <a class="collapse-item @(controller == "CodigosBarra" ? "active" : "")" href="@Url.Action("Index", "CodigosBarra")">Codigos de barra</a>
                             }
-                            @* Bug real evitado 2026-09-14 (ver docs/DECISIONS.md): la clasica se retiro de
-                               produccion (VM CarniSys) -- WebClasicoBaseUrl quedo vacio, asi que @legacy(...)
-                               generaba href="" (linkeaba a la pagina actual, silenciosamente roto). Mercado
-                               Pago es el unico modulo que todavia no se porto a WebCore -- se oculta el link
-                               en vez de dejarlo apuntando a un backend que ya no existe. Sacar este comentario
-                               y volver a mostrarlo (como @Url.Action local) cuando se migre el modulo. *@
                             @* Dispositivos seguros: visible para todos; al entrar, un no admin debe loguear a un administrador (DispositivosSegurosController). *@
                             <a class="collapse-item @(controller == "DispositivosSeguros" ? "active" : "")" href="@Url.Action("Index", "DispositivosSeguros")">Dispositivos seguros</a>
                             @* Utilidades: visible para todos (instala los agentes locales de impresora y balanza). *@

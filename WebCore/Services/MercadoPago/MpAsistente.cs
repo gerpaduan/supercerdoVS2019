@@ -1,4 +1,4 @@
-// Reglas del asistente "Cobros con tarjeta paso a paso" (Mercado Pago Point por titular, etapa 4, 2026-12-16). Logica
+// Reglas del asistente "Lectores Point paso a paso" (Mercado Pago Point por titular, etapa 4, 2026-12-16). Logica
 // pura, con tests (MercadoPagoAsistenteTests): en que paso se retoma y hasta donde se puede avanzar, calculado desde el
 // estado real de la cuenta, los Points y las PCs, mas el ultimo paso alcanzado (mp_cuentas.asistentepaso).
 // Pantallas: MercadoPagoAsistenteController. Detalle en docs/03-modulos/mercadopago-point.md (seccion "Asistente").
@@ -110,7 +110,7 @@ namespace WebCore.Services.MercadoPago
             _ => false
         };
 
-        // El asistente se ofrece de entrada en "Cobros con tarjeta" solo la primera vez: ningun titular de la empresa
+        // El asistente se ofrece de entrada en "Lectores Point" solo la primera vez: ningun titular de la empresa
         // conectado ni con el asistente empezado.
         public static bool OfrecerAlEntrar(IEnumerable<Entidades.MpCuenta> cuentas) =>
             !cuentas.Any(c => c.AsistentePaso > 0 || c.TieneTokens);

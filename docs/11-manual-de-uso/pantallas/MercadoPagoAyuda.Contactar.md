@@ -1,6 +1,6 @@
 ---
 pantalla: MercadoPagoAyuda.Contactar
-titulo: Contactar soporte (Cobros con tarjeta)
+titulo: Contactar soporte (Lectores Point)
 rol: admin
 modulo: Facturación
 orden: 14
@@ -9,7 +9,7 @@ permiso: Admin de la empresa
 revisada: 2026-12-18
 ---
 ## Para qué sirve
-Escribirle a soporte cuando algo del cobro con **Mercado Pago Point** no anda y las [preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas) no lo resolvieron. CarniSys manda un mail a la casilla de soporte con tu mensaje y un **diagnóstico** del estado de Mercado Pago de tu empresa, así soporte no te pregunta lo básico. Se abre con **Contactar soporte** del desplegable **¿Necesitás ayuda?** de cada pantalla de [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index). Solo para el administrador de la empresa.
+Escribirle a soporte cuando algo del cobro con **Mercado Pago Point** no anda y las [preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas) no lo resolvieron. CarniSys manda un mail a la casilla de soporte con tu mensaje y un **diagnóstico** del estado de Mercado Pago de tu empresa, así soporte no te pregunta lo básico. Se abre con **Contactar soporte** del desplegable **¿Necesitás ayuda?** de cada pantalla de [Lectores Point](ayuda:pantalla/MercadoPago.Index). Solo para el administrador de la empresa.
 
 ## Cómo se usa
 1. Escribí qué estabas haciendo, qué esperabas y qué pasó (entre 10 y 2000 letras). **No escribas contraseñas ni claves.**
@@ -29,4 +29,4 @@ Contraseñas, permisos (tokens) de Mercado Pago, claves, el nombre ni el número
 - El número de caso **no se guarda** en CarniSys: vive en el mail y en el registro del servidor (decisión del 2026-12-18, ver DECISIONS).
 - Solo el administrador puede enviar; el resto de los usuarios solo lee las preguntas frecuentes.
 
-Ver también: [Preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas), [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index)
+Ver también: [Preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas), [Lectores Point](ayuda:pantalla/MercadoPago.Index)

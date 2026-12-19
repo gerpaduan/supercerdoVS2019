@@ -1,13 +1,13 @@
 @model WebCore.Models.MercadoPagoIndexVm
 @{
-    ViewBag.Title = "Cobros con tarjeta";
+    ViewBag.Title = "Lectores Point";
     var es = new System.Globalization.CultureInfo("es-AR");
     // Fechas guardadas en UTC; el contenedor corre con TZ de Argentina (mismo criterio que DispositivosSeguros/Index).
     string Fecha(DateTime? utc) => utc.HasValue ? DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM/yyyy HH:mm", es) : "";
 }
 
-@* Configuracion > Cobros con tarjeta (Mercado Pago Point por titular, etapa 1, 2026-12-15): cada titular de facturacion
-   conecta SU cuenta de Mercado Pago; desde "Points" se cargan sus terminales (etapa 2, MercadoPagoPointsController).
+@* Configuracion > Lectores Point (Mercado Pago Point por titular, etapa 1, 2026-12-15): cada titular de facturacion
+   conecta SU cuenta de Mercado Pago; desde "Lectores Point" se cargan sus terminales (etapa 2, MercadoPagoPointsController).
    Los cobros hechos desde el POS y la conciliacion estan en MercadoPagoCobros (etapa 3).
    Ver MercadoPagoController y docs/03-modulos/mercadopago-point.md. *@
 <div class="container-fluid mercadopago-index-page">
@@ -26,7 +26,7 @@
     }
 
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
-        <h4 class="mb-0">Cobros con tarjeta (Mercado Pago Point)</h4>
+        <h4 class="mb-0">Lectores Point (Mercado Pago)</h4>
         <div class="d-flex gap-1">
             @if (Model.Soportado)
             {
@@ -157,7 +157,7 @@
                                     }
                                     @if (fila.Estado != Entidades.MpCuenta.EstadoSinConectar)
                                     {
-                                        <a class="btn btn-sm btn-outline-primary mb-1" asp-controller="MercadoPagoPoints" asp-action="Index" asp-route-idTitular="@fila.IdTitular">Points</a>
+                                        <a class="btn btn-sm btn-outline-primary mb-1" asp-controller="MercadoPagoPoints" asp-action="Index" asp-route-idTitular="@fila.IdTitular">Lectores Point</a>
                                     }
                                     <a class="btn btn-sm btn-outline-secondary mb-1" asp-controller="MercadoPagoAsistente" asp-action="Paso" asp-route-idTitular="@fila.IdTitular"
                                        title="Sigue desde el paso que le falta a este titular">Asistente</a>

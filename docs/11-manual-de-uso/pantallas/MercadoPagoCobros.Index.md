@@ -9,7 +9,7 @@ permiso: Admin de la empresa
 revisada: 2026-12-18
 ---
 ## Para qué sirve
-Ver los **cobros hechos con los Points** desde el punto de venta (y los que el cajero ingresó a mano) y las **diferencias con Mercado Pago** que encuentra la conciliación diaria. Está en *Finanzas → Cobros Mercado Pago*; también se abre con **Ver cobros y conciliación** en [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index). Solo para el administrador de la empresa y solo con base Postgres.
+Ver los **cobros hechos con los Points** desde el punto de venta (y los que el cajero ingresó a mano) y las **diferencias con Mercado Pago** que encuentra la conciliación diaria. Está en *Finanzas → Cobros Mercado Pago*; también se abre con **Ver cobros y conciliación** en [Lectores Point](ayuda:pantalla/MercadoPago.Index). Solo para el administrador de la empresa y solo con base Postgres.
 
 ## Cómo se usa
 1. Elegí las fechas (hasta 62 días), la sucursal y el estado, y tocá **Buscar**.
@@ -37,4 +37,4 @@ Ver los **cobros hechos con los Points** desde el punto de venta (y los que el c
 ## Ayuda en pantalla y soporte
 Arriba de la pantalla hay un desplegable **¿Necesitás ayuda?**: explica qué vamos a hacer, muestra una imagen y las preguntas frecuentes de esta pantalla. Desde ahí se abren las [Preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas) completas y **Contactar soporte** ([formulario](ayuda:pantalla/MercadoPagoAyuda.Contactar)), que manda tu mensaje a soporte junto con un diagnóstico (nunca contraseñas ni claves) y te da un número de caso.
 
-Ver también: [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index), [Punto de venta](ayuda:pantalla/Ventas.POS)
+Ver también: [Lectores Point](ayuda:pantalla/MercadoPago.Index), [Punto de venta](ayuda:pantalla/Ventas.POS)

@@ -86,7 +86,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-12 |
 | pantallas | Facturas | Ventas | `pantallas/Ventas.Facturas.md` | 2026-12-07 |
 | pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-12 |
-| pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-18 |
+| pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-19 |
 | pantallas | Ventas | Ventas | `pantallas/Ventas.Index.md` | 2026-12-12 |
 
 ## Manual del administrador
@@ -99,12 +99,12 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Cajas abiertas y cierre de caja | Caja | `pantallas/Cajas.CajasAbiertas.md` | 2026-12-07 |
 | pantallas | Certificado ARCA | Facturación | `pantallas/CertificadoArca.Index.md` | 2026-10-12 |
 | pantallas | Cobros con Mercado Pago | Facturación | `pantallas/MercadoPagoCobros.Index.md` | 2026-12-18 |
-| pantallas | Lectores Point (Mercado Pago) | Facturación | `pantallas/MercadoPago.Index.md` | 2026-12-18 |
-| pantallas | Lectores Point paso a paso | Facturación | `pantallas/MercadoPagoAsistente.Paso.md` | 2026-12-18 |
-| pantallas | Lectores Point paso a paso: elegir el titular | Facturación | `pantallas/MercadoPagoAsistente.Index.md` | 2026-12-18 |
 | pantallas | Contactar soporte (Lectores Point) | Facturación | `pantallas/MercadoPagoAyuda.Contactar.md` | 2026-12-18 |
 | pantallas | Detalle de un cobro con Mercado Pago | Facturación | `pantallas/MercadoPagoCobros.Detalle.md` | 2026-12-18 |
+| pantallas | Lectores Point (Mercado Pago) | Facturación | `pantallas/MercadoPago.Index.md` | 2026-12-18 |
 | pantallas | Lectores Point de un titular | Facturación | `pantallas/MercadoPagoPoints.Index.md` | 2026-12-18 |
+| pantallas | Lectores Point paso a paso | Facturación | `pantallas/MercadoPagoAsistente.Paso.md` | 2026-12-18 |
+| pantallas | Lectores Point paso a paso: elegir el titular | Facturación | `pantallas/MercadoPagoAsistente.Index.md` | 2026-12-18 |
 | pantallas | Sucursal de Mercado Pago | Facturación | `pantallas/MercadoPagoPoints.Tienda.md` | 2026-12-18 |
 | pantallas | Titulares de facturación | Facturación | `pantallas/TitularesFiscales.Index.md` | 2026-12-18 |
 | pantallas | Mi Empresa | Mi empresa | `pantallas/Empresa.Index.md` | 2026-10-03 |

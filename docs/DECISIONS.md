@@ -17,6 +17,13 @@
 - **Demo vs real (pedido del usuario):** la demo no requiere desactivar ni copia porque solo facturo en homologacion (no hay comprobantes con validez fiscal que guardar). El plazo legal de guarda de la copia de una real lo define el contador (PENDIENTE).
 - **Riesgo aceptado:** `carnisys_user` hereda los privilegios de `carnisys_sysadmin_bypass` (es miembro), asi que tambien puede ejecutar las funciones; es la misma exposicion que ya tiene al poder hacer `SET ROLE carnisys_sysadmin_bypass`. La copia contiene datos personales (no contraseñas ni tokens): la guarda el superadmin.
 
+## 2026-12-18 - "Cobros con tarjeta" pasa a llamarse "Lectores Point"
+
+- **Qué:** la sección de *Configuración* donde se conecta la cuenta de Mercado Pago de cada titular y se cargan sus aparatos se llama **Lectores Point** (menú, títulos, botón de la fila, asistente, ayuda y manual). La pantalla de un titular pasa a *Lectores Point de &lt;titular&gt;*. Sigue en *Configuración* porque es de una sola vez y depende de *Titulares de facturación*; lo diario queda en *Finanzas → Cobros Mercado Pago*.
+- **Por qué:** "Cobros con tarjeta" era genérico (el que tiene Posnet/Payway/Clover podía creer que era para su aparato) y el dueño de un Point busca "Point", que es como Mercado Pago llama a sus lectores. Pedido del usuario.
+- **Descartado:** "Mercado Pago Point" (válido, pero menos cercano a lo que dice la caja); "Points" solo (suena a puntos de fidelización); mantener el genérico hasta que haya otro proveedor de tarjetas (YAGNI).
+- **Alcance:** el sustantivo suelto "Points" en frases y nombres de pasos ("Cargar los Points", "Permitir Points de otros titulares") no se tocó. La clave interna de ayuda `cobros-tarjeta` y las rutas `/MercadoPago*` no cambian. De paso se corrigió el camino de los mails de cobro rechazado y el `Seccion` de *Cobros Mercado Pago*, que todavía decían "Configuración > Cobros con tarjeta > Cobros" (vive en Finanzas desde 2026-12-16). Las entradas viejas de este archivo conservan el nombre anterior.
+
 ## 2026-12-18 - Empresas demo para mostrar a clientes
 
 - **Problema:** para mostrarle el sistema a un cliente de otro rubro (verduleria, carniceria, kiosco) habia que crear una empresa a mano y cargarle productos uno por uno; una empresa de prueba era igual a una real (podia facturar en produccion de AFIP).

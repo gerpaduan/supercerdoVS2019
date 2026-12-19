@@ -1,4 +1,4 @@
-// Ayuda y soporte de Cobros con tarjeta (Mercado Pago Point por titular, etapa 5, 2026-12-18):
+// Ayuda y soporte de Lectores Point (Mercado Pago Point por titular, etapa 5, 2026-12-18):
 //   Preguntas  -> preguntas frecuentes (textos de Recursos/Ayuda/mercadopago.es.json). Las puede abrir cualquier usuario
 //                 logueado: es solo texto y le sirve al cajero tanto como al admin.
 //   Contactar / Enviar -> mail a la casilla de soporte (appSettings "MercadoPago:SoporteEmail") con el mensaje del admin y un
@@ -49,8 +49,8 @@ namespace WebCore.Controllers
                 Preguntas = _textos.Preguntas.OrderBy(p => destacadas.Contains(p.Id) ? 0 : 1).ToList(),
                 PuedeContactar = EsAdmin
             };
-            ViewBag.Title = "Preguntas frecuentes de Cobros con tarjeta";
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Title = "Preguntas frecuentes de Lectores Point";
+            ViewBag.Seccion = "Lectores Point";
             return View(vm);
         }
 
@@ -174,7 +174,7 @@ namespace WebCore.Controllers
 
         private IActionResult AccesoDenegado()
         {
-            ViewBag.Seccion = "Cobros con tarjeta";
+            ViewBag.Seccion = "Lectores Point";
             return View("~/Views/Shared/AccesoDenegado.cshtml");
         }
     }

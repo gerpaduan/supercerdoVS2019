@@ -6,7 +6,7 @@ modulo: Facturación
 orden: 5
 alias: TitularesFiscales.Editar
 permiso: Admin de la empresa (listado y habilitar); alta y edicion solo superadmin
-revisada: 2026-10-12
+revisada: 2026-12-18
 ---
 ## Para qué sirve
 Administrar **quiénes pueden figurar como emisores de las facturas electrónicas** de la empresa. Cada titular es una persona (por ejemplo un monotributista) con su propio CUIT y su propio certificado de ARCA. Las facturas salen a nombre de la empresa pero con los datos fiscales (CUIT, razón social, condición IVA, ingresos brutos, inicio de actividades) del titular que emite. Está en *Configuración → Titulares de facturación* (solo en la versión con base Postgres). **El alta y la edición de titulares los hace solo el administrador del sistema** (superadmin) desde *Administración del sistema → Empresas → Titulares* de la empresa; el **administrador de la empresa** ve el listado, carga el certificado de cada titular, lo asigna a sus sucursales y puede **habilitarlo o deshabilitarlo**.
@@ -38,7 +38,7 @@ El titular **principal** es la propia empresa (su CUIT es el de *Mi Empresa*); s
 - Sin punto de venta definido en la sucursal el titular no puede facturar ahí.
 - **PENDIENTE verificar con ARCA real** (homologación con dos CUIT): *Traer de ARCA* (qué puntos de venta se consideran activos) y factura A a un monotributista.
 
-- **Cobros con tarjeta** (botón de la fila, 2026-12-15): abre [Cobros con tarjeta](ayuda:pantalla/MercadoPago.Index) para conectar la cuenta de Mercado Pago de ese titular (no aparece al trabajar sobre otra empresa).
+- **Lectores Point** (botón de la fila, 2026-12-15): abre [Lectores Point](ayuda:pantalla/MercadoPago.Index) para conectar la cuenta de Mercado Pago de ese titular (no aparece al trabajar sobre otra empresa).
 
 Ver también: [certificado ARCA](ayuda:pantalla/CertificadoArca.Index) · [mapa de configuraciones](ayuda:referencia/configuraciones)
 

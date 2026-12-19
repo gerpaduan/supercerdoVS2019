@@ -1,8 +1,8 @@
 @model WebCore.Models.MercadoPagoPreguntasVm
-@* Preguntas frecuentes de Cobros con tarjeta (Mercado Pago Point, etapa 5, 2026-12-18). Textos: Recursos/Ayuda/mercadopago.es.json.
+@* Preguntas frecuentes de Lectores Point (Mercado Pago Point, etapa 5, 2026-12-18). Textos: Recursos/Ayuda/mercadopago.es.json.
    Las preguntas del contexto desde el que se llego van primero y abiertas. Ver MercadoPagoAyudaController. *@
 @{
-    ViewBag.Title = "Preguntas frecuentes de Cobros con tarjeta";
+    ViewBag.Title = "Preguntas frecuentes de Lectores Point";
     var categorias = Model.Preguntas.Select(p => p.Categoria).Distinct().ToList();
     // Si se llego desde una pantalla, esas preguntas se agrupan arriba bajo "Para esta pantalla".
     var destacadas = Model.Preguntas.Where(p => Model.Destacadas.Contains(p.Id)).ToList();
@@ -10,7 +10,7 @@
 }
 <div class="container-fluid mercadopago-ayuda-page">
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
-        <h4 class="mb-0">Preguntas frecuentes · Cobros con tarjeta</h4>
+        <h4 class="mb-0">Preguntas frecuentes · Lectores Point</h4>
         <div class="d-flex gap-1">
             @if (Model.PuedeContactar)
             {
@@ -18,7 +18,7 @@
             }
             @if (Model.PuedeContactar)
             {
-                <a class="btn btn-outline-primary btn-sm" asp-controller="MercadoPago" asp-action="Index">Cobros con tarjeta</a>
+                <a class="btn btn-outline-primary btn-sm" asp-controller="MercadoPago" asp-action="Index">Lectores Point</a>
             }
         </div>
     </div>
