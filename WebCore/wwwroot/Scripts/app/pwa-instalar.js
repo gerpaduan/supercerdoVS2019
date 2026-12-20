@@ -58,6 +58,15 @@
         return 'El navegador no ofreció instalar ' + nombreApp + '. Si ya la tenés instalada, abrila desde el ícono. Si no, en Chrome o Edge: menú ⋮ → «Guardar y compartir» (Edge: «Aplicaciones») → «Instalar página como aplicación».';
     }
 
+    // Ventana chica abierta DESDE una app instalada (2026-12-20, aviso del usuario: con la app CarniSys de SL instalada, Utilidades → Instalar Punto de venta
+    // quedaba en «Preparando la instalación…» para siempre). Esa ventana es parte de la app (display-mode: standalone) y Chrome no ofrece instalar otra
+    // app: nunca llega beforeinstallprompt. Probado por el usuario: desde una pestaña de Chrome TAMPOCO (la app general abarca todo el sitio). Por eso las
+    // mini-apps quedaron ocultas (MiniAppsPwa); este texto solo se ve si se vuelven a prender.
+    function textoDesdeApp() {
+        return 'Con la app CarniSys instalada, el navegador no deja instalar ' + nombreApp + ' como app aparte. ' +
+            'Si ya la tenés instalada, abrila desde su ícono; si no, usala dentro de CarniSys.';
+    }
+
     // Elementos donde se dibuja el estado: los de la pagina anfitriona o los de la barra.
     function elementos() {
         if (anfitriona) return { texto: document.getElementById('pwaAnfitrionaTexto'), boton: document.getElementById('pwaAnfitrionaBoton') };
@@ -80,6 +89,8 @@
                 : nombreApp + ' quedó instalada. Ya podés cerrar esta pestaña y abrirla desde su ícono.';
         } else if (estado === 'manual') {
             el.texto.textContent = textoManual() + (anfitriona && cola.length ? ' Sigo con la siguiente app…' : '');
+        } else if (estado === 'desdeApp') {
+            el.texto.textContent = textoDesdeApp();
         } else {
             el.texto.textContent = 'Preparando la instalación de ' + nombreApp + '…';
         }
@@ -164,7 +175,12 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        if (estaEnAppInstalada()) return; // ya se está usando la app instalada: no hay nada que instalar
+        if (estaEnAppInstalada()) {
+            // Modo barra: ya se esta usando la app instalada, no hay nada que mostrar. Pagina anfitriona: se explica por que no se puede y que hacer
+            // (antes quedaba «Preparando…» sin fin). No se recorre la cola: ninguna de las apps se puede instalar desde aca.
+            if (anfitriona) { estado = 'desdeApp'; dibujar(); }
+            return;
+        }
         if (anfitriona) {
             document.getElementById('pwaAnfitrionaBoton').addEventListener('click', pedirInstalacion);
         } else {

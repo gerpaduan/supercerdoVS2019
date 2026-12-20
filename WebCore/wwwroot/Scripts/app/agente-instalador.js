@@ -458,6 +458,9 @@
             titulo: titulo,
             detectar: detectar,
             refrescar: refrescar,
+            // Lo que mostro la ultima comprobacion (refrescar): agente detectado, version publicada y accion del boton
+            // ('instalar' | 'actualizar' | 'reinstalar'). Lo usa el asistente «Preparar esta PC» para ofrecer actualizar un agente viejo (2026-12-20).
+            estadoActual: function () { return { agente: estado.agente, publicada: estado.publicada, accion: estado.accion }; },
             // Instala (o actualiza si hay uno viejo) y resuelve con el agente detectado o null.
             instalar: function () {
                 if (estado.accion === 'actualizar') return actualizarAutomatico().then(refrescar);

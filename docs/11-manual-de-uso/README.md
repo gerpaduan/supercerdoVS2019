@@ -55,7 +55,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Compras | Compras | `pantallas/Compras.Index.md` | 2026-12-07 |
 | pantallas | Líneas de compra | Compras | `pantallas/Compras.Lineas.md` | 2026-12-07 |
 | pantallas | Registros eliminados | Configuración | `pantallas/RegistrosEliminados.Index.md` | 2026-12-10 |
-| pantallas | Utilidades (contador de billetes, aplicaciones instalables y agentes locales) | Configuración | `pantallas/Home.Utilidades.md` | 2026-12-19 |
+| pantallas | Utilidades (contador de billetes, aplicaciones instalables y agentes locales) | Configuración | `pantallas/Home.Utilidades.md` | 2026-12-20 |
 | pantallas | Editar fórmula | Elaborados | `pantallas/Elaborados.EditarFormula.md` | 2026-11-13 |
 | pantallas | Elaborados | Elaborados | `pantallas/Elaborados.Index.md` | 2026-11-25 |
 | pantallas | Fórmulas | Elaborados | `pantallas/Elaborados.Formulas.md` | 2026-12-07 |
@@ -135,7 +135,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Nueva / Modificar empresa | Administración de la plataforma | `pantallas/SystemAdministration.EditarEmpresa.md` | 2026-12-18 |
 | pantallas | Nuevo / Modificar usuario (administración del sistema) | Administración de la plataforma | `pantallas/SystemAdministration.EditarUsuario.md` | 2026-10-03 |
 | pantallas | Usuarios (administración del sistema) | Administración de la plataforma | `pantallas/SystemAdministration.Usuarios.md` | 2026-10-03 |
-| referencia | Mapa de configuraciones de la plataforma | Referencia | `referencia/configuraciones-plataforma.md` | 2026-12-18 |
+| referencia | Mapa de configuraciones de la plataforma | Referencia | `referencia/configuraciones-plataforma.md` | 2026-12-20 |
 
 ## Pantallas sin ayuda todavia
 

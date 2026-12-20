@@ -1237,8 +1237,11 @@
     <script src="~/Scripts/app/ticket-print.js" asp-append-version="true"></script>
     @* Agentes locales (2026-12-09): levanta los agentes de balanza/impresion que esta PC ya tuvo (enlace carnisys-agentes://) o sugiere
        «Preparar esta PC». Aca solo consulta 127.0.0.1 si la PC ya tuvo un agente (ver la cabecera del script). *@
+    @* data-manifiesto-*: version publicada de cada agente (mismos JSON que Utilidades) para el aviso «Hay una versión nueva» (2026-12-20). *@
     <script src="~/Scripts/app/agentes-locales.js" asp-append-version="true"
-            data-url-preparar="@Url.Action("Utilidades", "Home", new { preparar = 1 })"></script>
+            data-url-preparar="@Url.Action("Utilidades", "Home", new { preparar = 1 })"
+            data-manifiesto-balanza="@Url.Content("~/Content/downloads/Carnisys.Balanza.Agent.json")"
+            data-manifiesto-impresion="@Url.Content("~/Content/downloads/CarniSys.PrintAgent.json")"></script>
     @if (WebCore.Helpers.PasskeySettings.Habilitado)
     {
         <script src="~/Scripts/app/passkey.js" asp-append-version="true"></script>

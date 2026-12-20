@@ -3,8 +3,10 @@
 //      descarga guiada de agente-instalador.js (detecta solo cuando queda instalado);
 //   3) inicio automatico: abre carnisys-agentes://asegurar para que Chrome pregunte AHORA (con la explicacion en pantalla) y no en medio
 //      de una venta; con «Permitir siempre» no vuelve a preguntar;
-//   4) acceso en el escritorio: instala Punto de venta / Punto de expendio como app (reusa los botones de «Aplicaciones instalables»);
+//   4) acceso en el escritorio: instala Punto de venta / Punto de expendio como app (reusa los botones de «Aplicaciones instalables»); solo si esa
+//      tarjeta se muestra (desde 2026-12-20 esta oculta por defecto: el asistente queda en 4 pasos);
 //   5) resumen.
+// Con un agente instalado pero mas viejo que el publicado, ofrece «Actualizar» / «Seguir sin actualizar» (2026-12-20).
 // Se abre con el boton #btnPrepararPc o solo, con ?preparar=1 (lo usa el aviso de agentes-locales.js). Detalle del arranque de los agentes:
 // docs/06-datos-e-integraciones/balanzas-e-impresoras.md. Pantalla: docs/11-manual-de-uso/pantallas/Home.Utilidades.md.
 (function (window, document) {
@@ -18,18 +20,48 @@
         { clave: 'balanza', titulo: 'Balanza', pregunta: '¿Esta PC tiene una balanza conectada?', para: 'pesar desde CarniSys (POS, Elaborados, Stock)' },
         { clave: 'impresion', titulo: 'Impresora de tickets', pregunta: '¿Esta PC tiene una impresora de tickets?', para: 'imprimir los tickets del POS sin el cuadro de impresión del navegador' }
     ];
-    var TOTAL_PASOS = 5;
+    // El paso 4 (apps en el escritorio) existe solo si Utilidades muestra los botones de «Aplicaciones instalables». Desde 2026-12-20 esa tarjeta
+    // esta oculta por defecto (Pwa:MiniAppsInstalables, WebCore/Helpers/MiniAppsPwa.cs): entonces el asistente tiene 4 pasos y el resumen no muestra esa fila.
+    var HAY_PASO_ESCRITORIO = !!(document.getElementById('btnUtilidadesInstalarVentas') || document.getElementById('btnUtilidadesInstalarPuntosExpendio'));
+    var TOTAL_PASOS = HAY_PASO_ESCRITORIO ? 5 : 4;
 
     function encabezado(numero, titulo) {
         return 'Paso ' + numero + ' de ' + TOTAL_PASOS + ' · ' + titulo;
     }
 
-    // Paso de un agente. Resuelve con 'ok' (instalado), 'pendiente' (eligio instalar pero no se detecto), 'omitido' o 'cancelado'.
+    // Paso de un agente. Resuelve con 'ok' (instalado y al dia), 'desactualizado' (eligio seguir con una version vieja), 'pendiente' (eligio
+    // instalar o actualizar pero no se detecto), 'omitido' o 'cancelado'.
+    // Usa refrescar() (la misma comprobacion que la fila del agente: compara con la version publicada). Antes usaba detectar() y con un agente
+    // viejo (p. ej. 2.1.0 con la 2.3.0 publicada) decia «ya está instalado y funcionando» sin ofrecer actualizar (aviso del usuario, 2026-12-20).
     function pasoAgente(numero, paso) {
         var instancia = window.CarnisysAgenteInstalador.obtener(paso.clave);
         if (!instancia) return Promise.resolve('omitido');
 
-        return instancia.detectar().then(function (agente) {
+        return instancia.refrescar().then(function (agente) {
+            var comprobacion = instancia.estadoActual ? instancia.estadoActual() : { accion: null };
+            if (agente && comprobacion.accion === 'actualizar') {
+                return window.Swal.fire({
+                    icon: 'info',
+                    title: encabezado(numero, paso.titulo),
+                    html: '<p class="small mb-0">El agente está instalado' + (agente.version ? ' (versión ' + agente.version + ')' : '') +
+                        ', pero hay una versión nueva' + (comprobacion.publicada ? ': ' + comprobacion.publicada : '') + '.</p>',
+                    showDenyButton: true,
+                    showCancelButton: true,
+                    confirmButtonText: 'Actualizar',
+                    denyButtonText: 'Seguir sin actualizar',
+                    denyButtonColor: '#6e7881', // gris: seguir no es una accion peligrosa
+                    cancelButtonText: 'Salir'
+                }).then(function (r) {
+                    if (r.isConfirmed) {
+                        return instancia.instalar().then(function () {
+                            var despues = instancia.estadoActual();
+                            return despues.agente && despues.accion !== 'actualizar' ? 'ok' : 'pendiente';
+                        });
+                    }
+                    if (r.isDenied) return 'desactualizado';
+                    return 'cancelado';
+                });
+            }
             if (agente) {
                 return window.Swal.fire({
                     icon: 'success',
@@ -62,7 +94,9 @@
 
     // Paso 3: el aviso de Chrome para el enlace propio, con la explicacion a la vista.
     function pasoInicioAutomatico(resultados) {
-        var alguno = resultados.balanza === 'ok' || resultados.impresion === 'ok';
+        // Un agente instalado aunque sin actualizar tambien necesita el inicio automatico.
+        var instalado = function (r) { return r === 'ok' || r === 'desactualizado'; };
+        var alguno = instalado(resultados.balanza) || instalado(resultados.impresion);
         if (!alguno) return Promise.resolve('omitido');
 
         return window.Swal.fire({
@@ -124,6 +158,7 @@
         switch (estado) {
             case 'ok': return '<span class="text-success"><i class="fas fa-check me-1"></i>Listo</span>';
             case 'pendiente': return '<span class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>No se detectó: volvé a intentar con «Instalar»</span>';
+            case 'desactualizado': return '<span class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>Instalado, sin actualizar: podés hacerlo con «Actualizar»</span>';
             default: return '<span class="text-muted">Saltado</span>';
         }
     }
@@ -131,13 +166,13 @@
     function resumen(resultados) {
         return window.Swal.fire({
             icon: 'success',
-            title: encabezado(5, 'Resumen'),
+            title: encabezado(TOTAL_PASOS, 'Resumen'),
             html:
                 '<table class="table table-sm small text-start mb-0">' +
                 '<tr><td>Balanza</td><td>' + textoResultado(resultados.balanza) + '</td></tr>' +
                 '<tr><td>Impresora de tickets</td><td>' + textoResultado(resultados.impresion) + '</td></tr>' +
                 '<tr><td>Inicio automático</td><td>' + textoResultado(resultados.inicio) + '</td></tr>' +
-                '<tr><td>Acceso en el escritorio</td><td>' + textoResultado(resultados.escritorio) + '</td></tr>' +
+                (HAY_PASO_ESCRITORIO ? '<tr><td>Acceso en el escritorio</td><td>' + textoResultado(resultados.escritorio) + '</td></tr>' : '') +
                 '</table>',
             confirmButtonText: 'Terminar'
         });

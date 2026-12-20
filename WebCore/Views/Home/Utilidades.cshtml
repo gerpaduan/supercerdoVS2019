@@ -54,6 +54,10 @@
             new { Nombre = "Existencia por sucursal", Descripcion = "Stock y estado de cada producto por sucursal, en su propia ventana.", Icono = "fa-warehouse", Carpeta = "Existencia" }
         };
     }
+    @* 2026-12-20: la tarjeta se oculta salvo que App.config tenga "Pwa:MiniAppsInstalables"=true (MiniAppsPwa): con la app general CarniSys instalada
+       Chrome no deja instalar las mini-apps. Se oculta, no se borra, para poder volver a usarla. *@
+    @if (WebCore.Helpers.MiniAppsPwa.Instalables)
+    {
     <div class="card shadow-sm mb-4">
         <div class="card-header py-3">
             <h6 class="m-0 font-weight-bold text-primary">Aplicaciones instalables</h6>
@@ -102,6 +106,8 @@
         </div>
     </div>
 
+    }
+
     @* Agentes de esta PC (2026-12-09): una tarjeta con «Preparar esta PC» (asistente paso a paso, agentes-preparar-pc.js; tambien se abre
        solo con ?preparar=1 desde el aviso de agentes-locales.js) y una fila por agente con Instalar / Actualizar / Reinstalar segun lo
        que detecta agente-instalador.js en esta PC. Puertos y rutas: los del contrato de cada agente (balanza 5100 /status; impresion
@@ -122,7 +128,7 @@
             </button>
         </div>
         <div class="card-body">
-            <p class="text-muted mb-3">Programas chicos que quedan junto al reloj de Windows y conectan CarniSys con la balanza y la impresora de tickets de esta PC. «Preparar esta PC» te guía paso a paso: instala lo que haga falta, deja que se abran solos y agrega el punto de venta al escritorio. Una vez instalados, se abren solos al prender la PC y, si alguien los cierra, al entrar a CarniSys.</p>
+            <p class="text-muted mb-3">Programas chicos que quedan junto al reloj de Windows y conectan CarniSys con la balanza y la impresora de tickets de esta PC. «Preparar esta PC» te guía paso a paso: instala o actualiza lo que haga falta y deja que se abran solos@(WebCore.Helpers.MiniAppsPwa.Instalables ? " y agrega el punto de venta al escritorio" : ""). Una vez instalados, se abren solos al prender la PC y, si alguien los cierra, al entrar a CarniSys.</p>
             <div class="row">
             @foreach (var item in Model.Agentes)
             {
@@ -203,7 +209,10 @@
 </div>
 
 @section Scripts {
-    <script src="~/Scripts/app/utilidades-instalar-apps.js" asp-append-version="true"></script>
+    @if (WebCore.Helpers.MiniAppsPwa.Instalables)
+    {
+        <script src="~/Scripts/app/utilidades-instalar-apps.js" asp-append-version="true"></script>
+    }
     <script src="~/Scripts/app/agente-instalador.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/agentes-preparar-pc.js" asp-append-version="true"></script>
 }

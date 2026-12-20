@@ -24,7 +24,8 @@
     }
     @if (ViewBag.ManifestVentana is string manifestVentana)
     {
-        <link rel="manifest" href="@Url.Content("~/" + manifestVentana)" />
+        @* Con las mini-apps ocultas (2026-12-20, MiniAppsPwa) enlaza el manifest general; app-independiente.js se sigue cargando para la app ya instalada. *@
+        <link rel="manifest" href="@Url.Content("~/" + WebCore.Helpers.MiniAppsPwa.ManifestDeVentana(manifestVentana, WebCore.Helpers.MiniAppsPwa.Instalables))" />
         @* Marca «app independiente» (app instalada de Existencia: su start_url trae ?ventana=1). Ver app-independiente.js. *@
         <script src="~/Scripts/app/app-independiente.js" asp-append-version="true"></script>
     }

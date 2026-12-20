@@ -110,3 +110,40 @@ test('textoNoArranco: singular, plural y qué deja de andar', () => {
     assert.match(A.textoNoArranco(['impresion']), /Sin él no se imprimen los tickets/);
     assert.match(A.textoNoArranco(['balanza', 'impresion']), /^Los agentes de balanza e impresión .* no están abiertos. Sin ellos no se lee la balanza ni se imprimen los tickets/);
 });
+
+// ---- Aviso «Hay una versión nueva» (2026-12-20) ----
+
+test('compararVersiones: numerica por partes; una version ausente es la mas vieja', () => {
+    assert.equal(A.compararVersiones('2.1.0', '2.3.0'), -1);
+    assert.equal(A.compararVersiones('2.10.0', '2.9.0'), 1);
+    assert.equal(A.compararVersiones('2.3.0', '2.3.0'), 0);
+    assert.equal(A.compararVersiones(null, '2.3.0'), -1);
+    assert.equal(A.compararVersiones('2.3', '2.3.0'), 0);
+});
+
+test('desactualizados: solo los que respondieron, con version publicada conocida y mas vieja', () => {
+    const lista = plano(A.desactualizados({ balanza: '2.1.0', impresion: '2.3.0' }, { balanza: '2.3.0', impresion: '2.3.0' }));
+    assert.deepEqual(lista, [{ clave: 'balanza', actual: '2.1.0', publicada: '2.3.0' }]);
+});
+
+test('desactualizados: un agente que no dice su version cuenta como viejo', () => {
+    const lista = plano(A.desactualizados({ impresion: null }, { impresion: '2.3.0' }));
+    assert.deepEqual(lista, [{ clave: 'impresion', actual: null, publicada: '2.3.0' }]);
+});
+
+test('desactualizados: sin version publicada (JSON que no llego) no se compara; un agente que no respondio tampoco', () => {
+    assert.deepEqual(plano(A.desactualizados({ balanza: '2.1.0' }, { balanza: null })), []);
+    assert.deepEqual(plano(A.desactualizados({}, { balanza: '2.3.0', impresion: '2.3.0' })), []);
+    assert.deepEqual(plano(A.desactualizados({ balanza: '2.4.0' }, { balanza: '2.3.0' })), []);
+});
+
+test('textoDesactualizados: un agente y los dos (maqueta aprobada)', () => {
+    assert.equal(A.textoDesactualizados([{ clave: 'balanza', actual: '2.1.0', publicada: '2.3.0' }]),
+        'Hay una versión nueva del agente de balanza: 2.3.0 (esta PC tiene la 2.1.0). Actualizalo y de acá en adelante se actualiza solo.');
+    assert.equal(A.textoDesactualizados([{ clave: 'impresion', actual: null, publicada: '2.3.0' }]),
+        'Hay una versión nueva del agente de impresión: 2.3.0 (esta PC tiene una versión anterior). Actualizalo y de acá en adelante se actualiza solo.');
+    assert.equal(A.textoDesactualizados([
+        { clave: 'balanza', actual: '2.1.0', publicada: '2.3.0' },
+        { clave: 'impresion', actual: '2.1.0', publicada: '2.3.0' }
+    ]), 'Hay versiones nuevas de los agentes de balanza (2.1.0 → 2.3.0) e impresión (2.1.0 → 2.3.0). Actualizalos y de acá en adelante se actualizan solos.');
+});

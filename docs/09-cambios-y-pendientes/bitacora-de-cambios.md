@@ -7,6 +7,23 @@
 - **Verificado:** en el POS real con login a 418 px (menús de campana, Cargas y usuario dentro de la pantalla, sin scroll horizontal) y con el CSS real sobre página estática a 418 y 800 px. `WebCore` compila sin errores.
 - **Archivos:** `WebCore/Views/Shared/_LayoutPOS.cshtml`; manual `Ventas.POS.md`; `DECISIONS.md`.
 
+## 2026-12-20 - Aviso «Hay una versión nueva» de los agentes en todas las pantallas
+
+- **Cambio:** si el agente de balanza o el de impresión de la PC es más viejo que el publicado, aparece una vez por sesión abajo a la derecha «Hay una versión nueva…» con **Actualizar** (lleva al asistente de Utilidades) y **Ahora no**. Para cualquier usuario y también en el POS. Detalle: `docs/DECISIONS.md` (2026-12-20 (f)).
+- **Archivos:** `WebCore/wwwroot/Scripts/app/agentes-locales.js`, `Views/Shared/_Layout.cshtml`, `Views/Shared/_LayoutPOS.cshtml` (`data-manifiesto-*`); tests `WebCore.Tests/js/agentes-locales.test.js`; manual `Home.Utilidades.md`; `docs/06-datos-e-integraciones/balanzas-e-impresoras.md`.
+- **Pendiente:** verlo con login en una pantalla real y en el POS.
+
+## 2026-12-20 - «Preparar esta PC» ofrece actualizar agentes viejos
+
+- **Cambio:** con un agente instalado más viejo que el publicado, el asistente muestra las dos versiones con **Actualizar** / **Seguir sin actualizar** (antes decía «ya está instalado y funcionando»). Sin las apps instalables, queda en 4 pasos. Detalle: `docs/DECISIONS.md` (2026-12-20 (e)).
+- **Archivos:** `WebCore/wwwroot/Scripts/app/agentes-preparar-pc.js`, `agente-instalador.js` (`estadoActual`), `Views/Home/Utilidades.cshtml` (texto de la tarjeta de agentes); manual `Home.Utilidades.md`.
+- **Pendiente:** probar el «Actualizar» real desde el asistente con un agente 2.1.0.
+
+## 2026-12-20 - Mini-apps instalables ocultas: todo dentro de la app general CarniSys
+
+- **Cambio:** Utilidades ya no ofrece instalar Stock, Movimientos, Elaborados, Punto de venta, Punto de expendio ni Existencia como apps aparte, y todas las pantallas usan la ficha (manifest) de CarniSys: el navegador solo ofrece instalar CarniSys. Motivo: con CarniSys instalada Chrome no deja instalar las otras. Se ocultan con el interruptor `Pwa:MiniAppsInstalables` (apagado por defecto); el código queda para volver a usarlas. Las ya instaladas siguen andando. La ventana del instalador (si se prende) ya no queda en «Preparando…». Detalle: `docs/DECISIONS.md` (2026-12-20 (b) y (c)).
+- **Archivos:** `WebCore/Helpers/MiniAppsPwa.cs` (nuevo), `Views/Shared/_PwaHead.cshtml`, `Views/Shared/_LayoutEmbed.cshtml`, `Views/Home/Utilidades.cshtml`, `Controllers/InstalarAppController.cs`, `wwwroot/Scripts/app/pwa-instalar.js`, `App.config.example`; tests `WebCore.Tests/MiniAppsPwaTests.cs`; manual `Home.Utilidades.md`, `referencia/configuraciones-plataforma.md`.
+- **Pendiente:** verlo con login (Utilidades sin la tarjeta; Punto de venta con la ficha general) y en una PC con una mini-app ya instalada.
 ## 2026-12-19 - Agentes 2.3.0: el segundo agente lo instala el primero
 
 - **Cambio:** en Utilidades, **Instalar** un agente cuando el otro ya está en la PC (2.3.0) ya no descarga nada: el agente instalado lo baja, verifica la firma de CarniSys y lo instala, sin los avisos del navegador ni de Windows. El agente de impresión pasa a estar firmado (misma clave que el de balanza) y a actualizarse solo con **Actualizar**.

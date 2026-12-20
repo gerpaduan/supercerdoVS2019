@@ -1,3 +1,18 @@
+## 2026-12-20 (f) - Aviso flotante «Hay una versión nueva» de los agentes (no en la campanita)
+
+- **Pedido:** avisar al usuario, «en la campanita», que tiene que actualizar el agente (caso real: balanza e impresión 2.1.0 con la 2.3.0 publicada).
+- **Qué se decidió (elegido por el usuario entre dos opciones, maqueta aprobada):** aviso flotante abajo a la derecha, el mismo de `agentes-locales.js` («no está abierto», «Prepará la PC»), una vez por sesión, para cualquier usuario y en cualquier pantalla con menú y el POS, solo Windows. Texto: «Hay una versión nueva del agente de balanza: 2.3.0 (esta PC tiene la 2.1.0). Actualizalo y de acá en adelante se actualiza solo» (o los dos, con «→»). «Actualizar» → Utilidades `?preparar=1` (el asistente ofrece actualizar, 2026-12-20 (e)); «Ahora no» cierra. Se muestra solo si todos los agentes que la PC tuvo están levantados; nunca encima de otro aviso. Usa la misma consulta a `/status` (ahora devuelve la respuesta y su `version`) y lee las versiones publicadas de `data-manifiesto-*`. Detalle técnico: `docs/06-datos-e-integraciones/balanzas-e-impresoras.md`.
+- **Por qué no la campanita:** solo existe para administradores y con Postgres (`PosBorradorSettings.CampanaAdminHabilitada`); en SM/SL (SQL Server) y para los operadores no se vería. Además la versión del agente se conoce en cada PC (consulta a 127.0.0.1), no en el servidor. Descartado: mostrar la campanita a todos con este único ítem (cambio más grande y la campanita quedaría casi vacía para ellos).
+- **Verificado:** 5 tests nuevos (`agentes-locales.test.js`, 419 de Node en total), compilación, y en el navegador integrado con el script real contra los agentes **reales** de esta PC (2.1.0, solo lectura de `/status`) y la 2.3.0 publicada: sale el aviso de los dos, «Actualizar» apunta al asistente y en la misma sesión no vuelve a salir. PENDIENTE: verlo dentro de una pantalla real con login y en el POS.
+
+## 2026-12-20 (e) - «Preparar esta PC»: ofrece actualizar un agente viejo y queda en 4 pasos sin las apps instalables
+
+- **Síntoma (usuario, local):** con los agentes en 2.1.0 y la 2.3.0 publicada, el asistente decía «El agente ya está instalado y funcionando (versión 2.1.0)» y pasaba de largo; las filas de la tarjeta sí decían «Hay una versión nueva: 2.3.0» con **Actualizar**.
+- **Causa:** `agentes-preparar-pc.js` usaba `detectar()` (¿responde?) y no comparaba con la versión publicada, que sí compara `refrescar()` de `agente-instalador.js`.
+- **Qué se decidió:** el paso de cada agente usa `refrescar()` y el nuevo `estadoActual()` (agente, publicada, acción): si la acción es «actualizar» muestra las dos versiones con **Actualizar** (llama a `instalar()`, que ya actualiza) / **Seguir sin actualizar** (resultado `desactualizado`, cuenta como instalado para el inicio automático) / **Salir**. Además, con las mini-apps ocultas (2026-12-20 (c)) el paso «Acceso en el escritorio» no existe: el asistente queda en 4 pasos y el resumen no muestra esa fila; la tarjeta de agentes ya no promete «agrega el punto de venta al escritorio».
+- **Recordatorio:** la 2.1.0 no se actualiza sola (eso llega con la 2.3.0): el primer salto se hace con **Actualizar**.
+- **Verificado:** en el navegador integrado con el asistente real e instaladores falsos (agentes viejos: ofrece actualizar; actualizar → «Listo», seguir → «Instalado, sin actualizar»; «Paso X de 4»; inicio automático con los dos sin actualizar). PENDIENTE: el «Actualizar» real desde el asistente con un agente 2.1.0.
+
 ## 2026-12-20 (d) - Barra superior del POS en dos filas en celular («opción A»)
 
 - **Pedido:** a ~420 px de ancho la barra azul del POS dejaba ~35 px a la marca: «Punto de venta» se partía y el nombre del comercio quedaba en «S...» (cinco botones de 42 px + «Cargas» en la misma fila).
@@ -6,6 +21,29 @@
 - **Descartado:** una sola fila con menú «⋯» (opción B del mockup): no suma altura, pero esconde brillo y tema, que se usan seguido.
 - **Riesgo aceptado:** con «Compra en curso» visible, el cuarto icono de la fila 2 baja a una tercera fila (a 418 px). Es transitorio.
 - **Verificado:** con el CSS real del layout sobre una página estática a 418 y 800 px, y en el POS real con login (usuario de prueba descartable) a 418 px: los menús de campana, Cargas y usuario quedan dentro de la pantalla y no hay scroll horizontal. Sin probar «Compra en curso» visible en el POS real (solo en la página estática).
+
+## 2026-12-20 (c) - Mini-apps instalables OCULTAS (interruptor `Pwa:MiniAppsInstalables`, por defecto apagado): todo dentro de la app general CarniSys
+
+- **Pedido:** con la app general CarniSys instalada no se pueden instalar las mini-apps (Punto de venta, Elaborados…), ni desde la app ni desde una pestaña de Chrome (probado por el usuario en SL). «Que queden dentro de la general CarniSys, para no marear al usuario»; ocultarlas, **no borrarlas**, por si se vuelven a usar.
+- **Causa (deducida de las pruebas del usuario; Chrome no lo documenta explícito):** el scope de la app general es `./` y cubre las carpetas de todas las mini-apps; con ella instalada Chrome no ofrece instalar otra app cuyo scope cae adentro (y abre esas ventanas dentro de CarniSys). Ya se sabía que los scopes anidados chocan: por eso Existencia vive en `/Existencia` y no en `/Stock/` (`InstalarAppController`).
+- **Qué se decidió:** `WebCore/Helpers/MiniAppsPwa.cs` lee `Pwa:MiniAppsInstalables` de App.config (default **false**). Apagado: Utilidades no muestra la tarjeta «Aplicaciones instalables» (ni carga `utilidades-instalar-apps.js`), `InstalarApp` responde 404 y **todas las pantallas enlazan `manifest.json`** (`_PwaHead.cshtml` vía `MiniAppsPwa.Elegir`; `_LayoutEmbed` vía `ManifestDeVentana`), así Chrome solo ofrece instalar CarniSys. El `<meta carnisys-app-scope>` y `app-independiente.js` se siguen emitiendo: las mini-apps **ya instaladas** en alguna PC siguen funcionando (sin menú, enlaces de la propia app). Prendido (`true`): todo como antes (2026-11-17). Los `manifest-*.json`, `InstalarApp` y `pwa-instalar.js` quedan en el repo. Tests: `WebCore.Tests/MiniAppsPwaTests.cs`.
+- **Se mantienen:** las ventanas independientes del clic derecho / rueda del menú lateral (sin menú, con marco), que son la forma de trabajar con varias pantallas dentro de CarniSys.
+- **Alternativas descartadas:** dejarlas visibles con un aviso «desinstalá CarniSys, instalá estas y reinstalala» (obliga a desinstalar y el orden no está probado); servir cada mini-app en su subdominio (p. ej. `pos.sl.carnisys.com`: DNS, certificados y sesión compartida, proyecto aparte); achicar el scope de la app general (las demás pantallas se abrirían con barra de navegador dentro de la app); ícono propio por ventana dentro de la app general (Chrome usa siempre el de la app).
+- **Verificado:** 918 tests .NET (incluye `MiniAppsPwaTests`) y compilación de las vistas; el login enlaza `/manifest.json`. PENDIENTE: ver Utilidades y el Punto de venta con login (sin tarjeta y con manifest general) y que una mini-app ya instalada siga abriendo bien.
+
+## 2026-12-20 (b) - Instalar una mini-app desde la app CarniSys instalada: aviso en vez de «Preparando…» sin fin
+
+- **Síntoma (usuario, SL):** con la app general CarniSys instalada, Utilidades → Instalar Punto de venta abre la ventana chica «CarniSys - Instalar Punto de venta» y queda en «Preparando la instalación…» para siempre.
+- **Causa:** esa ventana se abre dentro de la app instalada (`display-mode: standalone`) y Chrome no ofrece instalar otra app: nunca llega `beforeinstallprompt`. Además `pwa-instalar.js` salía sin hacer nada en standalone (pensado para «ya estás en la mini-app»), así que tampoco corría el aviso de los 4 s.
+- **Qué se decidió:** en la página anfitriona dentro de una app instalada se explica que con CarniSys instalada no se puede instalar la app aparte (y que se use dentro de CarniSys); no se recorre la cola de «Instalar todas». El modo barra (`?instalar=1`) no cambia. Una primera versión decía «instalá desde una pestaña de Chrome»: el usuario probó y **tampoco** funciona, así que se corrigió el texto y se ocultaron las mini-apps (2026-12-20 (c)); hoy este aviso solo se ve con `Pwa:MiniAppsInstalables=true`.
+- **Verificado:** en el navegador integrado con `display-mode` simulado (dentro de la app: aviso sin botón; pestaña normal sin oferta: pasos manuales a los 4 s).
+
+## 2026-12-20 - Certificado Let's Encrypt en SM y SL para instalar el PWA (provisorio, 2 meses)
+
+- **Decisión:** `sm.carnisys.com` y `sl.carnisys.com` (A en Cloudflare, sin proxy) con certificado Let's Encrypt emitido por win-acme y renovación automática; el binding `IP:443` de IIS se re-asoció al certificado nuevo. Detalle operativo en `docs/07-operacion-y-soporte/despliegue-y-publicacion.md`.
+- **Por qué:** el PWA solo se instala con HTTPS válido (ver 2026-10-13); los autofirmados por IP no sirven.
+- **Descartado:** HTTP-01 (el router no reenvía el 80); win-acme con ZeroSSL (pide email/EAB); un token de Cloudflare acotado a Zone > DNS > Edit (el usuario eligió reusar el token existente, de alcance desconocido, porque el setup dura 1-2 meses).
+- **Riesgo aceptado:** ese token queda copiado en `C:\win-acme\cf.token` de SM y SL. Al terminar la etapa provisoria: borrarlo y rotarlo. Quedan abiertos a internet en SM 22, 3389, 1433 y 8069 (decisión de hardening pendiente: SSH solo por clave + túneles para RDP/SQL).
 
 ## 2026-12-19 - Un agente instala al otro (agentes 2.3.0) y el de impresión se actualiza solo
 

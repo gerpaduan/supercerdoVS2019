@@ -5,6 +5,8 @@
 //    carnisys-agentes://asegurar, que registran los agentes al instalarse: Windows ejecuta el agente, que levanta los dos. Chrome pregunta
 //    la primera vez («Permitir siempre» evita la pregunta). Si a los ~15 s sigue sin responder, muestra un aviso con «Iniciar agentes».
 //  - Si nunca tuvo agentes y no se descarto, sugiere una vez por sesion «Preparar esta PC» (asistente de Utilidades, ?preparar=1).
+//  - Si estan todos levantados pero alguno es mas viejo que el publicado (data-manifiesto-*), avisa una vez por sesion «Hay una versión nueva»
+//    con «Actualizar» (va al asistente) y «Ahora no» (2026-12-20).
 // Sondeo: siempre que pueda terminar en una accion (levantar o sugerir); se omite solo si no haria nada igual (nunca tuvo agentes y la
 // sugerencia ya se mostro en la sesion o se descarto). El permiso de red local de Chrome no se evita: el Dashboard (pagina de entrada)
 // ya consulta la balanza en toda PC. Sin sondear, la sugerencia salia en PCs que si tenian agentes. En el POS siempre (data-sondear-siempre).
@@ -104,6 +106,49 @@
             : 'El agente de ' + nombresFaltan(claves) + ' de esta PC no está abierto. Sin él ' + efecto + ' desde CarniSys.';
     }
 
+    // -1 / 0 / 1 comparando "x.y.z" numericamente (mismo criterio que agente-instalador.js); una version ausente cuenta como la mas vieja.
+    function compararVersiones(a, b) {
+        if (!a && !b) return 0;
+        if (!a) return -1;
+        if (!b) return 1;
+        var pa = String(a).split('.'), pb = String(b).split('.');
+        for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+            var x = parseInt(pa[i], 10) || 0, y = parseInt(pb[i], 10) || 0;
+            if (x !== y) return x < y ? -1 : 1;
+        }
+        return 0;
+    }
+
+    // Agentes que responden con una version mas vieja que la publicada (2026-12-20, aviso «Hay una versión nueva»).
+    //   versiones: { clave: version | null } de los que respondieron (null = version anterior sin ese dato).
+    //   publicadas: { clave: version | null }; sin version publicada conocida ese agente no se compara.
+    // Devuelve [{ clave, actual, publicada }] en el orden de AGENTES.
+    function desactualizados(versiones, publicadas) {
+        var lista = [];
+        AGENTES.forEach(function (a) {
+            if (!versiones || !Object.prototype.hasOwnProperty.call(versiones, a.clave)) return;
+            var publicada = publicadas ? publicadas[a.clave] : null;
+            if (!publicada) return;
+            var actual = versiones[a.clave] || null;
+            if (compararVersiones(actual, publicada) < 0) lista.push({ clave: a.clave, actual: actual, publicada: publicada });
+        });
+        return lista;
+    }
+
+    // Texto del aviso de agentes viejos (maqueta aprobada por el usuario el 2026-12-20).
+    function textoDesactualizados(lista) {
+        var nombre = function (clave) { return AGENTES.filter(function (a) { return a.clave === clave; })[0].nombre; };
+        var actualTexto = function (d) { return d.actual || 'versión anterior'; };
+        if (lista.length === 1) {
+            var d = lista[0];
+            return 'Hay una versión nueva del agente de ' + nombre(d.clave) + ': ' + d.publicada + ' (esta PC tiene ' +
+                (d.actual ? 'la ' + d.actual : 'una versión anterior') + '). Actualizalo y de acá en adelante se actualiza solo.';
+        }
+        return 'Hay versiones nuevas de los agentes de ' +
+            lista.map(function (x) { return nombre(x.clave) + ' (' + actualTexto(x) + ' → ' + x.publicada + ')'; }).join(' e ') +
+            '. Actualizalos y de acá en adelante se actualizan solos.';
+    }
+
     // Texto de los agentes faltantes: «balanza», «impresión» o «balanza e impresión».
     function nombresFaltan(claves) {
         var nombres = AGENTES.filter(function (a) { return claves.indexOf(a.clave) >= 0; }).map(function (a) { return a.nombre; });
@@ -120,7 +165,10 @@
         debeSondear: debeSondear,
         esWindowsEscritorio: esWindowsEscritorio,
         nombresFaltan: nombresFaltan,
-        textoNoArranco: textoNoArranco
+        textoNoArranco: textoNoArranco,
+        compararVersiones: compararVersiones,
+        desactualizados: desactualizados,
+        textoDesactualizados: textoDesactualizados
     };
     window.CarnisysAgentesLocales = api;
 
@@ -132,6 +180,12 @@
     var script = document.currentScript;
     var urlPreparar = script ? script.getAttribute('data-url-preparar') : null;
     var sondearSiempre = script ? script.getAttribute('data-sondear-siempre') === 'true' : false;
+    // Version publicada de cada agente (JSON de Content/downloads, el mismo que lee Utilidades): para el aviso «Hay una versión nueva» (2026-12-20).
+    var urlManifiestos = {
+        balanza: script ? script.getAttribute('data-manifiesto-balanza') : null,
+        impresion: script ? script.getAttribute('data-manifiesto-impresion') : null
+    };
+    var CLAVE_ACTUALIZAR_SESION = 'carnisys.agentes.actualizar.avisado';
 
     function cargar() {
         try { return leerEstado(window.localStorage.getItem(CLAVE_ESTADO)); }
@@ -151,25 +205,36 @@
                   function (err) { if (reloj) window.clearTimeout(reloj); throw err; });
     }
 
-    // true si el agente responde ok en alguna de sus rutas (en orden).
+    // Respuesta del agente ({ ok: true, version?, ... }) en la primera de sus rutas que responda ok, o null si no responde.
     function respondeAgente(agente) {
         var i = 0;
         function probar() {
-            if (i >= agente.rutas.length) return Promise.resolve(false);
+            if (i >= agente.rutas.length) return Promise.resolve(null);
             var ruta = agente.rutas[i++];
             return conTimeout(agente.base + ruta, TIMEOUT_DETECCION_MS)
                 .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (j) { return (j && j.ok === true) ? true : probar(); })
+                .then(function (j) { return (j && j.ok === true) ? j : probar(); })
                 .catch(function () { return probar(); });
         }
         return probar();
     }
 
+    // Agentes que responden ahora: { claves: [...], versiones: { clave: version | null } }.
+    function sondear() {
+        return Promise.all(AGENTES.map(respondeAgente)).then(function (r) {
+            var claves = [], versiones = {};
+            AGENTES.forEach(function (a, i) {
+                if (!r[i]) return;
+                claves.push(a.clave);
+                versiones[a.clave] = r[i].version ? String(r[i].version) : null;
+            });
+            return { claves: claves, versiones: versiones };
+        });
+    }
+
     // Claves de los agentes que responden ahora.
     function detectar() {
-        return Promise.all(AGENTES.map(respondeAgente)).then(function (r) {
-            return AGENTES.filter(function (a, i) { return r[i]; }).map(function (a) { return a.clave; });
-        });
+        return sondear().then(function (s) { return s.claves; });
     }
 
     // Anota los que respondieron (lo usan tambien Utilidades y el asistente al detectar un agente recien instalado).
@@ -285,6 +350,47 @@
         mostrarAviso('fa-plug text-primary', '¿Esta PC pesa con balanza o imprime tickets? Prepará la PC en 2 minutos.', botones);
     }
 
+    // ---- Aviso «Hay una versión nueva» (2026-12-20, pedido del usuario; maqueta aprobada) ----
+    // Una vez por sesion: se marca al mostrarlo, asi no vuelve a salir en cada pantalla (en el POS molestaria); «Ahora no» o la × lo cierran.
+    // «Actualizar» lleva a Utilidades con el asistente «Preparar esta PC», que ofrece actualizar cada agente.
+
+    function actualizarAvisadoEnSesion() {
+        try { return window.sessionStorage.getItem(CLAVE_ACTUALIZAR_SESION) === '1'; } catch (e) { return false; }
+    }
+
+    // Versiones publicadas de los agentes indicados: { clave: version | null }. Un JSON que no llega deja ese agente sin comparar.
+    function leerPublicadas(claves) {
+        var publicadas = {};
+        return Promise.all(claves.map(function (clave) {
+            var url = urlManifiestos[clave];
+            if (!url) return Promise.resolve();
+            return window.fetch(url, { cache: 'no-store' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (j) { publicadas[clave] = j && j.version ? String(j.version) : null; })
+                .catch(function (e) {
+                    if (window.console) window.console.warn('agentes-locales: no se pudo leer la versión publicada de ' + clave, e);
+                });
+        })).then(function () { return publicadas; });
+    }
+
+    function avisoActualizar(lista) {
+        try { window.sessionStorage.setItem(CLAVE_ACTUALIZAR_SESION, '1'); } catch (e) { /* sin sessionStorage: puede volver a salir */ }
+        var botones = [];
+        if (urlPreparar) botones.push({ texto: 'Actualizar', clase: 'btn-primary', href: urlPreparar });
+        botones.push({ texto: 'Ahora no', alHacerClic: cerrarAviso });
+        mostrarAviso('fa-sync-alt text-primary', textoDesactualizados(lista), botones);
+    }
+
+    // Con los agentes levantados: si alguno es mas viejo que el publicado, avisa (una vez por sesion).
+    function revisarVersiones(versiones) {
+        var claves = Object.keys(versiones || {});
+        if (!claves.length || actualizarAvisadoEnSesion()) return;
+        leerPublicadas(claves).then(function (publicadas) {
+            var lista = desactualizados(versiones, publicadas);
+            if (lista.length && !avisoActual) avisoActualizar(lista);   // no tapa otro aviso que ya este a la vista
+        });
+    }
+
     function sugeridaEnSesion() {
         try { return window.sessionStorage.getItem(CLAVE_SUGERIDA_SESION) === '1'; } catch (e) { return false; }
     }
@@ -298,7 +404,9 @@
         if (document.getElementById('agentesEstaPc')) return;
 
         var estado = cargar();
-        (debeSondear(estado, sugeridaEnSesion(), sondearSiempre) ? detectar() : Promise.resolve([])).then(function (respondieron) {
+        var sinSondeo = { claves: [], versiones: {} };
+        (debeSondear(estado, sugeridaEnSesion(), sondearSiempre) ? sondear() : Promise.resolve(sinSondeo)).then(function (s) {
+            var respondieron = s.claves;
             anotar(respondieron);
             estado = cargar();
             var d = decidir({ estado: estado, respondieron: respondieron, sugeridaEnSesion: sugeridaEnSesion(), ahora: Date.now() });
@@ -311,6 +419,9 @@
                 avisoNoArranco(d.faltan);
             } else if (d.accion === 'sugerir') {
                 avisoSugerencia();
+            } else {
+                // Todos los que la PC tuvo estan levantados: el aviso de version nueva va solo aca (nunca junto al de «no está abierto»).
+                revisarVersiones(s.versiones);
             }
         });
     }

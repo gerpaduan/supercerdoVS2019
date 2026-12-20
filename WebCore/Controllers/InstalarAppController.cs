@@ -30,10 +30,12 @@ public class InstalarAppController : Controller
     [HttpGet("{app:regex(^(Stock|Movimientos|Elaborados|Ventas|PuntosExpendio)$)}/InstalarApp")]
     public IActionResult Index(string app)
     {
+        // Mini-apps ocultas (2026-12-20, MiniAppsPwa): la pagina no existe aunque se entre a la direccion directo.
+        if (!Helpers.MiniAppsPwa.Instalables) return NotFound();
         if (!Apps.TryGetValue(app, out var modelo)) return NotFound();
         return View(modelo);
     }
 
     [HttpGet("Existencia/InstalarApp")]
-    public IActionResult Existencia() => View("Index", AppExistencia);
+    public IActionResult Existencia() => Helpers.MiniAppsPwa.Instalables ? View("Index", AppExistencia) : NotFound();
 }

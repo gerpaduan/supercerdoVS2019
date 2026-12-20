@@ -91,6 +91,10 @@
          cargar. 0 apaga el aviso. Sin la clave: 5000 ventas y 1500 lineas. Solo Postgres. -->
     <add key="BusquedaPesada:LimiteVentas" value="5000" />
     <add key="BusquedaPesada:LimiteLineas" value="1500" />
+    <!-- Mini-apps instalables (Stock, Movimientos, Elaborados, Punto de venta, Punto de expendio, Existencia): true las vuelve a ofrecer en
+         Utilidades y cada pantalla enlaza su manifest propio. Sin la clave o false (por defecto, desde 2026-12-20): ocultas; solo se instala la app
+         general CarniSys (con ella instalada Chrome no deja instalar las mini-apps). Ver WebCore/Helpers/MiniAppsPwa.cs. -->
+    <add key="Pwa:MiniAppsInstalables" value="false" />
   </appSettings>
   <connectionStrings>
     <add name="ConexionPrincipal"

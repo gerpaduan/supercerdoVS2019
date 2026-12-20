@@ -613,7 +613,9 @@
        con el enlace carnisys-agentes://. Ver la cabecera de agentes-locales.js. *@
     <script src="~/Scripts/app/agentes-locales.js" asp-append-version="true"
             data-sondear-siempre="true"
-            data-url-preparar="@Url.Action("Utilidades", "Home", new { preparar = 1 })"></script>
+            data-url-preparar="@Url.Action("Utilidades", "Home", new { preparar = 1 })"
+            data-manifiesto-balanza="@Url.Content("~/Content/downloads/Carnisys.Balanza.Agent.json")"
+            data-manifiesto-impresion="@Url.Content("~/Content/downloads/CarniSys.PrintAgent.json")"></script>
 
     <script>
         window.buscarProductoUrl = '@Url.Action("BuscarProducto", "Ventas")';
