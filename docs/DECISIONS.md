@@ -1,3 +1,12 @@
+## 2026-12-20 (d) - Barra superior del POS en dos filas en celular («opción A»)
+
+- **Pedido:** a ~420 px de ancho la barra azul del POS dejaba ~35 px a la marca: «Punto de venta» se partía y el nombre del comercio quedaba en «S...» (cinco botones de 42 px + «Cargas» en la misma fila).
+- **Decisión:** bajo 576 px la barra (`nav.pos-topbar` de `_LayoutPOS.cshtml`) pasa a dos filas con CSS (`flex-wrap` + `order`, `.pos-topbar-actions` en `display: contents`) y un separador `.pos-topbar-break`; sin duplicar HTML ni tocar JS. Fila 1: marca + usuario; fila 2: campana, Cargas y «Compra en curso» a la izquierda, ayuda/tema/brillo/letra a la derecha. Desde 576 px nada cambia.
+- **Menús de la fila 2:** campana y Cargas se anclan al ancho de la barra (`inset` con `!important` solo en celular), porque con el botón a la izquierda el menú alineado a la derecha se cortaba contra el borde.
+- **Descartado:** una sola fila con menú «⋯» (opción B del mockup): no suma altura, pero esconde brillo y tema, que se usan seguido.
+- **Riesgo aceptado:** con «Compra en curso» visible, el cuarto icono de la fila 2 baja a una tercera fila (a 418 px). Es transitorio.
+- **Verificado:** con el CSS real del layout sobre una página estática a 418 y 800 px, y en el POS real con login (usuario de prueba descartable) a 418 px: los menús de campana, Cargas y usuario quedan dentro de la pantalla y no hay scroll horizontal. Sin probar «Compra en curso» visible en el POS real (solo en la página estática).
+
 ## 2026-12-19 - Un agente instala al otro (agentes 2.3.0) y el de impresión se actualiza solo
 
 - **Pedido (usuario):** «un solo instalador para los dos agentes», para que el usuario pase una sola vez por los avisos del navegador («Sin confirmar NNN.crdownload») y de Windows (SmartScreen), que asustan aunque el archivo sea legítimo. Elegido por el usuario entre opciones: **el agente instala al otro** y **la misma clave** de firma para los dos.

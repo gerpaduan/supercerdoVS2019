@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-20 - POS en celular: barra superior en dos filas
+
+- **Cambio:** bajo 576 px de ancho la barra azul del POS va en dos filas (marca completa + usuario arriba; Cargas y herramientas abajo), así el nombre del comercio ya no queda en «S...». En tablet y computadora no cambia.
+- **Sin cambios de base ni de configuración.**
+- **Verificado:** en el POS real con login a 418 px (menús de campana, Cargas y usuario dentro de la pantalla, sin scroll horizontal) y con el CSS real sobre página estática a 418 y 800 px. `WebCore` compila sin errores.
+- **Archivos:** `WebCore/Views/Shared/_LayoutPOS.cshtml`; manual `Ventas.POS.md`; `DECISIONS.md`.
+
 ## 2026-12-19 - Agentes 2.3.0: el segundo agente lo instala el primero
 
 - **Cambio:** en Utilidades, **Instalar** un agente cuando el otro ya está en la PC (2.3.0) ya no descarga nada: el agente instalado lo baja, verifica la firma de CarniSys y lo instala, sin los avisos del navegador ni de Windows. El agente de impresión pasa a estar firmado (misma clave que el de balanza) y a actualizarse solo con **Actualizar**.

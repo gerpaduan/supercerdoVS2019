@@ -231,6 +231,99 @@
             }
         }
 
+        /* ===== BARRA SUPERIOR EN CELULAR (2026-12-20, "opcion A" del mockup) =====
+           Bajo 576px de ancho la fila unica no alcanzaba: 5 botones de 42px + "Cargas" dejaban ~35px a la marca
+           y el nombre del comercio quedaba en "S...". Ahora la barra va en dos filas SIN duplicar HTML:
+             fila 1: marca (ocupa todo el ancho libre) + usuario
+             fila 2: separador, "Cargas"/campana/compra en curso a la izquierda y ayuda, tema, brillo y
+                     letra a la derecha (si no entran, el flex-wrap los baja a una tercera fila).
+           .pos-topbar-actions pasa a display:contents para que sus hijos se ordenen (order) junto a la marca
+           en el mismo flex del <nav>. "!important" porque .d-flex de Bootstrap lo tiene. En pantallas anchas
+           no cambia nada. Ver docs/DECISIONS.md "Barra superior del POS en dos filas en celular". */
+        .pos-topbar-break {
+            display: none;
+        }
+
+        @@media (max-width: 575.98px) {
+            nav.pos-topbar {
+                position: relative;
+                flex-wrap: wrap;
+                row-gap: .35rem;
+            }
+
+            .pos-topbar .pos-layout-brand {
+                order: 0;
+                flex: 1 1 0;
+                max-width: none;
+                min-width: 0;
+            }
+
+            .pos-topbar .pos-layout-brand .pos-brand-shell {
+                width: 100%;
+            }
+
+            .pos-topbar .pos-layout-brand .pos-empresa {
+                font-size: 1.05rem;
+            }
+
+            .pos-topbar .pos-topbar-actions {
+                display: contents !important;
+            }
+
+            .pos-topbar .pos-topbar-actions > * {
+                order: 3;
+            }
+
+            .pos-topbar .pos-topbar-actions > .pos-topbar-user {
+                order: 1;
+            }
+
+            .pos-topbar .pos-topbar-break {
+                display: block;
+                order: 2;
+                flex: 0 0 100%;
+                height: 1px;
+                background: rgba(255, 255, 255, .18);
+            }
+
+            /* Los iconos de herramientas se empujan a la derecha de la segunda fila. */
+            .pos-topbar [data-ayuda-abrir="pantalla"] {
+                margin-left: auto;
+            }
+
+            /* Usuario: circulo sin la flechita, como el resto de los iconos. */
+            .pos-topbar .pos-topbar-user > .nav-link {
+                width: 36px;
+                height: 36px;
+                padding: 0;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, .14);
+            }
+
+            .pos-topbar .pos-topbar-user > .nav-link::after {
+                display: none;
+            }
+
+            /* Los menus de la segunda fila (campana, Cargas) se anclan al ancho de la barra: antes salian de un
+               boton ubicado a la derecha y, ahora que estan a la izquierda, se cortaban contra el borde.
+               Se pisa el posicionamiento de Popper (estilo en linea) con !important solo en celular. */
+            .pos-topbar .pos-topbar-actions > .dropdown:not(.pos-topbar-user) {
+                position: static;
+            }
+
+            .pos-topbar .pos-topbar-actions > .dropdown:not(.pos-topbar-user) > .dropdown-menu {
+                position: absolute !important;
+                inset: 100% .5rem auto .5rem !important;
+                transform: none !important;
+                width: auto;
+                min-width: 0;
+                max-width: none;
+            }
+        }
+
         .topbar-icon-btn {
             width: 42px;
             height: 42px;
@@ -307,7 +400,7 @@
 </head>
 <body id="page-top">
     <div id="pos-layout-content">
-        <nav class="card-header bg-primary text-white d-flex justify-content-between align-items-center @(controller == "PuntosExpendio" ? "pos-header-expendio" : "pos-header-venta")">
+        <nav class="card-header pos-topbar bg-primary text-white d-flex justify-content-between align-items-center @(controller == "PuntosExpendio" ? "pos-header-expendio" : "pos-header-venta")">
             <div class="pos-layout-brand">
                 <div class="pos-brand-shell">
                     <div class="pos-brand-mark">
@@ -322,7 +415,10 @@
                 </div>
             </div>
 
-            <div class="d-flex align-items-center">
+            @* Separador entre las dos filas de la barra en celular (ver "BARRA SUPERIOR EN CELULAR" en el <style>); oculto en pantallas anchas. *@
+            <div class="pos-topbar-break" aria-hidden="true"></div>
+
+            <div class="d-flex align-items-center pos-topbar-actions">
                 @* Campana de "ventas sin guardar" para el cajero (no solo el admin): sus propias ventas
                    en curso interrumpidas (corte de luz, cierre de pestaña). Reusa el mismo fetch que ya
                    hace pos-borrador.js para el badge de Ayuda (ListarBorradoresPOS), filtrado por
@@ -430,7 +526,7 @@
                     <span id="fuenteCarritoPOSBadge" class="pos-brillo-badge d-none"></span>
                 </a>
 
-                <div class="nav-item dropdown no-arrow">
+                <div class="nav-item dropdown no-arrow pos-topbar-user">
                     <a class="nav-link dropdown-toggle text-white" href="#" id="posUserDropdown" role="button"
                        data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                         <span class="mr-2 d-none d-lg-inline small">

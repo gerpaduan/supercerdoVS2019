@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 0
 permiso: PENDIENTE (no se verificó en esta revisión qué permiso exige la pantalla)
-revisada: 2026-12-19
+revisada: 2026-12-20
 ---
 ## Para qué sirve
 Registrar ventas en el mostrador. **Esta ayuda cubre solo lo que se agregó el 2026-10-19: el saldo de cuenta corriente del cliente y su opción en el ticket, y la opción de no imprimir el nombre de la empresa en el ticket no fiscal; y, desde el 2026-10-20, qué muestra **Mis ventas** (F6); y, desde el 2026-10-21, cobrar el saldo del cliente junto con la venta («El cliente paga ahora»). y, desde el 2026-10-29, el filtro «Persona» del modal Expendios; y, desde el 2026-11-02, el tema gris del POS; y, desde el 2026-11-03, el aviso «Tu sesión se cerró» del POS bloqueado; y, desde el 2026-11-09, la ventana «Venta completada», los atajos, la ventana «Línea de venta» (cantidad, eliminar, bonificar) y los videos tutoriales; y, desde el 2026-11-10, el aviso «Peso inestable» debajo de Cantidad; y, desde el 2026-11-11, qué pasa si te cierran la caja con el POS abierto, el tema gris más oscuro y el botón de brillo de pantalla; y, desde el 2026-11-13, el botón de tamaño de letra del carrito; y, desde el 2026-11-26, vender sin conexión; y, desde el 2026-12-03, la fecha al modificar una venta; y, desde el 2026-12-07, el aviso de tara de la balanza.** El resto del POS (formas de pago, apertura de caja, borradores) está pendiente de documentar.
@@ -25,6 +25,7 @@ El saldo se consulta al elegir el cliente. Si después cobrás su deuda desde el
 ## Renglones del carrito
 Cada producto agregado muestra, debajo de su nombre, **cantidad x precio** y, a la derecha, el **subtotal**, en formato argentino: punto de miles y coma decimal. Ej.: `2,000 x $ 9.900,00` y `$ 19.800,00` (desde 2026-10-27; antes se veía `2.000 x $ 9900.00`). La cantidad lleva siempre 3 decimales.
 - Es solo cómo se muestra: los campos de la ventana de la línea (precio, subtotal) no cambiaron.
+- Desde el 2026-12-20, en el **celular** (pantalla de menos de 576 px de ancho) la barra azul de arriba va en **dos filas**: arriba la marca completa («Punto de venta» y el nombre del comercio) con el usuario a la derecha, y abajo **Cargas** a la izquierda y ayuda, tema, brillo y tamaño de letra a la derecha (la campana de ventas sin guardar y «Compra en curso», si aparecen, van en esa misma fila; si no entran, bajan a otra). Los menús de la campana y de Cargas se abren al ancho de la barra. En tablet y en la computadora la barra sigue en una sola fila.
 - Desde el 2026-11-12, el **código** del producto va en una etiqueta chica pegada al nombre: `#1 Cabeza [cód 2]` (antes `#1 Cabeza (cod: 2)`). El `#1` es el número de línea y se ve apagado. Si el nombre es muy largo se corta con «…», pero la etiqueta del código siempre se ve. Lo mismo vale en Punto de Expendio. También desde el 2026-11-12, «cantidad x precio» y el total de cada línea se ven en un negro más fuerte (en el tema oscuro, en un blanco más fuerte) y la negrita del nombre es un poco más chica. Además, el nombre del producto se ve en **semi-negrita** (menos pesado que la negrita) en el carrito, y en el panel de la derecha, cuando buscás por código, es **más grande** para que sea lo primero que se lee.
 
 ## Campos Código y Cantidad, foco y Subtotal
