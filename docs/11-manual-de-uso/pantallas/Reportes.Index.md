@@ -5,7 +5,7 @@ rol: admin
 modulo: Reportes
 orden: 1
 permiso: un permiso por tipo de reporte (Reporte.StockActual, CierreStock, StockRetroactivo, ProyeccionVentasVsStock, VentasPorProducto, BalanceEconomico; sin ninguno se muestra "Acceso denegado")
-revisada: 2026-12-07
+revisada: 2026-12-21
 ---
 ## Para qué sirve
 Consultar **stock, ventas y balance** de una, varias o todas las sucursales. Se elige el **tipo de reporte**, las **fechas** y las **sucursales**, y se toca **Buscar**.
@@ -91,6 +91,18 @@ En la barra de botones (a la derecha de **Mostrar totales**) está el botón **A
 - La ventana se abre con **los mismos filtros** que tenés en pantalla (tipo de reporte, fechas o cierres, sucursales, filtros avanzados y períodos comparativos). Si ya habías tocado **Buscar**, el reporte se carga solo; si no, queda listo para buscar.
 - Funciona igual que la pantalla normal (Buscar, ordenar, filtros en vivo, detalle de producto, gráficos) y **sigue siendo ventana independiente al buscar**.
 - Es la misma sesión (si vence, la ventana pide ingresar de nuevo). Si volvés a tocar el botón con la ventana abierta, **la recarga con los filtros de ese momento** y la trae al frente, sin abrir otra. Si el navegador bloquea la ventana emergente, avisa y hay que permitirla para el sitio. En la ventana no aparece el botón.
+
+## Marcar filas (desde 2026-12-21)
+Para seguir a ojo unos pocos productos, en **Stock Actual**, **Cierre Stock**, **Stock Retroactivo** y **Ventas por Producto** (no en Proyección ni Balance):
+- **Ctrl + clic** o **Alt + clic** sobre una fila la **marca en violeta** (barra violeta y un punto en la celda del producto). Repetirlo la **desmarca**. Se pueden marcar **varias**.
+- Un **clic solo** (sin Ctrl ni Alt) en cualquier fila **desmarca todas**. También el chip **● N marcadas ×** que aparece a la derecha de la barra de arriba de la tabla (la de los interruptores en Stock; la de la lupa en Ventas por Producto).
+- El **?** violeta, al lado del chip, abre un cuadro con esta explicación; flota sobre la tabla y no le saca altura. Se cierra con la × , Esc, un clic afuera o al mover la tabla.
+- Los clics sobre botones y enlaces de la fila (*Ver más*, *Mostrar gráfico*, *¿Con qué se vendió?*) hacen lo suyo y **no** marcan ni desmarcan. En Stock, el **doble clic** sigue abriendo el detalle del producto y **no** desmarca (por eso el clic solo espera una fracción de segundo antes de desmarcar).
+- Con **2 o más sucursales** cada fila es un producto en una sucursal: se marca **solo esa fila**, no las de las otras sucursales.
+- En **Cierre Stock** los tintes rojo / ámbar / verde de *Faltante* y el azul de *Stock Cierre* quedan **encima** del violeta: marcar una fila no tapa su significado.
+- Las marcas siguen al producto al **ordenar** y al **filtrar en vivo**. Son **solo visuales**: no cambian filtros, totales, orden ni el Excel. Al tocar **Buscar** (la página se recarga) se pierden.
+- Funciona en la pantalla normal y en la ventana independiente (ahí el cuadro no ofrece «Más en la ayuda»). En el celular y la tablet no hay Ctrl ni Alt: el **?** no se muestra.
+- PENDIENTE: no se probó con una sesión iniciada en la pantalla real (solo en un arnés con el CSS, los parciales y el JS reales).
 
 ## Filtros en vivo
 Producto, tipo, marca y estado de stock se aplican sobre lo ya cargado, sin volver a consultar. Los totales se recalculan con las filas visibles.

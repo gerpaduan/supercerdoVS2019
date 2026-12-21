@@ -368,6 +368,10 @@
                     </button>
                     <input type="text" id="busquedaProductoReporte" name="busquedaProducto" class="form-control form-control-sm ml-2 d-none filtro-vivo"
                            value="@Model.BusquedaProducto" placeholder="Codigo o descripcion" autocomplete="off" style="max-width:280px;" />
+                    @if (esReporteVentasProducto && Model.ConsultaRealizada && Model.HayResultados)
+                    {
+                        @await Html.PartialAsync("_MarcasControles")
+                    }
                 </div>
             }
             @if (!Model.ConsultaRealizada)
@@ -431,6 +435,8 @@
                                                title="Mostrar las columnas St. inicial, Total Ingresos y Total Egresos">Ver inicial, ingresos y egresos</label>
                                     </div>
                                 }
+                                @* Filas marcadas (2026-12-21): chip y "?" al final de la barra, que ya existe (sin sumar altura). *@
+                                @await Html.PartialAsync("_MarcasControles")
                             </div>
                         </div>
                         <div class="table-responsive js-sync-scroll-body reportes-scroll-y">
@@ -1078,6 +1084,12 @@
         </div>
     </div>
 
+    @* Globo de ayuda de las filas marcadas (Stock y Ventas por Producto): flota encima de la tabla, lo abre el "?" del encabezado. *@
+    @if ((esReporteStockDetalle || esReporteVentasProducto) && Model.ConsultaRealizada && Model.HayResultados)
+    {
+        @await Html.PartialAsync("_MarcasAyuda", popup)
+    }
+
     @if (!esReporteStockDetalle && !esReporteVentasProducto && !esReporteBalance)
     {
         <div class="card shadow-sm @(Model.MostrarGrafico && Model.HayResultados ? "" : "d-none")" id="cardGraficoReporte">
@@ -1233,6 +1245,207 @@
 
     body.app-shell #tablaReporteStockActual tbody tr.corte-stock > td {
         border-top: 2px solid var(--ui-text-muted, #7a838d);
+    }
+
+    /* Filas marcadas (2026-12-21, docs/DECISIONS.md): Ctrl o Alt + clic marca la fila en violeta (reportes-marcas.js). Tablas de Stock y Ventas
+       por Producto. Va DESPUES de las franjas, los grupos y el hover para ganarles a igual especificidad; la marca con el mouse encima suma
+       :hover. En Cierre Stock el tinte de Faltante y de Stock Cierre es background-image (queda encima del violeta) y su barra es box-shadow
+       en celdas que no son la primera: no se tocan. La primera celda es sticky (ui-refresh.css) y conserva su sombra del borde derecho; ahi
+       va la barra violeta y el punto. */
+    .reportes-page {
+        --reportes-marca: #e8dcfb;
+        --reportes-marca-hover: #dccaf8;
+        --reportes-marca-barra: #7048c4;
+    }
+
+    html.dark-mode .reportes-page,
+    body.app-shell.dark-mode .reportes-page {
+        --reportes-marca: #3a2f58;
+        --reportes-marca-hover: #45386a;
+        --reportes-marca-barra: #b197fc;
+    }
+
+    body.app-shell :is(#tablaReporteStockActual, #tablaReporteVentasProducto) tbody tr.reporte-marcada:is(.reporte-stock-row, .reporte-ventas-row) > td {
+        background-color: var(--reportes-marca);
+    }
+
+    body.app-shell :is(#tablaReporteStockActual, #tablaReporteVentasProducto) tbody tr.reporte-marcada:is(.reporte-stock-row, .reporte-ventas-row):hover > td {
+        background-color: var(--reportes-marca-hover);
+    }
+
+    body.app-shell :is(#tablaReporteStockActual, #tablaReporteVentasProducto) tbody tr.reporte-marcada:is(.reporte-stock-row, .reporte-ventas-row):hover > td:not(.reporte-col-faltante, .reporte-col-stockcierre, :first-child) {
+        box-shadow: inset 0 1px 0 var(--reportes-marca-barra), inset 0 -1px 0 var(--reportes-marca-barra);
+    }
+
+    body.app-shell :is(#tablaReporteStockActual, #tablaReporteVentasProducto) tbody tr.reporte-marcada:is(.reporte-stock-row, .reporte-ventas-row) > td:first-child,
+    body.app-shell :is(#tablaReporteStockActual, #tablaReporteVentasProducto) tbody tr.reporte-marcada:is(.reporte-stock-row, .reporte-ventas-row):hover > td:first-child {
+        box-shadow: inset 5px 0 0 var(--reportes-marca-barra), inset -1px 0 0 var(--ui-border-strong);
+    }
+
+    /* El punto va absoluto en la esquina de la celda (es sticky, o sea posicionada): no corre el texto ni cambia el ancho de la columna. */
+    body.app-shell :is(#tablaReporteStockActual, #tablaReporteVentasProducto) tbody tr.reporte-marcada > td:first-child::after {
+        content: "\25CF";
+        position: absolute;
+        right: 3px;
+        top: 4px;
+        font-size: 7px;
+        line-height: 1;
+        color: var(--reportes-marca-barra);
+    }
+
+    /* Chip y "?" van al final de la barra de arriba de la tabla (la de interruptores en Stock, la de la lupa en Ventas): ahi sobra lugar, no suman
+       altura y no dependen del ancho de la columna Producto (angosta: 20-25ch). margin-left: auto los empuja a la derecha. */
+    .rp-marcas-controles {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        margin-left: auto;
+    }
+
+    .rp-btn-ayuda-marcas {
+        flex: 0 0 auto;
+        width: 1.05rem;
+        height: 1.05rem;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: var(--reportes-marca-barra);
+        color: #fff;
+        font-size: .66rem;
+        font-weight: 700;
+        line-height: 1.05rem;
+        text-transform: none;
+        letter-spacing: 0;
+        cursor: pointer;
+    }
+
+    .rp-btn-ayuda-marcas:hover,
+    .rp-btn-ayuda-marcas[aria-expanded="true"] {
+        box-shadow: 0 0 0 3px rgba(112, 72, 196, .28);
+    }
+
+    /* Con pantalla tactil no hay Ctrl ni Alt para marcar: el "?" no se muestra. */
+    @@media (hover: none) {
+        .rp-btn-ayuda-marcas {
+            display: none;
+        }
+    }
+
+    .rp-marcadas-chip {
+        display: inline-flex;
+        align-items: center;
+        flex: 0 0 auto;
+        gap: .3rem;
+        padding: 0 .4rem 0 .5rem;
+        border: 1px solid var(--reportes-marca-barra);
+        border-radius: 1rem;
+        background: var(--reportes-marca);
+        color: var(--ui-text, #212529);
+        font-size: .72rem;
+        font-weight: 600;
+        line-height: 1.3;
+        text-transform: none;
+        letter-spacing: 0;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .rp-marcadas-chip:hover {
+        background: var(--reportes-marca-hover);
+    }
+
+    .rp-marcadas-chip .rp-mc-punto,
+    .rp-marcadas-chip .rp-mc-x {
+        color: var(--reportes-marca-barra);
+    }
+
+    .rp-marcadas-chip .rp-mc-x {
+        font-weight: 700;
+    }
+
+    /* Globo de ayuda: position: fixed, flota encima de la tabla y no le quita altura. Lo ubica reportes-marcas.js. */
+    .rp-pop-marcas {
+        position: fixed;
+        z-index: 2000;
+        width: 18.5rem;
+        border-radius: .6rem;
+        font-size: .78rem;
+        color: var(--ui-text, #212529);
+        background: var(--ui-surface, #fff);
+        border: 1px solid var(--reportes-marca-barra);
+        box-shadow: 0 10px 28px rgba(15, 23, 42, .2);
+    }
+
+    .rp-pop-marcas[hidden] {
+        display: none;
+    }
+
+    .rp-pop-marcas-tit {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: .4rem .65rem .3rem;
+        font-weight: 700;
+        color: var(--reportes-marca-barra);
+        border-bottom: 1px solid var(--ui-border, #dee2e6);
+    }
+
+    .rp-pop-marcas-cerrar {
+        border: 0;
+        background: transparent;
+        padding: 0 .15rem;
+        font-size: 1.05rem;
+        line-height: 1;
+        color: var(--ui-text-muted, #7a838d);
+        cursor: pointer;
+    }
+
+    .rp-pop-marcas dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: .35rem .65rem;
+        margin: 0;
+        padding: .45rem .65rem;
+    }
+
+    .rp-pop-marcas dt {
+        font-weight: 400;
+        white-space: nowrap;
+    }
+
+    .rp-pop-marcas dd {
+        margin: 0;
+    }
+
+    .rp-pop-marcas kbd {
+        padding: 0 .25rem;
+        border: 1px solid var(--ui-border-strong, #ced4da);
+        border-bottom-width: 2px;
+        border-radius: .2rem;
+        box-shadow: none;
+        background: var(--ui-surface-alt, #f6f7f9);
+        color: inherit;
+        font-size: .7rem;
+        font-weight: 600;
+    }
+
+    .rp-pop-marcas-pie {
+        padding: .3rem .65rem .45rem;
+        border-top: 1px solid var(--ui-border, #dee2e6);
+        color: var(--ui-text-muted, #6c757d);
+        font-size: .72rem;
+    }
+
+    .rp-pop-marcas-pie button {
+        display: block;
+        margin-top: .15rem;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        font: inherit;
+        color: var(--ui-primary, #2d5b8f);
+        text-decoration: underline;
+        cursor: pointer;
     }
 
     .reportes-filtros-card {
@@ -2864,4 +3077,5 @@
     <script src="@Url.Content("~/Scripts/app/ventana-independiente.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/tabla-anchos.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/reportes.js")" asp-append-version="true"></script>
+    <script src="@Url.Content("~/Scripts/app/reportes-marcas.js")" asp-append-version="true"></script>
 }

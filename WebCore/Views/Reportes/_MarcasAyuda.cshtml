@@ -1,0 +1,24 @@
+@model bool
+@* Globo de ayuda de las filas marcadas (Reportes). Model = true en la ventana independiente (?popup=true), que no tiene panel de ayuda:
+   ahi no se ofrece "Mas en la ayuda". Lo abre y ubica reportes-marcas.js (position: fixed, flota sobre la tabla y no le quita altura). *@
+<div class="rp-pop-marcas" id="popAyudaMarcasReporte" role="dialog" aria-labelledby="titAyudaMarcasReporte" hidden>
+    <div class="rp-pop-marcas-tit">
+        <span id="titAyudaMarcasReporte">Marcar filas</span>
+        <button type="button" class="rp-pop-marcas-cerrar" aria-label="Cerrar">&times;</button>
+    </div>
+    <dl>
+        <dt><kbd>Ctrl</kbd> + clic<br /><kbd>Alt</kbd> + clic</dt>
+        <dd>Marca la fila en violeta. Repetirlo la desmarca. Se pueden marcar varias.</dd>
+        <dt>Clic solo</dt>
+        <dd>Desmarca todas.</dd>
+        <dt><span class="rp-marcadas-chip" aria-hidden="true">&#9679; N marcadas <span class="rp-mc-x">&times;</span></span></dt>
+        <dd>En la barra de arriba: también desmarca todas.</dd>
+    </dl>
+    <div class="rp-pop-marcas-pie">
+        Solo visual: no cambia filtros, orden, totales ni el Excel. Al tocar Buscar se pierden.
+        @if (!Model)
+        {
+            <button type="button" data-ayuda-abrir="pantalla">Más en la ayuda</button>
+        }
+    </div>
+</div>

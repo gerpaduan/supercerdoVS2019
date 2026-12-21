@@ -1,0 +1,7 @@
+@* Controles de filas marcadas de Reportes (Stock Actual / Cierre Stock / Stock Retroactivo y Ventas por Producto): el chip "● N marcadas ×"
+   (solo con alguna marcada; un clic desmarca todas) y el "?" que abre el globo de ayuda (_MarcasAyuda). Van al final de la barra de arriba de la
+   tabla, que ya existe: no suman altura. Los maneja reportes-marcas.js. Detalle en docs/DECISIONS.md (2026-12-21). *@
+<span class="rp-marcas-controles">
+    <span class="rp-marcadas-chip d-none" id="rpChipMarcas" role="button" tabindex="0" title="Desmarcar todas las filas marcadas"><span class="rp-mc-punto" aria-hidden="true">&#9679;</span> <span class="rp-mc-texto">0 marcadas</span><span class="rp-mc-x" aria-hidden="true">&times;</span></span>
+    <button type="button" class="rp-btn-ayuda-marcas" aria-expanded="false" aria-controls="popAyudaMarcasReporte" title="Cómo marcar filas (Ctrl o Alt + clic)" aria-label="Cómo marcar filas">?</button>
+</span>
