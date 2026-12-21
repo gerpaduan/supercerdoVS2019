@@ -1,3 +1,17 @@
+## 2026-12-21 (b) - Fórmulas: crear el producto elaborado sin salir de la pantalla
+
+- **Pedido (usuario):** al cargar una fórmula el elaborado ya tiene que existir como producto; poder crearlo ahí mismo. Se mostró un mockup y se aprobó («Sí, implementalo»).
+- **Qué se decidió:** en `Elaborados/EditarFormula`, un código de elaborado inexistente pregunta si crearlo, y **+ Nuevo** abre el mismo recuadro con el menor código libre (`Productos/ObtenerCodigoLibre`, nuevo). Guarda con `Productos/GuardarRapidoPOS` (el alta rápida del POS, 2026-09-12), así permiso, código repetido, catálogo global y valores por defecto son los mismos. Después se elige con `buscarPorCodigo`, igual que un producto existente.
+- **Permiso:** `Producto.NuevoCorte` (`ElaboradoFormulaEditVm.PuedeCrearProducto`; el servidor lo valida de nuevo). El de fórmulas no alcanza.
+- **El producto se graba al guardar el recuadro, no con la fórmula:** queda creado aunque se abandone la fórmula. Alternativa descartada: grabar los dos juntos (exige cambiar `GuardarFormula` y una transacción entre módulos, para un caso que se resuelve usando o deshabilitando el producto).
+- **Solo el elaborado, no los ingredientes:** un código de ingrediente mal tipeado terminaría creando productos.
+- **`ObtenerCodigoLibre` no usa `sugerirCodigo(tipo)`:** ese busca el hueco dentro de un tipo de producto y puede devolver un código ocupado por otro tipo.
+- **Código y elaborado siempre coinciden:** «No», Cancelar y Esc reponen el código del elaborado que estaba elegido; con el recuadro o la pregunta abiertos no se guarda la fórmula.
+- **IVA:** propone el último usado en esa PC (misma clave de `localStorage` que el POS); si no hay, obliga a elegir, para no dejar el primero de la lista sin que se note.
+- **Verificado:** compila (0 errores), `WebCore.Tests` 918/918, `node --test` 424/424 y la vista real en el navegador integrado con respuestas simuladas (sin login ni base): código inexistente, «+ Nuevo», validaciones, código repetido, creación y elección, No / Cancelar / Esc, bloqueo de Alt+Enter, modo ver, sin permiso, y 390 px sin desborde.
+- **PENDIENTE:** probarlo con login y base real (alta del producto y `ObtenerCodigoLibre`), en Postgres y en SQL Server.
+- **Archivos:** `WebCore/wwwroot/Scripts/app/formula-producto-nuevo.js`, `Views/Elaborados/EditarFormula.cshtml`, `Controllers/ElaboradosController.cs` (`noExiste`), `Controllers/ProductosController.cs`, `Models/ElaboradosVm.cs`; tests `WebCore.Tests/js/formula-producto-nuevo.test.js`; manual `Elaborados.EditarFormula.md`.
+
 ## 2026-12-21 - Reportes: filas marcadas con Ctrl/Alt + clic en Stock y Ventas por Producto
 
 - **Pedido (usuario):** el mismo estilo de selección de filas de Existencia por sucursales en las tablas de Stock Actual, Cierre Stock y Ventas por Producto. Se listó lo que hay hoy, se mostró un mockup y se aprobó («Sí, codificalo»).

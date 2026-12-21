@@ -223,6 +223,7 @@ namespace WebCore.Controllers
             // Costeo (solo Usuario.Admin, ver docs/DECISIONS.md pedido 2026-09-21): visibilidad de
             // toda la columna/panel de costo en EditarFormula.cshtml.
             model.EsAdmin = user.Admin;
+            model.PuedeCrearProducto = _oUsuarioN.tienePermisoEdicion(user, Entidades.Permisos.Producto.NuevoCorte);
 
             ViewBag.Title = model.EsEdicion ? "Modificar fórmula" : "Nueva fórmula";
             return View(model);
@@ -568,8 +569,9 @@ namespace WebCore.Controllers
                 return Json(new { ok = false, mensaje = "No se encontro el producto." });
 
             var corte = _oCorteN.findCorteByCodigoEmpresa(codigo!.Value, idEmpresaSesion, false);
+            // noExiste: codigo valido sin producto; EditarFormula ofrece crearlo (2026-12-21).
             if (corte == null || corte.IdCorte <= 0)
-                return Json(new { ok = false, mensaje = "No se encontro el producto." });
+                return Json(new { ok = false, noExiste = true, mensaje = "No se encontro el producto." });
 
             var formulaExistente = _oCorteN.findFormulaByID(0, corte.IdCorte);
             bool tieneOtraFormula = formulaExistente != null && formulaExistente.IdFormula > 0 && formulaExistente.IdFormula != idFormulaActual;
@@ -1960,6 +1962,7 @@ namespace WebCore.Controllers
             // de GuardarFormula tras un error de validacion, asi que es el unico punto que
             // garantiza el flag correcto en esos casos.
             model.EsAdmin = _usuarioActual.Admin;
+            model.PuedeCrearProducto = _oUsuarioN.tienePermisoEdicion(_usuarioActual, Entidades.Permisos.Producto.NuevoCorte);
 
             AplicarProductoGenericoFormula(model);
 

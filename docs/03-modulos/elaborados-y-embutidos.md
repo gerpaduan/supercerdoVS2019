@@ -26,6 +26,10 @@ Un borrador **propio** que figura "En uso" (corte de luz/cuelgue, todavía dentr
 
 En `Elaborados/Carga` y `Elaborados/EditarFormula` no se puede guardar mientras el campo **Código** del ingrediente tenga un valor que no se agregó a la tabla: aviso "Validacion", beep y foco en Código. Implementado con `WebCore/wwwroot/Scripts/app/producto-pendiente-guard.js` (llamado desde `elaborados-carga.js` y el JS inline de `EditarFormula.cshtml`). El código del elaborado (cabecera) no cuenta. El Ingreso rápido no aplica (no tiene buscador de ingredientes). Ver `docs/DECISIONS.md` (2026-10-09).
 
+## Crear el producto elaborado desde la fórmula (2026-12-21)
+
+`Elaborados/EditarFormula` permite crear el elaborado si no existe (permiso `Producto.NuevoCorte`): `formula-producto-nuevo.js` → `Productos/GuardarRapidoPOS`, con el código sugerido por `Productos/ObtenerCodigoLibre`. El producto se graba en el momento, independiente de la fórmula. Ver `docs/DECISIONS.md` (2026-12-21 (b)).
+
 ## Fórmula secreta (2026-10-04)
 
 Una fórmula se puede marcar como **secreta** (casilla en `Elaborados/EditarFormula`, columna `formulas.secreta`; requiere `Permisos.Elaborado.IngresoFormula`). Mientras la sesión no tenga una *elevación* vigente para ese producto elaborado, ninguna pantalla operativa muestra sus ingredientes, porcentajes ni receta. Detalle de diseño y alternativas: `docs/DECISIONS.md` "Fórmula secreta con re-login". Guía de uso: `docs/11-manual-de-uso/conceptos/formula-secreta.md`.

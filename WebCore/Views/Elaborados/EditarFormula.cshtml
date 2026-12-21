@@ -118,11 +118,67 @@
                                                     <i class="fas fa-search"></i>
                                                     <span class="d-none d-lg-inline ml-1">F9</span>
                                                 </button>
+                                                @if (Model.PuedeCrearProducto)
+                                                {
+                                                    <button type="button" class="btn btn-outline-primary" id="btnNuevoElaboradoFormula" title="Crear el producto elaborado" aria-label="Crear el producto elaborado">
+                                                        <i class="fas fa-plus"></i>
+                                                        <span class="d-none d-md-inline ml-1">Nuevo</span>
+                                                    </button>
+                                                }
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+
+                            @* Alta del producto elaborado sin salir de la formula (2026-12-21, docs/DECISIONS.md). Logica en
+                               formula-producto-nuevo.js. Los campos van SIN name a proposito: no viajan con la formula. *@
+                            @if (Model.PuedeCrearProducto)
+                            {
+                                <div id="formulaProductoPregunta" class="alert alert-warning py-2 px-3 mb-3 d-none" role="alert">
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between formula-producto-acciones">
+                                        <span>El código <strong id="formulaProductoPreguntaCodigo"></strong> no existe. ¿Crear el producto?</span>
+                                        <span class="d-flex formula-producto-acciones">
+                                            <button type="button" class="btn btn-sm btn-primary" id="btnFormulaProductoSi">Crear producto</button>
+                                            <button type="button" class="btn btn-sm btn-secondary" id="btnFormulaProductoNo">No</button>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div id="formulaProductoAlta" class="border rounded p-3 mb-3 formula-producto-alta d-none" role="group" aria-labelledby="formulaProductoTitulo">
+                                    <div class="fw-bold mb-2" id="formulaProductoTitulo">Nuevo producto</div>
+                                    <div class="row">
+                                        <div class="col-4 col-md-3 form-group">
+                                            <label for="formulaProductoCodigo">Código</label>
+                                            <input type="text" id="formulaProductoCodigo" class="form-control" inputmode="numeric" autocomplete="off" />
+                                        </div>
+                                        <div class="col-8 col-md-9 form-group">
+                                            <label for="formulaProductoNombre">Nombre</label>
+                                            <input type="text" id="formulaProductoNombre" class="form-control" maxlength="50" autocomplete="off" />
+                                        </div>
+                                        <div class="col-6 col-md-4 form-group">
+                                            <label for="formulaProductoPrecio">Precio de venta</label>
+                                            <input type="text" id="formulaProductoPrecio" class="form-control" inputmode="decimal" autocomplete="off" />
+                                        </div>
+                                        <div class="col-6 col-md-4 form-group">
+                                            <label for="formulaProductoIva">IVA</label>
+                                            <select id="formulaProductoIva" class="form-control form-select"></select>
+                                        </div>
+                                        <div class="col-12 col-md-4 form-group">
+                                            <label for="formulaProductoUnidad">Se vende por</label>
+                                            <select id="formulaProductoUnidad" class="form-control form-select">
+                                                <option value="false">Unidad</option>
+                                                <option value="true">Kilo (pesable)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div id="formulaProductoError" class="text-danger mb-2 d-none" role="alert"></div>
+                                    <div class="d-flex formula-producto-acciones">
+                                        <button type="button" class="btn btn-sm btn-primary" id="btnFormulaProductoGuardar">Guardar producto</button>
+                                        <button type="button" class="btn btn-sm btn-secondary" id="btnFormulaProductoCancelar">Cancelar</button>
+                                    </div>
+                                </div>
+                            }
 
                             <div class="custom-control custom-switch mt-2">
                                 <input type="checkbox" class="custom-control-input" id="chkIngresoRapidoElaborado" checked="@(Model.EsIngresoRapidoElaborado ? "checked" : null)" />
@@ -349,6 +405,12 @@
 @Html.Partial("~/Views/Elaborados/_Styles.cshtml")
 
 <style>
+    /* Alta del producto elaborado (2026-12-21): letra compacta, igual que el resto de la pantalla. */
+    #formulaProductoPregunta, .formula-producto-alta { font-size: .85rem; }
+    #formulaProductoAlta { border-color: var(--bs-primary) !important; }
+    .formula-producto-alta .form-group { margin-bottom: .5rem; }
+    .formula-producto-acciones { gap: .5rem; }
+
     .js-auto-receta {
         overflow: hidden;
         resize: vertical;
@@ -422,6 +484,7 @@
     <script src="@Url.Content("~/Scripts/app/edit-page-guard.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/producto-pendiente-guard.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/solo-decimal-input.js")" asp-append-version="true"></script>
+    <script src="@Url.Content("~/Scripts/app/formula-producto-nuevo.js")" asp-append-version="true"></script>
     <script>
         // Pedido 2026-09-14: no dejar tipear un segundo punto/coma en el valor de la formula.
         // attach() usa delegacion sobre document, no requiere que el input ya exista en el DOM.
@@ -626,7 +689,7 @@
             function setReadOnly(readOnly) {
                 state.soloLectura = readOnly;
                 $('#txtCodigoElaboradoFormula, #txtCodigoIngredienteFormula, #txtPorcentajeFormula').prop('readonly', readOnly);
-                $('#btnBuscarElaboradoFormula, #btnBuscarIngredienteFormula, #btnAgregarLineaFormula, .js-remove-linea-formula').prop('disabled', readOnly);
+                $('#btnBuscarElaboradoFormula, #btnNuevoElaboradoFormula, #btnBuscarIngredienteFormula, #btnAgregarLineaFormula, .js-remove-linea-formula').prop('disabled', readOnly);
                 $('#chkAgregarAutoFormula, #chkTieneAjusteFormula, #chkAjustarUnidad, #chkIngresoRapidoElaborado, #chkFormulaSecreta, #chkEscalaUnidadFormula, .js-no-suma-peso').prop('disabled', readOnly);
                 $('#btnAgregarPasoReceta, .js-remove-paso').prop('disabled', readOnly);
                 $pasosContainer.find('.formula-paso-texto').prop('readonly', readOnly);
@@ -871,6 +934,26 @@
                 $nombre.val(resp && resp.nombre ? resp.nombre : '');
             }
 
+            // Codigo del elaborado realmente elegido: se repone si se cancela la creacion de otro, para que el campo
+            // Codigo no quede mostrando uno que no corresponde a IdElaborado.
+            var codigoElaboradoElegido = $('#txtCodigoElaboradoFormula').val() || '';
+
+            // Alta del producto elaborado en esta pantalla; null si el usuario no puede crear productos.
+            var productoNuevo = @(Model.PuedeCrearProducto ? "true" : "false") ? window.FormulaProductoNuevo.init({
+                urlGuardar: '@Url.Action("GuardarRapidoPOS", "Productos")',
+                urlAlicuotas: '@Url.Action("ObtenerAlicuotasIva", "Productos")',
+                urlCodigoLibre: '@Url.Action("ObtenerCodigoLibre", "Productos")',
+                token: function () { return $form.find('input[name="__RequestVerificationToken"]').val(); },
+                // Se elige con la misma busqueda por codigo que un producto existente (escala, ingreso rapido, precio).
+                alCrear: function (codigo) {
+                    $('#txtCodigoElaboradoFormula').val(codigo);
+                    buscarPorCodigo($('#txtCodigoElaboradoFormula'), function () { $('#txtCodigoIngredienteFormula').focus(); });
+                },
+                alCancelar: function () {
+                    $('#txtCodigoElaboradoFormula').val(codigoElaboradoElegido).focus().select();
+                }
+            }) : null;
+
             function buscarPorCodigo($codigo, callback) {
                 var codigo = parseInt($codigo.val(), 10) || 0;
                 if (!codigo) {
@@ -884,6 +967,11 @@
                 $.get('@Url.Action("BuscarProductoPorCodigo", "Elaborados")', { codigo: codigo, permitirCodigoNegativo: esIngrediente, idFormulaActual: @Model.IdFormula })
                     .done(function (resp) {
                         if (!resp || !resp.ok) {
+                            // Codigo de elaborado inexistente: se ofrece crearlo aca mismo (si puede crear productos).
+                            if (productoNuevo && resp && resp.noExiste && !esIngrediente && !state.soloLectura) {
+                                productoNuevo.preguntar(codigo);
+                                return;
+                            }
                             if (window.Swal) Swal.fire('Producto', (resp && resp.mensaje) || 'No se encontro el producto.', 'warning');
                             else alert((resp && resp.mensaje) || 'No se encontro el producto.');
                             return;
@@ -898,6 +986,8 @@
                                 return;
                             }
                             setProducto($('#txtCodigoElaboradoFormula'), $('#IdElaborado'), $('#txtElaboradoFormulaNombre'), resp);
+                            codigoElaboradoElegido = String(resp.codigo || '');
+                            if (productoNuevo) productoNuevo.cerrar();
                             // Sin ingredientes cargados todavia, elegir el elaborado es parte de
                             // "inicializar" la formula -- el interruptor toma el default segun el
                             // producto (igual que al abrir una formula existente). Con ingredientes
@@ -1167,6 +1257,12 @@
             });
 
             $form.on('submit', function (e) {
+                // Producto elaborado a medio crear: primero se guarda o se cancela.
+                if (productoNuevo && productoNuevo.bloqueaGuardado()) {
+                    e.preventDefault();
+                    return;
+                }
+
                 // Codigo de ingrediente escrito en el buscador sin agregar a la tabla: no se guarda
                 // hasta agregarlo o borrarlo.
                 if (window.ProductoPendienteGuard && window.ProductoPendienteGuard.bloqueaGuardado({

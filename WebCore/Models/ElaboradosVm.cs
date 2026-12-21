@@ -108,6 +108,8 @@ namespace WebCore.Models
         // cliente a partir del precio de compra/venta de cada ingrediente, ver EditarFormula.cshtml.
         public bool EsAdmin { get; set; }
         public float PrecioActualElaborado { get; set; }
+        // Permiso Producto.NuevoCorte: habilita crear el producto elaborado desde EditarFormula.cshtml (2026-12-21).
+        public bool PuedeCrearProducto { get; set; }
         public List<ElaboradoFormulaEditLineaVm> Lineas { get; set; }
         public List<ElaboradoTabVm> Tabs { get; set; }
     }

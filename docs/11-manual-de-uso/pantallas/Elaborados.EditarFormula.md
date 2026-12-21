@@ -6,10 +6,24 @@ modulo: Elaborados
 orden: 5
 alias: Elaborados.GuardarFormula
 permiso: Elaborado.IngresoFormula (editar)
-revisada: 2026-11-13
+revisada: 2026-12-21
 ---
 ## Para qué sirve
 Crear o modificar la **fórmula** de un elaborado: sus ingredientes, la proporción de cada uno y la receta. Se llega desde *Elaborados → Fórmulas*.
+
+## Crear el producto elaborado sin salir
+Si el elaborado todavía no existe como producto, se puede crear acá mismo. Hace falta el permiso de **crear productos**; sin ese permiso no aparece el botón y un código inexistente solo muestra *"No se encontró el producto"*.
+
+1. Escribí el **Código** del elaborado y apretá Enter. Si no existe, pregunta *"El código … no existe. ¿Crear el producto?"*. También podés tocar **+ Nuevo**, al lado de la lupa, que propone el menor código libre.
+2. Completá **Código**, **Nombre** (hasta 50 letras), **Precio de venta**, **IVA** y **Se vende por** (Unidad o Kilo).
+3. **Guardar producto** (o Enter): el producto queda elegido como elaborado y el cursor pasa al código del ingrediente. Los ingredientes ya cargados no se pierden.
+
+- El producto se crea **en ese momento**, no al guardar la fórmula: si después salís sin guardar la fórmula, el producto queda creado.
+- El **IVA** propone el último que se usó en esa computadora; la primera vez hay que elegirlo.
+- Si el código ya lo usa otro producto, avisa cuál es.
+- El resto de los datos (tipo, marca, etc.) queda con valores por defecto y se completa en *Productos*.
+- Mientras el recuadro está abierto no se puede guardar la fórmula: guardá el producto o tocá **Cancelar** (o Esc).
+- Sirve solo para el elaborado, no para los ingredientes.
 
 ## Fórmula secreta
 La casilla **Fórmula secreta** (junto a *Ingreso rápido*) marca la fórmula como [secreta](ayuda:concepto/formula-secreta). Si está activada, los ingredientes y la receta no se muestran en Ingreso rápido, Carga, el detalle ni las líneas de elaborados hasta que alguien con permiso sobre fórmulas ingrese usuario y contraseña.

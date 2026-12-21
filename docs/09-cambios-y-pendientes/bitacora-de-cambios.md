@@ -1,5 +1,10 @@
 # Bitacora de cambios
 
+## 2026-12-21 - Fórmulas: crear el producto elaborado sin salir
+
+- **Cambio:** en Nueva/Modificar fórmula, un código de elaborado que no existe ofrece crear el producto, y hay un botón **+ Nuevo**. Detalle: `docs/DECISIONS.md` (2026-12-21 (b)).
+- **Sin cambios de base ni de configuración.**
+
 ## 2026-12-20 - Existencia en ventana independiente: filas más bajas y marcadas en ámbar
 
 - **Cambio:** en la ventana independiente de Existencia por sucursales la fila de producto baja de ~30 a ~22,5 px (entran unas 9 filas más) sin achicar la letra, y las filas marcadas con Ctrl/Alt + clic van en ámbar suave en vez de violeta (también el **?**, el chip «N marcadas» y el globo). La pantalla normal y el panel del movimiento no cambian. Detalle: `docs/DECISIONS.md` (2026-12-20 (g)).

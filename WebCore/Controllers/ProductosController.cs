@@ -669,6 +669,7 @@ namespace WebCore.Controllers
             return RedirectToAction("Index");
         }
 
+        // La usa tambien Elaborados/EditarFormula para crear el elaborado sin salir (2026-12-21, formula-producto-nuevo.js).
         // Alta rapida de producto desde el POS (ver docs/DECISIONS.md, feature "codigo de barra
         // inexistente en el POS", 2026-09-12): cuando el cajero escanea/tipea un codigo que no
         // existe, el POS ofrece cargarlo sin salir de la pantalla. A diferencia de Guardar()
@@ -811,6 +812,20 @@ namespace WebCore.Controllers
             }
 
             return Json(new { ok = true, alicuotas = lista });
+        }
+
+        // Menor codigo libre (>= 1) de la empresa, para el boton "+ Nuevo" de Elaborados/EditarFormula (2026-12-21). Es solo
+        // una sugerencia: el codigo repetido lo rechaza GuardarRapidoPOS al guardar.
+        [HttpGet]
+        public JsonResult ObtenerCodigoLibre()
+        {
+            if (!_oUsuarioN.tienePermisoEdicion(_sesion.UsuarioActual, Entidades.Permisos.Producto.NuevoCorte))
+            {
+                return Json(new { ok = false });
+            }
+
+            var codigosUsados = new HashSet<long>(ObtenerProductosEmpresaSesionActual().Select(p => p.Codigo));
+            return Json(new { ok = true, codigo = SugerirCodigoLibre(codigosUsados, 1) });
         }
 
         private void ValidarModoCorte(CorteUpsertVM vm)
