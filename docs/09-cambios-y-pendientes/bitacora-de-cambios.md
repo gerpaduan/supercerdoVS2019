@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-20 - Existencia en ventana independiente: filas más bajas y marcadas en ámbar
+
+- **Cambio:** en la ventana independiente de Existencia por sucursales la fila de producto baja de ~30 a ~22,5 px (entran unas 9 filas más) sin achicar la letra, y las filas marcadas con Ctrl/Alt + clic van en ámbar suave en vez de violeta (también el **?**, el chip «N marcadas» y el globo). La pantalla normal y el panel del movimiento no cambian. Detalle: `docs/DECISIONS.md` (2026-12-20 (g)).
+- **Sin cambios de base ni de configuración.**
+- **Verificado:** arnés con el `<style>` real de la vista y los CSS del sitio (ver DECISIONS). PENDIENTE: verlo en la ventana real con login.
+- **Archivos:** `WebCore/Views/Stock/ExistenciaPorSucursales.cshtml`; manual `Stock.ExistenciaPorSucursales.md`; `DECISIONS.md`.
+
 ## 2026-12-20 - POS en celular: barra superior en dos filas
 
 - **Cambio:** bajo 576 px de ancho la barra azul del POS va en dos filas (marca completa + usuario arriba; Cargas y herramientas abajo), así el nombre del comercio ya no queda en «S...». En tablet y computadora no cambia.

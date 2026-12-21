@@ -787,6 +787,11 @@
     .ex-popup .tabla-existencia-sucursales td.ex-col-prod-cell,
     .ex-popup .tabla-existencia-sucursales td.ex-col-stock { font-size: 14px; }
     .ex-popup .tabla-existencia-sucursales td.ex-col-prod-cell { --ex-prod-ch: 19.5ch; }
+    /* Ventana independiente: filas mas bajas para que entren mas productos (pedido 2026-12-20, docs/DECISIONS.md). El alto (~30 px) lo fijaba el
+       boton de expandir: Bootstrap le da un alto de linea de 1,5 x 16 px = 24 px. Con alto de linea 1 en el boton y las celdas a 18 px de
+       interlineado y 1,5 px arriba y abajo, la fila queda en ~22 px sin achicar la letra. Solo las filas de producto: la tabla del detalle no cambia. */
+    .ex-popup.existencia-compacto .tabla-existencia-sucursales tbody > tr.existencia-producto-row > td { padding-top: 1.5px; padding-bottom: 1.5px; line-height: 18px; }
+    .ex-popup .tabla-existencia-sucursales .btn-toggle-existencia { line-height: 1; font-size: 14px; vertical-align: middle; }
     /* Panel angosto (movimiento en una ventana de ~1366 px o menos: el panel no pasa de la mitad): Producto mas corto y margenes laterales mas
        finos para que "Stock origen" entre sin desplazar la tabla (pedido 2026-11-09; medido: a 1366 px la tabla pasaba de 519 a 467 px, justo
        lo que entra). Con ventanas todavia mas chicas (1280 px) sigue habiendo desplazamiento horizontal. El selector lleva .existencia-compacto
@@ -945,6 +950,11 @@
         --ex-zebra: #1f2b3d; --ex-fila-activa: #2b3f5a; --ex-fila-activa-barra: #73a8ff;
         --ex-marca: #3a2f58; --ex-marca-activa: #45386a; --ex-marca-barra: #b197fc;
     }
+    /* Ventana independiente: las marcadas van en ambar suave, no en violeta (pedido 2026-12-20: el violeta "invade y marea"). Cambia tambien el
+       "?", el chip del pie y el globo, que leen las mismas variables. La barra es un ambar oscuro para que el "?" blanco se lea encima. */
+    .existencia-sucursales-page.ex-popup { --ex-marca: #fdf2cf; --ex-marca-activa: #f8e6a8; --ex-marca-barra: #a6740a; }
+    html.dark-mode .existencia-sucursales-page.ex-popup { --ex-marca: #3a3117; --ex-marca-activa: #473c1b; --ex-marca-barra: #e3b341; }
+    .existencia-sucursales-page.ex-popup .tabla-existencia-sucursales tbody > tr.existencia-producto-row.ex-marcada > td.ex-col-cod-cell { box-shadow: inset 4px 0 0 var(--ex-marca-barra); }
     .tabla-existencia-sucursales tbody > tr.existencia-producto-row { --ex-fila-bg: var(--ui-surface, #fff); }
     /* El intercalado cuenta solo las filas de producto VISIBLES ("of ..."): las filas de detalle y las que oculta un filtro no rompen la
        alternancia, y al ordenar o filtrar se recalcula solo, sin JS. Va dentro de ":where()" (no suma especificidad) para que la fila
@@ -976,6 +986,7 @@
         background: var(--ex-marca-barra); color: #fff; font-size: .66rem; font-weight: 700; line-height: 1.05rem; text-transform: none; letter-spacing: 0;
     }
     .ex-btn-ayuda-marcas:hover, .ex-btn-ayuda-marcas[aria-expanded="true"] { box-shadow: 0 0 0 3px rgba(112, 72, 196, .28); }
+    .ex-popup .ex-btn-ayuda-marcas:hover, .ex-popup .ex-btn-ayuda-marcas[aria-expanded="true"] { box-shadow: 0 0 0 3px rgba(166, 116, 10, .28); }
     @@media (hover: none) { .ex-btn-ayuda-marcas { display: none; } }
     /* Globo de ayuda de las marcas: flota encima de la tabla (position: fixed), no le quita altura. Lo abre y ubica el JS. */
     .ex-pop-marcas {

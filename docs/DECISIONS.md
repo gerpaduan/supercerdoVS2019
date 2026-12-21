@@ -1,3 +1,12 @@
+## 2026-12-20 (g) - Existencia por sucursales en ventana independiente: filas de ~22 px y marcadas en ámbar
+
+- **Pedido (usuario, con captura de la ventana independiente):** la fila quedaba alta y el violeta de las filas marcadas «invade y marea». Se mostró una maqueta (actual contra propuesta, 26 o 22 px, tres colores) y el usuario eligió **22 px y ámbar suave, solo en la ventana independiente** (`.ex-popup`).
+- **Causa del alto:** no era la letra: el botón ⊞ (`.btn-toggle-existencia`, `.btn p-0`) toma de Bootstrap un alto de línea de 1,5 × 16 px = 24 px y fijaba la fila en ~29,6 px (31,7 px medido el 2026-11-04).
+- **Qué se decidió:** en `.ex-popup` el botón lleva `line-height: 1` y 14 px, y las celdas de las filas de producto (`tbody > tr.existencia-producto-row > td`, para no tocar la tabla del detalle) van con interlineado de 18 px y 1,5 px arriba y abajo. Producto y Stock siguen en 14 px. Marcadas: `--ex-marca #fdf2cf`, activa `#f8e6a8`, barra `#a6740a` (oscuro `#3a3117` / `#473c1b` / `#e3b341`), barra de 4 px en vez de 5. La barra es ámbar oscuro para que el **?** blanco se lea encima. Como lo leen las mismas variables, también cambian el **?**, el chip del pie y el globo.
+- **Riesgo aceptado:** el 2026-12-19 se había descartado el amarillo por chocar con el ámbar de «En el punto». Se le avisó al usuario en la propuesta y lo eligió igual. El estado sigue siendo texto y la marca es fondo + barra + punto.
+- **Alternativas descartadas:** 26 px (solo ~4 filas más); verde agua (cerca del verde de «OK»); gris cálido (se pierde sobre el intercalado azul-gris); aplicarlo también a la pantalla normal y al panel del movimiento (no se pidió: siguen en ~30 px y violeta).
+- **Verificado (2026-12-20):** arnés en el navegador integrado con el `<style>` real de la vista (extraído del `.cshtml`), Bootstrap, `bootstrap4-compat.css`, `custom.css`, `ui-refresh.css` y `site.css` del sitio, a 612 × 800 (la ventana del usuario al 125 %). Fila 22,5 px con `.ex-popup` contra 29,6 px sin; con *Ingresar pedido* encendido 27 px (antes 29,6; la casilla *A pedir* manda); marcada `#fdf2cf` con barra de 4 px, **?** y chip en ámbar; oscuro `#3a3117` / `#e3b341`; sin `.ex-popup` sigue violeta y 29,6 px. **PENDIENTE:** no se probó en la ventana real con login.
+
 ## 2026-12-20 (f) - Aviso flotante «Hay una versión nueva» de los agentes (no en la campanita)
 
 - **Pedido:** avisar al usuario, «en la campanita», que tiene que actualizar el agente (caso real: balanza e impresión 2.1.0 con la 2.3.0 publicada).
