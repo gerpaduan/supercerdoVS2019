@@ -73,6 +73,17 @@
 - **Velocidades** (0,6 / 1 / 1,6 / 2 / 3): medidas con la voz de Windows, que avanza a saltos (0,8 dura igual que 1). «asado con hueso, 12 coma 35»: 4,5 / 3,6 / 2,9 / 2,6 / 2,3 s, de los que 0,8 a 1,5 s son silencio final de la propia voz.
 - **Trampa al probar:** con `volume = 0` el navegador termina la frase al instante; usar `0.01`.
 
+## 2026-12-22 (i) - Existencia por sucursales: tamaño de letra y formato recordado en cada PC
+
+- **Pedido (usuario):** achicar o agrandar la letra y que el alto de la fila acompañe, que cada PC recuerde el formato elegido, y la lupa que tapaba el texto del buscador. Vio una maqueta y pidió los botones detrás de los tres puntos, no a la vista.
+- **Qué se decidió:** botones `A−` / porcentaje / `A+` (80 a 160%) que aplican `zoom` a la tabla (`--ex-letra` sobre `#existenciaPage`). En `localStorage`, una clave por modo (`existenciaFormato`, `...Popup`, `...Mov`): letra, columna Estado y orden. Los anchos siguen en su clave. Lógica pura en `existencia-formato.js`.
+- **Por qué `zoom`:** agranda letra, interlineado y márgenes juntos. Descartado: multiplicar por una variable cada tamaño de la hoja (unas 25 reglas en rem y px, fácil que una quede afuera).
+- **Los anchos arrastrados quedan en px de pantalla** (se dividen por la escala al aplicarlos): cambiar la letra no los cambia.
+- **No se recuerda** el orden por columnas del pedido ni por Sugerido, el texto buscado ni los filtros (al abrir faltarían productos sin que se note).
+- **Lupa:** el `padding` de los controles compactos le ganaba en especificidad al espacio previsto para el ícono.
+- **Verificado:** arnés con la vista, los estilos y los scripts reales y datos de ejemplo, a 622 × 780: fila de 18,4 px (80%), 22,6 (100%) y 37 (160%); encabezado y columnas fijas alineados en los siete tamaños; al recargar vuelven letra, anchos, orden y Estado. **PENDIENTE:** pantalla real con login, panel del movimiento, *Ingresar pedido* con otra letra y celular real.
+- **Contra:** en la pantalla normal no hay tres puntos: el control va en la barra, que a 1366 px pasa a dos renglones (en el arnés, sin el menú lateral).
+
 ## 2026-12-21 (h) - Listados pesados: las pantallas de Líneas de a 100
 
 - **Pedido (usuario):** «Seguí con Líneas» (Ventas, Compras, Stock y Movimientos), continuación de (e).

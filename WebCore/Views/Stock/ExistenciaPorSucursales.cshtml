@@ -229,6 +229,18 @@
                             <label class="ex-chip-texto" for="switchExpandirExistencia">Expandir</label>
                         </span>
                     </div>
+                    @* Tamano de letra de la tabla (el alto de fila acompana). Se recuerda en esta PC; lo maneja existencia-sucursales.js. *@
+                    <div class="ex-ctl ex-ctl-chip ex-sec">
+                        <label class="ex-lbl d-none d-md-block">&nbsp;</label>
+                        <div class="btn-group" role="group" aria-label="Tamaño de letra de la tabla">
+                            <button type="button" class="btn btn-outline-secondary" id="btnLetraMenosExistencia"
+                                    title="Achicar la letra y el alto de las filas" aria-label="Achicar la letra">A&minus;</button>
+                            <button type="button" class="btn btn-outline-secondary ex-letra-actual" id="btnLetraNormalExistencia"
+                                    title="Tamaño de letra: tocá para volver al normal (100%)" aria-live="polite">100%</button>
+                            <button type="button" class="btn btn-outline-secondary" id="btnLetraMasExistencia"
+                                    title="Agrandar la letra y el alto de las filas" aria-label="Agrandar la letra">A+</button>
+                        </div>
+                    </div>
                     @* Vuelve Cod., Producto, Stock y Estado a su ancho por defecto. Solo se ve si el usuario cambio algun ancho (lo maneja existencia-sucursales.js). *@
                     <div class="ex-ctl ex-ctl-chip ex-sec d-none" id="ctlRestablecerAnchosExistencia">
                         <label class="ex-lbl d-none d-md-block">&nbsp;</label>
@@ -591,7 +603,10 @@
 
     .ex-input-icon { position: relative; }
     .ex-input-icon > i { position: absolute; left: .6rem; top: 50%; transform: translateY(-50%); color: var(--ui-text-muted, #6c757d); font-size: .8rem; pointer-events: none; }
-    .ex-input-icon > input { padding-left: 1.9rem; }
+    /* Selector largo a proposito: tiene que ganarle al "padding" de los controles de la barra (base y compacto); si no, la lupa tapa el texto. */
+    .existencia-sucursales-page .ex-barra .ex-input-icon > input.form-control { padding-left: 1.9rem; }
+    /* Ancho fijo: que los botones A- / A+ no se corran al pasar de "90%" a "100%". */
+    .ex-letra-actual { min-width: 3.6rem; font-variant-numeric: tabular-nums; }
 
     /* Interruptores en forma de "chip": el checkbox real (para el JS) queda oculto y la etiqueta se pinta como boton. */
     .ex-chip { position: relative; display: inline-flex; }
@@ -900,6 +915,9 @@
        a la vista sin mover los ojos. Con "width: 100%" la tabla ocupa al menos el ancho disponible y crece (con scroll) si no entra.
        Cod., Producto, Stock y Estado se pueden ensanchar o angostar arrastrando el borde del encabezado (ver "Anchos elegidos por el usuario"
        mas abajo); Cod. paso de 15 a 8 caracteres con salto de linea el 2026-11-20 (pedido del usuario). */
+    /* Tamano de letra (botones A- / A+): "zoom" agranda o achica letra, interlineado y margenes juntos, asi el alto de la fila acompana.
+       --ex-letra la pone existencia-sucursales.js sobre #existenciaPage (sobrevive al reemplazo de la tabla en cada Buscar). */
+    .tabla-existencia-sucursales { zoom: var(--ex-letra, 1); }
     .tabla-existencia-sucursales { --ex-cod-ch: 8ch; --ex-prod-ch: 25ch; width: 100%; font-size: .84rem; margin-bottom: 0; }
     .tabla-existencia-sucursales th,
     .tabla-existencia-sucursales td { vertical-align: middle; padding: .42rem .58rem; line-height: 1.2; }
@@ -1240,6 +1258,7 @@
         };
     </script>
     <script src="@Url.Content("~/Scripts/app/existencia-anchos.js")" asp-append-version="true"></script>
+    <script src="@Url.Content("~/Scripts/app/existencia-formato.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/existencia-sucursales.js")" asp-append-version="true"></script>
     @* Antes de existencia-pedido.js: el modulo del pedido usa window.BorradorGenerico (autoguardado en servidor) y, tras guardar,
        window.PedidoAcciones (ticket, PDF, mail y Excel; pedido-acciones.js). El ticket lo imprime ticket-print.js: _Layout ya lo trae,

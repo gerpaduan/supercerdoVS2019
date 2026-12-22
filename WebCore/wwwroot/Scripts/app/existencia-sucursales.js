@@ -4,6 +4,7 @@
 //  - Orden por encabezado, filtros de la barra (texto, Estado) y filtros avanzados de seleccion multiple.
 //  - Columna Estado, edicion del punto de stock sin salir de la pantalla y exportacion.
 //  - Anchos de Cod., Producto, Stock y Estado elegidos por el usuario arrastrando el borde del encabezado (logica pura en existencia-anchos.js).
+//  - Formato recordado en cada PC: tamaño de letra, columna Estado y orden (logica pura en existencia-formato.js).
 //  - "Ingresar pedido" (Scripts/app/existencia-pedido.js) se engancha por window.ExistenciaPantalla y por eventos jQuery sobre
 //    #existenciaPage: existencia:tablaCargada, existencia:filtrado, existencia:puntoCambiado y existencia:periodoCambiado ({ origen }).
 // Lee su configuracion de window.ExistenciaConfig (la deja la vista). La tabla la dibuja _TablaExistenciaPorSucursales.cshtml
@@ -480,6 +481,10 @@
         var tbody = $contenedor.find('tbody')[0];
         if (!tbody) return;
 
+        // La columna del orden puede no estar en esta tabla (orden recordado de una sucursal que ahora no se muestra, o Total con una sola
+        // sucursal): se ordena por codigo. Lo guardado no se toca.
+        if (!$contenedor.find('th.ex-sortable[data-sort-key="' + orden.clave + '"]').length) orden = { clave: 'cod', dir: 1 };
+
         var filas = [].slice.call(tbody.querySelectorAll('tr.existencia-producto-row'));
         var esTexto = orden.clave === 'nom';
         var coll = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
@@ -612,7 +617,8 @@
         var scrollPagina = window.pageYOffset || 0;
         tf.style.maxHeight = 'none';
         var sobrante = document.documentElement.scrollHeight - window.innerHeight;
-        if (sobrante > 0) tf.style.maxHeight = Math.max(ALTO_MIN_TABLA_PX, tf.offsetHeight - sobrante) + 'px';
+        // Se redondea para abajo: con la letra agrandada el alto tiene decimales y offsetHeight (que redondea) dejaba 1 px de scroll de pagina.
+        if (sobrante > 0) tf.style.maxHeight = Math.max(ALTO_MIN_TABLA_PX, Math.floor(tf.getBoundingClientRect().height) - sobrante) + 'px';
         tf.scrollTop = scrollTabla;
         if ((window.pageYOffset || 0) !== scrollPagina) window.scrollTo(0, scrollPagina);
     }
@@ -1247,7 +1253,12 @@
     $texto.on('input', function () { actualizarPendiente(); aplicarFiltrosVisuales(); });
     $claseEstado.on('change', function () { aplicarFiltrosVisuales(); actualizarBadgeOpciones(); });
 
-    $switchEstado.on('change', function () { aplicarEstadoStockExistencia(); ajustarAltoTabla(); });
+    $switchEstado.on('change', function () {
+        formato.mostrarEstado = this.checked;
+        guardarFormato();
+        aplicarEstadoStockExistencia();
+        ajustarAltoTabla();
+    });
     $switchExpandir.on('change', aplicarExpandidoGlobal);
 
     // "Editar puntos" (solo existe en el HTML con permiso): muestra u oculta los lapices del punto de stock. Arranca apagado y no se
@@ -1280,6 +1291,9 @@
     var Anchos = window.ExistenciaAnchos;
     var MODO_ANCHOS = MODO_MOV ? 'movimiento' : ($page.hasClass('ex-popup') ? 'popup' : 'normal');
     var anchosUsuario = Anchos ? Anchos.leer(leerLS(Anchos.claveAlmacen(MODO_ANCHOS), '')) : {};
+    // Formato recordado en esta PC (letra, columna Estado y orden): una clave por modo, igual que los anchos.
+    var Formato = window.ExistenciaFormato;
+    var formato = Formato.leer(leerLS(Formato.claveAlmacen(MODO_ANCHOS), ''));
     var $ctlRestablecerAnchos = $('#ctlRestablecerAnchosExistencia');
     // Soltar el mouse despues de arrastrar dispara un click sobre el encabezado: en este lapso ese click no ordena la columna.
     var ESPERA_CLICK_TRAS_ARRASTRE_MS = 300;
@@ -1292,13 +1306,37 @@
         Object.keys(Anchos.COLUMNAS).forEach(function (columna) {
             var px = anchosUsuario[columna];
             if (px) {
-                $page[0].style.setProperty('--exu-' + columna, px + 'px');
+                // El ancho elegido esta en px de pantalla; adentro de la tabla el zoom de la letra lo multiplicaria.
+                $page[0].style.setProperty('--exu-' + columna, (px / escalaLetra()) + 'px');
             } else {
                 $page[0].style.removeProperty('--exu-' + columna);
             }
         });
         $page.toggleClass('exu-stock-on', !!anchosUsuario.stock).toggleClass('exu-estado-on', !!anchosUsuario.estado);
         $ctlRestablecerAnchos.toggleClass('d-none', $.isEmptyObject(anchosUsuario));
+    }
+
+    function escalaLetra() { return formato.letra / 100; }
+
+    function guardarFormato() {
+        guardarLS(Formato.claveAlmacen(MODO_ANCHOS), Formato.serializar(formato));
+    }
+
+    // Pasa el tamaño de letra a la tabla. Los anchos elegidos a mano se recalculan para que midan lo mismo en pantalla.
+    function aplicarLetra() {
+        if (!$page.length) return;
+        $page[0].style.setProperty('--ex-letra', String(escalaLetra()));
+        $('#btnLetraNormalExistencia').text(formato.letra + '%');
+        $('#btnLetraMenosExistencia').prop('disabled', Formato.tamanoVecino(formato.letra, -1) === formato.letra);
+        $('#btnLetraMasExistencia').prop('disabled', Formato.tamanoVecino(formato.letra, 1) === formato.letra);
+        aplicarAnchos();
+    }
+
+    function cambiarLetra(tamano) {
+        formato.letra = tamano;
+        aplicarLetra();
+        guardarFormato();
+        ajustarAltoTabla();
     }
 
     function guardarAnchos() {
@@ -1317,8 +1355,9 @@
     function medirAnchoColumna(columna, th) {
         if (columna === 'stock' || columna === 'estado') {
             var cs = window.getComputedStyle(th);
-            return th.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
-                - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+            // El rectangulo viene en px de pantalla y los margenes calculados sin el zoom de la letra: se los lleva a la misma medida.
+            return th.getBoundingClientRect().width - escalaLetra() * (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)
+                + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth));
         }
         var interno = $(th).closest('table').find(columna === 'cod' ? 'tbody .ex-cod-txt' : 'tbody .existencia-producto-desc')[0];
         return interno ? interno.getBoundingClientRect().width : 0;
@@ -1391,7 +1430,14 @@
         restablecerAnchos(this.getAttribute('data-rs'));
     });
     $('#btnRestablecerAnchosExistencia').on('click', function () { restablecerAnchos(null); });
-    aplicarAnchos();
+    $('#btnLetraMenosExistencia').on('click', function () { cambiarLetra(Formato.tamanoVecino(formato.letra, -1)); });
+    $('#btnLetraMasExistencia').on('click', function () { cambiarLetra(Formato.tamanoVecino(formato.letra, 1)); });
+    $('#btnLetraNormalExistencia').on('click', function () { cambiarLetra(Formato.TAMANO_NORMAL); });
+
+    // Formato guardado: se aplica antes de la primera busqueda (letra y anchos, columna Estado y orden).
+    aplicarLetra();
+    $switchEstado.prop('checked', formato.mostrarEstado);
+    orden = { clave: formato.orden.clave, dir: formato.orden.dir };
 
     // Tabla (delegado: se reemplaza entera en cada busqueda).
     $contenedor.on('click', 'th.ex-sortable', function () {
@@ -1403,6 +1449,10 @@
         } else {
             orden.clave = clave;
             orden.dir = direccionInicialOrden(clave);
+        }
+        if (Formato.esOrdenRecordable(orden)) {
+            formato.orden = { clave: orden.clave, dir: orden.dir };
+            guardarFormato();
         }
         ordenarTabla();
         actualizarPie();

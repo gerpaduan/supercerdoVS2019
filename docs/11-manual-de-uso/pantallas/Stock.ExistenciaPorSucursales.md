@@ -5,7 +5,7 @@ rol: admin
 modulo: Stock
 orden: 3
 permiso: Stock.VerStock (PENDIENTE: en WebCore el chequeo está omitido, ver TODO en StockController.ExistenciaPorSucursales)
-revisada: 2026-12-20
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Ver el **stock actual de cada producto, una sucursal por grupo de columnas**, para comparar sucursales o ver una sola, saber qué falta (contra el **punto de stock**) y exportarlo.
@@ -28,7 +28,7 @@ Compara el stock con el **punto de stock de esa sucursal**:
 - **Sin punto** / **Sin stock** (gris): no hay punto cargado.
 - En el **Total**, el estado compara el stock total con la **suma de los puntos** de las sucursales mostradas.
 
-El botón **Estado** de la barra muestra u oculta estas columnas.
+El botón **Estado** de la barra muestra u oculta estas columnas. Se recuerda en esta PC.
 
 **Editar el punto de stock sin salir**: si tenés permiso para editar productos, en la barra aparece el interruptor **Editar puntos**. Viene **apagado** cada vez que abrís la pantalla (no se recuerda) y los lápices ✎ están ocultos, para no modificar un punto sin querer. Al encenderlo aparece un lápiz ✎ al lado de **pto**; al apagarlo vuelve a ocultarse (y se cierra el editor si estaba abierto). Sin permiso no hay interruptor ni lápiz. Con el lápiz a la vista, tocalo, escribí el número entero y apretá **Enter** (o *Guardar*); la pantalla actualiza el estado y los filtros sin volver a buscar. Es el mismo punto que se edita en Productos → *Ver stock por sucursales*.
 
@@ -94,7 +94,7 @@ Junto a cada cantidad se ve, en gris, una **sugerencia** (por ejemplo `sug. 52,5
 El pedido en curso **se guarda solo en el servidor** (unos segundos después de cada cambio) y queda como **borrador**. Si se interrumpe, el botón **Borradores sin guardar** (siempre visible, con un número si hay alguno) lista los pedidos a medio cargar: **Cargar** vuelve a buscar con las mismas sucursales y filtros, enciende *Ingresar pedido* y vuelve a poner las cantidades (si un producto ya no aparece, avisa cuántas líneas no se encontraron y las conserva). **Descartar** pide un motivo y avisa al administrador. Solo podés cargar o descartar los tuyos. Lo que se guarda son las **cantidades**, no las sugerencias. Un pedido muy grande (más de 300 líneas, una por producto y sucursal) deja de resguardarse solo y la barra lo avisa.
 
 ## Barra plegable (celular y ventana independiente)
-Para ver **más productos a la vez**, en el **celular** (pantalla de menos de 768 px) y en la **ventana independiente** la barra de arriba muestra **solo Sucursales, Producto, Buscar y un botón de opciones (los tres puntos)**. Todo lo demás queda plegado detrás de ese botón: **Ingresar pedido**, **Borradores sin guardar**, **Estado** (la lista), **Filtros** (con su panel de Tipos, Proveedores, Marcas, Período y Con movimiento), **Auto**, **Estado** (la columna), **Expandir**, **Editar puntos**, **Excel**, **PDF** y **Ventana**.
+Para ver **más productos a la vez**, en el **celular** (pantalla de menos de 768 px) y en la **ventana independiente** la barra de arriba muestra **solo Sucursales, Producto, Buscar y un botón de opciones (los tres puntos)**. Todo lo demás queda plegado detrás de ese botón: **Ingresar pedido**, **Borradores sin guardar**, **Estado** (la lista), **Filtros** (con su panel de Tipos, Proveedores, Marcas, Período y Con movimiento), **Auto**, **Estado** (la columna), **Expandir**, **Tamaño de letra** (`A−` / `A+`), **Editar puntos**, **Excel**, **PDF** y **Ventana**.
 - Siempre **arranca plegada**; no se recuerda entre visitas. Tocá el botón de los tres puntos para desplegar o volver a plegar.
 - Si hay algo **activo y escondido** (un pedido en curso, un estado distinto de *Todos los estados*, filtros avanzados o *Editar puntos* encendido), el botón muestra un **numerito** con la cantidad, para que no se pierda de vista.
 - Con **Ingresar pedido** encendido, la barra del pedido (sugerencias, totales, Guardar) sigue a la vista aunque la barra de arriba esté plegada. El **Cambiar** de la leyenda del pedido despliega la barra y abre el panel de filtros.
@@ -108,6 +108,14 @@ Para ver **más productos a la vez**, en el **celular** (pantalla de menos de 76
 La pantalla es **siempre compacta** (ya no hay botón **Compacto**): una sola línea de barra y **filas de un renglón** para ver muchos productos a la vez (en la ventana independiente caben más de 20 filas). La tabla scrollea por dentro con el encabezado y las columnas **Cód.** y **Producto** fijos. La elección que se había guardado en el navegador con el botón se ignora.
 
 **Letra y Stock.** La letra de la tabla es la base de 12,5 px (desde 2026-10-30 es **1 punto menor** que antes) y **no cambia el alto de las filas** (el interlineado es fijo). La columna **Stock** va en **negrita** (el `≈ N un.` de al lado, en letra normal). El contenido de la columna **Estado** (el estado y el «pto N») va **1 punto por debajo de Stock** (unos 11,2 px). Con la letra menor y Producto más angosto, en una ventana independiente de **640 px** (un tercio de una pantalla de 1920 px) Cód., Producto, Stock y Estado deberían entrar sin desplazar (PENDIENTE: no medido con la letra nueva).
+
+### Tamaño de letra (desde 2026-12-22)
+- Los botones **A−**, **100%** y **A+** achican o agrandan la letra de la tabla (80, 90, 100, 110, 125, 140 y 160%). El **alto de la fila acompaña**: con letra más chica entran más productos. Tocar el porcentaje vuelve al 100%.
+- En la **ventana independiente** y en el **celular** están detrás de los **tres puntos**; en la pantalla normal, en la barra, al lado de **Expandir**.
+- La barra de arriba y el pie no cambian. Si ajustaste a mano el ancho de una columna, ese ancho se respeta y los nombres que no entran se cortan con «…».
+
+### Qué se recuerda en cada PC
+**Tamaño de letra**, **ancho de las columnas**, si se ve la columna **Estado** y el **orden** de la tabla se guardan solos al cambiarlos, en ese navegador (dos personas que usan el mismo navegador comparten el formato). Se guardan aparte para la pantalla normal, la ventana independiente y el panel de stock de un movimiento. No se recuerdan el texto buscado, los filtros ni **Editar puntos**, y tampoco el orden por columnas del pedido (*A pedir*, *Total pedido*, *Importe est.*) o por *Sugerido*. Si el orden guardado es de una sucursal que no se está mostrando, la tabla se ordena por código.
 
 ### Ancho de las columnas
 Para tener todo a la vista sin mover los ojos, **Cód.** y **Producto** tienen **ancho fijo** y van pegados: Cód. de **8 caracteres** y Producto de **25 caracteres**. Un código más largo (por ejemplo, un código de barras de 13 dígitos) **sigue en el renglón de abajo**, y solo esa fila queda más alta. Un nombre que no entra se corta con «…» y se lee completo dejando el mouse encima. **Stock, Estado y A pedir** toman el ancho de su contenido: no se estiran para llenar la pantalla, y el espacio que sobra queda vacío a la derecha de la tabla. Con muchas sucursales o con **Ingresar pedido** encendido, la tabla no entra en una ventana angosta: se desplaza hacia los costados y **Cód. y Producto quedan fijos**. En el celular, Cód. muestra hasta 11 caracteres en un renglón, con «…».
