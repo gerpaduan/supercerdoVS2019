@@ -77,11 +77,8 @@ namespace Negocio
             return dtMovCtaCte;
         }
 
-        // unitOfWork opcional: ver Contratos/IUnitOfWork.cs. Solo se propaga a los llamados a
-        // oCtaCteD -- CargarEgresoCajaPorPago (mas abajo) sigue sin compartir la transaccion,
-        // pero para el camino de Venta ni se invoca (solo corre para la tabla Pagos), asi que no
-        // bloquea el fix de Venta. Pendiente si algun dia se necesita atomicidad completa tambien
-        // para el flujo de Pagos/Cheques.
+        // unitOfWork opcional: ver Contratos/IUnitOfWork.cs. Se propaga a los llamados a
+        // oCtaCteD y al egreso de caja del pago (CargarEgresoCajaPorPago, solo tabla Pagos).
         public void crearMovCtaCte(Entidades.Persona oPersonaE, DateTime fecha,
             Entidades.MovCtaCte.tablas tabla, int idTabla, string nroDoc, string detalle, Entidades.MovCtaCte.tipoMov tipoMov, float importe,
             Entidades.Sucursal oSucursalE, DateTime? creado, Entidades.Usuario creadoPor, DateTime? actualizado,
@@ -182,7 +179,7 @@ namespace Negocio
             // Egreso de caja del pago/cobro: solo aplica a la tabla Pagos (Ventas/Compras/Liquidaciones
             // llegan con oPagoE null y no mueven caja por esta via).
             if (tabla == Entidades.MovCtaCte.tablas.Pagos && oPagoE != null)
-                CargarEgresoCajaPorPago(oMovCtaCte, oCierreCajaE, oPagoE, oPagoAnterior);
+                CargarEgresoCajaPorPago(oMovCtaCte, oCierreCajaE, oPagoE, oPagoAnterior, unitOfWork);
         }
 
         #region Cheques
@@ -347,18 +344,18 @@ namespace Negocio
 
             // El egreso de caja lleva el nombre de la persona en su descripcion: se actualiza el texto
             // (monto y fecha no cambian, asi que la caja no se toca; se permite aunque la caja este cerrada).
-            // TODO: no participa del UnitOfWork (limitacion preexistente de los egresos de caja de pagos).
+            // Misma transaccion que el pago (2026-12-21).
             if (string.IsNullOrWhiteSpace(oPagoAnterior.Persona.razonSocial))
                 return;
 
             var oCierreN = ObtenerCierreCajaN();
-            Entidades.EgresoCaja oEgresoCajaE = oCierreN.findEgresoCajaByTablaYId(Entidades.EgresoCaja.tablas.Pagos.ToString(), oPagoNuevo.Id);
+            Entidades.EgresoCaja oEgresoCajaE = oCierreN.findEgresoCajaByTablaYId(Entidades.EgresoCaja.tablas.Pagos.ToString(), oPagoNuevo.Id, unitOfWork);
             if (oEgresoCajaE != null && oEgresoCajaE.Id > 0 && !string.IsNullOrEmpty(oEgresoCajaE.Descripcion)
                 && oEgresoCajaE.Descripcion.Contains(oPagoAnterior.Persona.razonSocial))
             {
                 oEgresoCajaE.Descripcion = oEgresoCajaE.Descripcion.Replace(oPagoAnterior.Persona.razonSocial, oPagoNuevo.Persona.razonSocial);
                 oEgresoCajaE.ActualizadoPor = idUsuario;
-                oCierreN.addOrEditEgresoCaja(oEgresoCajaE);
+                oCierreN.addOrEditEgresoCaja(oEgresoCajaE, unitOfWork);
             }
         }
 
@@ -493,9 +490,9 @@ namespace Negocio
 
             // 4) egreso de caja opuesto, si el pago tenia uno (solo pagos hechos desde POS con caja abierta).
             // Va fechado HOY: la caja donde se cobro/pago puede estar cerrada y no se reescribe.
-            // TODO: no participa del UnitOfWork (limitacion preexistente de los egresos de caja de pagos).
+            // Misma transaccion que el pago (2026-12-21): si algo falla no queda la caja movida sin la eliminacion.
             var oCierreN = ObtenerCierreCajaN();
-            Entidades.EgresoCaja oEgresoCajaE = oCierreN.findEgresoCajaByTablaYId(Entidades.EgresoCaja.tablas.Pagos.ToString(), oPagoE.Id);
+            Entidades.EgresoCaja oEgresoCajaE = oCierreN.findEgresoCajaByTablaYId(Entidades.EgresoCaja.tablas.Pagos.ToString(), oPagoE.Id, unitOfWork);
             if (oEgresoCajaE != null && oEgresoCajaE.Id > 0 && oEgresoCajaE.Monto != 0)
             {
                 oEgresoCajaE.Id = 0;
@@ -504,7 +501,7 @@ namespace Negocio
                 oEgresoCajaE.Fecha = DateTime.Now;
                 oEgresoCajaE.CreadoPor = oUsuarioE.Id;
                 oEgresoCajaE.ActualizadoPor = 0;
-                oCierreN.addOrEditEgresoCaja(oEgresoCajaE);
+                oCierreN.addOrEditEgresoCaja(oEgresoCajaE, unitOfWork);
             }
 
             // 5) auditoria (misma transaccion)
@@ -677,9 +674,10 @@ namespace Negocio
         //   del egreso original, para que caigan en la misma caja. Si solo cambia texto (observaciones, conteo) se actualiza
         //   en el lugar.
         // - Edicion de un pago sin egreso (cargado en Finanzas) y sin caja POS: no mueve caja.
-        // Efecto secundario: escribe en egresoscaja fuera del IUnitOfWork (limitacion preexistente).
+        // Efecto secundario: escribe en egresoscaja dentro de la transaccion del pago (2026-12-21; antes se confirmaba aparte y,
+        // si el pago fallaba despues, la caja quedaba movida sin pago). SQL Server: unitOfWork null, lo cubre el TransactionScope.
         private void CargarEgresoCajaPorPago(Entidades.MovCtaCte oMovCtaCte, Entidades.CierreCaja oCierreCajaE,
-            Entidades.Pago oPagoE, Entidades.Pago oPagoAnterior)
+            Entidades.Pago oPagoE, Entidades.Pago oPagoAnterior, Contratos.IUnitOfWork unitOfWork)
         {
             bool hayCajaPos = oCierreCajaE != null && oCierreCajaE.Id != 0;
             bool esEdicion = oPagoAnterior != null && oPagoAnterior.Id > 0;
@@ -694,7 +692,7 @@ namespace Negocio
             Negocio.CierreCaja oCierreN = ObtenerCierreCajaN();
 
             // Ultimo egreso del pago (ORDER BY id DESC): es el vigente, o la reversa si quedo una de datos viejos.
-            Entidades.EgresoCaja egresoActual = oCierreN.findEgresoCajaByTablaYId(Entidades.EgresoCaja.tablas.Pagos.ToString(), oPagoE.Id);
+            Entidades.EgresoCaja egresoActual = oCierreN.findEgresoCajaByTablaYId(Entidades.EgresoCaja.tablas.Pagos.ToString(), oPagoE.Id, unitOfWork);
             bool hayEgresoPrevio = egresoActual != null && egresoActual.Id > 0;
 
             // Pago de Finanzas (sin egreso) editado fuera de POS: no genera egreso (decision previa, ver ConsultasCajaDelPago).
@@ -729,7 +727,7 @@ namespace Negocio
             // ---- Alta: no habia egreso, hay caja POS -> se inserta ----
             if (!hayEgresoPrevio)
             {
-                oCierreN.addOrEditEgresoCaja(ArmarEgresoDePago(oPagoE, descripcionEgreso, montoEgreso, oCierreCajaE.UsuarioInicio.Id));
+                oCierreN.addOrEditEgresoCaja(ArmarEgresoDePago(oPagoE, descripcionEgreso, montoEgreso, oCierreCajaE.UsuarioInicio.Id), unitOfWork);
                 return;
             }
 
@@ -758,7 +756,7 @@ namespace Negocio
                 egresoActual.Detalle = oPagoE.Observaciones;
                 egresoActual.ConteoBilletes = oPagoE.ConteoBilletes;
                 egresoActual.ActualizadoPor = idUsuarioActualiza;
-                oCierreN.addOrEditEgresoCaja(egresoActual);
+                oCierreN.addOrEditEgresoCaja(egresoActual, unitOfWork);
                 return;
             }
 
@@ -779,11 +777,11 @@ namespace Negocio
                     Tabla = Entidades.EgresoCaja.tablas.Pagos.ToString(),
                     IdTabla = oPagoE.Id,
                     CreadoPor = idDuenoEgreso
-                });
+                }, unitOfWork);
             }
 
             // 2) Egreso nuevo con el valor actual del pago.
-            oCierreN.addOrEditEgresoCaja(ArmarEgresoDePago(oPagoE, descripcionEgreso, montoEgreso, idDuenoEgreso));
+            oCierreN.addOrEditEgresoCaja(ArmarEgresoDePago(oPagoE, descripcionEgreso, montoEgreso, idDuenoEgreso), unitOfWork);
         }
 
         // Egreso (Id=0, para insertar) de un pago/cobro: tipo "Pago/Cobro", vinculado por Tabla='Pagos' + IdTabla.

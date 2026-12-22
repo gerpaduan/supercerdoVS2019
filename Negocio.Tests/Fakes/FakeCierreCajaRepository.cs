@@ -16,8 +16,15 @@ namespace NegocioTests.Fakes
         // de pago escribe la reversa y el egreso nuevo en la misma operacion.
         public List<EgresoCaja> EgresosRecibidos { get; } = new List<EgresoCaja>();
 
+        // Unidad de trabajo recibida en cada lectura o escritura de egresos, en orden: los tests verifican que sea la del pago.
+        public List<Contratos.IUnitOfWork> UnidadesDeTrabajoRecibidas { get; } = new List<Contratos.IUnitOfWork>();
+        // Si se configura, addOrEditEgresoCaja falla con esta excepcion.
+        public Exception ExcepcionAlGuardarEgreso { get; set; }
+
         public EgresoCaja addOrEditEgresoCaja(EgresoCaja oEgresoCaja, Contratos.IUnitOfWork unitOfWork = null)
         {
+            UnidadesDeTrabajoRecibidas.Add(unitOfWork);
+            if (ExcepcionAlGuardarEgreso != null) throw ExcepcionAlGuardarEgreso;
             AddOrEditEgresoCajaFueLlamado = true;
             UltimoEgresoCajaRecibido = oEgresoCaja;
             EgresosRecibidos.Add(oEgresoCaja);
@@ -73,7 +80,11 @@ namespace NegocioTests.Fakes
         public DataTable obtenerGastosAgrupadosBalance(DateTime fechaDesde, DateTime fechaHasta, int? idSucursal) => throw new NotImplementedException();
         // Egresos "en la base" por id (para atencion, historial y eliminacion). El que no esta vuelve vacio, como el real.
         public Dictionary<int, EgresoCaja> Egresos { get; } = new Dictionary<int, EgresoCaja>();
-        public EgresoCaja getEgresoCajaById(int idEgresoCaja) => Egresos.TryGetValue(idEgresoCaja, out var e) ? e : new EgresoCaja();
+        public EgresoCaja getEgresoCajaById(int idEgresoCaja, Contratos.IUnitOfWork unitOfWork = null)
+        {
+            UnidadesDeTrabajoRecibidas.Add(unitOfWork);
+            return Egresos.TryGetValue(idEgresoCaja, out var e) ? e : new EgresoCaja();
+        }
         public List<EgresoCaja> getEgresosCajaByIds(List<int> ids)
         {
             var lista = new List<EgresoCaja>();
@@ -84,7 +95,11 @@ namespace NegocioTests.Fakes
         // Egreso "existente" que devuelve findEgresoCajaByTablaYId (null = no hay: devuelve uno vacio, Id 0,
         // igual que CierreCajaPg). Lo usan los tests de eliminar / cambiar persona de un pago.
         public EgresoCaja EgresoCajaExistente { get; set; }
-        public EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID) => EgresoCajaExistente ?? new EgresoCaja();
+        public EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID, Contratos.IUnitOfWork unitOfWork = null)
+        {
+            UnidadesDeTrabajoRecibidas.Add(unitOfWork);
+            return EgresoCajaExistente ?? new EgresoCaja();
+        }
         public float getMontoEgresosCajaVendedor(CierreCaja oCierre) => throw new NotImplementedException();
         public DataTable getEgresosCajaVendedor(CierreCaja oCierre) => throw new NotImplementedException();
         // Atencion, historial y eliminacion (2026-12-08): en memoria.

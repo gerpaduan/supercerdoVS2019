@@ -309,8 +309,9 @@ namespace Negocio
             if (oEgresoCaja == null || oEgresoCaja.Id <= 0)
                 return oCierreD.addOrEditEgresoCaja(oEgresoCaja, unitOfWork);
 
-            // Se lee ANTES de guardar: quien llama suele haber mutado el mismo objeto que habia leido.
-            Entidades.EgresoCaja anterior = oCierreD.getEgresoCajaById(oEgresoCaja.Id);
+            // Se lee ANTES de guardar: quien llama suele haber mutado el mismo objeto que habia leido. Dentro de la unidad
+            // de trabajo recibida: el egreso puede ser de esta misma operacion y no estar confirmado todavia.
+            Entidades.EgresoCaja anterior = oCierreD.getEgresoCajaById(oEgresoCaja.Id, unitOfWork);
             int idAutor = oEgresoCaja.ActualizadoPor > 0 ? oEgresoCaja.ActualizadoPor : oEgresoCaja.CreadoPor;
             Entidades.HistorialEgresoCaja linea = LineaDeCambio(anterior, oEgresoCaja, idAutor, Entidades.HistorialEgresoCaja.AccionAutomatica);
 
@@ -371,9 +372,9 @@ namespace Negocio
             return oCierreD.getEgresosCajaByIds(ids);
         }
 
-        public Entidades.EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID)
+        public Entidades.EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID, Contratos.IUnitOfWork unitOfWork = null)
         {
-            return oCierreD.findEgresoCajaByTablaYId(tabla, tablaID);
+            return oCierreD.findEgresoCajaByTablaYId(tabla, tablaID, unitOfWork);
         }
 
         public float getMontoEgresosCajaVendedor(Entidades.CierreCaja oCierreE)

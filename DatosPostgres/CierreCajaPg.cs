@@ -929,7 +929,7 @@ namespace DatosPostgres
 
         #endregion
 
-        public EgresoCaja getEgresoCajaById(int idEgresoCaja)
+        public EgresoCaja getEgresoCajaById(int idEgresoCaja, Contratos.IUnitOfWork unitOfWork = null)
         {
             const string sql = @"
                 SELECT ec.id, ec.fechahora, ec.idtipoegresocaja, te.tipoegresocaja, ec.descripcion, ec.detalle, ec.conteobilletes,
@@ -937,7 +937,7 @@ namespace DatosPostgres
                 FROM egresoscaja ec INNER JOIN tiposegresocaja te ON ec.idtipoegresocaja = te.id
                 WHERE ec.id = @id;";
 
-            var lista = DbPg.Reader(_connectionString, _idEmpresa, sql, MapEgresoCaja, p => p.AddWithValue("id", idEgresoCaja));
+            var lista = DbPg.Reader(_connectionString, _idEmpresa, sql, MapEgresoCaja, p => p.AddWithValue("id", idEgresoCaja), unitOfWork);
             return lista.Count > 0 ? lista[0] : new EgresoCaja();
         }
 
@@ -962,7 +962,7 @@ namespace DatosPostgres
             }, p => p.AddWithValue("ids", idsValidos.ToArray()));
         }
 
-        public EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID)
+        public EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID, Contratos.IUnitOfWork unitOfWork = null)
         {
             const string sql = @"
                 SELECT id, fechahora, idtipoegresocaja, descripcion, detalle, conteobilletes, monto, idcompra, idsucursal, creado, creadopor, actualizado, actualizadopor, tabla, idtabla
@@ -978,7 +978,7 @@ namespace DatosPostgres
             {
                 p.AddWithValue("tabla", tabla ?? "");
                 p.AddWithValue("idTabla", tablaID);
-            });
+            }, unitOfWork);
 
             return lista.Count > 0 ? lista[0] : new EgresoCaja();
         }

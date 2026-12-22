@@ -745,6 +745,8 @@ namespace DatosPostgres
             return (obj == null || obj == DBNull.Value) ? 0 : Convert.ToInt32(obj);
         }
 
+        // Alta o edicion de una formula. Cabecera, borrado del detalle e ingredientes van en UNA transaccion (2026-12-21): antes
+        // cada sentencia se confirmaba sola y un error a mitad de camino dejaba la formula sin ingredientes o incompleta.
         public int addOrEditFormula(Formula oFormula, List<CortePorFormula> listaCortesPorFormula)
         {
             if (oFormula == null) throw new ArgumentNullException(nameof(oFormula));
@@ -752,76 +754,88 @@ namespace DatosPostgres
 
             int idFormula = oFormula.IdFormula;
 
-            if (idFormula == 0)
+            using (var unitOfWork = UnitOfWorkPg.Iniciar(_connectionString, _idEmpresa))
             {
-                const string sqlInsert = @"
-                    INSERT INTO formulas (idembutido, receta, creado, creadopor, idempresa, ajustarunidad, secreta)
-                    VALUES (@idEmbutido, @receta, now(), @creadoPor, @idEmpresa, @ajustarUnidad, @secreta)
-                    RETURNING idformula;";
 
-                object nuevoId = DbPg.Scalar(_connectionString, _idEmpresa, sqlInsert, p =>
+                if (idFormula == 0)
                 {
-                    p.AddWithValue("idEmbutido", oFormula.Embutido.idCorte);
-                    p.AddWithValue("receta", oFormula.Receta ?? "");
-                    p.AddWithValue("creadoPor", oFormula.CreadoPor.Id);
-                    p.AddWithValue("idEmpresa", _idEmpresa);
-                    p.AddWithValue("ajustarUnidad", oFormula.AjustarUnidad);
-                    p.AddWithValue("secreta", oFormula.Secreta);
-                });
-                idFormula = Convert.ToInt32(nuevoId);
-            }
-            else
-            {
-                const string sqlUpdate = @"
-                    UPDATE formulas SET idembutido = @idEmbutido, receta = @receta, actualizado = now(), actualizadopor = @actualizadoPor, ajustarunidad = @ajustarUnidad, secreta = @secreta
-                    WHERE idformula = @idFormula;";
+                    const string sqlInsert = @"
+                        INSERT INTO formulas (idembutido, receta, creado, creadopor, idempresa, ajustarunidad, secreta)
+                        VALUES (@idEmbutido, @receta, now(), @creadoPor, @idEmpresa, @ajustarUnidad, @secreta)
+                        RETURNING idformula;";
 
-                DbPg.NonQuery(_connectionString, _idEmpresa, sqlUpdate, p =>
-                {
-                    p.AddWithValue("idEmbutido", oFormula.Embutido.idCorte);
-                    p.AddWithValue("receta", oFormula.Receta ?? "");
-                    p.AddWithValue("actualizadoPor", oFormula.ActualizadoPor != null ? oFormula.ActualizadoPor.Id : 0);
-                    p.AddWithValue("ajustarUnidad", oFormula.AjustarUnidad);
-                    p.AddWithValue("secreta", oFormula.Secreta);
-                    p.AddWithValue("idFormula", idFormula);
-                });
-
-                // La SP real borra el detalle antes de que el caller lo vuelva a insertar --
-                // se replica igual (ver Datos/Corte.cs.addOrEditFormula, comentario original).
-                DbPg.NonQuery(_connectionString, _idEmpresa,
-                    "DELETE FROM corteporformula WHERE idformula = @idFormula;",
-                    p => p.AddWithValue("idFormula", idFormula));
-            }
-
-            oFormula.IdFormula = idFormula;
-
-            foreach (var item in listaCortesPorFormula)
-            {
-                DbPg.NonQuery(_connectionString, _idEmpresa,
-                    "INSERT INTO corteporformula (idformula, idcorte, porcentaje, agregarauto, idempresa, nosumapeso) VALUES (@idFormula, @idCorte, @porcentaje, @agregarAuto, @idEmpresa, @noSumaPeso);",
-                    p =>
+                    object nuevoId = DbPg.Scalar(_connectionString, _idEmpresa, sqlInsert, p =>
                     {
-                        p.AddWithValue("idFormula", idFormula);
-                        p.AddWithValue("idCorte", item.CorteEnFormula1.idCorte);
-                        p.AddWithValue("porcentaje", item.Porcentaje);
-                        p.AddWithValue("agregarAuto", item.AgregarAuto);
+                        p.AddWithValue("idEmbutido", oFormula.Embutido.idCorte);
+                        p.AddWithValue("receta", oFormula.Receta ?? "");
+                        p.AddWithValue("creadoPor", oFormula.CreadoPor.Id);
                         p.AddWithValue("idEmpresa", _idEmpresa);
-                        p.AddWithValue("noSumaPeso", item.NoSumaPeso);
-                    });
+                        p.AddWithValue("ajustarUnidad", oFormula.AjustarUnidad);
+                        p.AddWithValue("secreta", oFormula.Secreta);
+                    }, unitOfWork);
+                    idFormula = Convert.ToInt32(nuevoId);
+                }
+                else
+                {
+                    const string sqlUpdate = @"
+                        UPDATE formulas SET idembutido = @idEmbutido, receta = @receta, actualizado = now(), actualizadopor = @actualizadoPor, ajustarunidad = @ajustarUnidad, secreta = @secreta
+                        WHERE idformula = @idFormula;";
+
+                    DbPg.NonQuery(_connectionString, _idEmpresa, sqlUpdate, p =>
+                    {
+                        p.AddWithValue("idEmbutido", oFormula.Embutido.idCorte);
+                        p.AddWithValue("receta", oFormula.Receta ?? "");
+                        p.AddWithValue("actualizadoPor", oFormula.ActualizadoPor != null ? oFormula.ActualizadoPor.Id : 0);
+                        p.AddWithValue("ajustarUnidad", oFormula.AjustarUnidad);
+                        p.AddWithValue("secreta", oFormula.Secreta);
+                        p.AddWithValue("idFormula", idFormula);
+                    }, unitOfWork);
+
+                    // La SP real borra el detalle antes de que el caller lo vuelva a insertar --
+                    // se replica igual (ver Datos/Corte.cs.addOrEditFormula, comentario original).
+                    DbPg.NonQuery(_connectionString, _idEmpresa,
+                        "DELETE FROM corteporformula WHERE idformula = @idFormula;",
+                        p => p.AddWithValue("idFormula", idFormula), unitOfWork);
+                }
+
+                foreach (var item in listaCortesPorFormula)
+                {
+                    DbPg.NonQuery(_connectionString, _idEmpresa,
+                        "INSERT INTO corteporformula (idformula, idcorte, porcentaje, agregarauto, idempresa, nosumapeso) VALUES (@idFormula, @idCorte, @porcentaje, @agregarAuto, @idEmpresa, @noSumaPeso);",
+                        p =>
+                        {
+                            p.AddWithValue("idFormula", idFormula);
+                            p.AddWithValue("idCorte", item.CorteEnFormula1.idCorte);
+                            p.AddWithValue("porcentaje", item.Porcentaje);
+                            p.AddWithValue("agregarAuto", item.AgregarAuto);
+                            p.AddWithValue("idEmpresa", _idEmpresa);
+                            p.AddWithValue("noSumaPeso", item.NoSumaPeso);
+                        }, unitOfWork);
+                }
+
+                unitOfWork.Completar();
             }
 
+            // Recien con todo confirmado: si algo fallo, el objeto no queda con el id de una formula que no existe.
+            oFormula.IdFormula = idFormula;
             return idFormula;
         }
 
+        // Ingredientes y cabecera en una sola transaccion (2026-12-21).
         public void eliminarFormula(int idFormula)
         {
-            DbPg.NonQuery(_connectionString, _idEmpresa,
-                "DELETE FROM corteporformula WHERE idformula = @idFormula;",
-                p => p.AddWithValue("idFormula", idFormula));
+            using (var unitOfWork = UnitOfWorkPg.Iniciar(_connectionString, _idEmpresa))
+            {
+                DbPg.NonQuery(_connectionString, _idEmpresa,
+                    "DELETE FROM corteporformula WHERE idformula = @idFormula;",
+                    p => p.AddWithValue("idFormula", idFormula), unitOfWork);
 
-            DbPg.NonQuery(_connectionString, _idEmpresa,
-                "DELETE FROM formulas WHERE idformula = @idFormula;",
-                p => p.AddWithValue("idFormula", idFormula));
+                DbPg.NonQuery(_connectionString, _idEmpresa,
+                    "DELETE FROM formulas WHERE idformula = @idFormula;",
+                    p => p.AddWithValue("idFormula", idFormula), unitOfWork);
+
+                unitOfWork.Completar();
+            }
         }
 
         public DataTable getFormulaEmbutido(int idEmbutido)

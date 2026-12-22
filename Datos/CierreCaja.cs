@@ -473,7 +473,7 @@ namespace Datos
             return oEgresoCaja;
         }
 
-        public Entidades.EgresoCaja getEgresoCajaById(int idEgresoCaja)
+        public Entidades.EgresoCaja getEgresoCajaById(int idEgresoCaja, Contratos.IUnitOfWork unitOfWork = null)
         {
             var lista = Db.Reader(
                 _empresa,
@@ -565,7 +565,7 @@ namespace Datos
             return oEgresoCaja;
         }
 
-        public Entidades.EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID)
+        public Entidades.EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID, Contratos.IUnitOfWork unitOfWork = null)
         {
             const string sql =
                 "SELECT TOP 1 EgresosCaja.* " +
@@ -577,7 +577,15 @@ namespace Datos
                 _empresa,
                 sql,
                 CommandType.Text,
-                dr => cargarEgresoCajaDataReader(dr),
+                dr =>
+                {
+                    // El vinculo con el registro de origen tiene que volver cargado: quien llama modifica este objeto y lo
+                    // guarda, y sin esto addOrEditEgresoCaja lo grababa vacio y el pago perdia su egreso (2026-12-21).
+                    var egreso = cargarEgresoCajaDataReader(dr);
+                    egreso.Tabla = Convert.ToString(dr["tabla"]);
+                    egreso.IdTabla = Convert.ToInt32(dr["idTabla"]);
+                    return egreso;
+                },
                 p =>
                 {
                     p.Add("@tabla", SqlDbType.NVarChar, 50).Value = tabla ?? "";

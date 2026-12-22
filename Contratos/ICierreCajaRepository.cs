@@ -59,9 +59,11 @@ namespace Contratos
         DataTable obtenerModificacionesEgresosDelDueno(int idDueno, int idSucursal, DateTime desde, DateTime hasta);
         // unitOfWork opcional: ver Contratos/IUnitOfWork.cs.
         Entidades.EgresoCaja addOrEditEgresoCaja(Entidades.EgresoCaja oEgresoCaja, Contratos.IUnitOfWork unitOfWork = null);
-        Entidades.EgresoCaja getEgresoCajaById(int idEgresoCaja);
+        // unitOfWork en las dos lecturas: dentro de una operacion ya abierta tienen que ver lo que esa operacion escribio y
+        // todavia no confirmo (egreso de caja de un pago, 2026-12-21). SQL Server lo ignora: lo resuelve el TransactionScope.
+        Entidades.EgresoCaja getEgresoCajaById(int idEgresoCaja, Contratos.IUnitOfWork unitOfWork = null);
         List<Entidades.EgresoCaja> getEgresosCajaByIds(List<int> ids);
-        Entidades.EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID);
+        Entidades.EgresoCaja findEgresoCajaByTablaYId(string tabla, int tablaID, Contratos.IUnitOfWork unitOfWork = null);
         float getMontoEgresosCajaVendedor(Entidades.CierreCaja oCierre);
         DataTable getEgresosCajaVendedor(Entidades.CierreCaja oCierre);
 
