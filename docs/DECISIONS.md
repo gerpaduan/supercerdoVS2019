@@ -1,3 +1,57 @@
+## 2026-12-22 - Índice por fecha en Ventas (Postgres)
+
+- **Pedido (usuario):** crearlo solo en la base local y medir. **No está en ninguna base real.**
+- **Qué se decidió:** `ix_ventas_fechaventa` sobre `ventas (fechaventa)`, 13 MB. Migración `DatosPostgres/DB-Migrations/20261222-Create_ix_ventas_fechaventa.sql`: con `CONCURRENTLY` (no frena las ventas; no puede ir dentro de una transacción), como `carnisys_admin`. No exige publicar código.
+- **Por qué:** sin índice por fecha, un solo día recorría las 586.000 ventas.
+- **Medido (Postgres local, consulta de `VentaPg.getAllVentas`), antes → después:** día 112 → 0,8 ms; mes 122 → 15 ms; tres meses 164 → 52 ms; año 319 → 242 ms. Un mes con 30 conexiones a la vez (`pgbench`): 1.812 → 234 ms de promedio. Mismas filas y contenido en los cuatro períodos.
+- **Reportes y stock reales, medidos el mismo día** (métodos de `CortePg`, `VentaPg` y `ConteoVentasPg`, creando y borrando el índice; sin → con): producto vendido, un día 154 → 4 ms, un mes 126 → 22 ms, un año 221 → 156-188 ms; acumulado de ventas 372 → 11, 487 → 243-282, 674 → 287-325 ms; cierre de stock web desde el último cierre 204 → 83 ms; total de caja, un mes 115 → 6 ms. **Sin cambio apreciable** (dentro del ruido): Existencia por sucursales (~0,9 s), Actividad de stock de un año (~0,7 s), Qué pedir (~0,5 s). Ninguna consulta real empeoró de forma repetible.
+- **Mismos resultados:** igual cantidad de filas y datos; las sumas difieren como máximo 0,0000007, por redondeo (`cantkg` y `preciokg` son `double precision` y Postgres suma en otro orden; también pasa entre dos corridas con el mismo índice).
+- **Contra:** una consulta sintética que suma todas las líneas por producto tardó más en un año (212 → 319 ms). No se repitió en los reportes reales.
+- **No medido:** `CierreCajaPg` (reapertura y cambio de sucursal), `obtenerTemporalLineaVenta` y `Balance`.
+- **Hallazgo previo:** `CortePg.BalanceQuery` fallaba siempre en Postgres. Corregido el mismo día, ver la entrada siguiente.
+- **Alternativas descartadas:** `(idempresa, fechaventa)`: en esta base hay una sola empresa; reevaluar si una base con muchas empresas lo necesita. Índices en `compras` y `movimiento`: un mes ya tarda 40 y 22 ms. `egresoscaja`: decidir al pasarla de a 100.
+- **Deshacer:** `DROP INDEX CONCURRENTLY IF EXISTS ix_ventas_fechaventa;` (no toca datos).
+- **PENDIENTE:** aplicarlo en las bases Postgres reales, con respaldo y aprobación aparte. No reemplaza el tope de período: en años enteros ayuda poco.
+
+## 2026-12-22 (b) - Reporte Balance de escritorio: corregido en Postgres
+
+- **Síntoma:** `CortePg.Balance` daba error 42804. **Causa:** el filtro por forma de pago se agregaba después del `GROUP BY`. **Fix:** va dentro del `WHERE`, como en el SP `BalanceConsFinal_FecDesde_Hasta`; además `ORDER BY orden, descripcion` (dos filas comparten el orden 9).
+- **Quién lo usa:** solo `Presentacion/Cortes/formReporteStock.cs`, que trabaja con SQL Server y nunca ejecutó esta versión. WebCore tiene su propio Balance Económico (`ReportesController.CalcularBalancePeriodo`), con otras consultas.
+- **Verificado:** 2 sucursales y 4 períodos (día, mes, año, sin datos) contra sumas independientes, 80/80. Sin test automático: el repo no tiene tests de `CortePg` contra una base (deuda).
+- **Hallazgo:** WebCore contaba dos veces las compras pagadas desde la caja. Corregido el mismo día, ver la entrada (c).
+
+## 2026-12-22 (c) - Balance Económico: las compras pagadas desde la caja ya no se cuentan como gasto
+
+- **Pedido (usuario):** corregirlo. **Causa:** `obtenerGastosAgrupadosBalance` incluía los egresos con `idcompra`, y esa compra ya se resta en Compras.
+- **Fix:** `AND ec.idcompra IS NULL` en `DatosPostgres/CierreCajaPg.cs` y `Datos/CierreCaja.cs` (mismo criterio que el balance de escritorio). También cambian los períodos anteriores: el balance sube por el importe que se contaba dos veces.
+- **Verificado (base local):** los gastos coinciden con los del balance de escritorio en 2 sucursales y 3 períodos (diferencia máxima $ 0,05, redondeo). Los 2.919 egresos con `idcompra` apuntan a compras `Cortes`/`Media Res` de la misma sucursal: ninguno deja de contarse. SQL Server compilado, sin ejecutar. Test: `GastosBalanceSinComprasTests` (cuida el filtro en los dos SQL).
+- **Límite:** un egreso cargado a mano con la categoría «Compra» y sin compra asociada sigue siendo gasto (504 en 2026, $ 3.086.687): no hay cómo saber si repite una compra.
+- **El Web clásico** usa el mismo método de `Datos`: tomaría el cambio si se lo recompila. No se tocó ni compiló.
+- **Hallazgo:** el balance sumaba compras del día siguiente al período. Corregido el mismo día, ver la entrada (d).
+
+## 2026-12-22 (d) - Balance Económico: ya no suma las compras del día siguiente al período
+
+- **Pedido (usuario):** corregirlo. **Causa:** `obtenerCompras` le suma un día a la fecha hasta (en Postgres y en el SP de SQL Server, snapshot 2026-08-18) y `CalcularBalancePeriodo` ya le pasaba el fin del último día.
+- **Fix:** `RangoFechasReporte.HastaParaObtenerCompras` (WebCore) resta ese día. Los gastos usan el último instante según el motor (`HastaInclusivo`), porque `.999` se redondeaba al día siguiente en SQL Server.
+- **Alternativa descartada:** sacar el día extra de `obtenerCompras`: lo usan los listados de Compras y Stock, que pasan la fecha sin hora y lo necesitan.
+- **Verificado (Postgres local):** compras de los 12 meses de 2026 en 2 sucursales contra una suma independiente, 24/24. En 8 había compras de más, hasta $ 3.703.700 (sucursal 2, mayo). SQL Server sin ejecutar. Tests en `RangoFechasReporteTests`.
+- **PENDIENTE de decisión:** «Cobros» y «Pagos» del mismo reporte incluyen los pagos eliminados (`obtenerTotalesPagosBalance` no filtra `eliminado`, en los dos motores). No afecta el resultado del balance. En la base local hay un solo pago eliminado, de $ 1.
+
+## 2026-12-22 (e) - Balance Económico: respeta la hora desde y hasta
+
+- **Pedido (usuario):** que respete la hora elegida. Antes `CalcularBalancePeriodo` usaba `.Date` (días completos) aunque la pantalla y el manual ofrecían la hora. Reemplaza lo dicho el 2026-12-07 («Balance ya consultaba por día completo»).
+- **Fix (solo WebCore):** ventas, kilos, compras, gastos, cobros y pagos usan el mismo intervalo, y los períodos comparativos toman esa hora y duración. `RangoFechasReporte.HastaParaObtenerCompras` y `HastaParaTotalesBalance` compensan el día que suman las consultas. La tabla y los gráficos muestran la hora cuando no son días completos (`ReporteBalancePeriodoVm.RangoTexto`).
+- **Alternativa descartada:** sacar la hora del filtro: impide cortar por turno o por cierre de caja.
+- **Verificado (Postgres local):** `CalcularBalancePeriodo` ejecutado directo en 14 casos (2 sucursales, cortes a mitad de día, mes, año y comparativos) contra sumas independientes, 112/112. En el navegador (WebCore local con Postgres): horario parcial, mes completo, interruptor de cuenta corriente, comparativos y ancho de celular. SQL Server y modo oscuro: sin probar.
+- **Hallazgo:** con horario parcial, «Agregar periodo» proponía un período que se pisaba con el principal. Corregido el mismo día, ver la entrada (f).
+- **Límite:** un registro guardado a las 00:00 entra o no según esa hora. En 2026 son 11 pagos y 1 compra en la base local.
+
+## 2026-12-22 (f) - Reportes: «Agregar periodo» ya no propone un período que se pisa
+
+- **Pedido (usuario):** corregirlo. **Causa:** `reportes.js` restaba la duración y después le ponía la hora de inicio del principal. Con 01/11 09:00 a 30/11 14:30 proponía hasta el 01/11 14:30; con un rango dentro del mismo día proponía el mismo período.
+- **Fix:** `WebCore/wwwroot/Scripts/app/reportes-periodos.js` retrocede los días enteros justos para terminar antes de que empiece el otro. Con días completos propone lo mismo que antes. Vale para todos los reportes con períodos comparativos. La fecha se puede seguir cambiando a mano, incluso a una que se pise.
+- **Verificado:** `reportes-periodos.test.js` y las suites completas de JS y de WebCore. No se abrió en el navegador.
+
 ## 2026-12-21 (h) - Listados pesados: las pantallas de Líneas de a 100
 
 - **Pedido (usuario):** «Seguí con Líneas» (Ventas, Compras, Stock y Movimientos), continuación de (e).

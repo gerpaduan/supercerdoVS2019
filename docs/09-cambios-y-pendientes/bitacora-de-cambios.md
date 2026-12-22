@@ -1,5 +1,43 @@
 # Bitacora de cambios
 
+## 2026-12-22 - Reportes: «Agregar periodo» no se pisa con el período principal
+
+- **Cambio:** `Scripts/app/reportes-periodos.js` (nuevo), `reportes.js`, `Views/Reportes/Index.cshtml` y test. Detalle: `docs/DECISIONS.md` (2026-12-22 f).
+
+---
+
+## 2026-12-22 - Balance Económico respeta la hora desde y hasta
+
+- **Cambio:** `ReportesController`, `RangoFechasReporte`, `ReportesViewModel`, `Views/Reportes/Index.cshtml` y tests. Detalle: `docs/DECISIONS.md` (2026-12-22 e).
+
+---
+
+## 2026-12-22 - Balance Económico sin las compras del día siguiente al período
+
+- **Cambio:** `WebCore/Helpers/RangoFechasReporte.cs`, `WebCore/Controllers/ReportesController.cs` y tests. Detalle: `docs/DECISIONS.md` (2026-12-22 d).
+- **Pendiente:** decidir si «Cobros» y «Pagos» del balance dejan de incluir los pagos eliminados.
+
+---
+
+## 2026-12-22 - Balance Económico sin contar dos veces las compras pagadas desde la caja
+
+- **Cambio:** `DatosPostgres/CierreCajaPg.cs`, `Datos/CierreCaja.cs` y test `GastosBalanceSinComprasTests`. Detalle: `docs/DECISIONS.md` (2026-12-22 c).
+
+---
+
+## 2026-12-22 - Reporte Balance corregido en Postgres
+
+- **Cambio:** `DatosPostgres/CortePg.cs` (`BalanceQuery`). Detalle: `docs/DECISIONS.md` (2026-12-22 b).
+
+---
+
+## 2026-12-22 - Índice por fecha en Ventas (solo base local)
+
+- **Cambio:** migración `20261222-Create_ix_ventas_fechaventa.sql`, corrida solo en la base local. Detalle: `docs/DECISIONS.md` (2026-12-22).
+- **Pendiente:** aplicarla en las bases Postgres reales, con aprobación aparte.
+
+---
+
 ## 2026-12-21 - Líneas de Ventas, Compras, Stock y Movimientos de a 100
 
 - **Cambio:** las pantallas de Líneas muestran de a 100; filtros, orden y totales los resuelve el servidor sobre todo el período. Detalle: `docs/DECISIONS.md` (2026-12-21 (h)).

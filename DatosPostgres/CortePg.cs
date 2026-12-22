@@ -2770,13 +2770,15 @@ namespace DatosPostgres
                 INNER JOIN lineaventa ON ventas.idventa = lineaventa.idventa
                 INNER JOIN corte ON lineaventa.idcorte = corte.idcorte
                 INNER JOIN sucursal ON ventas.idsucursal = sucursal.idsucursal
-                WHERE ventas.idsucursal = @idSucursal AND ventas.fechaventa BETWEEN @fechaDesde AND @fechaHasta AND ventas.enctacte = {0}
+                WHERE ventas.idsucursal = @idSucursal AND ventas.fechaventa BETWEEN @fechaDesde AND @fechaHasta AND ventas.enctacte = {0}{1}
                 GROUP BY ventas.idventa, ventas.idsucursal";
 
-            string ventasEnCtaCteFalse = string.Format(ventasBase, "false");
-            string ventasEnCtaCteTrue = string.Format(ventasBase, "true");
-            string ventasBancarizadas = ventasEnCtaCteFalse + " AND ventas.formapago <> 'Efectivo'";
-            string ventasEfectivo = ventasEnCtaCteFalse + " AND ventas.formapago = 'Efectivo'";
+            // {0} = en cuenta corriente; {1} = filtro por forma de pago. El filtro va DENTRO del WHERE, como en el SP
+            // original: agregado al final del texto caia despues del GROUP BY y la consulta fallaba siempre (2026-12-22).
+            string ventasEnCtaCteFalse = string.Format(ventasBase, "false", "");
+            string ventasEnCtaCteTrue = string.Format(ventasBase, "true", "");
+            string ventasBancarizadas = string.Format(ventasBase, "false", " AND ventas.formapago <> 'Efectivo'");
+            string ventasEfectivo = string.Format(ventasBase, "false", " AND ventas.formapago = 'Efectivo'");
 
             string sql = $@"
                 SELECT descripcion AS ""Descripcion"", kgs AS ""Kgs"", monto AS ""Monto"", tickets AS ""Tickets""
@@ -2866,7 +2868,7 @@ namespace DatosPostgres
                     UNION ALL
                     SELECT 12, '**Sumadas al balance', ''::text, ''::text, ''::text
                 ) x
-                ORDER BY orden;";
+                ORDER BY orden, descripcion;";
 
             return DbPg.DataTable(_connectionString, _idEmpresa, sql, p =>
             {

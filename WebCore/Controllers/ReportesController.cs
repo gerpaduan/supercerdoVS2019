@@ -1501,9 +1501,9 @@ namespace WebCore.Controllers
             model.PeriodosBalance.Clear();
             model.GastosBalanceCategorias.Clear();
 
-            var fechaDesdeBase = model.FechaDesde.Date;
-            var fechaHastaBase = model.FechaHasta.Date;
-            model.PeriodosComparativosVentas = ConstruirPeriodosComparativosVentas(fechaDesdeBase, fechaHastaBase, periodoComparativoDesde)
+            // Con la hora elegida (2026-12-22; antes usaba dias completos). FechaHasta ya viene extendida al ultimo instante
+            // del minuto (HastaInclusivo, en Index).
+            model.PeriodosComparativosVentas = ConstruirPeriodosComparativosVentas(model.FechaDesde, model.FechaHasta, periodoComparativoDesde)
                 .OrderBy(x => x.FechaDesde)
                 .ThenBy(x => x.FechaHasta)
                 .Select((x, index) => new ReportePeriodoComparativoVm
@@ -1557,9 +1557,11 @@ namespace WebCore.Controllers
             List<int> idsConsulta,
             bool incluirVentasCuentaCorriente)
         {
-            DateTime desde = periodo.FechaDesde.Date;
-            DateTime hasta = periodo.FechaHasta.Date;
-            DateTime hastaFinDia = hasta.AddDays(1).AddMilliseconds(-1);
+            // Intervalo exacto elegido, hora incluida: "hasta" es el ultimo instante que entra.
+            DateTime desde = periodo.FechaDesde;
+            DateTime hasta = periodo.FechaHasta;
+            bool usarPostgres = WebCore.Infrastructure.NegocioFactory.UsarPostgres;
+            DateTime hastaTotales = RangoFechasReporte.HastaParaTotalesBalance(hasta, usarPostgres);
 
             var ventas = new List<Entidades.Venta>();
             decimal kilosVendidosPesables = 0m;
@@ -1574,26 +1576,26 @@ namespace WebCore.Controllers
                 // 0 = todas las sucursales: las consultas de ventas/gastos/pagos usan -1, las de compras 0 (como siempre).
                 int sucursalConsulta = idSucursalConsulta > 0 ? idSucursalConsulta : -1;
 
-                ventas.AddRange((_oVentaN.getVentasBalancePeriodo(desde, hasta, sucursalConsulta) ?? new List<Entidades.Venta>())
+                ventas.AddRange((_oVentaN.getVentasBalancePeriodo(desde, hastaTotales, sucursalConsulta) ?? new List<Entidades.Venta>())
                     .Where(x => x != null)
                     .Where(x => !string.Equals((x.Estado ?? "").Trim(), "ANULADO", StringComparison.OrdinalIgnoreCase)));
 
-                kilosVendidosPesables += _oVentaN.getTotalKgsPesablesBalancePeriodo(desde, hasta, sucursalConsulta, true);
-                kilosVendidosPesablesGrafico += _oVentaN.getTotalKgsPesablesBalancePeriodo(desde, hasta, sucursalConsulta, incluirVentasCuentaCorriente);
+                kilosVendidosPesables += _oVentaN.getTotalKgsPesablesBalancePeriodo(desde, hastaTotales, sucursalConsulta, true);
+                kilosVendidosPesablesGrafico += _oVentaN.getTotalKgsPesablesBalancePeriodo(desde, hastaTotales, sucursalConsulta, incluirVentasCuentaCorriente);
 
                 System.Data.DataTable dtCompras = _oCompraN.obtenerCompras(
                     idSucursalConsulta > 0 ? idSucursalConsulta : 0,
                     "Todos",
                     "",
                     desde,
-                    hastaFinDia,
+                    RangoFechasReporte.HastaParaObtenerCompras(hasta),
                     null) ?? new System.Data.DataTable();
 
                 totalCompras += dtCompras.AsEnumerable()
                     .Where(EsCompraEconomica)
                     .Sum(x => LeerDecimal(x, "totalS"));
 
-                System.Data.DataTable dtGastosAgrupados = _oCierreN.obtenerGastosAgrupadosBalance(desde, hastaFinDia, sucursalConsulta) ?? new System.Data.DataTable();
+                System.Data.DataTable dtGastosAgrupados = _oCierreN.obtenerGastosAgrupadosBalance(desde, hasta, sucursalConsulta) ?? new System.Data.DataTable();
                 gastosPorCategoria.AddRange(dtGastosAgrupados.AsEnumerable()
                     .Select(row => new ReporteBalanceGastoCategoriaVm
                     {
@@ -1602,7 +1604,7 @@ namespace WebCore.Controllers
                         Total = LeerDecimal(row, "Total")
                     }));
 
-                System.Data.DataTable dtPagosBalance = _oCuentaCorrienteN.obtenerTotalesPagosBalance(desde, hasta, sucursalConsulta) ?? new System.Data.DataTable();
+                System.Data.DataTable dtPagosBalance = _oCuentaCorrienteN.obtenerTotalesPagosBalance(desde, hastaTotales, sucursalConsulta) ?? new System.Data.DataTable();
                 System.Data.DataRow rowPagosBalance = dtPagosBalance.Rows.Count > 0 ? dtPagosBalance.Rows[0] : null;
                 totalCobros += rowPagosBalance != null ? LeerDecimal(rowPagosBalance, "TotalCobros") : 0m;
                 totalPagos += rowPagosBalance != null ? LeerDecimal(rowPagosBalance, "TotalPagos") : 0m;

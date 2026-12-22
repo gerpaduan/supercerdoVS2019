@@ -62,7 +62,7 @@
             .Select(x => new
             {
                 titulo = x.Titulo,
-                rango = x.FechaDesde.ToString("dd/MM/yyyy") + " - " + x.FechaHasta.ToString("dd/MM/yyyy"),
+                rango = x.RangoTexto,
                 ventas = x.VentasConsideradasGrafico,
                 kilosVendidos = x.KilosVendidosGrafico,
                 kilosVendidosPesables = x.KilosVendidosPesablesGrafico,
@@ -982,7 +982,7 @@
                                     {
                                         <th class="text-right" data-rs="periodo">
                                             @periodo.Titulo
-                                            <div class="small text-muted font-weight-normal">@periodo.FechaDesde.ToString("dd/MM/yyyy") - @periodo.FechaHasta.ToString("dd/MM/yyyy")</div>
+                                            <div class="small text-muted font-weight-normal">@periodo.RangoTexto</div>
                                         </th>
                                     }
                                 </tr>
@@ -3076,6 +3076,7 @@
     </script>
     <script src="@Url.Content("~/Scripts/app/ventana-independiente.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/tabla-anchos.js")" asp-append-version="true"></script>
+    <script src="@Url.Content("~/Scripts/app/reportes-periodos.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/reportes.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/reportes-marcas.js")" asp-append-version="true"></script>
 }

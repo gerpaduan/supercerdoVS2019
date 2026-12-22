@@ -5,7 +5,7 @@ rol: admin
 modulo: Reportes
 orden: 1
 permiso: un permiso por tipo de reporte (Reporte.StockActual, CierreStock, StockRetroactivo, ProyeccionVentasVsStock, VentasPorProducto, BalanceEconomico; sin ninguno se muestra "Acceso denegado")
-revisada: 2026-12-21
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Consultar **stock, ventas y balance** de una, varias o todas las sucursales. Se elige el **tipo de reporte**, las **fechas** y las **sucursales**, y se toca **Buscar**.
@@ -18,7 +18,7 @@ El selector muestra **solo los tipos que tu usuario tiene permitidos** (cada uno
 - **Stock Retroactivo**: el stock desde el último cierre hasta la fecha que elijas.
 - **Proyección Ventas vs Stock**: stock actual contra lo vendido en uno o más períodos, con una columna por sucursal.
 - **Ventas por Producto**: kilos e importe vendidos por producto, comparando períodos, con gráfico por producto.
-- **Balance Económico**: ventas, compras, gastos, cobros y pagos de uno o más períodos.
+- **Balance Económico**: ventas, compras, gastos, cobros y pagos de uno o más períodos. Una compra pagada desde la caja cuenta solo en **Compras**, no también en **Gastos**, y solo entran las compras con fecha dentro del período. Todo se calcula entre la **fecha y hora desde** y la **fecha y hora hasta** (antes tomaba días completos); si no elegís días completos, la hora se ve junto a cada período (desde el 2026-12-22).
 
 ## Fechas de los reportes de ventas
 En **Ventas por Producto**, **Proyección Ventas vs Stock** y **Balance Económico** (desde el 2026-12-07):
@@ -110,6 +110,7 @@ Producto, tipo, marca y estado de stock se aplican sobre lo ya cargado, sin volv
 ## Notas
 - Con varias sucursales hay una consulta por cada una: puede tardar más que con una sola.
 - Los enlaces anteriores con una sola sucursal (`?idSucursal=N`) siguen funcionando; `idSucursal=0` equivale a **Todas** (en los de stock ahora muestra todas, antes se reemplazaba por tu sucursal).
+- **Agregar periodo** propone el período anterior más cercano que no se pisa con el que ya está, con la misma hora de inicio y la misma duración. La fecha se puede cambiar.
 - PENDIENTE: documentar con capturas la tabla de cada tipo de reporte, el detalle de stock y los períodos comparativos.
 
 ## Exportar a Excel (reportes de stock)

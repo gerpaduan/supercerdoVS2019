@@ -56,5 +56,36 @@ namespace WebCore.Tests
             Assert.Equal(conSegundos, RangoFechasReporte.HastaInclusivo(conSegundos, usarPostgres: false));
             Assert.Equal(conSegundos, RangoFechasReporte.HastaInclusivo(conSegundos, usarPostgres: true));
         }
+
+        // Las consultas del balance le suman un dia a la fecha hasta: con ese dia sumado el corte tiene que caer justo en
+        // la hora elegida, sin sumar nada del minuto (o del dia) siguiente (Balance Economico, 2026-12-22).
+        [Theory]
+        [InlineData(true, 23, 59)]
+        [InlineData(false, 23, 59)]
+        [InlineData(true, 14, 30)]
+        [InlineData(false, 14, 30)]
+        public void Balance_ConElDiaQueSumanLasConsultas_CortaEnLaHoraElegida(bool usarPostgres, int hora, int minuto)
+        {
+            var elegida = new DateTime(2026, 11, 30, hora, minuto, 0);
+            var inclusivo = RangoFechasReporte.HastaInclusivo(elegida, usarPostgres);
+
+            // Compras: BETWEEN, el limite entra. Totales: "menor que", el limite es el minuto siguiente exacto.
+            Assert.Equal(inclusivo, RangoFechasReporte.HastaParaObtenerCompras(inclusivo).AddDays(1));
+            Assert.Equal(elegida.AddMinutes(1), RangoFechasReporte.HastaParaTotalesBalance(inclusivo, usarPostgres).AddDays(1));
+        }
+
+        [Fact]
+        public void Balance_RangoTexto_MuestraLaHoraSoloSiNoSonDiasCompletos()
+        {
+            var periodo = new WebCore.Models.ReporteBalancePeriodoVm
+            {
+                FechaDesde = new DateTime(2026, 11, 28),
+                FechaHasta = RangoFechasReporte.HastaInclusivo(new DateTime(2026, 11, 29, 23, 59, 0), usarPostgres: true)
+            };
+            Assert.Equal("28/11/2026 - 29/11/2026", periodo.RangoTexto);
+
+            periodo.FechaDesde = new DateTime(2026, 11, 28, 14, 0, 0);
+            Assert.Equal("28/11/2026 14:00 - 29/11/2026 23:59", periodo.RangoTexto);
+        }
     }
 }

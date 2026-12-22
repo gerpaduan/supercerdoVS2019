@@ -413,6 +413,8 @@ namespace Datos
             );
         }
 
+        // Gastos por categoria para el Balance Economico. Los pagos de compras hechos desde la caja (idcompra) quedan afuera:
+        // la compra ya se resta en "Compras" y sumarlos aca la contaba dos veces (2026-12-22, ver docs/DECISIONS.md).
         public DataTable obtenerGastosAgrupadosBalance(DateTime fechaDesde, DateTime fechaHasta, int? idSucursal)
         {
             const string sql = @"
@@ -424,6 +426,7 @@ namespace Datos
                 WHERE ec.fechaHora BETWEEN @fechaDesde AND @fechaHasta
                   AND (@idSucursal = -1 OR ec.idSucursal = @idSucursal)
                   AND te.esGasto = 1
+                  AND ec.idCompra IS NULL
                 GROUP BY te.tipoEgresoCaja
                 ORDER BY SUM(ROUND(ec.monto, 2)) DESC;";
 

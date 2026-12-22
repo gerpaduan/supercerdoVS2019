@@ -32,5 +32,17 @@ namespace WebCore.Helpers
 
             return hasta.AddMinutes(1) - (usarPostgres ? UltimoInstantePostgres : UltimoInstanteSqlServer);
         }
+
+        // Las dos de abajo reciben la fecha hasta ya extendida por HastaInclusivo. Existen porque varias consultas le suman
+        // un dia a la fecha hasta por su cuenta (en los dos motores, y las usan otras pantallas): se resta ese dia aca para
+        // que el corte caiga en la hora elegida. Sin esto entraba lo del dia siguiente (2026-12-22, ver docs/DECISIONS.md).
+
+        // Para consultas con BETWEEN (obtenerCompras): con el dia sumado queda en el ultimo instante elegido.
+        public static DateTime HastaParaObtenerCompras(DateTime hastaInclusivo) => hastaInclusivo.AddDays(-1);
+
+        // Para consultas con "menor que" (ventas, kilos y pagos del balance): con el dia sumado queda en el instante
+        // siguiente al ultimo elegido (23:59 -> 00:00 del otro dia, sin incluirlo).
+        public static DateTime HastaParaTotalesBalance(DateTime hastaInclusivo, bool usarPostgres) =>
+            (hastaInclusivo + (usarPostgres ? UltimoInstantePostgres : UltimoInstanteSqlServer)).AddDays(-1);
     }
 }

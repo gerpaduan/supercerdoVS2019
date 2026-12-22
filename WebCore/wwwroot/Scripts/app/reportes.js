@@ -1621,9 +1621,8 @@
         $form.on("click", "#btnAgregarPeriodoComparativo", function () {
             var duration = getMainDurationMs();
             var baseStart = getLastComparativeStart() || parseLocalDate($fechaDesdeDate.val());
-            var defaultStart = baseStart && duration > 0
-                ? new Date(baseStart.getTime() - duration)
-                : new Date();
+            // Misma hora y sin pisarse con el periodo que ya esta (reportes-periodos.js).
+            var defaultStart = window.ReportesPeriodos.inicioAnterior(baseStart, duration) || new Date();
             var iso = new Date(defaultStart.getTime() - (defaultStart.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
             addPeriodRow(iso);
             showPending(true);

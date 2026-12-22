@@ -246,6 +246,19 @@ namespace WebCore.Models
         public bool EsPrincipal { get; set; }
         public DateTime FechaDesde { get; set; }
         public DateTime FechaHasta { get; set; }
+
+        // Rango para mostrar: con dias completos (00:00 a 23:59) solo las fechas; con otra hora, fecha y hora.
+        public string RangoTexto
+        {
+            get
+            {
+                bool diasCompletos = FechaDesde.TimeOfDay == TimeSpan.Zero && FechaHasta.Hour == 23 && FechaHasta.Minute == 59;
+                string formato = diasCompletos ? "dd/MM/yyyy" : "dd/MM/yyyy HH:mm";
+                return FechaDesde.ToString(formato, System.Globalization.CultureInfo.InvariantCulture) + " - " +
+                    FechaHasta.ToString(formato, System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+
         public decimal VentasConsumidorFinal { get; set; }
         public decimal VentasCuentaCorriente { get; set; }
         public decimal VentasEfectivo { get; set; }
