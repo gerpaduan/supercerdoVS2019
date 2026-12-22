@@ -71,6 +71,8 @@
             var tipo = el.tagName === 'SELECT' ? 'select' : (el.type || 'text');
             if (/^(hidden|submit|button|checkbox|radio|file|reset)$/.test(tipo)) return;
             if (el.closest('.d-none, .fecha-mobile-picker, .dropdown-menu')) return;
+            // En «Ultimos cargados» las fechas no filtran: no van en el resumen.
+            if (el.closest('.uc-fecha-apagada, .compras-recientes .compras-f-desde, .compras-recientes .compras-f-hasta')) return;
             var opcion = tipo === 'select' && el.selectedIndex >= 0 ? el.options[el.selectedIndex] : null;
             campos.push({ tipo: tipo, nombre: el.name || el.id || '', valor: el.value, texto: opcion ? opcion.textContent : '' });
         });

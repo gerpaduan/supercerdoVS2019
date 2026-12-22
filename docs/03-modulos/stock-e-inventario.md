@@ -162,3 +162,7 @@ Stock envía un formulario clásico: antes pregunta a `Stock/VerificarPermisoGua
 ## Generar el ajuste de un pesaje (2026-12-21)
 
 `StockController.GenerarAjustePesaje` exige poder cargar stock (`AddOrEditStock`, sin mirar la fecha del pesaje). Ver `docs/DECISIONS.md` (2026-12-21 (f)).
+
+## Últimos cargados y aviso de fecha (2026-12-22)
+
+`Stock/Index` y `Movimientos/Index`: `?recientes=true` lista por orden de carga: `WebCore/Services/UltimosCargados.cs` + `DatosPostgres/RegistrosRecientesPg.cs` (solo Postgres), que reutiliza la consulta del listado por fecha. Si se cambia el filtro de fecha de esa consulta hay que actualizar ahí. Ver `docs/DECISIONS.md` (2026-12-22 (g)).

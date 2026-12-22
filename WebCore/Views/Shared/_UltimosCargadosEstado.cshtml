@@ -1,0 +1,27 @@
+@* Segunda mitad de "Últimos cargados": texto de qué se está viendo, estilos y script. Va DESPUÉS del formulario de filtros
+   (el script lo busca) y arriba de la tabla. Ver _UltimosCargadosBotones.cshtml. *@
+@if (ViewBag.TieneRecientes == true)
+{
+    bool activo = ViewBag.UltimosCargados != null;
+    <style>
+        .uc-botones { flex: 0 0 auto; margin-right: .5rem; }
+        /* Mismo tamaño que los botones vecinos (sin esto quedan más grandes y en Stock no entran en un renglón). */
+        body.app-shell .uc-botones > .btn { width: auto; white-space: nowrap; font-size: .82rem; padding: .25rem .6rem; }
+        .uc-estado { font-size: .82rem; }
+        @@media (max-width: 767.98px) {
+            .uc-botones { flex: 1 0 100%; width: 100%; margin-right: 0; margin-bottom: .4rem; }
+            .uc-botones > .btn { flex: 1 1 0; }
+            /* filtros-celular.css pone esa barra en un solo renglón (:has suma la especificidad que hace falta para cambiarlo). */
+            body.app-shell .fc-top.fc-angosto > .fc-acciones:has(> .uc-botones) { flex-wrap: wrap !important; }
+        }
+        /* Las fechas no filtran en esta vista: se ven apagadas y no se tocan (se conservan para volver a "Por fecha"). */
+        .uc-fecha-apagada { opacity: .5; pointer-events: none; }
+    </style>
+    if (activo)
+    {
+        <div class="uc-estado text-muted mb-2">
+            Se buscan entre los últimos @WebCore.Services.RegistrosRecientes.Maximo cargados, del más nuevo al más viejo. No usa Desde ni Hasta.
+        </div>
+    }
+    <script src="@Url.Content("~/Scripts/app/ultimos-cargados.js")" asp-append-version="true" data-uc-activo="@(activo ? "1" : "0")"></script>
+}

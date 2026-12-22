@@ -48,6 +48,9 @@
        totales, estado y "Ver detalles"; por debajo de 1200 px conserva el orden de siempre. Las pestañas quedan fuera
        (las comparten todas las pantallas de Elaborados). Estilos en Shared/_FiltrosCompactosStyles. *@
     <div class="fc-top fc-angosto elaborados-top">
+    <div class="d-flex flex-wrap mb-3 fc-acciones">
+        @Html.Partial("_UltimosCargadosBotones", "#formFiltrosElaborados")
+    </div>
     <div class="card shadow-sm mb-3 elaborados-filtros-card fc-card" data-filtros-celular>
         <div class="card-body">
             <form method="get" action="@Url.Action("Index", "Elaborados")" id="formFiltrosElaborados">
@@ -97,7 +100,8 @@
        En escritorio tambien avisa "Cambiaste sucursal o fechas" (ahi se oculta la alerta amarilla). *@
     <div id="estadoBusquedaElaborados" class="fc-estado text-muted small mb-2">Resultados actualizados.</div>
 
-    <div class="row mb-3 fc-totales">
+    @* En "Últimos cargados" no hay un período que totalizar. *@
+    <div class="row mb-3 fc-totales" style="@(ViewBag.UltimosCargados != null ? "display:none !important" : null)">
         <div class="col-6 col-md-4">
             <div class="card border-left-primary shadow-sm h-100 elaborados-total-card">
                 <div class="card-body">
@@ -131,6 +135,7 @@
     </div>
     </div>
 
+    @Html.Partial("_UltimosCargadosEstado")
     <div class="card shadow-sm">
         <div class="card-body p-0">
             @Html.Partial("~/Views/Elaborados/_TablaElaborados.cshtml", Model)

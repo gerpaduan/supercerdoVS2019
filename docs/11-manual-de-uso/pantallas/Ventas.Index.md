@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 1
 permiso: Venta.VerVentas (sin el permiso se muestra "Acceso denegado"; a los usuarios de producción les pide elegir el operador de Ventas antes de entrar)
-revisada: 2026-12-21
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Ver las **ventas de un período**, agrupadas por día, con la cantidad y el total de todas las ventas que cumplen los filtros. Tocando una venta se **despliega** su detalle sin salir de la lista.
@@ -30,6 +30,13 @@ Ver las **ventas de un período**, agrupadas por día, con la cantidad y el tota
 - **Forma de pago** y **Tipo comprobante**: se tildan en el desplegable.
 - Vendedor, Cliente, Forma de pago y Tipo comprobante se aplican **en el momento** sobre **todo el período** (no solo sobre las ventas que se ven) y recalculan **Cant.** y **Total**. Los filtros quedan recordados en la sesión del navegador (al volver a la pantalla siguen puestos).
 - **Balanza** (desde 2026-12-07; aparece si está cargada la fecha desde la que se marca el peso de balanza o si está prendido el registro de taras, ver [Configuraciones](ayuda:referencia/configuraciones)): **Con tara** (ventas con alguna línea pesada con la balanza tarada), **Con advertencia de tara** (alguna línea registrada igual pese al aviso de tara del POS) y **Con líneas a mano** (algún producto pesable con la cantidad escrita a mano). Se aplica en el momento, como Vendedor y Cliente, pero **no** queda recordado al volver a la pantalla. Cada venta lleva la marca **Con tara**, **Tara advertida** (o **Tara posible**, en ventas del 2026-12-07 y 08) o **Peso a mano**; el detalle de cada tara está en **Actividades** (filtro «Solo taras de balanza») y por línea en [Líneas de venta](ayuda:pantalla/Ventas.Lineas).
+
+## Últimos cargados (desde 2026-12-22; solo bases Postgres)
+- **Por fecha** es el listado de siempre. **Últimos cargados** busca entre las últimas 500 ventas según **cuándo se cargaron**, de la más nueva a la más vieja, tengan la fecha que tengan. Sirve para encontrar una venta que guardaste con la fecha equivocada y no aparece en el período.
+- Si la fecha está a un mes o más del día en que se cargó, aparece la marca **Revisar fecha**.
+- **Desde** y **Hasta** no se usan (se ven apagados) y no hay **Total**. Los demás filtros buscan dentro de esas últimas.
+- Si tu permiso para ver ventas está limitado por días, acá ves igual las que **cargaste vos**.
+- Las ventas se agrupan por el día en que se cargaron (*Cargadas el 22/12/2026*) y cada una muestra su fecha completa.
 
 ## Aviso de búsqueda pesada
 Antes de cargar un período grande (desde **5.000 ventas**, configurable) aparece *Esta búsqueda puede demorar* con la cantidad.

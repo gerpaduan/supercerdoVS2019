@@ -998,7 +998,7 @@ html.dark-mode .compra-page .btn-outline-primary:focus {
        Resultado: filas de 20 px = 13 a la vista con una ventana de ~695 px de alto o mas; con menos, la tabla scrollea
        por dentro. Si cambia el alto de lo que hay arriba, volver a medir. */
     body .compra-page .compra-tabla-wrap {
-        max-height: calc(100vh - var(--compra-tabla-reserva, 24.7rem));
+        max-height: calc(100vh - var(--compra-tabla-reserva, 24.7rem) - var(--lectura-voz-alto, 0rem));
         min-height: 6rem;
         overflow-y: auto;
         margin-bottom: .25rem !important;
@@ -1017,6 +1017,11 @@ html.dark-mode .compra-page .btn-outline-primary:focus {
 
     body .compra-page.compra-page-pos:has(#chkAplicarPrecioVentaMargen:checked) .compra-tabla-wrap {
         --compra-tabla-reserva: 25.7rem;
+    }
+
+    /* Barra de la lectura en voz alta abierta: la tabla cede su alto para no empujar los botones de abajo. */
+    body .compra-page .lectura-voz-barra:not([hidden]) + .compra-tabla-wrap {
+        --lectura-voz-alto: 2.1rem;
     }
 
     /* Ventana angosta (992-1269 px): la cabecera ocupa dos renglones (ver arriba), la tabla cede ese alto. Va DESPUES de las

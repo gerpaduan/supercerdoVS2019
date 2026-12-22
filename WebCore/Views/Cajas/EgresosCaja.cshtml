@@ -41,6 +41,7 @@
            (botones en un renglon, filtros en renglones con la etiqueta a la izquierda); los renglones los arman .egr-corte y el <style> de abajo. *@
         <div class="fc-top fc-angosto egresos-top">
         <div class="egresos-actions fc-acciones">
+            @Html.Partial("_UltimosCargadosBotones", "#formFiltrosEgresos")
             @if (soloLectura)
             {
                 <span class="badge badge-info align-self-center" title="El permiso termina al salir de esta pantalla">
@@ -188,6 +189,7 @@
             </div>
         </div>
 
+        <div class="egr-uc-estado">@Html.Partial("_UltimosCargadosEstado")</div>
         <div id="tablaEgresosCaja" class="egresos-tabla-host">
             @Html.Partial("~/Views/Cajas/_EgresosCajaTabla.cshtml", Model)
         </div>

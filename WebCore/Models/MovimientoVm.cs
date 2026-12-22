@@ -70,6 +70,9 @@ namespace WebCore.Models
             FechaMovimiento = DateTime.Now;
         }
 
+        // Fecha a un mes o más de hoy que el usuario confirmó (ver CompraEditVm.FechaConfirmada).
+        public DateTime? FechaConfirmada { get; set; }
+
         public int IdMovimiento { get; set; }
         public bool EsEdicion { get; set; }
         public bool SoloLecturaInicial { get; set; }

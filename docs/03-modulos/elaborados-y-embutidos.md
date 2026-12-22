@@ -48,3 +48,7 @@ Una fórmula se puede marcar como **secreta** (casilla en `Elaborados/EditarForm
 ## Eliminar una fórmula (2026-12-21)
 
 `ElaboradosController.EliminarFormula` exige `IngresoFormula`, igual que cargarla. Antes solo se ocultaba el botón. Ver `docs/DECISIONS.md` (2026-12-21 (f)).
+
+## Últimos cargados y aviso de fecha (2026-12-22)
+
+`Elaborados/Index`: `?recientes=true` lista por orden de carga: `WebCore/Services/UltimosCargados.cs` + `DatosPostgres/RegistrosRecientesPg.cs` (solo Postgres), que reutiliza la consulta del listado por fecha. Si se cambia el filtro de fecha de esa consulta hay que actualizar ahí. Ver `docs/DECISIONS.md` (2026-12-22 (g)).

@@ -658,21 +658,7 @@ namespace DatosPostgres
 
         #region EgresosCaja
 
-        public DataTable obtenerEgresosCaja(int idSucursal, int idUsuario, int idTipoEgresoCaja, string texto, DateTime fechaDesde, DateTime fechaHasta)
-        {
-            // dbo.obtenerEgresosCaja (SP real, 5 ramas segun combinacion de parametros,
-            // verificado con sp_helptext) se llama desde 4 puntos distintos del C# original con
-            // distinta combinacion de parametros cada vez -- se replico cada punto de llamada
-            // como su propio metodo con su propia query (mas claro que replicar el dispatch de
-            // una sola mega-SP): esta interfaz (Datos.CierreCaja.obtenerEgresosCaja, sin @id ni
-            // @montoEgresoCaja ni @verEgresoCaja) solo alcanza las ramas "por tipo" y "general"
-            // de abajo. Las otras 3 ramas del SP real (@montoEgresoCaja, @id, @verEgresoCaja)
-            // estan implementadas en getMontoEgresosCajaVendedor, getEgresoCajaById y
-            // getEgresosCajaVendedor respectivamente, mas abajo en este archivo.
-            string sql;
-            Action<NpgsqlParameterCollection> setParams;
-
-            const string sqlPorTipo = @"
+        internal const string SqlEgresosPorTipo = @"
                 SELECT ec.id, ec.fechahora AS ""Fecha"", te.tipoegresocaja AS ""TipoEgresoCaja"",
                     ec.descripcion AS ""Descripcion"", ec.detalle AS ""Detalle"", ec.conteobilletes AS ""ConteoBilletes"", ROUND(CAST(ec.monto AS numeric), 2) AS ""Monto"",
                     te.esgasto AS ""Gasto"", s.sucursal AS ""Sucursal"", ec.creado AS ""Creado"", cp.nombre AS ""Creado Por"",
@@ -688,7 +674,7 @@ namespace DatosPostgres
                   AND (@idVendedor <= 0 OR ec.creadopor = @idVendedor)
                 ORDER BY ec.fechahora DESC, ec.id DESC;";
 
-            const string sqlGeneral = @"
+        internal const string SqlEgresos = @"
                 SELECT ec.id, ec.fechahora AS ""Fecha"", te.tipoegresocaja AS ""TipoEgresoCaja"",
                     ec.descripcion AS ""Descripcion"", ec.detalle AS ""Detalle"", ec.conteobilletes AS ""ConteoBilletes"", ROUND(CAST(ec.monto AS numeric), 2) AS ""Monto"",
                     te.esgasto AS ""Gasto"", s.sucursal AS ""Sucursal"", ec.creado AS ""Creado"", cp.nombre AS ""Creado Por"",
@@ -704,9 +690,23 @@ namespace DatosPostgres
                   AND (ec.descripcion ILIKE @textoLike OR ap.nombre ILIKE @textoLike)
                 ORDER BY ec.fechahora DESC, ec.id DESC;";
 
+        public DataTable obtenerEgresosCaja(int idSucursal, int idUsuario, int idTipoEgresoCaja, string texto, DateTime fechaDesde, DateTime fechaHasta)
+        {
+            // dbo.obtenerEgresosCaja (SP real, 5 ramas segun combinacion de parametros,
+            // verificado con sp_helptext) se llama desde 4 puntos distintos del C# original con
+            // distinta combinacion de parametros cada vez -- se replico cada punto de llamada
+            // como su propio metodo con su propia query (mas claro que replicar el dispatch de
+            // una sola mega-SP): esta interfaz (Datos.CierreCaja.obtenerEgresosCaja, sin @id ni
+            // @montoEgresoCaja ni @verEgresoCaja) solo alcanza las ramas "por tipo" y "general"
+            // de abajo. Las otras 3 ramas del SP real (@montoEgresoCaja, @id, @verEgresoCaja)
+            // estan implementadas en getMontoEgresosCajaVendedor, getEgresoCajaById y
+            // getEgresosCajaVendedor respectivamente, mas abajo en este archivo.
+            string sql;
+            Action<NpgsqlParameterCollection> setParams;
+
             if (idTipoEgresoCaja > 0)
             {
-                sql = sqlPorTipo;
+                sql = SqlEgresosPorTipo;
                 setParams = p =>
                 {
                     p.AddWithValue("fechaDesde", fechaDesde);
@@ -719,7 +719,7 @@ namespace DatosPostgres
             }
             else
             {
-                sql = sqlGeneral;
+                sql = SqlEgresos;
                 setParams = p =>
                 {
                     p.AddWithValue("fechaDesde", fechaDesde);

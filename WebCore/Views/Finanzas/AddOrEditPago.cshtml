@@ -1091,7 +1091,18 @@
 
                 if (window.CajaCerradaConfirm && window.CajaCerradaConfirm.manejar(resp, function () {
                     $btn.prop('disabled', true);
-                    enviarPago(params + '&confirmarCajaCerrada=true');
+                    // Sobre datos y no sobre params: conserva lo ya confirmado, si no los dos avisos se repetirian.
+                    enviarPago(datos + '&confirmarCajaCerrada=true');
+                })) {
+                    return;
+                }
+
+                // Fecha a un mes o mas de hoy (fecha-sospechosa-confirm.js).
+                if (window.FechaSospechosaConfirm && window.FechaSospechosaConfirm.manejar(resp, function (fecha) {
+                    $btn.prop('disabled', true);
+                    enviarPago(datos + '&fechaConfirmada=' + encodeURIComponent(fecha));
+                }, function () {
+                    $('#Fecha').trigger('focus');
                 })) {
                     return;
                 }

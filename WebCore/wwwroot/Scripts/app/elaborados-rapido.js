@@ -1009,6 +1009,7 @@
             }
             if (tara && !tara.antesDeAgregar(usaBalanza())) return;
 
+            var fechaConfirmada = '';   // la que ya se acepto en el aviso de fecha lejana (fecha-sospechosa-confirm.js)
             function guardarIngresoRapidoReal() {
                 // Entre validar() y aca puede pasar tiempo (modal de usuario de produccion) y la balanza sigue escribiendo Cantidad:
                 // se vuelve a validar el peso justo antes de enviarlo.
@@ -1025,10 +1026,17 @@
                 $.ajax({
                     url: $form.attr('action'),
                     type: 'POST',
-                    data: $form.serialize()
+                    data: $form.serialize() + (fechaConfirmada ? '&FechaConfirmada=' + encodeURIComponent(fechaConfirmada) : '')
                 }).done(function (resp) {
                     if (!resp || !resp.ok) {
                         state.guardando = false;
+                        // Fecha a un mes o mas de hoy: se pregunta y, si la aceptan, se guarda lo mismo.
+                        if (window.FechaSospechosaConfirm && window.FechaSospechosaConfirm.manejar(resp, function (fecha) {
+                            fechaConfirmada = fecha;
+                            guardarIngresoRapidoReal();
+                        }, function () { $('#FechaEmbutidoRapido').trigger('focus'); })) {
+                            return;
+                        }
                         // Sin permiso para esa fecha: se pide la clave / autorizacion y se vuelve a guardar lo mismo.
                         if (window.AutorizacionRegistro && window.AutorizacionRegistro.ofreceAutorizacion(resp)) {
                             window.AutorizacionRegistro.resolver(resp).then(function (autorizado) { if (autorizado) guardarIngresoRapidoReal(); });

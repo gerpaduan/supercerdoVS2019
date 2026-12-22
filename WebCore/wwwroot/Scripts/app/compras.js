@@ -120,6 +120,8 @@
             // Indices (reales) de las lineas recien agregadas (alta manual o por escaner): renderLineas les pone .compra-fila-nueva
             // (pulso verde + franja, ver compras-editar.css) una vez y lo limpia. Mismo criterio que Elaborados/Movimientos (2026-12-03).
             filasNuevas: null,
+            // Lectura en voz alta de las lineas (lectura-voz.js); la crea initLecturaVoz.
+            lecturaVoz: null,
             saving: false,
             personaTimer: null,
             productoTimer: null,
@@ -578,6 +580,7 @@
         }
 
         if (!state.lineas.length) {
+            if (state.lecturaVoz) state.lecturaVoz.terminar();
             $tbody.html('<tr class="js-empty-row"><td colspan="8" class="text-center text-muted">Todavía no hay líneas cargadas.</td></tr>');
             recalculate($form);
             return;
@@ -671,7 +674,38 @@
             }
         }
         if (state.editor) prepararEditorLinea($form);
+        if (state.lecturaVoz) state.lecturaVoz.refrescar();
         recalculate($form);
+    }
+
+    // Parlante de la lista: lee producto y cantidad de arriba hacia abajo, en el orden que se ve, para cotejar con el remito en papel
+    // (lectura-voz.js). De una media res se dicen los kilos. Solo lee: no cambia la compra.
+    function initLecturaVoz($form) {
+        var state = getState($form);
+        var barra = $form.find('#barraLecturaCompra')[0];
+        var tabla = $form.find('#tablaLineasCompra')[0];
+        if (!barra || !tabla || !window.LecturaVoz) return;
+
+        state.lecturaVoz = window.LecturaVoz.crear({
+            barra: barra,
+            tabla: tabla,
+            obtenerItems: function () {
+                return indicesLineasOrdenadas(state).map(function (indice) {
+                    var linea = state.lineas[indice];
+                    var esMedia = linea.tipoLinea === 'MediaRes';
+                    return {
+                        clave: linea,
+                        indice: indice,
+                        producto: esMedia ? 'Media' : linea.corteNombre,
+                        cantidad: toNumber(esMedia ? linea.kgMedia : linea.cantKgs)
+                    };
+                });
+            },
+            filaDeItem: function (item) { return tabla.querySelector('tbody tr[data-index="' + item.indice + '"]'); },
+            avisar: function (mensaje) { window.Swal.fire({ icon: 'info', title: 'Lectura en voz alta', text: mensaje }); }
+        });
+
+        $form.on('click.compras', '[data-action="leer-lineas"]', function () { state.lecturaVoz.iniciar(); });
     }
 
     // Porcentaje corto para los resumenes del celular: "21" en vez de "21,00", "-5,50" queda igual.
@@ -2271,6 +2305,8 @@
             var clave = String($(this).data('sort-key') || '');
             if (!clave) return;
             window.OrdenTabla.alternar(state, clave);
+            // Otro orden = otra lectura: seguir desde el medio repetiria o saltearia lineas.
+            if (state.lecturaVoz) state.lecturaVoz.terminar();
             renderLineas($form);
         });
 
@@ -2278,6 +2314,7 @@
         $form.on('change.compras', '#ordenLineasCompra', function () {
             state.sortKey = 'orden';
             state.sortDirection = $(this).val() === 'asc' ? 'asc' : 'desc';
+            if (state.lecturaVoz) state.lecturaVoz.terminar();
             renderLineas($form);
         });
 
@@ -2461,6 +2498,7 @@
             initState($form, config || {});
             initPrecioMask($form);
             bindEvents($form);
+            initLecturaVoz($form);
             initScanner($form);
             bindMensajeAltaProducto();
         }

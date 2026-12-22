@@ -236,3 +236,7 @@ Evitar errores de tara: una tara sirve para un producto, dentro de una ventana d
 ## Quién puede facturar (2026-12-21)
 
 Emitir facturas y notas de crédito, cerrar una venta sin facturar y la factura sin venta exigen poder vender (`PermisosAcciones.PuedeFacturar`: algún permiso «POS - …» o *Ventas* con «Puede editar»). Con la cuenta de producción decide el operador de la pestaña. Ver `docs/DECISIONS.md` (2026-12-21 (f)).
+
+## Últimos cargados y aviso de fecha (2026-12-22)
+
+`Ventas/Index` (sin aviso de fecha al vender): `?recientes=true` lista por orden de carga: `WebCore/Services/UltimosCargados.cs` + `DatosPostgres/RegistrosRecientesPg.cs` (solo Postgres), que reutiliza la consulta del listado por fecha. Si se cambia el filtro de fecha de esa consulta hay que actualizar ahí. Ver `docs/DECISIONS.md` (2026-12-22 (g)).

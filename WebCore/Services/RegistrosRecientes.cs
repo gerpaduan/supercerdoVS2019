@@ -2,20 +2,23 @@ using System.Data;
 
 namespace WebCore.Services
 {
-    // Qué filas de "Últimos cargados" (Compras) ve cada usuario (2026-12-21, ver docs/DECISIONS.md).
-    public static class ComprasRecientes
+    // Qué filas de "Últimos cargados" ve cada usuario, en todas las pantallas que lo tienen (2026-12-21, ver docs/DECISIONS.md).
+    public static class RegistrosRecientes
     {
-        // Compras que se miran hacia atrás, por orden de carga. La pantalla las muestra de a 100.
+        // Registros que se miran hacia atrás, por orden de carga.
         public const int Maximo = 500;
 
-        // Deja las compras cuya fecha el permiso alcanza a ver y, siempre, las que cargó el propio operador: si no, quien tiene
-        // el permiso limitado por días no encontraría justo la que cargó con la fecha equivocada.
+        // Deja los registros cuya fecha el permiso alcanza a ver y, siempre, los que cargó el propio operador: si no, quien tiene
+        // el permiso limitado por días no encontraría justo el que cargó con la fecha equivocada.
         // propias: consulta aparte de las del operador; solo se pide si el permiso ocultó alguna fila.
-        public static DataTable Visibles(DataTable todas, Func<DataTable> propias, Func<DateTime, bool> puedeVerFecha, int idOperador)
+        // Las tablas traen creado, idcreador y las columnas de id y de fecha que se indiquen.
+        public static DataTable Visibles(DataTable todas, Func<DataTable> propias, Func<DateTime, bool> puedeVerFecha, int idOperador,
+            string columnaId = "idcompra", string columnaFecha = "fechacompra")
         {
+            int IdDe(DataRow fila) => Convert.ToInt32(fila[columnaId]);
             bool EsVisible(DataRow fila) =>
                 EsPropia(fila, idOperador)
-                || (fila["fechacompra"] != DBNull.Value && puedeVerFecha(Convert.ToDateTime(fila["fechacompra"])));
+                || (fila[columnaFecha] != DBNull.Value && puedeVerFecha(Convert.ToDateTime(fila[columnaFecha])));
 
             var visibles = todas.Rows.Cast<DataRow>().Where(EsVisible).ToList();
             if (visibles.Count == todas.Rows.Count) return todas;
@@ -32,8 +35,6 @@ namespace WebCore.Services
                 resultado.ImportRow(fila);
             return resultado;
         }
-
-        private static int IdDe(DataRow fila) => Convert.ToInt32(fila["idcompra"]);
 
         private static bool EsPropia(DataRow fila, int idOperador) =>
             fila["idcreador"] != DBNull.Value && Convert.ToInt32(fila["idcreador"]) == idOperador;

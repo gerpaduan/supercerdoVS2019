@@ -5,7 +5,7 @@ rol: usuario
 modulo: Stock
 orden: 2
 permiso: Stock.AddOrEditStock para guardar (PENDIENTE: en WebCore el chequeo de abrir la pantalla está omitido, ver TODO en StockController)
-revisada: 2026-12-21
+revisada: 2026-12-22
 alias: Stock.Nuevo
 ---
 ## Para qué sirve
@@ -222,6 +222,9 @@ El botón de la cámara exige **dos lecturas iguales seguidas** y ahora acepta t
 
 ## Doble clic o Enter repetido al guardar (2026-11-26)
 Un doble clic en **Guardar**, varios **Enter** / **Alt + Enter** o un reintento con **los mismos datos** (por ejemplo, después de que se cortó la conexión) guardan **una sola vez**: no se crea otro registro. Al tocar **Guardar stock** el botón pasa a **«Guardando…»** hasta que se abre el listado; si un aviso frena el guardado (código sin agregar, «Guardar en cero»), el botón sigue disponible. Si cambiás algo y volvés a guardar, sí se guarda. Ver [Un doble clic en Guardar no guarda dos veces](ayuda:concepto/guardado-unico).
+
+## Aviso «Revisá la fecha» (desde 2026-12-22)
+Si al guardar la fecha está a **un mes o más** de hoy, para atrás o para adelante, aparece *«Pusiste 22/12/2025 y hoy es 22/12/2026. ¿Es correcto?»*. **Corregir fecha** (también Enter o Esc) vuelve al campo Fecha sin guardar; **Guardar igual** guarda con esa fecha. Al modificar un registro solo avisa si cambiaste el día.
 
 ## Si no tenés permiso para la fecha (desde 2026-12-12)
 Al **Guardar** sin permiso para la fecha, antes de enviar se pide tu clave y, si no alcanza, la de un usuario con permiso; las líneas cargadas quedan en pantalla. Lo mismo al tocar **Modificar** en un registro guardado. Ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario).

@@ -25,7 +25,8 @@
 <div class="container-fluid  p-0 vista-venta vista-ventas-listado ventas-angosto">
     <partial name="_AvisoReservadasListado" />
 
-    <div class="d-flex justify-content-end mb-2 vta-acciones" style="gap:.35rem;">
+    <div class="d-flex flex-wrap justify-content-end mb-2 vta-acciones" style="gap:.35rem;">
+        @Html.Partial("_UltimosCargadosBotones", "#formFiltroFechas")
         <button type="button"
                 id="btnVerFacturasVentas"
                 class="btn btn-sm btn-outline-secondary"
@@ -298,12 +299,15 @@
                     Cant.: @tramoVentas.Total
                 </h5>
 
-                <h5 id="totalFiltrado" class="text-muted m-0" style="font-weight: 500;">
+                @* En "Últimos cargados" no hay un período que totalizar. *@
+                <h5 id="totalFiltrado" class="text-muted m-0 @(ViewBag.UltimosCargados != null ? "d-none" : "")" style="font-weight: 500;">
                     Total: @((tramoVentas.Importe ?? 0m).ToString("C"))
                 </h5>
 
             </div>
         </div>
+
+    @Html.Partial("_UltimosCargadosEstado")
 
     <!-- 🧾 Listado de ventas -->
     <div class="card shadow-sm ventas-card w-100">

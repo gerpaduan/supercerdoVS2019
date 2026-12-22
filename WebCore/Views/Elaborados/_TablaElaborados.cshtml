@@ -56,7 +56,7 @@
                         data-observaciones="@((observaciones ?? "").ToLowerInvariant())"
                         data-estado="@((item.Estado ?? "").ToLowerInvariant())"
                         data-detail-id="@detailId">
-                        <td class="col-clave tc-fecha tc-fecha-seg" data-label="Fecha">@(item.Fecha == DateTime.MinValue ? "" : item.Fecha.ToString("dd/MM/yyyy HH:mm:ss"))</td>
+                        <td class="col-clave tc-fecha tc-fecha-seg" data-label="Fecha">@(item.Fecha == DateTime.MinValue ? "" : item.Fecha.ToString("dd/MM/yyyy HH:mm:ss"))@WebCore.Services.UltimosCargados.MarcaFecha(ViewBag.UltimosCargados as WebCore.Services.UltimosCargados, item.Id)</td>
                         <td class="col-clave tc-suc" data-label="Sucursal">@item.Sucursal</td>
                         <td class="cc-titulo tc-prod">
                             @* col-clave y no font-weight-bold: esa clase de Bootstrap 4 no existe en este Bootstrap 5 y el nombre salia normal. *@

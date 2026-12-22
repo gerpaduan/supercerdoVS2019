@@ -1485,7 +1485,7 @@ namespace WebCore.Controllers
 
         // Listado de a 100 (ver Helpers/ListadoPorTramos.cs): filtros, Cant. y Total miran todo el periodo; filtro y pedido llegan
         // en los pedidos que hace la pantalla al filtrar o al bajar.
-        public IActionResult Index(DateTime? fechaDesde, DateTime? fechaHasta, VentasListadoFiltro filtro, TramoPedido pedido, int idSucursal = -1)
+        public IActionResult Index(DateTime? fechaDesde, DateTime? fechaHasta, VentasListadoFiltro filtro, TramoPedido pedido, int idSucursal = -1, bool recientes = false)
         {
             // Usuario de produccion: exige operador autorizado antes de entrar (Batch 5, ver
             // docs/DECISIONS.md "Login de operador para el modulo Ventas"). Port literal de
@@ -1525,18 +1525,31 @@ namespace WebCore.Controllers
             // Filtro "Balanza" (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): "con lineas a mano" necesita las lineas,
             // que solo se cargan si el rango llega a ventas con el dato confiable (fecha de corte). Mismo costo que Ventas > Lineas.
             DateTime? inicioMarcaBalanza = WebCore.Helpers.BalanzaTaraSettings.FechaInicioMarcaBalanza;
-            bool usarLineasBalanza = inicioMarcaBalanza.HasValue && hasta >= inicioMarcaBalanza.Value;
+            bool usarLineasBalanza = inicioMarcaBalanza.HasValue && (recientes || hasta >= inicioMarcaBalanza.Value);
             // En Postgres las lineas se piden despues, solo de las ventas que hacen falta; en SQL Server van con el listado.
             bool lineasConElListado = usarLineasBalanza && !_oVentaN.PuedeCargarLineasPorVentas;
 
-            List<Entidades.Venta> ventas = _oVentaN.getAllVentas(desde, hasta, "", -1, -1, idSucursal, false, lineasConElListado) ?? new List<Entidades.Venta>();
+            // "Últimos cargados": por orden de carga y sin mirar las fechas; lo que el permiso alcanza a ver más lo que cargó el propio
+            // operador (Services/UltimosCargados.cs).
+            var repoRecientes = WebCore.Infrastructure.NegocioFactory.CrearRegistrosRecientes(_empresa);
+            UltimosCargados? ultimos = recientes && repoRecientes != null
+                ? UltimosCargados.Leer(repoRecientes, Contratos.TipoRegistroReciente.Venta, idSucursal, operadorVentas.Id,
+                    fecha => _oUsuarioN.tienePermiso(operadorVentas, Entidades.Permisos.Venta.VerVentas, fecha, -1))
+                : null;
+            ViewBag.TieneRecientes = repoRecientes != null;
+            ViewBag.UltimosCargados = ultimos;
+
+            List<Entidades.Venta> ventas = ultimos != null
+                ? repoRecientes!.obtenerVentas(ultimos.Ids)
+                : _oVentaN.getAllVentas(desde, hasta, "", -1, -1, idSucursal, false, lineasConElListado) ?? new List<Entidades.Venta>();
             var ventasOcultas = _ctaCteReservada.IdsOcultos(Entidades.RestriccionCtaCteReservada.TablaVentas);
             ventas = ventas
-                .Where(v => v != null && v.FechaVenta >= desde && v.FechaVenta <= hasta)
+                .Where(v => v != null && (ultimos != null || (v.FechaVenta >= desde && v.FechaVenta <= hasta)))
                 .Where(v => !ventasOcultas.Contains(v.IdVenta))
                 // Desempate por id: el orden tiene que ser el mismo en cada tramo.
                 .OrderByDescending(v => v.FechaVenta).ThenByDescending(v => v.IdVenta)
                 .ToList();
+            if (ultimos != null) ventas = ultimos.Ordenar(ventas, v => v.IdVenta);
             ventas = filtro.Aplicar(ventas);
 
             // Marcas de balanza: solo de las ventas que se muestran, salvo que se filtre por ellas (hay que mirarlas todas).

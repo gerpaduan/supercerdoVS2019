@@ -52,7 +52,8 @@ namespace WebCore.Controllers
             public bool Ok { get; set; }
             public int Id { get; set; }
             public string Mensaje { get; set; } = "";
-            // No nulo = el egreso cae en una caja YA CERRADA y hay que confirmar (CajaCerradaRespuesta.Confirmacion).
+            // No nulo = hay que confirmar antes de guardar: el egreso cae en una caja YA CERRADA (CajaCerradaRespuesta) o la fecha
+            // esta a un mes o mas de hoy (FechaSospechosaRespuesta).
             public object Confirmacion { get; set; }
         }
 
@@ -1242,13 +1243,13 @@ namespace WebCore.Controllers
         }
 
         [HttpPost]
-        public IActionResult GuardarEgresoCaja(int id, DateTime fecha, int idTipoEgresoCaja, string descripcion, string monto, string detalle, int idSucursal, bool desdePos = false, int idCierre = 0, string conteoBilletes = "", bool confirmarCajaCerrada = false)
+        public IActionResult GuardarEgresoCaja(int id, DateTime fecha, int idTipoEgresoCaja, string descripcion, string monto, string detalle, int idSucursal, bool desdePos = false, int idCierre = 0, string conteoBilletes = "", bool confirmarCajaCerrada = false, DateTime? fechaConfirmada = null)
         {
             try
             {
-                var resultado = GuardarEgresoCajaCore(id, fecha, idTipoEgresoCaja, descripcion, monto, detalle, idSucursal, desdePos, idCierre, conteoBilletes, confirmarCajaCerrada);
+                var resultado = GuardarEgresoCajaCore(id, fecha, idTipoEgresoCaja, descripcion, monto, detalle, idSucursal, desdePos, idCierre, conteoBilletes, confirmarCajaCerrada, fechaConfirmada);
 
-                // El egreso cae en una caja YA CERRADA: no se guardo nada, el cliente pide confirmar y reenvia.
+                // Caja YA CERRADA o fecha dudosa: no se guardo nada, el cliente pide confirmar y reenvia.
                 if (resultado.Confirmacion != null)
                     return Json(resultado.Confirmacion);
 
@@ -1461,7 +1462,7 @@ namespace WebCore.Controllers
         }
 
         [HttpGet]
-        public IActionResult EgresosCaja(int? idSucursal, int idUsuario = -1, int idTipoEgresoCaja = 0, string descripcion = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null, string filtroGasto = "todos", bool ajax = false, string filtroAtencion = "todos", bool todasLasFechas = false)
+        public IActionResult EgresosCaja(int? idSucursal, int idUsuario = -1, int idTipoEgresoCaja = 0, string descripcion = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null, string filtroGasto = "todos", bool ajax = false, string filtroAtencion = "todos", bool todasLasFechas = false, bool recientes = false)
         {
             DateTime desde = fechaDesde ?? DateTime.Today;
             DateTime hasta = WebCore.Helpers.EgresosCajaListado.CompletarHasta(fechaHasta ?? DateTime.Today.AddDays(1).AddSeconds(-1));
@@ -1510,7 +1511,13 @@ namespace WebCore.Controllers
 
             // Permiso real (tercera ronda, ver docs/DECISIONS.md) -- port literal de
             // Web/Controllers/CajasController.cs:104-112.
-            if (!_oUsuarioN.tienePermiso(usuarioConsulta, Entidades.Permisos.EgresoCaja.VerEgresosCaja, desde, -1))
+            // "Últimos cargados" no usa las fechas: alcanza con poder ver los de hoy, y abajo se dejan los que el permiso alcanza más los
+            // que cargó la propia persona (Services/UltimosCargados.cs).
+            var repoRecientes = WebCore.Infrastructure.NegocioFactory.CrearRegistrosRecientes(_empresa);
+            recientes = recientes && repoRecientes != null && !todasLasFechas;
+            ViewBag.TieneRecientes = repoRecientes != null;
+            bool PuedeVerFecha(DateTime fecha) => _oUsuarioN.tienePermiso(usuarioConsulta, Entidades.Permisos.EgresoCaja.VerEgresosCaja, fecha, -1);
+            if (!PuedeVerFecha(recientes ? DateTime.Today : desde))
             {
                 if (ajax)
                     return StatusCode(403, "No tiene permisos para ver egresos de caja.");
@@ -1533,7 +1540,15 @@ namespace WebCore.Controllers
             bool filtraPagoElectronico = idTipoEgresoCaja == Entidades.EgresoCaja.idPagoTarjeta;
             int diasDelRango = (hasta.Date - desde.Date).Days + 1;
             DataTable dt;
-            if (filtraPagoElectronico && diasDelRango > MaxDiasPagosElectronicos)
+            if (recientes)
+            {
+                var ultimos = WebCore.Services.UltimosCargados.Leer(repoRecientes!, Contratos.TipoRegistroReciente.Egreso, sucursalSeleccionada, usuarioConsulta.Id, PuedeVerFecha);
+                ViewBag.UltimosCargados = ultimos;
+                if (filtraPagoElectronico)
+                    ViewBag.AvisoRangoEgresos = "Últimos cargados no incluye los Pago Electronico (los genera cada venta). Para verlos, pasá a Por fecha.";
+                dt = ultimos.Ordenar(ExcluirTiposReservadosEgresosCaja(repoRecientes!.obtenerEgresos(ultimos.Ids, idUsuario, idTipoEgresoCaja, descripcion ?? "")), "id");
+            }
+            else if (filtraPagoElectronico && diasDelRango > MaxDiasPagosElectronicos)
             {
                 ViewBag.AvisoRangoEgresos = "Para ver Pago Electronico el rango no puede superar " + MaxDiasPagosElectronicos +
                     " dias (elegiste " + diasDelRango + "). Achicá las fechas y buscá de nuevo.";
@@ -1867,7 +1882,9 @@ namespace WebCore.Controllers
                     idCierre,
                     // Esta pantalla no tiene el paso de confirmacion: si la fecha elegida cae en una caja ya cerrada
                     // el egreso se guarda igual (como siempre) pero queda el aviso en el cierre (auditoria).
-                    confirmarCajaCerrada: true);
+                    confirmarCajaCerrada: true,
+                    // Idem: no pregunta por la fecha.
+                    fechaConfirmada: fechaEgreso);
 
                 return Json(new { ok = resultado.Ok, id = resultado.Id, mensaje = resultado.Mensaje });
             }
@@ -2495,7 +2512,7 @@ namespace WebCore.Controllers
             return fecha >= inicio && fecha <= fin;
         }
 
-        private GuardarEgresoCajaResultado GuardarEgresoCajaCore(int id, DateTime fecha, int idTipoEgresoCaja, string descripcion, string monto, string detalle, int idSucursal, bool desdePos, int idCierre, string conteoBilletes = "", bool confirmarCajaCerrada = false)
+        private GuardarEgresoCajaResultado GuardarEgresoCajaCore(int id, DateTime fecha, int idTipoEgresoCaja, string descripcion, string monto, string detalle, int idSucursal, bool desdePos, int idCierre, string conteoBilletes = "", bool confirmarCajaCerrada = false, DateTime? fechaConfirmada = null)
         {
             var user = _usuarioActual;
 
@@ -2535,6 +2552,14 @@ namespace WebCore.Controllers
             EgresoCaja egresoAnterior = id > 0 ? _oCierreN.getEgresoCajaById(id) : null;
             if (id > 0 && (egresoAnterior == null || egresoAnterior.Id == 0))
                 return new GuardarEgresoCajaResultado { Ok = false, Mensaje = "No se encontró el egreso de caja a modificar." };
+
+            // Fecha a un mes o mas de hoy: se pregunta antes de seguir (ver docs/DECISIONS.md, 2026-12-22). Desde el POS o dentro de
+            // una caja no hace falta: mas abajo se exige que la fecha caiga en la caja abierta.
+            object? avisoFecha = desdePos || cierreContexto != null
+                ? null
+                : WebCore.Helpers.FechaSospechosaRespuesta.SiHaceFalta(fecha, egresoAnterior?.Fecha, fechaConfirmada, DateTime.Today);
+            if (avisoFecha != null)
+                return new GuardarEgresoCajaResultado { Ok = false, Mensaje = "Revisá la fecha del egreso.", Confirmacion = avisoFecha };
 
             var sucursal = _oSucursalN.findById(idSucursal);
             if (sucursal == null)

@@ -38,7 +38,7 @@
                 foreach (var movimiento in Model.Movimientos)
                 {
                     <tr data-movimiento-row="@movimiento.IdMovimiento">
-                        <td class="cc-titulo cc-titulo-flex col-clave tc-fecha">@movimiento.FechaMovimiento.ToString("dd/MM/yyyy HH:mm")<span class="cc-solo-card cc-titulo-extra" title="Número de movimiento">#@movimiento.IdMovimiento</span></td>
+                        <td class="cc-titulo cc-titulo-flex col-clave tc-fecha">@movimiento.FechaMovimiento.ToString("dd/MM/yyyy HH:mm")@WebCore.Services.UltimosCargados.MarcaFecha(ViewBag.UltimosCargados as WebCore.Services.UltimosCargados, movimiento.IdMovimiento)<span class="cc-solo-card cc-titulo-extra" title="Número de movimiento">#@movimiento.IdMovimiento</span></td>
                         <td class="tc-suc" data-label="Origen"><span class="mov-origen" title="Sale mercadería de aquí"><i class="fas fa-sign-out-alt"></i>@movimiento.Origen</span></td>
                         @if (Model.MostrarColumnasInternas)
                         {

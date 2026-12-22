@@ -52,6 +52,27 @@
 - **Fix:** `WebCore/wwwroot/Scripts/app/reportes-periodos.js` retrocede los días enteros justos para terminar antes de que empiece el otro. Con días completos propone lo mismo que antes. Vale para todos los reportes con períodos comparativos. La fecha se puede seguir cambiando a mano, incluso a una que se pise.
 - **Verificado:** `reportes-periodos.test.js` y las suites completas de JS y de WebCore. No se abrió en el navegador.
 
+## 2026-12-22 (g) - «Últimos cargados» y aviso de fecha en Stock, Movimientos, Elaborados, Pagos, Egresos y Ventas
+
+**Pedido (usuario):** llevar a esos módulos lo hecho en Compras (2026-12-21 (g)): la vista por orden de carga y el aviso al guardar con la fecha a un mes o más de hoy.
+**Decisión:**
+- **Aviso al guardar** en Stock, Movimientos, Elaborados (carga e ingreso rápido), Pagos y Egresos. **Ventas y el POS no**, para no frenar el mostrador (aprobado por el usuario). Va antes del control de permiso por fecha. En Stock vive en `VerificarPermisoGuardar`, porque el guardado no es AJAX. En un movimiento nuevo solo avisa si la fecha se escribió a mano. En Egresos no corre desde el POS ni dentro de una caja (ahí la fecha ya se valida contra la caja).
+- **«Últimos cargados»** (`recientes=true`): `Contratos/IRegistrosRecientesRepository.cs` elige los últimos 500 por `creado` y después pide esos números con **la misma consulta del listado por fecha**; `RegistrosRecientesPg.PorIds` solo cambia la condición de fecha y falla con un mensaje claro si no la encuentra. Piezas comunes: `WebCore/Services/UltimosCargados.cs`, `Views/Shared/_UltimosCargados*.cshtml`, `ultimos-cargados.js`.
+- **Qué ve cada uno:** en Pagos, Egresos y Ventas, lo que alcanza su permiso por días más lo que cargó él. Stock, Movimientos y Elaborados nunca limitaron el listado por fecha y siguen igual. **Abrir o modificar** un registro viejo sigue pidiendo el permiso de siempre; el detalle desplegable de la fila ya era visible.
+**Alternativas descartadas:** una consulta propia por módulo para esta vista (dos versiones de cada listado para mantener); un índice por `creado` (en la base local elegir 500 tarda entre 20 y 570 ms).
+**Límites:** solo Postgres (en SQL Server los botones no aparecen; el aviso sí funciona). Egresos no trae los *Pago Electronico* ni los de cuenta corriente, que genera cada venta. Modificar un elaborado lo anula y carga otro: ese puede llevar «Revisar fecha» con la fecha bien. Los filtros se aplican sobre los 500 elegidos.
+**Verificado:** suites de WebCore, JS y Negocio; las seis consultas contra la base local en solo lectura (500 elegidos, 500 filas, sin faltantes ni sobrantes). En el navegador con login (administrador temporal, base local; todo borrado al terminar): las seis pantallas por fecha y por «Últimos cargados», a 1366 y a 390 px, y un registro fechado un año atrás en Stock, Movimientos, Elaborados (ingreso rápido), Pagos y Egresos: avisa, «Corregir fecha» no guarda y vuelve al campo, «Guardar igual» guarda una sola vez y queda primero con «Revisar fecha». **Corregido en esa prueba:** Movimientos y Elaborados volvían a ordenar por fecha al armar las filas (`ConstruirResumenes`, `MapElaborados`), y el registro mal fechado quedaba al final de su tramo; después de armarlas se reordena con `UltimosCargados.Ordenar`. **PENDIENTE:** aviso de fecha en la carga completa de Elaborados y con un usuario no administrador, sin probar en pantalla.
+
+## 2026-12-22 (h) - Compras: lectura en voz alta de lo cargado
+
+- **Pedido (usuario):** cotejar el remito en papel escuchando producto y cantidad, con opción de no nombrar el producto. Después, llevarlo a Ventas, Movimientos y Egresos de caja.
+- **Qué se decidió:** la voz del navegador (`speechSynthesis`), en una pieza común (`wwwroot/Scripts/app/lectura-voz.js` + `lectura-voz.css`): cada pantalla solo entrega sus ítems en el orden que se ve (`LecturaVoz.crear`). **Descartado:** servicio de voz externo (costo, y manda los datos afuera).
+- **Privacidad:** se prefieren las voces instaladas en el equipo. Si solo hay voces en línea del navegador, el texto leído (producto y cantidad) viaja a su proveedor.
+- **Pausa** = cortar y repetir el ítem: `speechSynthesis.pause()` no es confiable en Android. Tras cada ítem se vuelve a pedir la lista, así se puede corregir o quitar una línea con la lectura en pausa.
+- **Los números se dicen con la palabra «coma»** y dos decimales, como en la tabla: cada voz interpreta distinto los puntos y las comas.
+- **Velocidades** (0,6 / 1 / 1,6 / 2 / 3): medidas con la voz de Windows, que avanza a saltos (0,8 dura igual que 1). «asado con hueso, 12 coma 35»: 4,5 / 3,6 / 2,9 / 2,6 / 2,3 s, de los que 0,8 a 1,5 s son silencio final de la propia voz.
+- **Trampa al probar:** con `volume = 0` el navegador termina la frase al instante; usar `0.01`.
+
 ## 2026-12-21 (h) - Listados pesados: las pantallas de Líneas de a 100
 
 - **Pedido (usuario):** «Seguí con Líneas» (Ventas, Compras, Stock y Movimientos), continuación de (e).
@@ -70,9 +91,9 @@
 **Decisión:**
 - **Aviso al guardar** si la fecha está a **un mes o más** de hoy, para atrás o para adelante (`Negocio/FechaSospechosa.cs`). Es inclusive: 21/11 por 21/12 es un mes exacto. No bloquea: «Guardar igual» reenvía `FechaConfirmada` con esa fecha, así que si después se escribe otra vuelve a preguntar. Al editar solo avisa si cambió el día. Va antes del control de permiso por fecha: con el año mal escrito, lo primero es corregirlo y no pedir autorización.
 - **«Últimos cargados»** en `Compras/Index` (`recientes=true`): las últimas 500 por `creado`, que pone la base en el alta. No usa Desde/Hasta ni muestra totales (no son de un período). «Revisar fecha» compara contra el día de **carga** y no contra hoy: una compra vieja bien cargada no se marca con el tiempo.
-- **Permiso limitado por días:** cada operador ve además las compras que cargó él, con cualquier fecha (`WebCore/Services/ComprasRecientes.cs`), y puede abrirlas en modo ver (`ComprasController.PuedeVerCompra`). Tiene que poder ver compras hoy. **Modificarlas sigue pidiendo el permiso de siempre** o la autorización de otro usuario. Decidido por el usuario.
+- **Permiso limitado por días:** cada operador ve además las compras que cargó él, con cualquier fecha (`WebCore/Services/RegistrosRecientes.cs`), y puede abrirlas en modo ver (`ComprasController.PuedeVerCompra`). Tiene que poder ver compras hoy. **Modificarlas sigue pidiendo el permiso de siempre** o la autorización de otro usuario. Decidido por el usuario.
 **Alternativas descartadas:** un campo nuevo de fecha de carga (ya existe `creado` en todas las tablas); ordenar por ID (no dice cuándo se cargó); bloquear el guardado (impide cargas atrasadas a propósito).
-**Límites:** «Últimos cargados» es solo Postgres (en SQL Server el botón no aparece; el aviso sí funciona). Los filtros Proveedor, Factura y Titular se aplican sobre esas 500. Falta llevarlo a Stock, Movimientos, Elaborados, Pagos, Egresos y Ventas.
+**Límites:** «Últimos cargados» es solo Postgres (en SQL Server el botón no aparece; el aviso sí funciona). Los filtros Proveedor, Factura y Titular se aplican sobre esas 500. Los demás módulos: 2026-12-22 (g).
 
 ## 2026-12-21 (f) - Acciones sin control de permiso: facturar, cheques, cuentas corrientes, empleados, fórmulas y ajuste de pesaje
 

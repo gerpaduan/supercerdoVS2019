@@ -392,10 +392,14 @@
             <span class="text-muted">Items</span>
             <strong>@items</strong>
         </div>
-        <div>
-            <span class="text-muted">Total</span>
-            <strong>$ @total.ToString("N2")</strong>
-        </div>
+        @* En "Últimos cargados" no hay un período que totalizar. *@
+        @if (ViewBag.UltimosCargados == null)
+        {
+            <div>
+                <span class="text-muted">Total</span>
+                <strong>$ @total.ToString("N2")</strong>
+            </div>
+        }
         @* Cuenta los pendientes de TODAS las fechas (no solo las del filtro); al tocarlo se muestran todos. *@
         @if (sinAtenderTotal > 0)
         {
@@ -486,7 +490,7 @@
                         else
                         {
                             @* En tarjeta: la fecha encabeza la tarjeta y el numero de egreso queda tenue a la derecha. *@
-                            <td class="text-nowrap cc-titulo cc-titulo-flex">@Fecha(row, "Fecha")<span class="cc-solo-card cc-titulo-extra" title="Número de egreso">#@id</span></td>
+                            <td class="text-nowrap cc-titulo cc-titulo-flex">@Fecha(row, "Fecha")@WebCore.Services.UltimosCargados.MarcaFecha(ViewBag.UltimosCargados as WebCore.Services.UltimosCargados, Convert.ToInt32(row["id"]))<span class="cc-solo-card cc-titulo-extra" title="Número de egreso">#@id</span></td>
                             <td class="cc-destacado egr-c-tipo" data-label="Tipo">@Valor(row, "TipoEgresoCaja")</td>
                         }
                         <td class="cc-ancho egr-c-desc" data-label="Descripción">

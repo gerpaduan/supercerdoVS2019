@@ -1,0 +1,19 @@
+@* Botones "Por fecha" / "Últimos cargados" (2026-12-22, ver docs/DECISIONS.md). Los usan Stock, Movimientos, Elaborados, Pagos,
+   Egresos y Ventas; Compras tiene los suyos. Modelo: selector CSS del formulario de filtros, para llevarse lo que esté elegido.
+   Con ViewBag.TieneRecientes en false (SQL Server) no se dibuja nada. Va junto con _UltimosCargadosEstado. *@
+@model string
+@if (ViewBag.TieneRecientes == true)
+{
+    bool activo = ViewBag.UltimosCargados != null;
+    string ruta = Context.Request.PathBase + Context.Request.Path;
+    <div class="btn-group uc-botones" role="group" aria-label="Orden del listado" data-uc-form="@Model">
+        <a class="btn @(activo ? "btn-outline-primary" : "btn-primary active")" href="@ruta" data-uc-recientes="0"
+           aria-current="@(activo ? null : "true")" title="Registros del período elegido, por su fecha">
+            <i class="fas fa-calendar-alt mr-1"></i> Por fecha
+        </a>
+        <a class="btn @(activo ? "btn-primary active" : "btn-outline-primary")" href="@(ruta + "?recientes=true")" data-uc-recientes="1"
+           aria-current="@(activo ? "true" : null)" title="Los últimos que se cargaron, tengan la fecha que tengan">
+            <i class="fas fa-history mr-1"></i> Últimos cargados
+        </a>
+    </div>
+}

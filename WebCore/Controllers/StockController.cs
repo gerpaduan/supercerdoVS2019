@@ -95,7 +95,7 @@ namespace WebCore.Controllers
             _auditoriaEliminacionN = WebCore.Infrastructure.NegocioFactory.CrearAuditoriaEliminaciones(_empresa);
         }
 
-        public IActionResult Index(int? idSucursal = null, string tipoCompra = "Ver Todos", DateTime? fechaDesde = null, DateTime? fechaHasta = null, [FromQuery] TramoPedido? pedido = null)
+        public IActionResult Index(int? idSucursal = null, string tipoCompra = "Ver Todos", DateTime? fechaDesde = null, DateTime? fechaHasta = null, bool recientes = false, [FromQuery] TramoPedido? pedido = null)
         {
             DateTime fechaLimiteSinPermiso = DateTime.Today.AddDays(-_param.GetInt(Entidades.ParamKeys.DiasLimitFechaDesde, 0));
             DateTime desde = fechaDesde ?? fechaLimiteSinPermiso;
@@ -114,8 +114,19 @@ namespace WebCore.Controllers
             int sucursalSeleccionada = idSucursal.HasValue ? idSucursal.Value : (usuarioIndice != null && usuarioIndice.IdSucursal > 0 ? usuarioIndice.IdSucursal : 0);
             string tipoNormalizado = NormalizarTipoFiltro(tipoCompra);
 
-            DataTable dt = _oCompraN.obtenerCompras(sucursalSeleccionada, tipoNormalizado, "", desde, hasta, null) ?? new DataTable();
+            // "Últimos cargados": por orden de carga y sin mirar las fechas (Services/UltimosCargados.cs).
+            var repoRecientes = WebCore.Infrastructure.NegocioFactory.CrearRegistrosRecientes(_empresa);
+            UltimosCargados? ultimos = recientes && repoRecientes != null
+                ? UltimosCargados.Leer(repoRecientes, Contratos.TipoRegistroReciente.Stock, sucursalSeleccionada, _usuarioActual.Id)
+                : null;
+            ViewBag.TieneRecientes = repoRecientes != null;
+            ViewBag.UltimosCargados = ultimos;
+
+            DataTable dt = ultimos != null
+                ? repoRecientes!.obtenerStock(ultimos.Ids, tipoNormalizado)
+                : _oCompraN.obtenerCompras(sucursalSeleccionada, tipoNormalizado, "", desde, hasta, null) ?? new DataTable();
             dt = FiltrarSoloStock(dt);
+            if (ultimos != null) dt = ultimos.Ordenar(dt, "idCompra");
 
             // De a 100 (ver Helpers/ListadoPorTramos.cs); Total Kg es de todo el periodo (dt).
             var (registrosTramo, tramo) = ListadoPorTramos.Cortar(dt, fila => Convert.ToInt32(fila["idCompra"]), pedido ?? new TramoPedido());
@@ -451,7 +462,7 @@ namespace WebCore.Controllers
         }
 
         // La pantalla pregunta antes de enviar el formulario (no es AJAX): si no alcanza el permiso, abre el modal sin perder
-        // lo cargado. Sin fecha legible responde ok y decide el guardado.
+        // lo cargado. También avisa si la fecha parece mal escrita. Sin fecha legible responde ok y decide el guardado.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public JsonResult VerificarPermisoGuardar(StockEditVm model, int idUsuarioCreador = 0, string posInstanceId = "")
@@ -460,6 +471,13 @@ namespace WebCore.Controllers
                 return Json(new { ok = true });
 
             Entidades.Compra compraActual = model.IdCompra > 0 ? _oCompraN.findById_convertToCompra(model.IdCompra) : null;
+
+            // Fecha a un mes o más de hoy (ver docs/DECISIONS.md, 2026-12-22). Va acá y no en Guardar porque ese formulario no es
+            // AJAX; y antes del permiso, porque con el año mal escrito lo primero es corregirlo.
+            object? avisoFecha = WebCore.Helpers.FechaSospechosaRespuesta.SiHaceFalta(model.FechaCompra, compraActual?.FechaCompra, model.FechaConfirmada, DateTime.Today);
+            if (avisoFecha != null)
+                return Json(avisoFecha);
+
             string tipoOperacion = NormalizarTipoOperacion(model.TipoCompra);
             bool altaAutorizadaPos = model.IdCompra <= 0 && AltaAutorizadaDesdePos(posInstanceId, tipoOperacion);
 

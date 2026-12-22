@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 2
 permiso: Compra.NuevaCompra (alta) y Compra.ModificarCompra (modificar y eliminar); a los usuarios de producción les pide elegir el operador de Compras antes de entrar
-revisada: 2026-12-21
+revisada: 2026-12-22
 alias: Compras.NuevaCompra, Compras.ModificarCompra
 ---
 ## Para qué sirve
@@ -39,6 +39,17 @@ Pensado para ver más campos y más líneas sin bajar con la rueda. Es igual en 
 Al abrir una compra **ya guardada** queda en **modo ver**. El bloque **Agregar producto** (o **Agregar media**) **no se muestra**: no hay dónde escribir. En su lugar aparece una franja gris con *«Estás viendo este registro. Para cambiarlo, presioná Modificar»*. Al tocar **Modificar** (abajo a la derecha) la franja desaparece y vuelve el bloque. Una compra **nueva** no pasa por modo ver. Es el mismo criterio que en Stock, Movimientos y Elaborados.
 - Diferencia con esas pantallas: en Compras no hay etiqueta «Solo lectura» arriba ni botón **Modificar** arriba, ni aviso al intentar escribir; solo la franja.
 - PENDIENTE: probarlo en pantalla real (se verificó la compilación, no el aspecto).
+
+## Leer en voz alta para cotejar con el remito (desde 2026-12-22)
+El botón **Leer** (parlante) está en el encabezado de la lista, al lado de «Detalle · Código»; en el celular, al lado de «Productos». Nombra **producto y cantidad** de cada línea, de arriba hacia abajo («coca-cola, 5», «asado con hueso, 12 coma 35»), y al final dice cuántos ítems hay. De una media res dice «media» y los kilos.
+- **Orden:** el que se ve en la lista. La lista arranca con lo último cargado arriba; si el remito está en el orden en que cargaste, tocá antes el encabezado **#** (en el celular, «Primeros primero»). Cambiar el orden mientras lee termina la lectura.
+- **Fila resaltada:** la línea que se está leyendo queda en amarillo y la lista la acompaña.
+- **Controles** (aparecen arriba de la lista mientras lee): ítem anterior, pausar/seguir, repetir, ítem siguiente y cerrar.
+- **Nombrar producto:** destildado, lee **solo las cantidades**. **Velocidad:** Lenta, Normal, Rápida, Muy rápida o Máxima (cuánto acelera depende de la voz de cada equipo). Al cambiar la velocidad se repite el ítem actual con la nueva; «Nombrar producto» rige desde el ítem siguiente. Las dos se recuerdan en ese navegador.
+- **Si algo no coincide:** pausá, corregí la línea con el lápiz (o quitala) y tocá seguir: retoma desde ahí.
+- Funciona en una compra nueva, en una guardada en modo ver y dentro del POS. Si se cierra o minimiza la ventana, deja de leer. No cambia nada de la compra.
+- **La voz es la del equipo** y puede sonar distinta en cada uno. Si no se escucha o no habla en español, revisá el sonido y que Windows (o el celular) tenga instalada una voz en español.
+- PENDIENTE: probarlo en un celular real y en la compra abierta desde el POS o la cuenta corriente (se probó la vista real con líneas de prueba, en tamaño computadora y celular).
 
 ## Corregir el precio o la cantidad de una línea (desde 2026-11-14)
 Si cargaste un producto (o una media) con un precio o una cantidad equivocados, **no hace falta quitarlo y cargarlo de nuevo**.

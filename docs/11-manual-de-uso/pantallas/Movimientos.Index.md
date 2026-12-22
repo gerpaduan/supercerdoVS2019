@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-12-21
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Ver los **movimientos de mercadería entre sucursales** de un período (origen, destino, totales) y abrir el detalle de cada uno.
@@ -14,6 +14,12 @@ Ver los **movimientos de mercadería entre sucursales** de un período (origen, 
 - En la **computadora** todos los filtros van en **una sola fila**, con las fechas primero: **Fecha desde**, **Fecha hasta**, **Sucursal origen**, **Sucursal destino**, **Expandir todos** y **Buscar**. Así queda más lugar para la lista.
 - **Fecha desde / Fecha hasta**: al cambiarlas aparece el aviso; tocá **Buscar** para recargar. En la computadora el aviso es el texto *Cambiaste las fechas: tocá Buscar para actualizar.* de la barra de abajo y el botón **Buscar** se pone **amarillo**; en el celular sigue siendo la alerta amarilla.
 - **Expandir todos** (*Ver detalles*): al buscar, la lista viene con el detalle de todos los movimientos desplegado.
+
+## Últimos cargados (desde 2026-12-22; solo bases Postgres)
+- **Por fecha** es el listado de siempre. **Últimos cargados** busca entre los últimos 500 movimientos según **cuándo se cargaron**, del más nuevo al más viejo, tengan la fecha que tengan. Sirve para encontrar un movimiento que guardaste con la fecha equivocada y no aparece en el período.
+- Si la fecha está a un mes o más del día en que se cargó, aparece la marca **Revisar fecha**.
+- **Desde** y **Hasta** no se usan (se ven apagados). Los demás filtros buscan dentro de esos últimos.
+- Desplegar la fila muestra el detalle; para **abrir** un registro con fecha vieja hace falta el permiso de siempre.
 
 ## Botones
 - Debajo de los filtros, en una misma barra con el texto de estado (*Resultados actualizados.*): **Nuevo movimiento** (Alt+N), **Ver lineas** (Alt+V; lleva las sucursales y fechas ya aplicadas) y **Ver eliminados** (solo para quien puede verlos; lleva a [Registros eliminados](ayuda:pantalla/RegistrosEliminados.Index) de movimientos). Si la ventana es angosta, el texto de estado inactivo se oculta.

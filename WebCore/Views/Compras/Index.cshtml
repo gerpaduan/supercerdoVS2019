@@ -196,7 +196,7 @@
 
     @* Estado de la busqueda: vive fuera del form para ocupar un lugar en la barra de escritorio.
        En escritorio tambien avisa "Cambiaste las fechas" (ahi se oculta la alerta amarilla). *@
-    <div id="estadoBusquedaCompras" class="compras-estado text-muted small mb-2">@(recientes ? "Últimas " + WebCore.Services.ComprasRecientes.Maximo + " compras cargadas, de la más nueva a la más vieja. No usa Desde ni Hasta." : "Resultados actualizados.")</div>
+    <div id="estadoBusquedaCompras" class="compras-estado text-muted small mb-2">@(recientes ? "Últimas " + WebCore.Services.RegistrosRecientes.Maximo + " compras cargadas, de la más nueva a la más vieja. No usa Desde ni Hasta." : "Resultados actualizados.")</div>
 
     @if (!recientes)
     {

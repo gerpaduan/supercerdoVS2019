@@ -1983,6 +1983,7 @@
 
             var $form = $(this);
 
+            var fechaConfirmada = '';   // la que ya se acepto en el aviso de fecha lejana (fecha-sospechosa-confirm.js)
             function guardarMovimientoReal() {
                 state.saving = true;
                 state.enviando = true;
@@ -1992,10 +1993,17 @@
                 $.ajax({
                     url: $form.attr('action'),
                     type: 'POST',
-                    data: $form.serialize()
+                    data: $form.serialize() + (fechaConfirmada ? '&FechaConfirmada=' + encodeURIComponent(fechaConfirmada) : '')
                 }).done(function (resp) {
                     if (!resp || !resp.ok) {
                         state.saving = false;
+                        // Fecha a un mes o mas de hoy: se pregunta y, si la aceptan, se guarda lo mismo.
+                        if (window.FechaSospechosaConfirm && window.FechaSospechosaConfirm.manejar(resp, function (fecha) {
+                            fechaConfirmada = fecha;
+                            guardarMovimientoReal();
+                        }, function () { $('#FechaMovimiento').trigger('focus'); })) {
+                            return;
+                        }
                         // Sin permiso para esa fecha: se pide la clave / autorizacion y se vuelve a guardar lo mismo.
                         if (window.AutorizacionRegistro && window.AutorizacionRegistro.ofreceAutorizacion(resp)) {
                             window.AutorizacionRegistro.resolver(resp).then(function (autorizado) { if (autorizado) guardarMovimientoReal(); });

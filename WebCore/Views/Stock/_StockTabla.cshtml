@@ -153,7 +153,7 @@
                     <tr class="@(tipoAccionClave != "" ? "stock-tipo-" + tipoAccionClave : "")" data-stock-id="@idCompra">
                         @* En la tarjeta de celular el ID va tenue en el titulo (cc-titulo-linea, abajo): esta celda solo se ve en desktop. *@
                         <td class="stock-id-cell font-weight-bold cc-solo-tabla" data-label="ID">@idCompra</td>
-                        <td class="col-clave tc-fecha" data-label="Fecha">@(fechaCompra.HasValue ? fechaCompra.Value.ToString("dd/MM/yyyy HH:mm") : "-")</td>
+                        <td class="col-clave tc-fecha" data-label="Fecha">@(fechaCompra.HasValue ? fechaCompra.Value.ToString("dd/MM/yyyy HH:mm") : "-")@WebCore.Services.UltimosCargados.MarcaFecha(ViewBag.UltimosCargados as WebCore.Services.UltimosCargados, idCompra)</td>
                         <td class="col-clave tc-suc" data-label="Sucursal">@row["sucursal"]</td>
                         <td class="cc-titulo tc-prod">
                             <div class="stock-accion-titulo cc-titulo-linea">@if (tipoAccionIcono != "") { <i class="fas @tipoAccionIcono stock-accion-icono" aria-hidden="true"></i> }@row["tipoCompra"]<span class="cc-solo-card cc-titulo-extra" title="Número de registro">#@idCompra</span></div>

@@ -91,3 +91,7 @@ Solo Postgres y solo con 2 o más titulares fiscales. Detalle en `docs/DECISIONS
 ## Permisos de cheques y de la cuenta corriente descargada (2026-12-21)
 
 Los datos de cheques exigen el permiso *Cheques* o el de cargar pagos (`PuedeVerDatosDeCheques`). PDF, Excel y mail de la cuenta de una persona aplican lo mismo que la pantalla: permiso, operador y días ver (`ValidarSalidaCtaCte`). Ver `docs/DECISIONS.md` (2026-12-21 (f)).
+
+## Últimos cargados y aviso de fecha (2026-12-22)
+
+`Cajas/EgresosCaja` y `Finanzas/Pagos`: `?recientes=true` lista por orden de carga: `WebCore/Services/UltimosCargados.cs` + `DatosPostgres/RegistrosRecientesPg.cs` (solo Postgres), que reutiliza la consulta del listado por fecha. Si se cambia el filtro de fecha de esa consulta hay que actualizar ahí. Ver `docs/DECISIONS.md` (2026-12-22 (g)).

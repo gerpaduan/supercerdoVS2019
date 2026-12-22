@@ -20,6 +20,9 @@
        Total Kg, estado, "Ver detalles" y todos los botones (Ingreso ... Ver eliminados); las tarjetas de botones se disuelven
        (fc-contents). Por debajo de 1200 px conserva el orden de siempre. Estilos en Shared/_FiltrosCompactosStyles. *@
     <div class="fc-top fc-angosto stock-top">
+    <div class="d-flex flex-wrap mb-3 fc-acciones">
+        @Html.Partial("_UltimosCargadosBotones", ".stock-filtros-card form")
+    </div>
     <div class="d-flex justify-content-end mb-3 fc-contents">
         <a class="btn btn-outline-primary stock-btn-lineas" href="@Url.Action("Lineas", "Stock", new { idSucursal = idSucursal, tipoCompra = tipoCompra, fechaDesde = fechaDesde.ToString("yyyy-MM-dd"), fechaHasta = fechaHasta.ToString("yyyy-MM-dd") })">
             <i class="fas fa-stream mr-1"></i> Ver lineas
@@ -120,7 +123,8 @@
        En escritorio tambien avisa "Cambiaste las fechas" (ahi se oculta la alerta amarilla). *@
     <div id="estadoBusquedaStock" class="fc-estado text-muted small mb-2">Resultados actualizados.</div>
 
-    <div class="row mb-3 fc-totales">
+    @* En "Últimos cargados" no hay un período que totalizar. *@
+    <div class="row mb-3 fc-totales" style="@(ViewBag.UltimosCargados != null ? "display:none !important" : null)">
         <div class="col-12 col-md-4">
             <div class="card border-left-primary shadow-sm h-100 index-total-card">
                 <div class="card-body">
@@ -139,6 +143,7 @@
     </div>
     </div>
 
+    @Html.Partial("_UltimosCargadosEstado")
     <div class="card shadow-sm">
         <div class="card-body p-0">
             @Html.Partial("~/Views/Stock/_StockTabla.cshtml", Model)
@@ -229,6 +234,10 @@
             margin-left: 0 !important;
             white-space: nowrap;
         }
+
+        /* Con la barra tan llena, «Por fecha / Últimos cargados» va sin iconos para que todo entre en un renglón. */
+        body.app-shell .stock-top .uc-botones { margin-right: 0; }
+        body.app-shell .stock-top .uc-botones > .btn > i { display: none; }
 
         /* La barra de Stock va llena: el aviso de fechas pendientes se cortaba, asi que baja a su propio renglon. */
         body.app-shell .stock-top > .fc-estado.fc-estado-pendiente {

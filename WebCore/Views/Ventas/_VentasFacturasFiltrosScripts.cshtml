@@ -174,7 +174,8 @@
             // Antes de cargar, el servidor cuenta lo que traeria el filtro; si supera el limite se pregunta. En Facturas (que
             // carga de a paginas), sin el componente o si el conteo falla, se sigue como siempre.
             function confirmarBusqueda(pantalla, filtros, alSeguir, alCancelar) {
-                if (esFacturas || !window.AvisoBusquedaPesada) {
+                // "Últimos cargados" (form con recientes=true) trae siempre la misma cantidad: no hay nada que advertir.
+                if (esFacturas || !window.AvisoBusquedaPesada || form.elements.recientes) {
                     alSeguir('');
                     return;
                 }

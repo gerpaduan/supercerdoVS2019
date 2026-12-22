@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 2
 permiso: Movimientos (PENDIENTE: documentar el permiso exacto; esta página describe solo el panel «Stock destino»)
-revisada: 2026-12-15
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Armar un movimiento de mercadería de una sucursal a otra. Esta página documenta por ahora solo el panel **Stock destino**; el resto de la pantalla (origen, destino, fecha, agregar productos, guardar) no está documentado todavía (**PENDIENTE**).
@@ -205,6 +205,9 @@ El botón de la cámara exige **dos lecturas iguales seguidas** y ahora acepta t
 
 ## Doble clic o Enter repetido al guardar (2026-11-26)
 Un doble clic en **Guardar**, varios **Enter** / **Alt + Enter** o un reintento con **los mismos datos** (por ejemplo, después de que se cortó la conexión) guardan **una sola vez**: no se crea otro registro. Si cambiás algo y volvés a guardar, sí se guarda. Ver [Un doble clic en Guardar no guarda dos veces](ayuda:concepto/guardado-unico).
+
+## Aviso «Revisá la fecha» (desde 2026-12-22)
+Si al guardar la fecha está a **un mes o más** de hoy, para atrás o para adelante, aparece *«Pusiste 22/12/2025 y hoy es 22/12/2026. ¿Es correcto?»*. **Corregir fecha** (también Enter o Esc) vuelve al campo Fecha sin guardar; **Guardar igual** guarda con esa fecha. Al modificar un movimiento solo avisa si cambiaste el día. Al cargar uno nuevo solo avisa si la fecha se escribió a mano.
 
 ## Si no tenés permiso para la fecha (desde 2026-12-12)
 Al **Guardar** sin permiso para la fecha no se pierde lo cargado: se pide tu clave y, si no alcanza, la de un usuario con permiso. Lo mismo al tocar **Modificar** en un movimiento guardado. Ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario).

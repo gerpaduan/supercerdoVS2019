@@ -18,6 +18,8 @@
     bool mostrarTitularPago = ViewBag.MostrarTitularPago != null && (bool)ViewBag.MostrarTitularPago;
     var titularesPago = ViewBag.TitularesPago as List<WebCore.Models.TitularCompraOpcionVm> ?? new List<WebCore.Models.TitularCompraOpcionVm>();
     int idTitularFiltro = ViewBag.IdTitularFiltro != null ? (int)ViewBag.IdTitularFiltro : 0;
+    // "Últimos cargados": va por orden de carga, así que además de quién se muestra cuándo.
+    bool recientes = ViewBag.UltimosCargados != null;
     int totalColumnasPagos = 8 + (mostrarTitularPago ? 1 : 0);
 
     // Al abrir un pago, "Volver" regresa a este mismo listado con los filtros que estaban aplicados.
@@ -28,6 +30,9 @@
 
 <div class="container-fluid px-2 px-md-3" id="pagosListadoContainer">
     <partial name="_AvisoReservadasListado" />
+    <div class="d-flex flex-wrap mb-2">
+        @Html.Partial("_UltimosCargadosBotones", "#formFiltrosPagos")
+    </div>
     <div class="card shadow-sm mb-3">
         <div class="card-body py-3">
             <form method="get" action="@Url.Action("Pagos", "Finanzas")" class="form-row align-items-end" id="formFiltrosPagos">
@@ -81,6 +86,7 @@
         </div>
     </div>
 
+    @Html.Partial("_UltimosCargadosEstado")
     <div class="card shadow-sm">
         <div class="card-body p-2">
             @* En celular (<768px) cada pago/cobro se muestra como tarjeta (CSS compartido wwwroot/Content/css/tabla-cards.css):
@@ -120,7 +126,7 @@
                             string clasesFila = "pagos-fila" + (esEliminado ? " pagos-fila-eliminado" : "");
 
                             <tr class="@clasesFila" data-href="@urlPago" tabindex="0" style="cursor:pointer;">
-                                <td data-label="Fecha">@Convert.ToDateTime(fila["fecha"]).ToString("dd/MM/yyyy HH:mm")</td>
+                                <td data-label="Fecha">@Convert.ToDateTime(fila["fecha"]).ToString("dd/MM/yyyy HH:mm")@WebCore.Services.UltimosCargados.MarcaFecha(ViewBag.UltimosCargados as WebCore.Services.UltimosCargados, idPago)</td>
                                 <td class="font-weight-bold @(esCobro ? "text-success" : "text-danger")" data-label="Operación">@fila["Operacion"]</td>
                                 <td class="cc-titulo">
                                     <a href="@urlPago" class="text-body">@fila["razonSocial"]</a>
@@ -146,7 +152,13 @@
                                         <span class="badge badge-danger">ELIMINADO</span>
                                     }
                                 </td>
-                                <td data-label="Cargado por">@fila["CreadoPor"]</td>
+                                <td data-label="Cargado por">
+                                    @fila["CreadoPor"]
+                                    @if (recientes && fila["creado"] != DBNull.Value)
+                                    {
+                                        <small class="text-muted d-block">@Convert.ToDateTime(fila["creado"]).ToString("dd/MM/yyyy HH:mm")</small>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>

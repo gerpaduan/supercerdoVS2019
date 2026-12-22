@@ -1,0 +1,78 @@
+/* Barra y fila resaltada de la lectura en voz alta (lectura-voz.js). Comun a las pantallas que la usen. */
+.lectura-voz-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem;
+    margin-bottom: .25rem;
+    padding: .15rem .4rem;
+    font-size: .8rem;
+    background: var(--ui-surface-alt, #f3f4f6);
+    border: 1px solid rgba(13, 110, 253, .35);
+    border-radius: .4rem;
+    /* Queda a la vista mientras la lista larga del celular se desplaza sola. */
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
+/* display:flex le ganaria al atributo hidden. */
+.lectura-voz-barra[hidden] {
+    display: none;
+}
+
+/* "body .btn...": le gana al alto minimo de los botones y campos de ui-refresh.css (body.app-shell .btn / .form-control). */
+body .lectura-voz-barra .btn.btn-sm {
+    min-height: 0;
+    padding: .05rem .5rem;
+    font-size: .78rem;
+    line-height: 1.4;
+}
+
+.lectura-voz-estado {
+    min-width: 4rem;
+    text-align: center;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.lectura-voz-opcion {
+    margin: 0 .3rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+body .lectura-voz-barra select.custom-select.custom-select-sm {
+    display: inline-block;
+    width: auto;
+    min-height: 0;
+    height: 1.45rem;
+    padding: 0 1.5rem 0 .4rem;
+    /* Flecha nativa: sin ella no se nota que es una lista para elegir. */
+    appearance: auto;
+    background-image: none;
+    font-size: .8rem;
+}
+
+.lectura-voz-barra [data-lectura="cerrar"] {
+    margin-left: auto;
+}
+
+/* Boton del parlante. */
+body .btn.btn-outline-primary.lectura-voz-abrir {
+    min-height: 0;
+    padding: 0 .4rem;
+    font-size: .7rem;
+    line-height: 1.2;
+}
+
+/* Fila que se esta leyendo. !important: las tablas pintan sus celdas (hover, columnas marcadas, tarjetas del celular). */
+tr.lectura-voz-actual > td {
+    background-color: #ffe69c !important;
+    color: #212529 !important;
+}
+
+html.dark-mode tr.lectura-voz-actual > td {
+    background-color: #5c4a10 !important;
+    color: #fff !important;
+}

@@ -2834,13 +2834,24 @@
     // El guardado de stock no es AJAX: antes de enviar se pregunta si el permiso alcanza para esa fecha. Si no, se abre
     // el modal de clave / autorizacion sin perder lo cargado (autorizacion-registro.js). Si la pregunta falla se envia
     // igual: el servidor es quien decide.
-    function verificarPermisoYEnviar($form, verificarUrl, enviar, yaAutorizado) {
+    // fechaConfirmada: la que ya se acepto en el aviso de fecha lejana (yyyy-MM-dd).
+    function verificarPermisoYEnviar($form, verificarUrl, enviar, yaAutorizado, fechaConfirmada) {
         if (!verificarUrl || !window.AutorizacionRegistro) {
             enviar();
             return;
         }
 
-        $.ajax({ url: verificarUrl, type: 'POST', data: $form.serialize() }).done(function (resp) {
+        var datos = $form.serialize() + (fechaConfirmada ? '&FechaConfirmada=' + encodeURIComponent(fechaConfirmada) : '');
+        $.ajax({ url: verificarUrl, type: 'POST', data: datos }).done(function (resp) {
+            // Fecha a un mes o mas de hoy (fecha-sospechosa-confirm.js).
+            if (window.FechaSospechosaConfirm && window.FechaSospechosaConfirm.manejar(resp, function (fecha) {
+                verificarPermisoYEnviar($form, verificarUrl, enviar, yaAutorizado, fecha);
+            }, function () {
+                $form.find('#FechaCompra').trigger('focus');
+            })) {
+                return;
+            }
+
             if (yaAutorizado || !window.AutorizacionRegistro.ofreceAutorizacion(resp)) {
                 if (resp && resp.ok === false && !yaAutorizado) {
                     showFeedback($form, resp.mensaje || 'No tiene permisos para guardar este movimiento.', 6000);

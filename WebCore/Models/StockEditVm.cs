@@ -5,6 +5,9 @@ namespace WebCore.Models
 {
     public class StockEditVm
     {
+        // Fecha a un mes o más de hoy que el usuario confirmó (ver CompraEditVm.FechaConfirmada).
+        public DateTime? FechaConfirmada { get; set; }
+
         public int IdCompra { get; set; }
 
         public bool EsEdicion { get; set; }

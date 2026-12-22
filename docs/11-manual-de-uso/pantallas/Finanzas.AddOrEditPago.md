@@ -5,7 +5,7 @@ rol: usuario
 modulo: Finanzas
 orden: 1
 permiso: Modificar o eliminar uno guardado: el propio de hoy posterior a la apertura de tu caja; el administrador, o "Pagos" con 1 o más días de edición, además los de otros. Cambiar la persona requiere el permiso de edición de pagos
-revisada: 2026-12-21
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Registrar un **pago** (entregás dinero a una persona) o un **cobro** (recibís dinero de una persona) y dejar el movimiento en su cuenta corriente. Se abre desde la cuenta corriente de la persona (**Agregar Pago / Cobro**), desde el listado de Pagos o desde el POS.
@@ -68,12 +68,15 @@ Ver también: [mapa de configuraciones](ayuda:referencia/configuraciones)
 ## Titular del pago (desde 2026-11-09; solo bases Postgres)
 - Si la empresa tiene **2 o más titulares**, en un **pago a proveedor** aparece **Pagado a nombre de** (por defecto el titular principal). Sirve para la cuenta corriente del proveedor: se puede filtrar por titular y controlar lo pagado contra lo facturado (ver [Cuenta corriente de una persona](ayuda:pantalla/Finanzas.CtaCtePersona)).
 - En un **cobro** el campo no aparece y no se guarda titular. Un titular deshabilitado solo se ve si es el del pago que se está mirando.
-- El listado de pagos y cobros (Finanzas > Pagos) suma el filtro **Titular** y una columna con el titular de cada pago. PENDIENTE: esa pantalla no tiene .md propio en el manual.
+- El listado de pagos y cobros (Finanzas > Pagos) suma el filtro **Titular** y una columna con el titular de cada pago. Ver [Pagos y cobros](ayuda:pantalla/Finanzas.Pagos).
 
 - **Aviso «Salir sin guardar» (desde 2026-11-20):** el foco arranca en «No, quedarme» con borde marcado; Enter solo activa el botón con foco y las flechas pasan a «Sí, salir». Ver [aviso «Salir sin guardar»](ayuda:concepto/aviso-salir-sin-guardar).
 
 ## Doble clic o Enter repetido al guardar (2026-11-26)
 Un doble clic en **Guardar**, varios **Enter** / **Alt + Enter** o un reintento con **los mismos datos** (por ejemplo, después de que se cortó la conexión) guardan **una sola vez**: no se crea otro registro. Si cambiás algo y volvés a guardar, sí se guarda. Ver [Un doble clic en Guardar no guarda dos veces](ayuda:concepto/guardado-unico).
+
+## Aviso «Revisá la fecha» (desde 2026-12-22)
+Si al guardar la fecha está a **un mes o más** de hoy, para atrás o para adelante, aparece *«Pusiste 22/12/2025 y hoy es 22/12/2026. ¿Es correcto?»*. **Corregir fecha** (también Enter o Esc) vuelve al campo Fecha sin guardar; **Guardar igual** guarda con esa fecha. Al modificar un pago o cobro solo avisa si cambiaste el día.
 
 ## Buscar cheques (desde 2026-12-21)
 La lista y la búsqueda de cheques piden el permiso **Cheques** o el de **cargar pagos**. Desde el POS vale el del operador de esa pestaña, o la autorización de otro usuario para ese pago.

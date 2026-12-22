@@ -1335,7 +1335,7 @@ namespace WebCore.Controllers
         // listado, cambio de persona y eliminacion"). Cada fila abre AddOrEditPago del pago. Los eliminados
         // se muestran con la etiqueta ELIMINADO (nunca se borran). =====
         [HttpGet]
-        public IActionResult Pagos(string texto = "", string desde = "", string hasta = "", string operacion = "", bool verEliminados = true, int idTitular = 0)
+        public IActionResult Pagos(string texto = "", string desde = "", string hasta = "", string operacion = "", bool verEliminados = true, int idTitular = 0, bool recientes = false)
         {
             bool renderParcial = EsPeticionAjax();
 
@@ -1351,7 +1351,20 @@ namespace WebCore.Controllers
             if (!string.IsNullOrWhiteSpace(desde) && DateTime.TryParse(desde, out var desdeParseado)) fechaDesde = desdeParseado.Date;
             if (!string.IsNullOrWhiteSpace(hasta) && DateTime.TryParse(hasta, out var hastaParseado)) fechaHasta = hastaParseado.Date;
 
-            DataTable dt = QuitarFilasOcultas(_oCtaCteN.obtenerPagos(texto ?? "", fechaDesde, fechaHasta), Entidades.RestriccionCtaCteReservada.TablaPagos, "id");
+            // "Últimos cargados": por orden de carga y sin mirar las fechas; lo que el permiso alcanza a ver más lo que cargó el propio
+            // operador (Services/UltimosCargados.cs). Las cuentas reservadas se ocultan igual que en el listado por fecha.
+            var repoRecientes = WebCore.Infrastructure.NegocioFactory.CrearRegistrosRecientes(_empresa);
+            UltimosCargados? ultimos = recientes && repoRecientes != null
+                ? UltimosCargados.Leer(repoRecientes, Contratos.TipoRegistroReciente.Pago, 0, _usuarioActual.Id,
+                    fecha => _oUsuarioN.tienePermiso(_usuarioActual, Entidades.Permisos.Finanza.VerPagos, fecha, -1))
+                : null;
+            ViewBag.TieneRecientes = repoRecientes != null;
+            ViewBag.UltimosCargados = ultimos;
+
+            DataTable pagos = ultimos != null
+                ? ultimos.Ordenar(repoRecientes!.obtenerPagos(ultimos.Ids, texto ?? ""), "id")
+                : _oCtaCteN.obtenerPagos(texto ?? "", fechaDesde, fechaHasta);
+            DataTable dt = QuitarFilasOcultas(pagos, Entidades.RestriccionCtaCteReservada.TablaPagos, "id");
 
             // Titular propio (2026-11-09, solo Postgres y solo con 2 o mas titulares): columna y filtro. Un titular NULL es el principal
             // y los cobros no tienen titular (idTitularEfec = 0).
@@ -1694,7 +1707,8 @@ namespace WebCore.Controllers
             bool desdePos = false,
             string posInstanceId = "",
             bool confirmarCajaCerrada = false,
-            bool saldarCuenta = false)
+            bool saldarCuenta = false,
+            DateTime? fechaConfirmada = null)
         {
             returnUrl = DecodeReturnUrlIfNeeded(returnUrl);
 
@@ -1772,6 +1786,11 @@ namespace WebCore.Controllers
             Entidades.Pago pagoAnterior = oPagoE.Id > 0 ? _oCtaCteN.getPagoById(oPagoE.Id) : null;
             if (oPagoE.Id > 0 && pagoAnterior == null)
                 return Json(new { ok = false, mensaje = "No se encontró el pago o cobro a modificar." });
+
+            // Fecha a un mes o más de hoy: se pregunta antes de seguir (ver docs/DECISIONS.md, 2026-12-22).
+            object? avisoFecha = WebCore.Helpers.FechaSospechosaRespuesta.SiHaceFalta(oPagoE.Fecha, pagoAnterior?.Fecha, fechaConfirmada, DateTime.Today);
+            if (avisoFecha != null)
+                return Json(avisoFecha);
 
             if (pagoAnterior != null)
             {

@@ -1231,9 +1231,7 @@ namespace DatosPostgres
             return DbPg.DataTable(_connectionString, _idEmpresa, sql);
         }
 
-        public DataTable buscarEmbutido(int idSucursal, string texto, DateTime fechaDesde, DateTime fechaHasta)
-        {
-            const string sql = @"
+        internal const string SqlElaborados = @"
                 SELECT e.idembutido AS ""Id"", e.fechaembutido AS ""Fecha"", ce.codigo AS ""Codigo"", ce.corte AS ""Corte"",
                        SUM(cpe.kgutilizados) AS ""Kgs"", s.sucursal AS ""Sucursal"", e.estado AS ""Estado"",
                        (CASE WHEN length(COALESCE(e.observaciones, '')) <= 20 THEN e.observaciones
@@ -1254,7 +1252,9 @@ namespace DatosPostgres
                          e.actualizado, ap.nombre, e.estado, e.observaciones
                 ORDER BY e.fechaembutido, e.creado DESC;";
 
-            return DbPg.DataTable(_connectionString, _idEmpresa, sql, p =>
+        public DataTable buscarEmbutido(int idSucursal, string texto, DateTime fechaDesde, DateTime fechaHasta)
+        {
+            return DbPg.DataTable(_connectionString, _idEmpresa, SqlElaborados, p =>
             {
                 p.AddWithValue("idSucursal", idSucursal);
                 p.AddWithValue("texto", texto ?? "");
@@ -1741,13 +1741,11 @@ namespace DatosPostgres
                 p => p.AddWithValue("idMovimiento", oMovimientoE.IdMovimiento));
         }
 
-        public DataTable obtenerMovimientos(string sucOrigen, string sucDestino, DateTime fechaDesde, DateTime fechaHasta, string texto)
-        {
-            // Precedencia AND/OR preservada tal cual el SP original en las dos ramas (no es un
-            // reformateo cosmetico): en la rama 1 el filtro de texto es independiente del rango
-            // de fecha/sucursales; en la rama 2 el "sin lineas" (count=0) esta agrupado con
-            // fecha/sucursales, y esa agrupacion completa se OR-ea con el filtro de texto.
-            const string sql = @"
+        // Precedencia AND/OR preservada tal cual el SP original en las dos ramas (no es un
+        // reformateo cosmetico): en la rama 1 el filtro de texto es independiente del rango
+        // de fecha/sucursales; en la rama 2 el "sin lineas" (count=0) esta agrupado con
+        // fecha/sucursales, y esa agrupacion completa se OR-ea con el filtro de texto.
+        internal const string SqlMovimientos = @"
                 (SELECT m.idmovimiento AS ""Id Movimiento"", m.fechamovimiento AS ""Fecha Movimiento"", so.sucursal AS ""Origen"", m.idmovorigen AS ""Id Origen"",
                         (CASE WHEN m.actualizacioncompleta = 2 THEN 'PENDIENTE'
                               WHEN (m.idmovorigen > 0 AND m.actualizacioncompleta = 1) OR m.idmovorigen IS NULL THEN 'OK'
@@ -1784,7 +1782,9 @@ namespace DatosPostgres
 
                 ORDER BY ""Fecha Movimiento"" DESC, ""Id Movimiento"" DESC;";
 
-            return DbPg.DataTable(_connectionString, _idEmpresa, sql, p =>
+        public DataTable obtenerMovimientos(string sucOrigen, string sucDestino, DateTime fechaDesde, DateTime fechaHasta, string texto)
+        {
+            return DbPg.DataTable(_connectionString, _idEmpresa, SqlMovimientos, p =>
             {
                 p.AddWithValue("texto", texto ?? "");
                 p.AddWithValue("sucOrigen", sucOrigen ?? "");

@@ -12,6 +12,7 @@
        con el estado y los botones; por debajo de 1200 px conserva el orden de siempre. Estilos en Shared/_FiltrosCompactosStyles. *@
     <div class="fc-top fc-angosto">
     <div class="d-flex flex-wrap align-items-center mb-3 gap-2 movimientos-acciones-header fc-acciones">
+        @Html.Partial("_UltimosCargadosBotones", ".movimientos-filtros-card form")
         <a class="btn btn-success movimientos-btn-accion" href="@Url.Action("Nuevo", "Movimientos")" id="btnNuevoMovimientoIndex">
             <i class="fas fa-plus mr-1"></i> Nuevo movimiento
         </a>
@@ -93,6 +94,7 @@
     <div id="estadoBusquedaMovimientos" class="fc-estado text-muted small mb-2">Resultados actualizados.</div>
     </div>
 
+    @Html.Partial("_UltimosCargadosEstado")
     <div class="card shadow-sm">
         <div class="card-body p-0">
             @Html.Partial("~/Views/Movimientos/_MovimientosTabla.cshtml", Model)

@@ -176,6 +176,9 @@ namespace WebCore.Models
             FechaEmbutido = DateTime.Now;
         }
 
+        // Fecha a un mes o más de hoy que el usuario confirmó (ver CompraEditVm.FechaConfirmada).
+        public DateTime? FechaConfirmada { get; set; }
+
         public int IdEmbutido { get; set; }
         public bool EsEdicion { get; set; }
         public bool SoloLecturaInicial { get; set; }
@@ -216,6 +219,9 @@ namespace WebCore.Models
             Formula = new List<ElaboradoFormulaLineaVm>();
             FechaEmbutido = DateTime.Now;
         }
+
+        // Fecha a un mes o más de hoy que el usuario confirmó (ver CompraEditVm.FechaConfirmada).
+        public DateTime? FechaConfirmada { get; set; }
 
         public int IdEmbutido { get; set; }
         public bool EsEdicion { get; set; }

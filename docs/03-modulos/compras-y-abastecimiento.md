@@ -43,9 +43,13 @@ Solo Postgres. Decisiones y alternativas descartadas: `docs/DECISIONS.md` (2026-
 - **Al eliminar una compra** sus comprobantes se dan de baja (`CompraPg.EjecutarEliminarCompra`, paso 5).
 - **Configuración:** `Compras:AlicuotaIvaDefault`, `Compras:AlicuotasIva`.
 
+## Lectura en voz alta (2026-12-22)
+
+`compras.js` (`initLecturaVoz`) entrega a `lectura-voz.js` las líneas en el orden que se ve; solo lee, no toca la compra. Uso en `docs/11-manual-de-uso/pantallas/Compras.Editar.md`; decisión en `docs/DECISIONS.md` (2026-12-22 (h)). Tests: `WebCore.Tests/js/lectura-voz.test.js`.
+
 ## Últimos cargados y fecha mal escrita (2026-12-21)
 
-- `Compras/Index?recientes=true`: `CompraPg.obtenerUltimasCargadas` (interfaz `Contratos/ICompraRecientesRepository.cs`, solo Postgres), por `creado` descendente. Qué ve cada usuario: `WebCore/Services/ComprasRecientes.cs`.
+- `Compras/Index?recientes=true`: `CompraPg.obtenerUltimasCargadas` (interfaz `Contratos/ICompraRecientesRepository.cs`, solo Postgres), por `creado` descendente. Qué ve cada usuario: `WebCore/Services/RegistrosRecientes.cs`.
 - `Compras/Guardar` responde `tipoConfirmacion = "fechaSospechosa"` (`WebCore/Helpers/FechaSospechosaRespuesta.cs`) y `fecha-sospechosa-confirm.js` muestra el aviso. Regla única: `Negocio/FechaSospechosa.cs`; usarla al llevarlo a otros módulos.
 - Un reenvío confirmado tiene que sumar su parámetro a lo ya confirmado (fecha, caja cerrada), no partir del formulario original: si no, los dos avisos se repiten sin fin.
 

@@ -57,7 +57,7 @@ namespace WebCore.Controllers
             _auditoriaEliminacionN = WebCore.Infrastructure.NegocioFactory.CrearAuditoriaEliminaciones(_empresa);
         }
 
-        public IActionResult Index(int idSucursalOrigen = 0, int idSucursalDestino = 0, DateTime? fechaDesde = null, DateTime? fechaHasta = null, bool verDetalles = false, [FromQuery] TramoPedido? pedido = null)
+        public IActionResult Index(int idSucursalOrigen = 0, int idSucursalDestino = 0, DateTime? fechaDesde = null, DateTime? fechaHasta = null, bool verDetalles = false, bool recientes = false, [FromQuery] TramoPedido? pedido = null)
         {
             var user = _usuarioActual;
             DateTime fechaLimiteSinPermiso = DateTime.Today.AddDays(-_param.GetInt(Entidades.ParamKeys.DiasLimitFechaDesde, 0));
@@ -67,10 +67,27 @@ namespace WebCore.Controllers
             var sucursales = _oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
             string sucOrigen = ObtenerNombreSucursalFiltro(sucursales, idSucursalOrigen);
             string sucDestino = ObtenerNombreSucursalFiltro(sucursales, idSucursalDestino);
-            DataTable dt = _oCorteN.obtenerMovimientos(sucOrigen, sucDestino, desde, hasta, "") ?? new DataTable();
+
+            // "Últimos cargados": por orden de carga y sin mirar las fechas (Services/UltimosCargados.cs).
+            var repoRecientes = WebCore.Infrastructure.NegocioFactory.CrearRegistrosRecientes(_empresa);
+            UltimosCargados? ultimos = recientes && repoRecientes != null
+                ? UltimosCargados.Leer(repoRecientes, Contratos.TipoRegistroReciente.Movimiento, 0, user.Id)
+                : null;
+            ViewBag.TieneRecientes = repoRecientes != null;
+            ViewBag.UltimosCargados = ultimos;
+
+            DataTable dt = ultimos != null
+                ? ultimos.Ordenar(repoRecientes!.obtenerMovimientos(ultimos.Ids, sucOrigen, sucDestino), "Id Movimiento")
+                : _oCorteN.obtenerMovimientos(sucOrigen, sucDestino, desde, hasta, "") ?? new DataTable();
+
             // De a 100 (ver Helpers/ListadoPorTramos.cs).
             var (movimientosTramo, tramo) = ListadoPorTramos.Cortar(dt, fila => ToInt(fila, "Id Movimiento", "idMovimiento", "movimiento"), pedido ?? new TramoPedido());
             ViewBag.Tramo = tramo;
+
+            // ConstruirResumenes ordena por fecha: en "Últimos cargados" se vuelve al orden de carga (si no, el de la fecha mal
+            // escrita queda al final).
+            var resumenes = ConstruirResumenes(movimientosTramo);
+            if (ultimos != null) resumenes = ultimos.Ordenar(resumenes, x => x.IdMovimiento);
 
             var model = new MovimientoIndexVm
             {
@@ -80,7 +97,7 @@ namespace WebCore.Controllers
                 FechaHasta = hasta,
                 VerDetalles = verDetalles,
                 MostrarColumnasInternas = ObtenerEmpresaCuit(user) == CuitColumnasInternas,
-                Movimientos = ConstruirResumenes(movimientosTramo)
+                Movimientos = resumenes
             };
             if (pedido?.Tramo == true)
                 return PartialView("~/Views/Movimientos/_MovimientosTabla.cshtml", model);
@@ -572,6 +589,18 @@ namespace WebCore.Controllers
                 DateTime ahora = DateTime.Now;
                 if (model != null && model.IdMovimiento <= 0 && !model.FechaManual)
                     model.FechaMovimiento = WebCore.Helpers.MovimientoTiempos.CalcularLlegada(ahora, model.TiempoEnvioMinutos);
+
+                // Fecha a un mes o más de hoy: se pregunta antes de seguir (ver docs/DECISIONS.md, 2026-12-22). En un movimiento nuevo
+                // solo si la fecha se escribió a mano: la calculada no se puede equivocar.
+                if (model != null && (model.IdMovimiento > 0 || model.FechaManual))
+                {
+                    DateTime? fechaAnterior = model.IdMovimiento > 0 && Negocio.FechaSospechosa.Es(model.FechaMovimiento, DateTime.Today)
+                        ? _oCorteN.cargarMovimiento(model.IdMovimiento, false)?.FechaMovimiento
+                        : null;
+                    object? avisoFecha = WebCore.Helpers.FechaSospechosaRespuesta.SiHaceFalta(model.FechaMovimiento, fechaAnterior, model.FechaConfirmada, DateTime.Today);
+                    if (avisoFecha != null)
+                        return Json(avisoFecha);
+                }
 
                 DateTime fechaPermisoGuardar = model?.FechaMovimiento ?? DateTime.Today;
                 // Alta desde el POS autorizada por otro usuario (2026-11-18): vale solo para un movimiento nuevo.

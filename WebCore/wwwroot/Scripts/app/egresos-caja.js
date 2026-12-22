@@ -796,8 +796,19 @@
                 }).done(function (resp) {
                     // Con el aviso de caja cerrada el candado sigue tomado (el aviso es modal); si se cancela se libera.
                     if (window.CajaCerradaConfirm && window.CajaCerradaConfirm.manejar(resp, function () {
-                        enviarEgreso(datosEnvio + "&confirmarCajaCerrada=true");
+                        // Sobre datos y no sobre datosEnvio: conserva lo ya confirmado, si no los dos avisos se repetirian.
+                        enviarEgreso(datos + "&confirmarCajaCerrada=true");
                     }, { onCancelar: liberarEnvio })) {
+                        return;
+                    }
+
+                    // Fecha a un mes o mas de hoy (fecha-sospechosa-confirm.js).
+                    if (window.FechaSospechosaConfirm && window.FechaSospechosaConfirm.manejar(resp, function (fecha) {
+                        enviarEgreso(datos + "&fechaConfirmada=" + encodeURIComponent(fecha));
+                    }, function () {
+                        liberarEnvio();
+                        $form.find("[name='fecha']").trigger("focus");
+                    })) {
                         return;
                     }
 

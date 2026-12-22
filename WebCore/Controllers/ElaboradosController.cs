@@ -56,7 +56,7 @@ namespace WebCore.Controllers
             _oUsuarioN = WebCore.Infrastructure.NegocioFactory.CrearUsuario(_empresa, _param);
         }
 
-        public IActionResult Index(int? idSucursal = null, string elaborado = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null)
+        public IActionResult Index(int? idSucursal = null, string elaborado = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null, bool recientes = false)
         {
             var user = _usuarioActual;
             DateTime fechaLimiteSinPermiso = DateTime.Today.AddDays(-_param.GetInt(Entidades.ParamKeys.DiasLimitFechaDesde, 0));
@@ -64,7 +64,19 @@ namespace WebCore.Controllers
             DateTime hasta = NormalizarFechaHasta(fechaHasta ?? DateTime.Today);
 
             int sucursalSeleccionada = idSucursal ?? (user.IdSucursal > 0 ? user.IdSucursal : 0);
-            DataTable dt = _oCorteN.buscarEmbutido(sucursalSeleccionada > 0 ? sucursalSeleccionada : -1, (elaborado ?? "").Trim(), desde, hasta) ?? new DataTable();
+
+            // "Últimos cargados": por orden de carga y sin mirar las fechas (Services/UltimosCargados.cs). Modificar un elaborado lo
+            // anula y carga otro, así que el modificado cuenta como recién cargado.
+            var repoRecientes = WebCore.Infrastructure.NegocioFactory.CrearRegistrosRecientes(_empresa);
+            WebCore.Services.UltimosCargados? ultimos = recientes && repoRecientes != null
+                ? WebCore.Services.UltimosCargados.Leer(repoRecientes, Contratos.TipoRegistroReciente.Elaborado, sucursalSeleccionada, user.Id)
+                : null;
+            ViewBag.TieneRecientes = repoRecientes != null;
+            ViewBag.UltimosCargados = ultimos;
+
+            DataTable dt = ultimos != null
+                ? ultimos.Ordenar(repoRecientes!.obtenerElaborados(ultimos.Ids, (elaborado ?? "").Trim()), "Id")
+                : _oCorteN.buscarEmbutido(sucursalSeleccionada > 0 ? sucursalSeleccionada : -1, (elaborado ?? "").Trim(), desde, hasta) ?? new DataTable();
 
             var model = new ElaboradoIndexVm
             {
@@ -75,6 +87,9 @@ namespace WebCore.Controllers
                 Items = MapElaborados(dt),
                 Tabs = BuildTabs("Index")
             };
+
+            // MapElaborados ordena por fecha: en "Últimos cargados" se vuelve al orden de carga.
+            if (ultimos != null) model.Items = ultimos.Ordenar(model.Items, x => x.Id);
 
             AplicarSecretoCantidadElaborados(model.Items);
 
@@ -1048,6 +1063,11 @@ namespace WebCore.Controllers
                         idCreadorPermiso = embutidoOriginal.CreadoPor.Id;
                 }
 
+                // Fecha a un mes o más de hoy: se pregunta antes de seguir (ver docs/DECISIONS.md, 2026-12-22).
+                object? avisoFecha = WebCore.Helpers.FechaSospechosaRespuesta.SiHaceFalta(model.FechaEmbutido, embutidoOriginal?.FechaEmbutido, model.FechaConfirmada, DateTime.Today);
+                if (avisoFecha != null)
+                    return Json(avisoFecha);
+
                 // Port de Web/Controllers/ElaboradosController.cs:724 (GuardarIngresoRapido).
                 DateTime fechaPermisoRapido = embutidoOriginal != null ? embutidoOriginal.FechaEmbutido : (model != null ? model.FechaEmbutido : DateTime.Today);
                 // Alta desde el POS autorizada por otro usuario (2026-11-18): vale solo para un registro nuevo.
@@ -1164,6 +1184,11 @@ namespace WebCore.Controllers
                     if (embutidoOriginal.CreadoPor != null)
                         idCreadorPermisoCarga = embutidoOriginal.CreadoPor.Id;
                 }
+
+                // Fecha a un mes o más de hoy: se pregunta antes de seguir (ver docs/DECISIONS.md, 2026-12-22).
+                object? avisoFecha = WebCore.Helpers.FechaSospechosaRespuesta.SiHaceFalta(model.FechaEmbutido, embutidoOriginal?.FechaEmbutido, model.FechaConfirmada, DateTime.Today);
+                if (avisoFecha != null)
+                    return Json(avisoFecha);
 
                 // Port de Web/Controllers/ElaboradosController.cs:830-832.
                 DateTime fechaPermisoCarga = embutidoOriginal != null ? embutidoOriginal.FechaEmbutido : (model != null ? model.FechaEmbutido : DateTime.Today);

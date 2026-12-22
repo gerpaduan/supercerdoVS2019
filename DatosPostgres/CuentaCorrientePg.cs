@@ -723,9 +723,7 @@ namespace DatosPostgres
             throw new NotImplementedException("TODO(claude): el SP 'eliminarPago' no existe en SQL Server (bug real preexistente, confirmado contra sys.procedures) -- solo alcanzable desde Presentacion/WinForms, fuera de alcance de esta migracion. Ver docs/DECISIONS.md, Etapa 5.");
         }
 
-        public DataTable obtenerPagos(string texto, DateTime fechaDesde, DateTime fechaHasta)
-        {
-            const string sql = @"
+        internal const string SqlPagos = @"
                 SELECT
                     p.id, p.fecha, p.idpersona AS ""idPersona"", p.idsucursal AS ""idSucursal"",
                     per.razonsocial AS ""razonSocial"", per.identificacion AS ""identificacion"", p.eliminado AS ""eliminado"",
@@ -741,7 +739,9 @@ namespace DatosPostgres
                   AND (per.razonsocial ILIKE @texto OR p.nrorecibo ILIKE @texto)
                 ORDER BY p.fecha DESC;";
 
-            return DbPg.DataTable(_connectionString, _idEmpresa, sql, p =>
+        public DataTable obtenerPagos(string texto, DateTime fechaDesde, DateTime fechaHasta)
+        {
+            return DbPg.DataTable(_connectionString, _idEmpresa, SqlPagos, p =>
             {
                 p.AddWithValue("fechaDesde", fechaDesde);
                 p.AddWithValue("fechaHasta", fechaHasta.AddDays(1));

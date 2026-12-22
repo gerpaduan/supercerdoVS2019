@@ -5,7 +5,7 @@ rol: usuario
 modulo: Caja
 orden: 1
 permiso: EgresoCaja.VerEgresosCaja (ver el listado y marcar atendido) / EgresoCaja.AddOrEditEgresoCaja (cargar). Desde el POS no pide el permiso de carga. Eliminar: solo administradores
-revisada: 2026-12-10
+revisada: 2026-12-22
 ---
 
 ## Para qué sirve
@@ -18,6 +18,17 @@ Registrar la **salida de dinero de la caja** (gastos, retiros, etc.) y consultar
 4. **Cargar en Lote** (interruptor a la izquierda de **Guardar egreso**, solo en un egreso nuevo): con el interruptor prendido, al guardar **no** se abre el comprobante ni se cierra la ventana; aparece un aviso corto («Egreso guardado») y vuelve el formulario vacío para el próximo, con la **fecha y hora del último egreso cargado** y el cursor en **Sucursal** (si el formulario la muestra) o, si no, en **Fecha**. Para terminar, cerrá la ventana. Los egresos cargados en lote se pueden imprimir después desde el listado. El interruptor vuelve a quedar apagado cada vez que abrís **Nuevo Egreso**. **PENDIENTE:** el recorrido completo no se probó todavía en el navegador.
 5. El formulario de nuevo egreso y el de **Calcular comisiones electrónicas** usan letra y campos compactos (mismo tamaño que el resto de las pantallas).
 6. **Calcular comisiones electrónicas** tiene dos filas de campos: **Sucursal, Desde, Hasta y Fecha del egreso**; y debajo **Tipo de egreso, % para todas, Aplicar y Recalcular**. Si tu usuario tiene sucursal fija, el campo Sucursal muestra el nombre sin desplegable. **PENDIENTE:** el aspecto en pantalla no se verificó todavía en el navegador.
+
+## Últimos cargados (desde 2026-12-22; solo bases Postgres)
+- **Por fecha** es el listado de siempre. **Últimos cargados** busca entre los últimos 500 egresos según **cuándo se cargaron**, del más nuevo al más viejo, tengan la fecha que tengan. Sirve para encontrar un egreso que guardaste con la fecha equivocada y no aparece en el período.
+- Si la fecha está a un mes o más del día en que se cargó, aparece la marca **Revisar fecha**.
+- **Desde** y **Hasta** no se usan (se ven apagados) y no hay **Total**. Los demás filtros buscan dentro de esos últimos.
+- Si tu permiso para ver egresos está limitado por días, acá ves igual los que **cargaste vos**.
+- No incluye los *Pago Electronico* ni los de cuenta corriente que genera cada venta.
+- El historial y **Marcar atendido** de un egreso con fecha vieja siguen pidiendo el permiso de siempre.
+
+## Aviso «Revisá la fecha» (desde 2026-12-22)
+Si al guardar la fecha está a **un mes o más** de hoy, para atrás o para adelante, aparece *«Pusiste 22/12/2025 y hoy es 22/12/2026. ¿Es correcto?»*. **Corregir fecha** (también Enter o Esc) vuelve al campo Fecha sin guardar; **Guardar igual** guarda con esa fecha. Al modificar un egreso solo avisa si cambiaste el día. Desde el POS o dentro de una caja no aparece: ahí la fecha tiene que caer en la caja abierta.
 
 ## Tipos de egreso
 Con **Tipos Egresos** se ve la lista y se crean tipos (**Nuevo**). **Editar** (o doble clic en la fila) abre el tipo **en solo lectura**: tocá **Modificar** para cambiarlo y después **Guardar cambios**. **Volver** regresa a la lista. Los tipos marcados **Sistema** no se editan ni se eliminan.

@@ -5,7 +5,7 @@ rol: usuario
 modulo: Stock
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-12-21
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Ver los **movimientos de stock** de un período (ingresos, egresos, cierres, pesajes y ajustes) por sucursal, con el total de kilos, y cargar uno nuevo.
@@ -14,6 +14,12 @@ Ver los **movimientos de stock** de un período (ingresos, egresos, cierres, pes
 - En la **computadora** todos los filtros van en **una sola fila**, con las fechas primero: **Desde**, **Hasta**, **Sucursal**, **Acción** y **Buscar**. Así queda más lugar para la lista.
 - **Desde / Hasta**: al cambiarlas aparece el aviso; tocá **Buscar** para recargar. En la computadora el aviso es el texto *Cambiaste las fechas: tocá Buscar para actualizar.* de la barra de abajo y el botón **Buscar** se pone **amarillo**; en el celular sigue siendo la alerta amarilla.
 - **Sucursal** y **Acción** (Todas, Ingreso, Egreso, Cierre, Pesaje, Ajuste): al cambiarlas, la pantalla se recarga sola.
+
+## Últimos cargados (desde 2026-12-22; solo bases Postgres)
+- **Por fecha** es el listado de siempre. **Últimos cargados** busca entre los últimos 500 registros de stock según **cuándo se cargaron**, del más nuevo al más viejo, tengan la fecha que tengan. Sirve para encontrar un registro que guardaste con la fecha equivocada y no aparece en el período.
+- Si la fecha está a un mes o más del día en que se cargó, aparece la marca **Revisar fecha**.
+- **Desde** y **Hasta** no se usan (se ven apagados) y no hay **Total Kg**. Los demás filtros buscan dentro de esos últimos.
+- Desplegar la fila muestra el detalle; para **abrir** un registro con fecha vieja hace falta el permiso de siempre.
 
 ## Botones
 - **Ingreso**, **Egreso**, **Cierre**, **Pesaje** y **Ajuste**: abren la carga de un movimiento de ese tipo (ver [Cargar o modificar un movimiento de stock](ayuda:pantalla/Stock.Editar)).

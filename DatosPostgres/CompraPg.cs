@@ -166,9 +166,7 @@ namespace DatosPostgres
         // -- con -1 la condicion nunca matcheaba y la pantalla de Compras quedaba siempre vacia,
         // sin importar el rango de fechas. StockController/ReportesController llaman este mismo
         // metodo con 0 como wildcard -- "<= 0" cubre a los dos convenios sin romper ninguno.
-        public DataTable obtenerCompras(int idSucursal, string tipoCompra, string texto, DateTime fechaDesde, DateTime fechaHasta, string conexionSucursal)
-        {
-            const string sql = @"
+        internal const string SqlCompras = @"
                 SELECT idcompra, idpesajeajustado, nroremito, fechacompra, idproveedor, razonsocial, tipocompra, idsucursal, sucursal,
                        cantkg, totals, cantmedias, estado, observaciones, creado, creadopor, actualizado, actualizadopor
                 FROM (
@@ -304,7 +302,9 @@ namespace DatosPostgres
                 ) AS obtenercompras
                 ORDER BY fechacompra DESC, idcompra DESC, creado DESC;";
 
-            return DbPg.DataTable(_connectionString, _idEmpresa, sql, p =>
+        public DataTable obtenerCompras(int idSucursal, string tipoCompra, string texto, DateTime fechaDesde, DateTime fechaHasta, string conexionSucursal)
+        {
+            return DbPg.DataTable(_connectionString, _idEmpresa, SqlCompras, p =>
             {
                 p.AddWithValue("texto", texto ?? "");
                 p.AddWithValue("fechaDesde", fechaDesde);

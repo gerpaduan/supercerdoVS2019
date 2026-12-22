@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-11-25
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Listado de los **elaborados registrados** (por sucursal y fechas) con el total de kilos, la cantidad de elaborados mostrados y un detalle desplegable de cada uno.
@@ -15,6 +15,13 @@ Listado de los **elaborados registrados** (por sucursal y fechas) con el total d
 - **Sucursal** y las fechas: al cambiarlas aparece el aviso; tocá **Buscar** para recargar. En la computadora el aviso es el texto *Cambiaste sucursal o fechas: tocá Buscar para actualizar.* de la barra de abajo y el botón **Buscar** se pone **amarillo**; en el celular sigue siendo la alerta amarilla.
 - **Nombre elaborado** filtra la lista mientras escribís (ver las tarjetas de totales).
 - En la computadora, debajo de los filtros hay una barra con **Total Kg**, **Mostrados** (la cantidad de elaborados), el aviso de anulados, el texto de estado (*Resultados actualizados.*) y **Ver detalles**. Si la ventana es angosta, el texto de estado inactivo se oculta.
+
+## Últimos cargados (desde 2026-12-22; solo bases Postgres)
+- **Por fecha** es el listado de siempre. **Últimos cargados** busca entre los últimos 500 elaborados según **cuándo se cargaron**, del más nuevo al más viejo, tengan la fecha que tengan. Sirve para encontrar un elaborado que guardaste con la fecha equivocada y no aparece en el período.
+- Si la fecha está a un mes o más del día en que se cargó, aparece la marca **Revisar fecha**.
+- **Desde** y **Hasta** no se usan (se ven apagados) y no hay totales. Los demás filtros buscan dentro de esos últimos.
+- Desplegar la fila muestra el detalle; para **abrir** un registro con fecha vieja hace falta el permiso de siempre.
+- Al modificar un elaborado se anula el anterior y se carga uno nuevo: por eso uno viejo que se modificó hoy aparece arriba, y puede llevar la marca aunque su fecha esté bien.
 
 ## Tarjetas de totales
 - **Total Kg**: suma de la cantidad de los elaborados visibles en la tabla, **sin contar los anulados** (las filas que tienen algo en *Estado*).

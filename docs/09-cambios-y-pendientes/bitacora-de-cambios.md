@@ -1,5 +1,13 @@
 # Bitacora de cambios
 
+## 2026-12-22 - «Últimos cargados» y aviso de fecha en los demás módulos
+
+- **Cambio:** Stock, Movimientos, Elaborados, Pagos, Egresos y Ventas suman la vista «Últimos cargados»; todos menos Ventas avisan al guardar si la fecha está a un mes o más de hoy. Detalle: `docs/DECISIONS.md` (2026-12-22 g).
+- **Permisos:** en Pagos, Egresos y Ventas, quien ve con límite de días ahora ve también lo que cargó él.
+- **Sin cambios de base ni de configuración.** Probado en el navegador con login, con un registro de prueba en cinco módulos (ya borrados); ahí se corrigió el orden de «Últimos cargados» en Movimientos y Elaborados.
+
+---
+
 ## 2026-12-22 - Reportes: «Agregar periodo» no se pisa con el período principal
 
 - **Cambio:** `Scripts/app/reportes-periodos.js` (nuevo), `reportes.js`, `Views/Reportes/Index.cshtml` y test. Detalle: `docs/DECISIONS.md` (2026-12-22 f).

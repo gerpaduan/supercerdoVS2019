@@ -574,6 +574,8 @@
                    estado que el encabezado (compras.js, state.sortKey / state.sortDirection; arranca en "ultimos primero"). *@
                 <div class="d-flex d-md-none align-items-center mb-2 compra-lineas-toolbar">
                     <span class="font-weight-bold">Productos</span>
+                    <button type="button" class="btn btn-outline-primary lectura-voz-abrir ml-2" data-action="leer-lineas" data-edit-readonly-ignore="true"
+                            data-sin-foco tabindex="-1" title="Leer en voz alta los productos cargados"><i class="fas fa-volume-up mr-1" aria-hidden="true"></i>Leer</button>
                     <select id="ordenLineasCompra" class="form-control form-control-sm compra-orden-celular"
                             data-edit-readonly-ignore="true" aria-label="Ordenar las líneas">
                         <option value="desc">Últimos primero</option>
@@ -584,6 +586,8 @@
                    las clases de cada celda las pone renderLineas() en compras.js, que reemplaza las filas de Razor al iniciar.
                    En desktop: un renglon por item, P. venta y Margen despues del Total con marca propia, numeros en formato
                    argentino (compras-editar.css, "Compras/Editar: 13 items" en docs/DECISIONS.md). *@
+                @* Controles de la lectura en voz alta: los arma lectura-voz.js y se muestran solo mientras lee. *@
+                <div id="barraLecturaCompra" class="lectura-voz-barra" hidden></div>
                 <div class="table-responsive mb-3 compra-tabla-wrap">
                     <table class="table table-hover table-sm tabla-cards tabla-cards-lista tabla-cards-lista-edicion tabla-items" id="tablaLineasCompra">
                         <thead class="thead-light">
@@ -595,6 +599,8 @@
                                     <a href="#" class="js-orden-link" data-sort-key="detalle">Detalle</a>
                                     <span aria-hidden="true">·</span>
                                     <a href="#" class="js-orden-link" data-sort-key="codigo">Código</a>
+                                    <button type="button" class="btn btn-outline-primary lectura-voz-abrir ml-2" data-action="leer-lineas" data-edit-readonly-ignore="true"
+                                            data-sin-foco tabindex="-1" title="Leer en voz alta los productos cargados"><i class="fas fa-volume-up mr-1" aria-hidden="true"></i>Leer</button>
                                 </th>
                                 <th class="text-right" data-sort-key="cantidad">Cantidad</th>
                                 <th class="text-right">Precio</th>
@@ -749,6 +755,7 @@
 
 @* asp-append-version (antes "?v=1" fijo): sin esto el celular seguia con el CSS viejo en cache (2026-10-27). *@
 <link rel="stylesheet" href="@Url.Content("~/Content/css/compras-editar.css")" asp-append-version="true" />
+<link rel="stylesheet" href="@Url.Content("~/Content/css/lectura-voz.css")" asp-append-version="true" />
 @* En el POS (DesdePos) no hay _Layout, que es quien carga tabla-cards.css: sin esta hoja los textos de apoyo de la lista de lineas
    (".cc-solo-card", pensados para celular) se ven tambien en desktop (2026-10-28). *@
 @if (Model.DesdePos)
@@ -807,6 +814,7 @@
         <script src="@Url.Content("~/Scripts/app/borrador-generico.js")" asp-append-version="true"></script>
         <script src="@Url.Content("~/Scripts/app/orden-tabla.js")" asp-append-version="true"></script>
         <script src="@Url.Content("~/Scripts/app/sin-foco-botones.js")" asp-append-version="true"></script>
+        <script src="@Url.Content("~/Scripts/app/lectura-voz.js")" asp-append-version="true"></script>
         <script src="@Url.Content("~/Scripts/app/compras.js")" asp-append-version="true"></script>
         <script src="@Url.Content("~/Scripts/app/busqueda-feedback.js")" asp-append-version="true"></script>
         <script src="@Url.Content("~/Content/vendor/html2canvas/html2canvas.min.js")"></script>
@@ -888,6 +896,7 @@
             <script src="@Url.Content("~/Scripts/app/borrador-generico.js")" asp-append-version="true"></script>
             <script src="@Url.Content("~/Scripts/app/orden-tabla.js")" asp-append-version="true"></script>
             <script src="@Url.Content("~/Scripts/app/sin-foco-botones.js")" asp-append-version="true"></script>
+            <script src="@Url.Content("~/Scripts/app/lectura-voz.js")" asp-append-version="true"></script>
             @* Sin permiso para la fecha: autoriza otro usuario sin salir de la compra (2026-12-12). *@
             <script src="@Url.Content("~/Scripts/app/seleccion-usuario.js")" asp-append-version="true"></script>
             @Html.Partial("~/Views/Shared/_AutorizacionRegistro.cshtml")

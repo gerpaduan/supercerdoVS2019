@@ -344,11 +344,9 @@ namespace DatosPostgres
             return lista.Count > 0 ? lista[0] : null;
         }
 
-        public List<Venta> getAllVentas(DateTime fechaDesde, DateTime fechaHasta, string texto, int? idVendedor, int? idCliente, int? idSucursal, bool soloAnulados, bool cargarLineas)
-        {
-            // LATERAL (2026-12-21): suma solo las lineas de las ventas del filtro. Con un GROUP BY de toda lineaventa, mostrar
-            // un dia sumaba la historia completa (1 millon de lineas, mas de 1 s) -- ver docs/DECISIONS.md.
-            const string sql = @"
+        // LATERAL (2026-12-21): suma solo las lineas de las ventas del filtro. Con un GROUP BY de toda lineaventa, mostrar
+        // un dia sumaba la historia completa (1 millon de lineas, mas de 1 s) -- ver docs/DECISIONS.md.
+        internal const string SqlVentas = @"
                 SELECT
                     v.*,
                     COALESCE(lv.totalimportecalculado, 0) AS totalimportecalculado,
@@ -382,9 +380,11 @@ namespace DatosPostgres
                       )
                 ORDER BY v.fechaventa DESC;";
 
+        public List<Venta> getAllVentas(DateTime fechaDesde, DateTime fechaHasta, string texto, int? idVendedor, int? idCliente, int? idSucursal, bool soloAnulados, bool cargarLineas)
+        {
             // Las cabeceras se leen siempre sin lineas: si se piden, se traen despues por lotes
             // (CargarLineasEnLote) y no con una consulta por venta.
-            var ventas = DbPg.Reader(_connectionString, _idEmpresa, sql, dr => MapVenta(dr, false), p =>
+            var ventas = DbPg.Reader(_connectionString, _idEmpresa, SqlVentas, dr => MapVenta(dr, false), p =>
             {
                 p.AddWithValue("fechaDesde", fechaDesde);
                 p.AddWithValue("fechaHastaMas1", fechaHasta.AddDays(1));
@@ -403,6 +403,19 @@ namespace DatosPostgres
         }
 
         public void cargarLineas(List<Venta> ventas) => CargarLineasEnLote(ventas);
+
+        // Para RegistrosRecientesPg: la consulta de getAllVentas (sqlPorIds) sobre un conjunto de ventas, sin lineas.
+        internal List<Venta> obtenerVentasPorIds(string sqlPorIds, int[] ids) =>
+            DbPg.Reader(_connectionString, _idEmpresa, sqlPorIds, dr => MapVenta(dr, false), p =>
+            {
+                p.AddWithValue("ids", ids);
+                p.AddWithValue("texto", "");
+                p.AddWithValue("textoLike", "%%");
+                p.AddWithValue("idVendedor", -1);
+                p.AddWithValue("idCliente", -1);
+                p.AddWithValue("idSucursal", -1);
+                p.AddWithValue("soloAnulados", false);
+            });
 
         // Cuantas ventas entran en cada consulta de lineas de getAllVentas. Partir el rango acota
         // lo que tarda cada comando (Npgsql corta a los 30 s por defecto) en rangos de varios anios.

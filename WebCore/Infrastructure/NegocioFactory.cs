@@ -471,6 +471,19 @@ namespace WebCore.Infrastructure
             return new DatosPostgres.ExpendioClientePg(PgConnString, empresa.IdEmpresa);
         }
 
+        // "Últimos cargados" de Stock, Movimientos, Elaborados, Pagos, Egresos y Ventas (2026-12-22, ver docs/DECISIONS.md).
+        // Solo Postgres: en SQL Server devuelve null y la pantalla no ofrece el botón.
+        public static Contratos.IRegistrosRecientesRepository? CrearRegistrosRecientes(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) return null;
+
+            var sucursalRepo = new DatosPostgres.SucursalPg(PgConnString, empresa.IdEmpresa);
+            var personaRepo = new DatosPostgres.PersonaPg(PgConnString, empresa.IdEmpresa);
+            var corteRepo = new DatosPostgres.CortePg(PgConnString, empresa.IdEmpresa, personaRepo);
+            return new DatosPostgres.RegistrosRecientesPg(PgConnString, empresa.IdEmpresa,
+                new DatosPostgres.VentaPg(PgConnString, empresa.IdEmpresa, personaRepo, sucursalRepo, corteRepo));
+        }
+
         // Conteo previo de un listado de ventas, para avisar antes de una busqueda pesada (2026-11-26, ver
         // docs/DECISIONS.md). Solo Postgres: en SQL Server devuelve null y simplemente no se avisa.
         public static Contratos.IConteoVentasRepository CrearConteoVentasRepository(IEmpresaContext empresa)

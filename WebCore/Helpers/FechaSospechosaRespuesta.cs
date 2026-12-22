@@ -10,6 +10,8 @@ namespace WebCore.Helpers
         // fechaConfirmada: la que el usuario ya acepto; solo vale para esa misma fecha.
         public static object? SiHaceFalta(DateTime fecha, DateTime? fechaAnterior, DateTime? fechaConfirmada, DateTime hoy)
         {
+            // Sin fecha legible: lo rechaza la validación del formulario.
+            if (fecha == default) return null;
             if (fechaAnterior?.Date == fecha.Date || fechaConfirmada?.Date == fecha.Date) return null;
             if (!Negocio.FechaSospechosa.Es(fecha, hoy)) return null;
 

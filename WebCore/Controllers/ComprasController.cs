@@ -265,11 +265,11 @@ namespace WebCore.Controllers
             return Convert.ToString(row[columna]) ?? "";
         }
 
-        // Filas de "Últimos cargados": lo que el permiso deja ver más lo que cargó el propio operador (ver Services/ComprasRecientes.cs).
+        // Filas de "Últimos cargados": lo que el permiso deja ver más lo que cargó el propio operador (ver Services/RegistrosRecientes.cs).
         private DataTable ObtenerRecientes(int idSucursal, string tipoCompra, string texto, Entidades.Usuario operador)
         {
-            DataTable Leer(int idCreador) => _oCompraN.obtenerUltimasCargadas(idSucursal, tipoCompra, texto, idCreador, WebCore.Services.ComprasRecientes.Maximo);
-            return WebCore.Services.ComprasRecientes.Visibles(Leer(0), () => Leer(operador.Id),
+            DataTable Leer(int idCreador) => _oCompraN.obtenerUltimasCargadas(idSucursal, tipoCompra, texto, idCreador, WebCore.Services.RegistrosRecientes.Maximo);
+            return WebCore.Services.RegistrosRecientes.Visibles(Leer(0), () => Leer(operador.Id),
                 fecha => _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Compra.VerCompras, fecha, -1), operador.Id);
         }
 
