@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 2
 permiso: Compra.NuevaCompra (alta) y Compra.ModificarCompra (modificar y eliminar); a los usuarios de producción les pide elegir el operador de Compras antes de entrar
-revisada: 2026-12-12
+revisada: 2026-12-21
 alias: Compras.NuevaCompra, Compras.ModificarCompra
 ---
 ## Para qué sirve
@@ -106,6 +106,9 @@ La **Nueva compra** del POS (**F5**) y **Modificar compra** se abren en su propi
 El botón de la cámara exige **dos lecturas iguales seguidas** y ahora acepta también **UPC-A** (12 dígitos: un EAN-13 que empieza con 0; antes decía «Código inválido»). La cámara queda abierta para el siguiente producto y tras cada lectura hay una pausa de 2 s. El recuadro es más alto (120 px) y muestra el **centro** de la imagen, que es lo que se lee. Detalle y consejos: concepto «Leer códigos de barra con la cámara del celular» (`conceptos/lectura-codigo-barra-camara.md`).
 
 - **Aviso «Salir sin guardar» (desde 2026-11-20):** el foco arranca en «No, quedarme» con borde marcado; Enter solo activa el botón con foco y las flechas pasan a «Sí, salir». Ver [aviso «Salir sin guardar»](ayuda:concepto/aviso-salir-sin-guardar).
+
+## Aviso «Revisá la fecha» (desde 2026-12-21)
+Si al guardar la fecha está a **un mes o más** de hoy, para atrás o para adelante, aparece *«Pusiste 21/12/2025 y hoy es 21/12/2026. ¿Es correcto?»*. **Corregir fecha** (también Enter o Esc) vuelve al campo Fecha sin guardar; **Guardar igual** la guarda con esa fecha. Al modificar una compra solo avisa si cambiaste el día.
 
 ## Si no tenés permiso para la fecha (desde 2026-12-12)
 En la pantalla completa, al **Guardar** sin permiso para la fecha se abre *«Autorizar con otro usuario»* sin perder lo cargado (el operador de Compras ya se identificó con su clave). Una compra guardada que no podés modificar pero sí consultar se abre en modo ver y el botón **Modificar** pide la autorización. No cubre la compra dentro del POS ni desde la cuenta corriente del proveedor. Ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario).

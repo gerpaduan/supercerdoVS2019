@@ -159,6 +159,14 @@ namespace WebCore.Models
         public decimal TotalUnidades { get; set; }
         public List<CabeceraDetalleCampoVm> Campos { get; set; }
         public List<MovimientoLineaDetalleItemVm> Lineas { get; set; }
+
+        // Copia con esa unica linea, para "Ver solo lineas" (Services/LineasListado.cs).
+        public MovimientoLineasGrupoVm ConUnaLinea(MovimientoLineaDetalleItemVm linea)
+        {
+            var copia = (MovimientoLineasGrupoVm)MemberwiseClone();
+            copia.Lineas = new List<MovimientoLineaDetalleItemVm> { linea };
+            return copia;
+        }
     }
 
     public class MovimientoLineaDetalleItemVm

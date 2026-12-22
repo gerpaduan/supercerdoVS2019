@@ -245,38 +245,43 @@ namespace Negocio
             Entidades.Compra oCompra = new Entidades.Compra();
             DataTable dtCompra = this.findById(idCompra);
             foreach (DataRow row in dtCompra.Rows)
-            {
-                oCompra.IdCompra = Convert.ToInt32(row["idCompra"].ToString());
-                oCompra.NroRemito = row["nroRemito"].ToString();
-                oCompra.FechaCompra = Convert.ToDateTime(row["fechaCompra"].ToString());
-                
-                oCompra.Proveedor = oPersonaN.findById(Convert.ToInt32(row["idProveedor"].ToString()));
-                oCompra.TipoCompra = row["tipoCompra"].ToString();
-                oCompra.CantMedias = row["cantMedias"].Equals(DBNull.Value) ? null : (int?)(row["cantMedias"]);
-                oCompra.KgsMedias = row["kgsMedias"].Equals(DBNull.Value) ? null : (float?) Convert.ToSingle(row["kgsMedias"]);
-                oCompra.IdPesajeAjustado = row.Table.Columns.Contains("idPesajeAjustado") && !row["idPesajeAjustado"].Equals(DBNull.Value)
-                    ? (int?)Convert.ToInt32(row["idPesajeAjustado"])
-                    : null;
-                oCompra.EnCtaCte = Convert.ToBoolean(row["enCtaCte"]);
-                //agrego sucursal
-                
-                oCompra.Sucursal = oSucN.findById(Convert.ToInt32(row["idSucursal"].ToString()));
-                oCompra.Estado = row["estado"].ToString();
-                oCompra.Observaciones = row["observaciones"].ToString();
-                // Titular propio y estado de factura (2026-11-09, solo Postgres: en SQL Server las columnas no existen).
-                oCompra.IdTitular = row.Table.Columns.Contains("idTitular") && !row["idTitular"].Equals(DBNull.Value)
-                    ? (int?)Convert.ToInt32(row["idTitular"])
-                    : null;
-                oCompra.EstadoFactura = row.Table.Columns.Contains("estadoFactura") && !row["estadoFactura"].Equals(DBNull.Value)
-                    ? row["estadoFactura"].ToString()
-                    : null;
-                oCompra.Creado = row["creado"].Equals(null) ? (DateTime?)null : (DateTime?)Convert.ToDateTime(row["creado"].ToString());
-                oCompra.Actualizado = row["actualizado"].Equals(DBNull.Value) ? null : (DateTime?)(row["actualizado"]);
-                
-                oCompra.CreadoPor = row["creadoPor"].Equals(DBNull.Value) ? null : oUsuarioN.getUserById(Convert.ToInt32(row["creadoPor"].ToString()));
-                oCompra.ActualizadoPor = row["actualizadoPor"].Equals(DBNull.Value) ? null : oUsuarioN.getUserById(Convert.ToInt32(row["actualizadoPor"].ToString()));
-            }
+                CompletarCompra(oCompra, row, oPersonaN.findById, oSucN.findById);
             return oCompra;
+        }
+
+        // Pasa una fila de Compras a la entidad. El proveedor y la sucursal se piden a las funciones recibidas: la carga de una
+        // sola compra va directo a la base; la de muchas (cargarComprasConLineas) recuerda los ya leidos.
+        private void CompletarCompra(Entidades.Compra oCompra, DataRow row, Func<int, Entidades.Persona> buscarPersona, Func<int, Entidades.Sucursal> buscarSucursal)
+        {
+            oCompra.IdCompra = Convert.ToInt32(row["idCompra"].ToString());
+            oCompra.NroRemito = row["nroRemito"].ToString();
+            oCompra.FechaCompra = Convert.ToDateTime(row["fechaCompra"].ToString());
+            
+            oCompra.Proveedor = buscarPersona(Convert.ToInt32(row["idProveedor"].ToString()));
+            oCompra.TipoCompra = row["tipoCompra"].ToString();
+            oCompra.CantMedias = row["cantMedias"].Equals(DBNull.Value) ? null : (int?)(row["cantMedias"]);
+            oCompra.KgsMedias = row["kgsMedias"].Equals(DBNull.Value) ? null : (float?) Convert.ToSingle(row["kgsMedias"]);
+            oCompra.IdPesajeAjustado = row.Table.Columns.Contains("idPesajeAjustado") && !row["idPesajeAjustado"].Equals(DBNull.Value)
+                ? (int?)Convert.ToInt32(row["idPesajeAjustado"])
+                : null;
+            oCompra.EnCtaCte = Convert.ToBoolean(row["enCtaCte"]);
+            //agrego sucursal
+            
+            oCompra.Sucursal = buscarSucursal(Convert.ToInt32(row["idSucursal"].ToString()));
+            oCompra.Estado = row["estado"].ToString();
+            oCompra.Observaciones = row["observaciones"].ToString();
+            // Titular propio y estado de factura (2026-11-09, solo Postgres: en SQL Server las columnas no existen).
+            oCompra.IdTitular = row.Table.Columns.Contains("idTitular") && !row["idTitular"].Equals(DBNull.Value)
+                ? (int?)Convert.ToInt32(row["idTitular"])
+                : null;
+            oCompra.EstadoFactura = row.Table.Columns.Contains("estadoFactura") && !row["estadoFactura"].Equals(DBNull.Value)
+                ? row["estadoFactura"].ToString()
+                : null;
+            oCompra.Creado = row["creado"].Equals(null) ? (DateTime?)null : (DateTime?)Convert.ToDateTime(row["creado"].ToString());
+            oCompra.Actualizado = row["actualizado"].Equals(DBNull.Value) ? null : (DateTime?)(row["actualizado"]);
+            
+            oCompra.CreadoPor = row["creadoPor"].Equals(DBNull.Value) ? null : oUsuarioN.getUserById(Convert.ToInt32(row["creadoPor"].ToString()));
+            oCompra.ActualizadoPor = row["actualizadoPor"].Equals(DBNull.Value) ? null : oUsuarioN.getUserById(Convert.ToInt32(row["actualizadoPor"].ToString()));
         }
 
         public void modificarCompra(Entidades.Compra oCompraE)
@@ -349,6 +354,16 @@ namespace Negocio
             return oCompraD.obtenerCompras(idSucursal,tipoCompra, texto,fechaDesde,fechaHasta, conexionSucursal);
         }
 
+        // "Últimos cargados": solo con Postgres (ver Contratos/ICompraRecientesRepository.cs). Donde no está, no se ofrece el botón.
+        public bool TieneUltimasCargadas { get { return oCompraD is Contratos.ICompraRecientesRepository; } }
+
+        public DataTable obtenerUltimasCargadas(int idSucursal, string tipoCompra, string texto, int idCreador, int cantidad)
+        {
+            var recientes = oCompraD as Contratos.ICompraRecientesRepository;
+            if (recientes == null) throw new NotSupportedException("Las últimas compras cargadas solo están disponibles con Postgres.");
+            return recientes.obtenerUltimasCargadas(idSucursal, tipoCompra, texto, idCreador, cantidad);
+        }
+
         public DataTable getLineasCompras(int idSucursal, string tipoCompra, string texto, string codigo, string corte, DateTime fechaDesde, DateTime fechaHasta, string conexionSucursal)
         {
             return oCompraD.getLineasCompras(idSucursal, tipoCompra, texto, codigo, corte, fechaDesde, fechaHasta, conexionSucursal);
@@ -370,58 +385,140 @@ namespace Negocio
                 List<Entidades.Usuario> listaUsuario = oUsuarioN.listaUsuario();
 
                 
-                DataTable dtCortes = oCorteN.obtenerCortes();
-                Entidades.Corte oCorte;
-
+                Dictionary<int, DataRow> productos = IndexarProductos(oCorteN.obtenerCortes());
                 Entidades.Compra oCompra = findById_convertToCompra(idCompra);
-                Entidades.CortePorCompra corte;
                 foreach (DataRow row in dtCortesPorCompra.Rows)
+                    listCortesPorCompra.Add(ConvertirCortePorCompra(row, oCompra, listaUsuario, productos));
+            }
+
+            return listCortesPorCompra;
+        }
+
+        // Productos por idCorte; si un id viniera repetido vale el primero.
+        private static Dictionary<int, DataRow> IndexarProductos(DataTable dtCortes)
+        {
+            var productos = new Dictionary<int, DataRow>();
+            foreach (DataRow row in dtCortes.Rows)
+            {
+                int idCorte = Convert.ToInt32(row["idCorte"]);
+                if (!productos.ContainsKey(idCorte)) productos[idCorte] = row;
+            }
+            return productos;
+        }
+
+        // Pasa una fila de CortePorCompra a la entidad, con su compra, su usuario y su producto ya leidos.
+        private static Entidades.CortePorCompra ConvertirCortePorCompra(DataRow row, Entidades.Compra oCompra, List<Entidades.Usuario> listaUsuario, Dictionary<int, DataRow> productos)
+        {
+            var corte = new Entidades.CortePorCompra();
+
+            corte.Compra = oCompra;
+
+            corte.IdCortePorCompra = row["idCortePorCompra"] != null ? Convert.ToInt32(row["idCortePorCompra"].ToString()) : 0;
+            corte.precioKgs = float.Parse(row["precioKg"].ToString());
+            corte.CantKgs = float.Parse(row["cantKg"].ToString());
+            corte.Balanza = row["balanza"] != DBNull.Value ? Convert.ToBoolean(row["balanza"]) : false;
+            corte.NoContado = row.Table.Columns.Contains("noContado") && row["noContado"] != DBNull.Value && Convert.ToBoolean(row["noContado"]);
+            corte.TaraKg = row.Table.Columns.Contains("taraKg") && row["taraKg"] != DBNull.Value ? Convert.ToDecimal(row["taraKg"]) : (decimal?)null;
+            corte.Creado = row["creado"] != DBNull.Value ? (DateTime?)(row["creado"]) : oCompra.Creado;
+            int idUser = row["creadoPor"] != null ? Convert.ToInt32(row["creadoPor"].ToString()) : 0;
+            foreach (Entidades.Usuario  user in listaUsuario)
+            {
+                if (user.Id.Equals(idUser))
                 {
-                    corte = new Entidades.CortePorCompra();
-
-                    corte.Compra = oCompra;
-
-                    corte.IdCortePorCompra = row["idCortePorCompra"] != null ? Convert.ToInt32(row["idCortePorCompra"].ToString()) : 0;
-                    corte.precioKgs = float.Parse(row["precioKg"].ToString());
-                    corte.CantKgs = float.Parse(row["cantKg"].ToString());
-                    corte.Balanza = row["balanza"] != DBNull.Value ? Convert.ToBoolean(row["balanza"]) : false;
-                    corte.NoContado = row.Table.Columns.Contains("noContado") && row["noContado"] != DBNull.Value && Convert.ToBoolean(row["noContado"]);
-                    corte.TaraKg = row.Table.Columns.Contains("taraKg") && row["taraKg"] != DBNull.Value ? Convert.ToDecimal(row["taraKg"]) : (decimal?)null;
-                    corte.Creado = row["creado"] != DBNull.Value ? (DateTime?)(row["creado"]) : oCompra.Creado;
-                    int idUser = row["creadoPor"] != null ? Convert.ToInt32(row["creadoPor"].ToString()) : 0;
-                    foreach (Entidades.Usuario  user in listaUsuario)
-                    {
-                        if (user.Id.Equals(idUser))
-                        {
-                            corte.CreadoPor = user;
-                            break;
-                        }
-                    }
-
-                    oCorte = new Entidades.Corte();
-
-                    foreach (DataRow rowCorte in dtCortes.Rows)
-                    {
-                        if (row["idCorte"].Equals(rowCorte["idCorte"]))
-                        {
-                            oCorte.idCorte = Convert.ToInt32(rowCorte["idCorte"]);
-                            oCorte.codigo = Convert.ToInt64(rowCorte["codigo"]);
-                            oCorte.corte = rowCorte["corte"].ToString();
-                            oCorte.precioKg = float.Parse(rowCorte["precioKg"].ToString());
-                            break;
-                        }
-                    }
-                    corte.Corte = oCorte;
-                    oCorte = null;
-                    Entidades.Sucursal oSuc = new Entidades.Sucursal();
-                    oSuc.idSucursal = Convert.ToInt32(row["idSucursal"]);
-                    corte.Sucursal = oSuc;
-
-                    listCortesPorCompra.Add(corte);
+                    corte.CreadoPor = user;
+                    break;
                 }
             }
-            
-            return listCortesPorCompra;
+
+            var oCorte = new Entidades.Corte();
+            DataRow rowCorte;
+            if (productos.TryGetValue(Convert.ToInt32(row["idCorte"]), out rowCorte))
+            {
+                oCorte.idCorte = Convert.ToInt32(rowCorte["idCorte"]);
+                oCorte.codigo = Convert.ToInt64(rowCorte["codigo"]);
+                oCorte.corte = rowCorte["corte"].ToString();
+                oCorte.precioKg = float.Parse(rowCorte["precioKg"].ToString());
+            }
+            corte.Corte = oCorte;
+            Entidades.Sucursal oSuc = new Entidades.Sucursal();
+            oSuc.idSucursal = Convert.ToInt32(row["idSucursal"]);
+            corte.Sucursal = oSuc;
+
+            return corte;
+        }
+
+        // Compras (u operaciones de stock) con todas sus lineas, por id; las que no existen no estan. Para listados: mismos datos
+        // que findById_convertToCompra + convertCortesPorCompraToList + obtenerMediasPorCompra por cada una, pero proveedores,
+        // sucursales, usuarios y productos se leen una vez. En Postgres cabeceras y lineas van en una consulta cada una; en SQL
+        // Server, que lee con SP, siguen de a una compra (ver Contratos/ILecturaPorLotes.cs y docs/DECISIONS.md, 2026-12-21).
+        public Dictionary<int, CompraConLineas> cargarComprasConLineas(IEnumerable<int> idsCompra)
+        {
+            var resultado = new Dictionary<int, CompraConLineas>();
+            int[] ids = (idsCompra ?? Enumerable.Empty<int>()).Where(id => id > 0).Distinct().ToArray();
+            if (ids.Length == 0) return resultado;
+
+            var personas = new Dictionary<int, Entidades.Persona>();
+            var sucursales = new Dictionary<int, Entidades.Sucursal>();
+            var lotes = oCompraD as Contratos.ICompraLotesRepository;
+
+            // Cabeceras.
+            IEnumerable<DataTable> cabeceras = lotes != null ? new[] { lotes.findByIds(ids) } : ids.Select(id => oCompraD.findById(id));
+            foreach (DataTable tabla in cabeceras)
+            {
+                foreach (DataRow row in tabla.Rows)
+                {
+                    var oCompra = new Entidades.Compra();
+                    CompletarCompra(oCompra, row, id => LeerUnaVez(personas, id, oPersonaN.findById), id => LeerUnaVez(sucursales, id, oSucN.findById));
+                    resultado[oCompra.IdCompra] = new CompraConLineas { Compra = oCompra };
+                }
+            }
+            if (resultado.Count == 0) return resultado;
+
+            List<Entidades.Usuario> listaUsuario = oUsuarioN.listaUsuario();
+            Dictionary<int, DataRow> productos = IndexarProductos(oCorteN.obtenerCortes());
+
+            // Lineas.
+            if (lotes != null)
+            {
+                foreach (DataRow row in lotes.obtenerCortesPorCompras(ids).Rows)
+                    AgregarCorte(resultado, Convert.ToInt32(row["idCompra"]), row, listaUsuario, productos);
+                foreach (DataRow row in lotes.obtenerMediasPorCompras(ids).Rows)
+                    AgregarMedia(resultado, Convert.ToInt32(row["idCompra"]), row);
+                return resultado;
+            }
+
+            foreach (int id in resultado.Keys.ToList())
+            {
+                foreach (DataRow row in oCompraD.obtenerCortesPorCompra(id).Rows)
+                    AgregarCorte(resultado, id, row, listaUsuario, productos);
+                foreach (DataRow row in oCompraD.obtenerMediasPorCompra(id).Rows)
+                    AgregarMedia(resultado, id, row);
+            }
+            return resultado;
+        }
+
+        // Una compra borrada entre la consulta de cabeceras y la de lineas no esta en el resultado: sus lineas se ignoran.
+        private static void AgregarCorte(Dictionary<int, CompraConLineas> compras, int idCompra, DataRow row, List<Entidades.Usuario> listaUsuario, Dictionary<int, DataRow> productos)
+        {
+            CompraConLineas compra;
+            if (compras.TryGetValue(idCompra, out compra))
+                compra.Cortes.Add(ConvertirCortePorCompra(row, compra.Compra, listaUsuario, productos));
+        }
+
+        private static void AgregarMedia(Dictionary<int, CompraConLineas> compras, int idCompra, DataRow row)
+        {
+            CompraConLineas compra;
+            if (compras.TryGetValue(idCompra, out compra))
+                compra.Medias.Add(row);
+        }
+
+        // Devuelve el valor ya leido para ese id o lo busca y lo recuerda (tambien si no existe).
+        private static T LeerUnaVez<T>(Dictionary<int, T> leidos, int id, Func<int, T> buscar)
+        {
+            T valor;
+            if (!leidos.TryGetValue(id, out valor))
+                leidos[id] = valor = buscar(id);
+            return valor;
         }
 
         public DataTable obtenerMediasPorCompra(int idCompra)

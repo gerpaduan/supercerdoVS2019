@@ -1,0 +1,67 @@
+@model WebCore.Models.CompraLineasIndexVm
+@* Tarjetas de Compras/Lineas: las usan la pagina y los pedidos de "Mostrar más" (Services/LineasListado.cs). En "Ver solo líneas" vienen
+   de a una linea y ocultas: lineas-agrupadas.js arma con ellas las filas de la tabla. *@
+<div class="js-vista-agrupada" data-tramo-filas>
+@if (Model.Compras != null)
+{
+    foreach (var compra in Model.Compras)
+    {
+        var proveedor = compra.Campos.FirstOrDefault(x => x.Etiqueta == "Proveedor");
+        var tipoCompra = compra.Campos.FirstOrDefault(x => x.Etiqueta == "Tipo de compra");
+        <div class="card shadow-sm mb-3 linea-registro-card js-registro-card"
+             data-proveedor="@(proveedor != null ? proveedor.Valor : "")"
+             data-id-proveedor="@compra.IdProveedor"
+             data-tipoCompra="@(tipoCompra != null ? tipoCompra.Valor : "")"
+             data-fecha="@compra.FechaCompra.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)"
+             data-creado="@(compra.Creado.HasValue ? compra.Creado.Value.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) : "")"
+             data-creado-texto="@(compra.Creado.HasValue ? compra.Creado.Value.ToString("dd/MM/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) : "-")">
+            <div class="card-header bg-white">
+                <div class="d-flex justify-content-between align-items-start flex-wrap">
+                    <div>
+                        <div class="linea-resumen-principal">@compra.ResumenCompacto</div>
+                        <div class="linea-resumen-secundario">@compra.ResumenSecundario</div>
+                    </div>
+                    <div class="linea-resumen-tools mt-2 mt-md-0">
+                        <span class="badge badge-success badge-pill px-3 py-2">@compra.TotalTexto</span>
+                        <a class="btn btn-sm btn-outline-primary" href="@compra.EditUrl">Ver registro</a>
+                    </div>
+                </div>
+                <div class="row mt-3 linea-registro-extra d-none">
+                    @foreach (var campo in compra.Campos)
+                    {
+                        <div class="col-12 col-md-4 mb-2">
+                            <div class="small text-muted text-uppercase">@campo.Etiqueta</div>
+                            <div>@campo.Valor</div>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="table-responsive js-sync-scroll-body">
+                <table class="table table-sm table-hover mb-0 lineas-cel lineas-cel-precio">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Código producto</th>
+                            <th>Producto</th>
+                            <th class="text-right">Cantidad / kg</th>
+                            <th class="text-right">Precio</th>
+                            <th class="text-right">Total línea</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var linea in compra.Lineas)
+                        {
+                            <tr class="js-linea-row" data-codigo="@linea.Codigo" data-producto="@linea.Producto" data-kg="@linea.CantidadKg" data-precio="@linea.Precio" data-total="@linea.Total" data-unidades="0">
+                                <td>@linea.Codigo</td>
+                                <td>@linea.Producto</td>
+                                <td class="text-right">@linea.CantidadKgTexto</td>
+                                <td class="text-right" data-label="Precio">@linea.PrecioTexto</td>
+                                <td class="text-right" data-label="Total">@linea.TotalTexto</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+</div>

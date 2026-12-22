@@ -1,7 +1,9 @@
+/* Pantallas "Lineas" de Ventas, Compras, Stock y Movimientos (2026-12-21: de a 100, ver docs/DECISIONS.md "Lineas de a 100").
+   El servidor filtra, ordena y totaliza TODO el periodo (Services/LineasListado.cs) y manda un tramo de tarjetas; este script junta
+   los filtros en vivo, los pide con listado-por-tramos.js y dibuja: totales, "Ver detalles" y la tabla "Ver solo lineas". */
 (function () {
-    function normalizarTexto(value) {
-        return (value || '').toString().toLowerCase().trim();
-    }
+    // Pausa al escribir antes de volver a consultar.
+    var ESPERA_FILTRO_MS = 350;
 
     function toggleAvisoFiltrosPendientes(show) {
         var alerta = document.getElementById('alertaFiltrosPendientes');
@@ -25,125 +27,55 @@
         }
     }
 
-    function syncDetalles(page) {
+    // raiz: la pagina entera, o una tarjeta recien llegada.
+    function syncDetalles(page, raiz) {
         var expandir = false;
         var toggle = page.querySelector('.js-toggle-detalles-general');
         if (toggle) expandir = !!toggle.checked;
 
-        Array.prototype.forEach.call(page.querySelectorAll('.linea-registro-extra'), function (item) {
+        Array.prototype.forEach.call((raiz || page).querySelectorAll('.linea-registro-extra'), function (item) {
             item.classList.toggle('d-none', !expandir);
         });
     }
 
-    function getLiveFilterValue(page, key) {
-        var input = page.querySelector('[data-live-filter="' + key + '"]');
-        if (!input) return '';
-
-        if (input.type === 'checkbox') {
-            return input.checked ? '1' : '';
-        }
-
-        return normalizarTexto(input.value);
-    }
-
-    function getCheckedValues(page, key) {
-        var items = page.querySelectorAll('[data-live-filter="' + key + '"]:checked');
-        return Array.prototype.map.call(items, function (item) { return normalizarTexto(item.value); });
-    }
-
-    // IDs elegidos en el selector multi-seleccion (filtro-picker.js) para un filtro; [] si esta en modo texto libre.
-    // El selector deja el CSV en data-ids del input y, con seleccion, el valor del input es solo un resumen.
-    function getSelectedIds(page, key) {
-        var input = page.querySelector('[data-live-filter="' + key + '"]');
-        var csv = input && input.dataset ? input.dataset.ids : '';
-        return csv ? csv.split(',').filter(Boolean) : [];
-    }
-
-    function cardMatchesGroupFilters(card, page) {
-        var groupFilters = ['cliente', 'vendedor', 'proveedor', 'tipoCompra', 'tipoOperacion', 'estado', 'formaPago'];
-        for (var i = 0; i < groupFilters.length; i++) {
-            var key = groupFilters[i];
-
-            // Seleccion exacta (cliente / vendedor / proveedor): la card tiene que traer su ID en data-id-<filtro>.
-            var ids = getSelectedIds(page, key);
-            if (ids.length > 0) {
-                if (ids.indexOf(card.getAttribute('data-id-' + key) || '') < 0) return false;
-                continue;
+    // Filtros en vivo -> parametros de la accion Lineas (los mismos nombres que usan PDF y Excel). Cada campo: { clave, valor, ids,
+    // casilla, marcada }. Con seleccion exacta (filtro-picker.js) viajan los IDs y no el texto, que es solo un resumen; las casillas
+    // (formas de pago) van juntas, separadas por coma. Funcion pura, con test.
+    function armarFiltros(campos) {
+        var filtros = {};
+        campos.forEach(function (campo) {
+            if (campo.casilla) {
+                var nombre = campo.clave === 'formaPago' ? 'formasPago' : campo.clave;
+                if (!campo.marcada) filtros[nombre] = filtros[nombre] || '';
+                else filtros[nombre] = (filtros[nombre] ? filtros[nombre] + ',' : '') + campo.valor;
+                return;
             }
-
-            if (key === 'formaPago') {
-                var pagos = getCheckedValues(page, key);
-                if (pagos.length > 0) {
-                    var valuePago = normalizarTexto(card.getAttribute('data-' + key));
-                    if (pagos.indexOf(valuePago) < 0) return false;
-                }
-                continue;
+            if (campo.ids !== undefined) {
+                filtros['ids' + campo.clave.charAt(0).toUpperCase() + campo.clave.slice(1)] = campo.ids;
             }
-
-            var value = getLiveFilterValue(page, key);
-            if (!value) continue;
-
-            var cardValue = normalizarTexto(card.getAttribute('data-' + key));
-            if (cardValue.indexOf(value) < 0) return false;
-        }
-
-        return true;
+            filtros[campo.clave] = campo.ids ? '' : (campo.valor || '').trim();
+        });
+        return filtros;
     }
 
-    // Limite del filtro "Cantidad / kg" de Ventas (2026-12-12): acepta punto o coma decimal; vacio o invalido = sin limite (null).
-    // Se redondea a 3 decimales, como se ve la cantidad. Mismas reglas que LineasVentaClasificacion.NormalizarCantidad.
-    function parseCantidadFiltro(valor) {
-        var texto = (valor === null || valor === undefined ? '' : valor.toString()).trim().replace(',', '.');
-        if (!/^\d+(\.\d*)?$|^\.\d+$/.test(texto)) return null;
-        return Math.round(parseFloat(texto) * 1000) / 1000;
-    }
-
-    // La cantidad de la linea entra en [minima, maxima] (inclusive; null = sin ese limite). Se mira el valor ABSOLUTO para que
-    // el renglon negativo que anula un item quede junto a su original. Con minima > maxima no entra nada.
-    // Mismas reglas que LineasVentaClasificacion.CoincideCantidad.
-    function cantidadEnRango(cantidadKg, minima, maxima) {
-        var cantidad = Math.round(Math.abs(cantidadKg) * 1000) / 1000;
-        if (minima !== null && cantidad < minima) return false;
-        return maxima === null || cantidad <= maxima;
-    }
-
-    function leerCantidadFiltro(page, key) {
-        var input = page.querySelector('[data-live-filter="' + key + '"]');
-        return input ? parseCantidadFiltro(input.value) : null;
-    }
-
-    // Filtros que se miran en cada linea. Se leen UNA vez por filtrado (no por fila: buscar en la pagina por cada linea es caro).
-    // "descuento", "anulaciones", "peso", "tara" y "cantidadMin" / "cantidadMax" solo existen en Ventas (mismas reglas que
-    // LineasVentaClasificacion.Coincide / CoincideCantidad); en las otras pantallas quedan vacios (sin filtro).
-    function leerFiltrosDeLinea(page) {
-        return {
-            producto: getLiveFilterValue(page, 'producto'),
-            descuento: getLiveFilterValue(page, 'descuento'),
-            anulaciones: getLiveFilterValue(page, 'anulaciones'),
-            peso: getLiveFilterValue(page, 'peso'),
-            tara: getLiveFilterValue(page, 'tara'),
-            cantidadMin: leerCantidadFiltro(page, 'cantidadMin'),
-            cantidadMax: leerCantidadFiltro(page, 'cantidadMax')
-        };
-    }
-
-    function lineMatchesFilters(line, filtros) {
-        if (filtros.descuento && line.getAttribute('data-descuento') !== filtros.descuento) return false;
-        // Taras de balanza (2026-12-07): peso "bal"/"mano"; tara "con" = cualquiera, "confirmada" = solo confirmadas.
-        if (filtros.peso && line.getAttribute('data-peso') !== filtros.peso) return false;
-        if (filtros.tara === 'con' && !line.getAttribute('data-tara')) return false;
-        if (filtros.tara === 'confirmada' && line.getAttribute('data-tara') !== 'confirmada') return false;
-        if (filtros.anulaciones === 'solo' && line.getAttribute('data-solo-anulado') !== '1') return false;
-        if (filtros.anulaciones === 'ventas' && line.getAttribute('data-venta-anulacion') !== '1') return false;
-        if ((filtros.cantidadMin !== null || filtros.cantidadMax !== null)
-            && !cantidadEnRango(parseDecimal(line.getAttribute('data-kg')), filtros.cantidadMin, filtros.cantidadMax)) return false;
-
-        var producto = filtros.producto;
-        if (!producto) return true;
-
-        var codigo = normalizarTexto(line.getAttribute('data-codigo'));
-        var descripcion = normalizarTexto(line.getAttribute('data-producto'));
-        return codigo.indexOf(producto) >= 0 || descripcion.indexOf(producto) >= 0;
+    // inicial = true: lo que traia la pagina (lo que ya aplico el servidor), aunque el navegador haya restaurado otro valor al volver.
+    function leerFiltros(page, inicial) {
+        return armarFiltros(Array.prototype.map.call(page.querySelectorAll('[data-live-filter]'), function (input) {
+            var valor = input.value;
+            if (inicial && input.tagName === 'SELECT') {
+                var elegida = Array.prototype.filter.call(input.options, function (opcion) { return opcion.defaultSelected; })[0] || input.options[0];
+                valor = elegida ? elegida.value : '';
+            } else if (inicial && input.type !== 'checkbox') {
+                valor = input.defaultValue;
+            }
+            return {
+                clave: input.getAttribute('data-live-filter'),
+                valor: valor,
+                ids: input.hasAttribute('data-filtro-picker') ? (input.dataset.ids || '') : undefined,
+                casilla: input.type === 'checkbox',
+                marcada: inicial ? input.defaultChecked : input.checked
+            };
+        }));
     }
 
     function formatNumber(value, decimals) {
@@ -160,71 +92,24 @@
         });
     }
 
-    function parseDecimal(value) {
-        if (value === null || value === undefined) return 0;
-
-        var text = value.toString().trim();
-        if (!text) return 0;
-
-        text = text.replace(/\s+/g, '');
-
-        var commaIndex = text.lastIndexOf(',');
-        var dotIndex = text.lastIndexOf('.');
-
-        if (commaIndex >= 0 && dotIndex >= 0) {
-            if (commaIndex > dotIndex) {
-                text = text.replace(/\./g, '').replace(',', '.');
-            } else {
-                text = text.replace(/,/g, '');
-            }
-        } else if (commaIndex >= 0) {
-            text = text.replace(',', '.');
-        }
-
-        var parsed = parseFloat(text);
-        return isNaN(parsed) ? 0 : parsed;
-    }
-
-    function renderClientEmpty(page, visibleCards) {
-        var empty = page.querySelector('.js-lineas-empty-client');
-        var server = page.querySelector('.js-lineas-empty-server');
-
-        if (server) server.classList.toggle('d-none', visibleCards > 0);
-        if (empty) empty.classList.toggle('d-none', visibleCards > 0);
-    }
-
-    function recalcTotals(page) {
-        var cards = page.querySelectorAll('.js-registro-card:not(.d-none)');
-        var totalRegistros = 0;
-        var totalLineas = 0;
-        var totalKg = 0;
-        var totalImporte = 0;
-        var totalUnidades = 0;
-        var soloAnulado = getLiveFilterValue(page, 'anulaciones') === 'solo';
-        var cantidad = function (valor) { return soloAnulado ? Math.abs(valor) : valor; };
+    // Totales de todo lo filtrado: los calcula el servidor y llegan en el pie del listado (data-totales).
+    function mostrarTotales(page) {
+        var pie = page.querySelector('[data-tramo-pie]');
+        var totales = JSON.parse((pie && pie.getAttribute('data-totales')) || '{}');
+        // "Solo lo anulado" (Ventas) informa los totales en positivo y con otros titulos.
+        var soloAnulado = aplicados.anulaciones === 'solo';
 
         page.classList.toggle('vl-solo-anulado', soloAnulado);
         Array.prototype.forEach.call(page.querySelectorAll('[data-texto-solo]'), function (titulo) {
             titulo.textContent = titulo.getAttribute(soloAnulado ? 'data-texto-solo' : 'data-texto-normal');
         });
 
-        Array.prototype.forEach.call(cards, function (card) {
-            totalRegistros++;
-            var rows = card.querySelectorAll('.js-linea-row:not(.d-none)');
-            Array.prototype.forEach.call(rows, function (row) {
-                totalLineas++;
-                totalKg += cantidad(parseDecimal(row.getAttribute('data-kg')));
-                totalImporte += cantidad(parseDecimal(row.getAttribute('data-total')));
-                totalUnidades += parseDecimal(row.getAttribute('data-unidades'));
-            });
-        });
-
         var map = {
-            totalRegistros: totalRegistros,
-            totalLineas: totalLineas,
-            totalKg: formatNumber(totalKg, 3),
-            totalImporte: formatCurrency(totalImporte),
-            totalUnidades: formatNumber(totalUnidades, 0)
+            totalRegistros: totales.registros || 0,
+            totalLineas: totales.lineas || 0,
+            totalKg: formatNumber(totales.kg, 3),
+            totalImporte: formatCurrency(totales.importe),
+            totalUnidades: formatNumber(totales.unidades, 0)
         };
 
         Object.keys(map).forEach(function (key) {
@@ -233,42 +118,10 @@
         });
     }
 
-    function filtrar(page) {
-        var cards = page.querySelectorAll('.js-registro-card');
-        var visibles = 0;
-        var filtrosDeLinea = leerFiltrosDeLinea(page);
-
-        Array.prototype.forEach.call(cards, function (card) {
-            var groupOk = cardMatchesGroupFilters(card, page);
-            var lineasVisibles = 0;
-            var rows = card.querySelectorAll('.js-linea-row');
-
-            Array.prototype.forEach.call(rows, function (row) {
-                var match = groupOk && lineMatchesFilters(row, filtrosDeLinea);
-                row.classList.toggle('d-none', !match);
-                if (match) lineasVisibles++;
-            });
-
-            var showCard = groupOk && lineasVisibles > 0;
-            card.classList.toggle('d-none', !showCard);
-            if (showCard) visibles++;
-        });
-
-        renderClientEmpty(page, visibles);
-        recalcTotals(page);
-        Array.prototype.forEach.call(cards, function (card) { marcarFilasAlternas(card.querySelectorAll('.js-linea-row')); });
-        sincronizarVistaPlana();
-    }
-
-    // Filas intercaladas: marca una de cada dos filas VISIBLES (con nth-child, las ocultas por los filtros rompian el intercalado).
+    // Filas intercaladas: marca una de cada dos filas.
     // El color lo pone cada pantalla; hoy solo Lineas de venta tiene estilo para "lc-alterna".
     function marcarFilasAlternas(filas) {
-        var visibles = 0;
-        Array.prototype.forEach.call(filas, function (fila) {
-            if (fila.classList.contains('d-none')) return;
-            fila.classList.toggle('lc-alterna', visibles % 2 === 1);
-            visibles++;
-        });
+        Array.prototype.forEach.call(filas, function (fila, i) { fila.classList.toggle('lc-alterna', i % 2 === 1); });
     }
 
     // Clase CSS de una columna de la vista plana: "campo:Forma de pago" -> "lc-forma-de-pago", "total" -> "lc-total".
@@ -318,14 +171,12 @@
     // Solo se activa si la pantalla tiene el boton #btnVistaSoloLineas. Compras y Ventas comparten columnas
     // (cantidad, precio, total); Movimientos (data-clave-vista="movimientos", 2026-11-11) tiene las suyas: cantidad, unidades,
     // balanza y observacion de la linea; Stock (data-clave-vista="stock", 2026-12-07) tambien: cantidad, signo y observacion.
-    // La fuente de datos son las tarjetas de siempre: la tabla se arma UNA vez (la primera vez que se activa) y despues
-    // solo se sincroniza su visibilidad con los filtros en vivo y se reordena; las tarjetas no se ocultan (los exports
-    // las consultan), se oculta su contenedor .js-vista-agrupada.
+    // El servidor ordena todas las lineas y manda cada una como una tarjeta de UNA linea; aca se arma la fila con esa tarjeta. Las
+    // tarjetas no se ocultan (los exports las consultan), se oculta su contenedor .js-vista-agrupada.
     // ---------------------------------------------------------------------------------------------
     var vistaPlana = null;
-    var comparadorTexto = (typeof Intl !== 'undefined' && Intl.Collator)
-        ? new Intl.Collator('es', { numeric: true, sensitivity: 'base' })
-        : { compare: function (a, b) { return a < b ? -1 : (a > b ? 1 : 0); } };
+    // Filtros con los que se pidio lo que se ve.
+    var aplicados = {};
 
     function escaparHtml(value) {
         return (value === null || value === undefined ? '' : String(value))
@@ -414,11 +265,26 @@
         return columnas;
     }
 
-    function construirVistaPlana(page) {
-        var cards = page.querySelectorAll('.js-registro-card');
-        var camposPrimera = cards.length > 0 ? leerCamposCabecera(cards[0]) : [];
-        var columnas = definirColumnasVistaPlana(camposPrimera);
-        var filas = [];
+    // Agrega las filas de las tarjetas recien llegadas. Las columnas salen de los datos de cabecera; si aparece uno nuevo (el titular
+    // solo viene en algunas compras) se rearma la tabla entera.
+    function agregarFilasPlanas(page, nuevas, reinicio) {
+        var cuerpo = page.querySelector('.js-vista-plana .js-plana-cuerpo');
+        var cards = nuevas;
+        var campos = reinicio ? [] : vistaPlana.campos;
+        var cantidadCampos = campos.length;
+        nuevas.forEach(function (card) {
+            leerCamposCabecera(card).forEach(function (campo) {
+                if (!campos.some(function (c) { return c.etiqueta === campo.etiqueta; })) campos.push({ etiqueta: campo.etiqueta });
+            });
+        });
+        if (reinicio || campos.length !== cantidadCampos) {
+            cards = page.querySelectorAll('.js-registro-card');
+            cuerpo.textContent = '';
+        }
+        vistaPlana.campos = campos;
+        vistaPlana.columnas = definirColumnasVistaPlana(campos);
+
+        var columnas = vistaPlana.columnas;
         var html = [];
 
         Array.prototype.forEach.call(cards, function (card) {
@@ -432,7 +298,6 @@
             Array.prototype.forEach.call(card.querySelectorAll('.js-linea-row'), function (row) {
                 var celdas = row.children;
                 var textos;
-                var orden;
 
                 if (vistaPlana.modo === 'movimientos') {
                     // Celdas de la linea de un movimiento: codigo, producto, cantidad / kg, total unidades, balanza, observacion.
@@ -445,15 +310,6 @@
                         balanza: celdas[4] ? celdas[4].textContent.trim() : '',
                         observacion: celdas[5] ? celdas[5].textContent.trim() : ''
                     };
-                    orden = {
-                        fecha: card.getAttribute('data-fecha') || '',
-                        codigo: textos.codigo,
-                        producto: normalizarTexto(textos.producto),
-                        kg: parseDecimal(row.getAttribute('data-kg')),
-                        unidades: parseDecimal(row.getAttribute('data-unidades')),
-                        balanza: normalizarTexto(textos.balanza),
-                        observacion: normalizarTexto(textos.observacion)
-                    };
                 } else if (vistaPlana.modo === 'stock') {
                     // Celdas de la linea de stock: codigo, producto, cantidad / kg, tipo / signo, observacion.
                     textos = {
@@ -463,14 +319,6 @@
                         kg: celdas[2] ? celdas[2].textContent.trim() : '',
                         signo: celdas[3] ? celdas[3].textContent.trim() : '',
                         observacion: celdas[4] ? celdas[4].textContent.trim() : ''
-                    };
-                    orden = {
-                        fecha: card.getAttribute('data-fecha') || '',
-                        codigo: textos.codigo,
-                        producto: normalizarTexto(textos.producto),
-                        kg: parseDecimal(row.getAttribute('data-kg')),
-                        signo: textos.signo,
-                        observacion: normalizarTexto(textos.observacion)
                     };
                 } else {
                     textos = {
@@ -485,17 +333,6 @@
                         total: celdas[4] ? celdas[4].textContent.trim() : ''
                     };
 
-                    // Valores para ordenar: fechas en ISO (se comparan como texto), numeros reales, textos sin mayusculas.
-                    orden = {
-                        fecha: card.getAttribute('data-fecha') || '',
-                        creado: card.getAttribute('data-creado') || '',
-                        codigo: textos.codigo,
-                        producto: normalizarTexto(textos.producto),
-                        kg: parseDecimal(row.getAttribute('data-kg')),
-                        precio: parseDecimal(row.getAttribute('data-precio')),
-                        descuento: normalizarTexto(row.getAttribute('data-descuento-texto')),
-                        total: parseDecimal(row.getAttribute('data-total'))
-                    };
                 }
 
                 var celdasHtml = columnas.map(function (col) {
@@ -506,12 +343,8 @@
                     }
 
                     var texto;
-                    if (col.etiquetaCampo) {
-                        texto = porEtiqueta[col.etiquetaCampo] || '';
-                        orden[col.clave] = normalizarTexto(texto);
-                    } else {
-                        texto = textos[col.clave];
-                    }
+                    if (col.etiquetaCampo) texto = porEtiqueta[col.etiquetaCampo] || '';
+                    else texto = textos[col.clave];
 
                     var clases = [];
                     if (col.derecha) clases.push('text-right');
@@ -525,25 +358,35 @@
                 // La fila plana hereda las marcas de anulacion de su linea (fondo y tachado).
                 var clasesFila = ['anulada', 'contra', 'original-anulada'].filter(function (c) { return row.classList.contains(c); }).join(' ');
                 html.push('<tr' + (clasesFila ? ' class="' + clasesFila + '"' : '') + '>' + celdasHtml.join('') + '</tr>');
-                filas.push({ tr: null, card: card, row: row, orden: orden, idx: filas.length });
             });
         });
 
-        var cuerpo = page.querySelector('.js-vista-plana .js-plana-cuerpo');
-        var encabezado = page.querySelector('.js-vista-plana .js-plana-encabezado');
-        cuerpo.innerHTML = html.join('');
-        Array.prototype.forEach.call(cuerpo.children, function (tr, i) { filas[i].tr = tr; });
+        cuerpo.insertAdjacentHTML('beforeend', html.join(''));
+        marcarFilasAlternas(cuerpo.children);
+        dibujarEncabezado(page);
+    }
 
-        encabezado.innerHTML = columnas.map(function (col) {
+    // Titulos de la tabla, con la flecha en la columna por la que esta ordenada.
+    function dibujarEncabezado(page) {
+        var encabezado = page.querySelector('.js-vista-plana .js-plana-encabezado');
+        var criterio = vistaPlana.orden;
+        encabezado.innerHTML = vistaPlana.columnas.map(function (col) {
             if (col.tipo === 'acciones') return '<th></th>';
+            var activa = col.clave === criterio.clave;
             // La clase "lc-<columna>" (la misma que llevan sus celdas) permite ocultar la columna (columnas-visibles.js).
             return '<th class="js-plana-ordenable ' + claseColumna(col) + (col.derecha ? ' text-right' : '') + '" data-clave="' + escaparHtml(col.clave)
+                + (activa ? '" aria-sort="' + (criterio.dir === 'asc' ? 'ascending' : 'descending') : '')
                 // <wbr> tras la "/" deja partir "Nro/comprobante" en dos renglones (si no es la columna mas ancha de la tabla).
-                + '" title="Ordenar por ' + escaparHtml(col.texto) + '">' + escaparHtml(col.texto).replace(/\//g, '/<wbr>') + '<span class="js-plana-flecha"></span></th>';
+                + '" title="Ordenar por ' + escaparHtml(col.texto) + '">' + escaparHtml(col.texto).replace(/\//g, '/<wbr>') + '<span class="js-plana-flecha">'
+                + (activa ? (criterio.dir === 'asc' ? '▲' : '▼') : '') + '</span></th>';
         }).join('');
 
-        // Un solo listener en el encabezado: primer clic en una columna ordena ascendente (fechas: la mas reciente primero); otro clic invierte.
-        encabezado.addEventListener('click', function (event) {
+    }
+
+    // Primer clic en una columna ordena ascendente (fechas: la mas reciente primero); otro clic invierte. Ordena el servidor, sobre
+    // todas las lineas y no solo las que ya se cargaron.
+    function engancharOrden(page) {
+        page.querySelector('.js-vista-plana .js-plana-encabezado').addEventListener('click', function (event) {
             var th = event.target.closest ? event.target.closest('th.js-plana-ordenable') : null;
             if (!th) return;
 
@@ -556,68 +399,53 @@
             } else {
                 vistaPlana.orden = { clave: clave, dir: col.primerOrden || 'asc' };
             }
-            ordenarVistaPlana();
-        });
-
-        vistaPlana.columnas = columnas;
-        vistaPlana.filas = filas;
-        vistaPlana.cuerpo = cuerpo;
-        vistaPlana.encabezado = encabezado;
-        vistaPlana.construida = true;
-        ordenarVistaPlana();
-    }
-
-    // Reordena las filas ya creadas (las vuelve a anexar en el orden nuevo) y actualiza las flechas del encabezado.
-    function ordenarVistaPlana() {
-        var criterio = vistaPlana.orden;
-        var col = vistaPlana.columnas.filter(function (c) { return c.clave === criterio.clave; })[0];
-        if (!col) return;
-
-        var sentido = criterio.dir === 'asc' ? 1 : -1;
-        var copia = vistaPlana.filas.slice();
-
-        copia.sort(function (a, b) {
-            var va = a.orden[criterio.clave];
-            var vb = b.orden[criterio.clave];
-
-            // Sin dato ('' o '-', p. ej. codigo de una media res) siempre al final, sea cual sea el sentido.
-            if (col.tipo !== 'num') {
-                var vaVacio = va === '' || va === '-' || va === undefined;
-                var vbVacio = vb === '' || vb === '-' || vb === undefined;
-                if (vaVacio !== vbVacio) return vaVacio ? 1 : -1;
-            }
-
-            var cmp;
-            if (col.tipo === 'num') cmp = va - vb;
-            else if (col.tipo === 'fecha') cmp = va < vb ? -1 : (va > vb ? 1 : 0);
-            else cmp = comparadorTexto.compare(String(va || ''), String(vb || ''));
-
-            // Empate: se mantiene el orden original (estable) sin importar el sentido.
-            return cmp === 0 ? a.idx - b.idx : cmp * sentido;
-        });
-
-        var fragmento = document.createDocumentFragment();
-        copia.forEach(function (fila) { fragmento.appendChild(fila.tr); });
-        vistaPlana.cuerpo.appendChild(fragmento);
-        marcarFilasAlternas(vistaPlana.cuerpo.children);
-
-        Array.prototype.forEach.call(vistaPlana.encabezado.querySelectorAll('th.js-plana-ordenable'), function (th) {
-            var activa = th.getAttribute('data-clave') === criterio.clave;
-            th.querySelector('.js-plana-flecha').textContent = activa ? (criterio.dir === 'asc' ? '▲' : '▼') : '';
-            if (activa) th.setAttribute('aria-sort', criterio.dir === 'asc' ? 'ascending' : 'descending');
-            else th.removeAttribute('aria-sort');
+            consultar(page);
         });
     }
 
-    // Muestra u oculta cada fila plana segun el estado de su linea y su tarjeta (los filtros en vivo ya las dejaron resueltas).
-    function sincronizarVistaPlana() {
-        if (!vistaPlana || !vistaPlana.activa || !vistaPlana.construida) return;
+    // Filtros en vivo + vista y orden: lo que viaja al servidor.
+    function parametros(filtros) {
+        var pedido = Object.assign({}, filtros);
+        var plana = !!vistaPlana && vistaPlana.activa;
+        pedido.vista = plana ? 'lineas' : '';
+        pedido.orden = plana ? vistaPlana.orden.clave : '';
+        pedido.dir = plana ? vistaPlana.orden.dir : '';
+        return pedido;
+    }
 
-        vistaPlana.filas.forEach(function (fila) {
-            var oculta = fila.row.classList.contains('d-none') || fila.card.classList.contains('d-none');
-            fila.tr.classList.toggle('d-none', oculta);
+    // Vuelve a pedir el listado desde el principio con lo que hay en pantalla; lo dibuja mostrar() cuando llega.
+    function consultar(page) {
+        window.clearTimeout(consultaPendiente);
+        aplicados = leerFiltros(page);
+        var plana = page.querySelector('.js-vista-plana');
+        if (plana) plana.style.opacity = '.5';
+        window.ListadoPorTramos.recargar(parametros(aplicados)).then(function () {
+            if (plana) plana.style.opacity = '';
         });
-        marcarFilasAlternas(vistaPlana.cuerpo.children);
+    }
+    var consultaPendiente = 0;
+
+    // Dibuja lo recien llegado: tarjetas nuevas ya puestas en la lista por listado-por-tramos.js (o las que traia la pagina).
+    function mostrar(page, nuevas, reinicio) {
+        nuevas = nuevas.filter(function (nodo) { return nodo.classList.contains('js-registro-card'); });
+        nuevas.forEach(function (card) {
+            syncDetalles(page, card);
+            marcarFilasAlternas(card.querySelectorAll('.js-linea-row'));
+            // Barra de desplazamiento flotante de las tablas anchas: se engancha sola nada mas que al abrir la pagina.
+            if (window.TableScrollSync) window.TableScrollSync.refresh(card);
+        });
+        if (reinicio) {
+            mostrarTotales(page);
+            if (vistaPlana) aplicarModoVista(page, vistaPlana.boton, vistaPlana.activa);
+        }
+        if (vistaPlana && vistaPlana.activa) agregarFilasPlanas(page, nuevas, reinicio);
+    }
+
+    function mostrarVacio(page, selector) {
+        ['.js-lineas-empty-server', '.js-lineas-empty-client'].forEach(function (cada) {
+            var mensaje = page.querySelector(cada);
+            if (mensaje) mensaje.classList.toggle('d-none', cada !== selector);
+        });
     }
 
     function claveAlmacenamientoVista(boton) {
@@ -625,9 +453,6 @@
     }
 
     function aplicarModoVista(page, boton, activa) {
-        if (activa && !vistaPlana.construida) construirVistaPlana(page);
-        vistaPlana.activa = activa;
-
         var agrupada = page.querySelector('.js-vista-agrupada');
         var plana = page.querySelector('.js-vista-plana');
         if (agrupada) agrupada.classList.toggle('d-none', activa);
@@ -653,8 +478,6 @@
             icono.classList.toggle('fa-layer-group', activa);
         }
         boton.setAttribute('aria-pressed', activa ? 'true' : 'false');
-
-        sincronizarVistaPlana();
     }
 
     function iniciarVistaPlana(page) {
@@ -662,15 +485,26 @@
         if (!boton) return;
 
         vistaPlana = {
-            activa: false, construida: false, filas: [], columnas: [], cuerpo: null, encabezado: null,
+            boton: boton, activa: false, campos: [], columnas: [],
             // "movimientos" tiene columnas propias (ver definirColumnasVistaPlanaMovimientos); Compras y Ventas usan las de siempre.
             modo: boton.getAttribute('data-clave-vista') || '',
             orden: { clave: 'fecha', dir: 'desc' }
         };
 
+        engancharOrden(page);
+
+        // "Buscar" recarga la pagina: con la vista en el formulario, el servidor ya la manda armada.
+        var form = page.querySelector('.js-form-filtros-lineas');
+        var campoVista = document.createElement('input');
+        campoVista.type = 'hidden';
+        campoVista.name = 'vista';
+        if (form) form.appendChild(campoVista);
+
         boton.addEventListener('click', function () {
             var activa = !vistaPlana.activa;
-            aplicarModoVista(page, boton, activa);
+            vistaPlana.activa = activa;
+            campoVista.value = activa ? 'lineas' : '';
+            consultar(page);
             try {
                 window.localStorage.setItem(claveAlmacenamientoVista(boton), activa ? '1' : '0');
             } catch (e) {
@@ -678,19 +512,20 @@
             }
         });
 
-        // "Buscar" y el cambio de sucursal recargan la pagina: se recuerda el modo elegido para no volver siempre a las tarjetas.
+        // Se recuerda el modo elegido para no volver siempre a las tarjetas.
         var guardado = '0';
         try {
             guardado = window.localStorage.getItem(claveAlmacenamientoVista(boton)) || '0';
         } catch (e) {
             // localStorage no disponible (modo privado, datos bloqueados): arranca en la vista agrupada.
         }
-        if (guardado === '1') aplicarModoVista(page, boton, true);
+        vistaPlana.activa = guardado === '1';
+        campoVista.value = vistaPlana.activa ? 'lineas' : '';
     }
 
-    // Funciones puras con test (WebCore.Tests/js/lineas-agrupadas.test.js). En Node no hay pagina: se exportan y no se engancha nada.
+    // Funcion pura con test (WebCore.Tests/js/lineas-agrupadas.test.js). En Node no hay pagina: se exporta y no se engancha nada.
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { parseCantidadFiltro: parseCantidadFiltro, cantidadEnRango: cantidadEnRango, parseDecimal: parseDecimal };
+        module.exports = { armarFiltros: armarFiltros };
     }
     if (typeof document === 'undefined') return;
 
@@ -699,11 +534,15 @@
         if (!page) return;
 
         bindFiltrosPendientes(page);
-        syncDetalles(page);
 
+        // Al escribir se espera una pausa; casillas y listas consultan enseguida. Si nada cambio (p. ej. una tecla de flecha) no se pide.
         Array.prototype.forEach.call(page.querySelectorAll('.js-filtro-vivo'), function (input) {
+            var alInstante = input.type === 'checkbox' || input.tagName === 'SELECT';
             input.addEventListener(input.type === 'checkbox' ? 'change' : 'input', function () {
-                filtrar(page);
+                window.clearTimeout(consultaPendiente);
+                consultaPendiente = window.setTimeout(function () {
+                    if (JSON.stringify(leerFiltros(page)) !== JSON.stringify(aplicados)) consultar(page);
+                }, alInstante ? 0 : ESPERA_FILTRO_MS);
             });
         });
 
@@ -714,7 +553,21 @@
             });
         }
 
-        filtrar(page);
+        document.addEventListener('listado-tramos:cambio', function (evento) {
+            mostrar(page, evento.detail.filas, evento.detail.reinicio);
+            if (evento.detail.reinicio) mostrarVacio(page, evento.detail.total > 0 ? '' : '.js-lineas-empty-client');
+        });
+
         iniciarVistaPlana(page);
+        aplicados = leerFiltros(page, true);
+        var vistaServidor = new URLSearchParams(window.location.search).get('vista') === 'lineas';
+        var vistaElegida = !!vistaPlana && vistaPlana.activa;
+        if (vistaServidor !== vistaElegida || JSON.stringify(leerFiltros(page)) !== JSON.stringify(aplicados)) {
+            // La vista recordada o lo que restauro el navegador al volver no es lo que mando el servidor: se pide de nuevo.
+            consultar(page);
+        } else {
+            window.ListadoPorTramos.usar(parametros(aplicados));
+            mostrar(page, Array.prototype.slice.call(page.querySelectorAll('.js-registro-card')), true);
+        }
     });
 })();

@@ -1,0 +1,19 @@
+@model WebCore.Helpers.TramoListadoVm
+@* Pie de un listado de a 100 (ver Helpers/ListadoPorTramos.cs): lo lee y lo reemplaza wwwroot/Scripts/app/listado-por-tramos.js
+   cada vez que llega un tramo. Va al lado de la lista marcada con data-tramo-filas. *@
+<div class="lt-pie text-center text-muted py-2 px-2" style="font-size:.82rem;" data-tramo-pie
+     data-hay-mas="@(Model.HayMas ? "1" : "0")"
+     data-ultimo="@Model.UltimoId"
+     data-mostradas="@Model.Mostradas"
+     data-total="@Model.Total"
+     data-totales="@(Model.Totales == null ? null : System.Text.Json.JsonSerializer.Serialize(Model.Totales, System.Text.Json.JsonSerializerOptions.Web))"
+     data-importe="@(Model.Importe?.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+    @if (Model.Total > WebCore.Helpers.ListadoPorTramos.FilasPorTramo)
+    {
+        <span aria-live="polite">Mostrando @Model.Mostradas.ToString("N0") de @Model.Total.ToString("N0") @Model.Unidad</span>
+    }
+    @if (Model.HayMas)
+    {
+        <button type="button" class="btn btn-sm btn-outline-secondary ml-2" style="font-size:.8rem;" data-tramo-mas>Mostrar más</button>
+    }
+</div>

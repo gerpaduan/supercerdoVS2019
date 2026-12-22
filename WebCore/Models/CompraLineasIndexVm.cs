@@ -54,6 +54,14 @@ namespace WebCore.Models
         public decimal TotalKg { get; set; }
         public List<CabeceraDetalleCampoVm> Campos { get; set; }
         public List<CompraLineaDetalleVm> Lineas { get; set; }
+
+        // Copia con esa unica linea, para "Ver solo lineas" (Services/LineasListado.cs).
+        public CompraLineasGrupoVm ConUnaLinea(CompraLineaDetalleVm linea)
+        {
+            var copia = (CompraLineasGrupoVm)MemberwiseClone();
+            copia.Lineas = new List<CompraLineaDetalleVm> { linea };
+            return copia;
+        }
     }
 
     public class CompraLineaDetalleVm

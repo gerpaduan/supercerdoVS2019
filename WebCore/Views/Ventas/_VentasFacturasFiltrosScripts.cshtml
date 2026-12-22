@@ -113,11 +113,6 @@
                 setItems: function () { }
             };
 
-            // IDs seleccionados como arreglo de strings ([] si el filtro esta en modo texto).
-            function idsSeleccionados(input) {
-                return picker.getIds(input).split(",").filter(Boolean);
-            }
-
             function getClientState() {
                 return {
                     cliente: buscadorCliente ? picker.getTexto(buscadorCliente) : "",
@@ -381,7 +376,6 @@
 
         const buscadorCliente = document.getElementById("buscadorCliente");
         const buscadorVendedor = document.getElementById("buscadorVendedor");
-        const items = Array.from(document.querySelectorAll(".venta-item"));
 
         const filtroFormaPagoChecks = Array.from(document.querySelectorAll(".chk-forma-pago"));
         const filtroFormaPagoTexto = document.getElementById("filtroFormaPagoTexto");
@@ -394,8 +388,7 @@
         const btnLimpiarTipoComprobante = document.getElementById("btnLimpiarTipoComprobante");
 
         // ==== Carga progresiva de Facturas (scroll infinito de 50 en 50, ver docs/DECISIONS.md) ====
-        // Solo aplica en modo "facturas". Ventas/Index (modo "ventas") sigue con aplicarFiltros()
-        // (DOM, mas abajo) tal cual estaba -- no se toca su comportamiento.
+        // Solo aplica en modo "facturas". Ventas/Index (modo "ventas") usa listado-por-tramos.js (ver aplicarFiltros, mas abajo).
         const buscarFacturasUrl = '@Url.Action("BuscarFacturas", "Ventas")';
         const hiddenFormasPago = document.getElementById("hiddenFormasPago");
         const hiddenTiposComprobante = document.getElementById("hiddenTiposComprobante");
@@ -538,82 +531,35 @@
             badge.classList.remove("d-none");
         }
 
-        function aplicarFiltros() {
-            // Con seleccion exacta (IDs) se compara contra data-id-cliente / data-id-vendedor de cada venta;
-            // sin ella, coincidencia de palabras como siempre (el input del resumen no se usa como texto).
-            const idsCliente = idsSeleccionados(buscadorCliente);
-            const idsVendedor = idsSeleccionados(buscadorVendedor);
-            const textoCliente = (picker.getTexto(buscadorCliente) || "").toLowerCase();
-            const textoVendedor = (picker.getTexto(buscadorVendedor) || "").toLowerCase();
-            const formasPagoSeleccionadas = getSeleccionados(filtroFormaPagoChecks);
-            const tiposSeleccionados = getSeleccionados(filtroTipoComprobanteChecks);
-            // Filtro "Balanza" de Ventas (taras de balanza / lineas a mano); no existe en Facturas ni en Mis ventas.
-            const filtroBalanza = document.getElementById("filtroBalanzaVentas")?.value || "";
+        // Ventas: el listado es de a 100 (listado-por-tramos.js), asi que estos filtros los resuelve el servidor sobre todo el periodo
+        // (Services/VentasListadoFiltro.cs). Con seleccion exacta viajan los IDs y el texto va vacio.
+        function filtrosDeVentas() {
+            return {
+                cliente: buscadorCliente ? picker.getTexto(buscadorCliente) : "",
+                vendedor: buscadorVendedor ? picker.getTexto(buscadorVendedor) : "",
+                idsCliente: buscadorCliente ? picker.getIds(buscadorCliente) : "",
+                idsVendedor: buscadorVendedor ? picker.getIds(buscadorVendedor) : "",
+                formasPago: csvSeleccionados(filtroFormaPagoChecks),
+                tiposComprobante: csvSeleccionados(filtroTipoComprobanteChecks),
+                balanza: document.getElementById("filtroBalanzaVentas")?.value || ""
+            };
+        }
 
-            let total = 0;
-            let cant = 0;
+        // demora: mientras se escribe se espera a que termine; al tildar u elegir se filtra en el momento.
+        let ventasDemora = null;
+        function aplicarFiltros(demora) {
+            if (!window.ListadoPorTramos) return;
+            if (ventasDemora) window.clearTimeout(ventasDemora);
+            ventasDemora = window.setTimeout(function () { window.ListadoPorTramos.recargar(filtrosDeVentas()); }, demora || 0);
+        }
 
-            items.forEach(function (item) {
-                const cliente = (item.dataset.cliente || "").toLowerCase();
-                const identificacion = (item.dataset.identificacion || "").toLowerCase();
-                const vendedor = (item.dataset.vendedor || "").toLowerCase();
-                const formaPago = (item.dataset.formaPago || "").toLowerCase();
-                const tipoComprobante = (item.dataset.tipoComprobante || "").toLowerCase();
-
-                const coincideCliente = idsCliente.length > 0
-                    ? idsCliente.includes(item.dataset.idCliente || "")
-                    : (!textoCliente || cliente.includes(textoCliente) || identificacion.includes(textoCliente));
-                const coincideVendedor = idsVendedor.length > 0
-                    ? idsVendedor.includes(item.dataset.idVendedor || "")
-                    : (!textoVendedor || vendedor.includes(textoVendedor));
-                const coincideFormaPago = formasPagoSeleccionadas.length === 0 || formasPagoSeleccionadas.includes(formaPago);
-                const coincideTipo = tiposSeleccionados.length === 0 || tiposSeleccionados.includes(tipoComprobante);
-                const tara = item.dataset.tara || "";
-                const coincideBalanza = !filtroBalanza
-                    || (filtroBalanza === "tara" && tara !== "")
-                    || (filtroBalanza === "confirmada" && tara === "confirmada")
-                    || (filtroBalanza === "mano" && item.dataset.aMano === "1");
-                const mostrar = coincideCliente && coincideVendedor && coincideFormaPago && coincideTipo && coincideBalanza;
-
-                item.style.display = mostrar ? "" : "none";
-
-                if (mostrar) {
-                    total += parseFloat(item.querySelector(".importe")?.dataset.valor || 0);
-                    cant++;
-                }
-            });
-
+        document.addEventListener("listado-tramos:cambio", function (evento) {
+            if (!evento.detail.reinicio) return;
             const totalNode = document.getElementById("totalFiltrado");
             const cantNode = document.getElementById("cantFiltrado");
-
-            if (totalNode) {
-                totalNode.textContent = "Total: " + total.toLocaleString("es-AR", { style: "currency", currency: "ARS" });
-            }
-
-            if (cantNode) {
-                cantNode.textContent = "Cant.: " + cant.toString();
-            }
-
-            document.querySelectorAll(".fecha-grupo").forEach(function (grupo) {
-                // La lista es plana (.fecha-grupo y .venta-item son hermanos directos de <ul>,
-                // sin anidar por fecha -- ver _TablaVentas.cshtml) -- por eso hay que recorrer
-                // los hermanos siguientes hasta el proximo .fecha-grupo (o el final), no todos
-                // los hijos de la lista, o un item visible de OTRA fecha hacia que este
-                // encabezado quedara visible aunque su propio grupo este vacio tras filtrar.
-                let tieneItems = false;
-                let hermano = grupo.nextElementSibling;
-
-                while (hermano && !hermano.classList.contains("fecha-grupo")) {
-                    if (hermano.classList.contains("venta-item") && hermano.style.display !== "none") {
-                        tieneItems = true;
-                        break;
-                    }
-                    hermano = hermano.nextElementSibling;
-                }
-
-                grupo.style.display = tieneItems ? "" : "none";
-            });
-        }
+            if (totalNode) totalNode.textContent = "Total: " + evento.detail.importe.toLocaleString("es-AR", { style: "currency", currency: "ARS" });
+            if (cantNode) cantNode.textContent = "Cant.: " + evento.detail.total.toString();
+        });
 
         function restoreClientState() {
             const state = getStoredState();
@@ -648,15 +594,15 @@
         // El listado de Facturas filtra en el servidor (busqueda con debounce en Cliente/Vendedor,
         // busqueda inmediata al tildar Forma de pago/Tipo de comprobante) en vez de esconder/mostrar
         // <li> ya renderizados -- necesario para que el filtro combine bien con la paginacion (si no,
-        // al scrollear solo filtraria dentro de lo ya cargado). Ventas/Index (esFacturas=false) sigue
-        // con aplicarFiltros() (DOM) tal cual estaba.
+        // al scrollear solo filtraria dentro de lo ya cargado). Ventas/Index (esFacturas=false) hace lo
+        // mismo desde 2026-12-21, con listado-por-tramos.js (aplicarFiltros).
         buscadorCliente?.addEventListener("input", function () {
             saveClientState();
-            if (esFacturas) { dispararBusquedaFacturasDebounced(); } else { aplicarFiltros(); }
+            if (esFacturas) { dispararBusquedaFacturasDebounced(); } else { aplicarFiltros(350); }
         });
         buscadorVendedor?.addEventListener("input", function () {
             saveClientState();
-            if (esFacturas) { dispararBusquedaFacturasDebounced(); } else { aplicarFiltros(); }
+            if (esFacturas) { dispararBusquedaFacturasDebounced(); } else { aplicarFiltros(350); }
         });
 
         filtroFormaPagoChecks.forEach(function (chk) {
@@ -736,8 +682,9 @@
             // pago/tipo de comprobante que la URL no traia (mismo criterio que restoreServerStateIfNeeded
             // para fecha/sucursal, pero sin redirigir: acá alcanza con un fetch silencioso).
             buscarFacturasServidor(true);
-        } else {
-            aplicarFiltros();
+        } else if (Object.values(filtrosDeVentas()).some(Boolean)) {
+            // La pagina llega sin estos filtros: solo se vuelve a pedir si quedo alguno recordado.
+            window.ListadoPorTramos?.recargar(filtrosDeVentas());
         }
         saveClientState();
 

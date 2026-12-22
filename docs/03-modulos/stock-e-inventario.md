@@ -23,6 +23,16 @@ Con `BorradorGenerico:Habilitado` (Postgres: prendido por defecto; SQL Server: o
 - En ambos, cualquier operador de la sucursal ve los borradores sin cerrar del módulo y puede recuperar/descartar los propios; uno ajeno exige autorización de supervisor.
 - Un borrador **propio** que figura "En uso" (corte de luz/cuelgue, todavía dentro de `BorradorGenerico:MinutosSinLatidoInterrumpida`) se puede cargar igual confirmando "Cargar igual" (desde 2026-10-04; rota el `clientId`, ver `docs/DECISIONS.md` 2026-10-04). Descartar sigue esperando el umbral.
 
+## Listado de a 100 (2026-12-21)
+
+`Stock/Index` y `Movimientos/Index` muestran de a 100 registros (`WebCore/Helpers/ListadoPorTramos.cs` + `wwwroot/Scripts/app/listado-por-tramos.js`); los totales salen de la lista completa. La consulta necesita un orden único (fecha + id) o los tramos pueden repetir o saltear filas. Ver `docs/DECISIONS.md` (2026-12-21 (e)).
+
+`Stock/Lineas` y `Movimientos/Lineas` también van de a 100 (2026-12-21): los totales, el orden y los filtros salen de `WebCore/Services/LineasListado.cs`; un filtro nuevo va en el servidor, no en `lineas-agrupadas.js`. Ver `docs/DECISIONS.md` (2026-12-21 (h)).
+
+## Carga del listado «Líneas» (2026-12-21)
+
+`Stock/Lineas` usa `Negocio.Compra.cargarComprasConLineas(ids)` y `Movimientos/Lineas`, `Negocio.Corte.cargarMovimientos(ids)`. En Postgres son unas pocas consultas en total; en SQL Server Stock lee las líneas por registro (los datos maestros una sola vez) y Movimientos sigue de a uno. No llamar en un bucle a los métodos de un solo registro desde un listado. Ver `docs/DECISIONS.md` (2026-12-21 (d)).
+
 ## Columna "Creado" en los index (2026-10-09)
 
 Los listados `Stock/Index` (`_StockTabla.cshtml`) y `Movimientos/Index` tienen una columna **Creado** antes de **Acciones**: fecha y hora de creación, debajo el usuario creador y, si el registro se modificó (`actualizado` con valor), la etiqueta **Modificado** con su fecha/hora y usuario. Celda compartida `Views/Shared/_CeldaCreadoModificado.cshtml`; datos de `CompraPg.obtenerCompras` y `CortePg.obtenerMovimientos` (Movimientos los vuelca en `MovimientoResumenVm` desde `ConstruirResumenes`). En Stock, `actualizado` también se toca al vincular un pesaje con su ajuste u observaciones (`actualizarIdPesajeAjustado`, `actualizarObservacionesCompra`). Ver `docs/DECISIONS.md` (2026-10-09).

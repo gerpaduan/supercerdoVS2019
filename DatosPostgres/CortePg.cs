@@ -17,7 +17,7 @@ namespace DatosPostgres
     // StockCorteSucursal: NUNCA se porta a Postgres (tabla obsoleta, 0 filas reales, confirmado
     // sin lector/escritor real en C#) -- eliminarCorte omite ese paso a proposito, no es un gap.
     public class CortePg : Contratos.ICorteRepository, Contratos.ICorteBusquedaSimpleRepository, Contratos.IActividadStockRepository,
-        Contratos.IAnalisisFaltanteRepository
+        Contratos.IAnalisisFaltanteRepository, Contratos.IMovimientoLotesRepository
     {
         private readonly string _connectionString;
         private readonly int _idEmpresa;
@@ -1782,7 +1782,7 @@ namespace DatosPostgres
                         AND so.sucursal ILIKE '%' || @sucOrigen || '%' AND sd.sucursal ILIKE '%' || @sucDestino || '%')
                     OR (m.idmovimiento::text ILIKE @texto))
 
-                ORDER BY ""Fecha Movimiento"" DESC;";
+                ORDER BY ""Fecha Movimiento"" DESC, ""Id Movimiento"" DESC;";
 
             return DbPg.DataTable(_connectionString, _idEmpresa, sql, p =>
             {
@@ -1845,6 +1845,77 @@ namespace DatosPostgres
             return mov;
         }
 
+        // Igual que cargarMovimiento(id, false) para muchos movimientos: una consulta de cabeceras, una de lineas y una por
+        // usuario distinto (ver Contratos/ILecturaPorLotes.cs). Los usuarios se buscan despues de cerrar el lector de cabeceras.
+        public List<Movimiento> cargarMovimientos(int[] idsMovimiento)
+        {
+            var filas = DbPg.Reader(_connectionString, _idEmpresa, @"
+                SELECT m.idmovimiento, m.fechamovimiento, m.sucursalorigen AS idorigen, so.sucursal AS origen, m.idmovorigen,
+                       m.sucursaldestino AS iddestino, sd.sucursal AS destino, m.observaciones, m.creado, m.actualizado, m.creadopor, m.actualizadopor
+                FROM sucursal so
+                INNER JOIN movimiento m ON so.idsucursal = m.sucursalorigen
+                INNER JOIN sucursal sd ON m.sucursaldestino = sd.idsucursal
+                WHERE m.idmovimiento = ANY(@ids);",
+                dr => new
+                {
+                    Movimiento = new Movimiento
+                    {
+                        IdMovimiento = Convert.ToInt32(dr["idmovimiento"]),
+                        FechaMovimiento = Convert.ToDateTime(dr["fechamovimiento"]),
+                        SucursalOrigen = new Sucursal { idSucursal = Convert.ToInt32(dr["idorigen"]), sucursal = dr["origen"] as string },
+                        IdMovOrigen = dr["idmovorigen"] == DBNull.Value ? 0 : Convert.ToInt32(dr["idmovorigen"]),
+                        SucursalDestino = new Sucursal { idSucursal = Convert.ToInt32(dr["iddestino"]), sucursal = dr["destino"] as string },
+                        Observaciones = GetString(dr, "observaciones"),
+                        Creado = Convert.ToDateTime(dr["creado"]),
+                        Actualizado = dr["actualizado"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["actualizado"]),
+                        ListaCortesPorMov = new List<CortePorMovimiento>()
+                    },
+                    IdCreadoPor = dr["creadopor"] == DBNull.Value ? 0 : Convert.ToInt32(dr["creadopor"]),
+                    IdActualizadoPor = dr["actualizadopor"] == DBNull.Value ? 0 : Convert.ToInt32(dr["actualizadopor"])
+                },
+                p => p.AddWithValue("ids", idsMovimiento));
+
+            var usuarios = filas.SelectMany(f => new[] { f.IdCreadoPor, f.IdActualizadoPor })
+                .Where(id => id > 0).Distinct().ToDictionary(id => id, id => GetUsuarioLiviano(id));
+            foreach (var fila in filas)
+            {
+                fila.Movimiento.CreadoPor = fila.IdCreadoPor > 0 ? usuarios[fila.IdCreadoPor] : null;
+                fila.Movimiento.ActualizadoPor = fila.IdActualizadoPor > 0 ? usuarios[fila.IdActualizadoPor] : null;
+            }
+
+            var porId = filas.ToDictionary(f => f.Movimiento.IdMovimiento, f => f.Movimiento);
+            var lineas = DbPg.Reader(_connectionString, _idEmpresa, @"
+                SELECT cpm.idmovimientos, cpm.idcortemovimiento, c.idcorte, c.codigo, c.corte, cpm.cantkg, cpm.cantunidad, cpm.pesobalanza, cpm.permitiringreso, cpm.creado, cpm.tarakg
+                FROM cortepormovimiento cpm
+                INNER JOIN corte c ON cpm.idcorte = c.idcorte
+                WHERE cpm.idmovimientos = ANY(@ids)
+                ORDER BY cpm.idcortemovimiento;",
+                dr => new { IdMovimiento = Convert.ToInt32(dr["idmovimientos"]), Linea = MapCortePorMovimiento(dr) },
+                p => p.AddWithValue("ids", porId.Keys.ToArray()));
+
+            foreach (var item in lineas)
+                porId[item.IdMovimiento].ListaCortesPorMov.Add(item.Linea);
+
+            return filas.Select(f => f.Movimiento).ToList();
+        }
+
+        // Linea de movimiento sin acumular. La comparten cargarCortesPorMovimiento y cargarMovimientos, para que no diverjan.
+        private static CortePorMovimiento MapCortePorMovimiento(NpgsqlDataReader dr)
+        {
+            return new CortePorMovimiento
+            {
+                IdCorteMovimiento = Convert.ToInt32(dr["idcortemovimiento"]),
+                Corte = new Corte { idCorte = Convert.ToInt32(dr["idcorte"]), codigo = GetLong(dr, "codigo"), corte = GetString(dr, "corte") },
+                CantKg = GetFloat(dr, "cantkg"),
+                CantUnidad = (int)GetLong(dr, "cantunidad"),
+                PesoBalanza = GetBool(dr, "pesobalanza"),
+                PermitirIngreso = GetBool(dr, "permitiringreso"),
+                // NULL en las lineas anteriores a la columna (2026-11-11).
+                Creado = dr["creado"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["creado"]),
+                TaraKg = dr["tarakg"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(dr["tarakg"])
+            };
+        }
+
         public List<CortePorMovimiento> cargarCortesPorMovimiento(int idMovimiento, bool acumulado)
         {
             if (!acumulado)
@@ -1854,18 +1925,7 @@ namespace DatosPostgres
                     FROM cortepormovimiento cpm
                     INNER JOIN corte c ON cpm.idcorte = c.idcorte
                     WHERE cpm.idmovimientos = @idMovimiento;",
-                    dr => new CortePorMovimiento
-                    {
-                        IdCorteMovimiento = Convert.ToInt32(dr["idcortemovimiento"]),
-                        Corte = new Corte { idCorte = Convert.ToInt32(dr["idcorte"]), codigo = GetLong(dr, "codigo"), corte = GetString(dr, "corte") },
-                        CantKg = GetFloat(dr, "cantkg"),
-                        CantUnidad = (int)GetLong(dr, "cantunidad"),
-                        PesoBalanza = GetBool(dr, "pesobalanza"),
-                        PermitirIngreso = GetBool(dr, "permitiringreso"),
-                        // NULL en las lineas anteriores a la columna (2026-11-11).
-                        Creado = dr["creado"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["creado"]),
-                        TaraKg = dr["tarakg"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(dr["tarakg"])
-                    },
+                    MapCortePorMovimiento,
                     p => p.AddWithValue("idMovimiento", idMovimiento));
             }
 

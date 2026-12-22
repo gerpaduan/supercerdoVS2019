@@ -306,6 +306,8 @@
 
         var PREFIJO_ABIERTAS = 'ventas-abiertas:';
         var PREFIJO_SCROLL = 'ventas-scroll:';
+        // Ventas cargadas al salir: el listado es de a 100 y la fila puede no estar en el primer tramo (listado-por-tramos.js).
+        var PREFIJO_CARGADAS = 'ventas-cargadas:';
         // Tope de tarjetas que se reabren al volver (cada una es un pedido al servidor).
         var TOPE_RESTAURAR = 20;
         var MENSAJE_GENERICO = 'No se pudo cargar el detalle. Probá de nuevo.';
@@ -420,27 +422,36 @@
             if (esModal(item)) return;
             try {
                 window.sessionStorage.setItem(claveDePagina(PREFIJO_SCROLL), String(Math.round(window.scrollY)));
+                if (window.ListadoPorTramos) window.sessionStorage.setItem(claveDePagina(PREFIJO_CARGADAS), String(window.ListadoPorTramos.mostradas()));
             } catch (error) {
                 console.warn('ventas-expandible: no se pudo guardar el scroll', error);
             }
         }
 
-        function leerYBorrarScroll() {
+        // Lee un numero guardado al salir (scroll o ventas cargadas) y lo borra; null si no hay.
+        function leerYBorrar(prefijo) {
             try {
-                var clave = claveDePagina(PREFIJO_SCROLL);
+                var clave = claveDePagina(prefijo);
                 var texto = window.sessionStorage.getItem(clave);
                 window.sessionStorage.removeItem(clave);
                 var valor = texto === null ? NaN : parseInt(texto, 10);
                 return isNaN(valor) ? null : valor;
             } catch (error) {
-                console.warn('ventas-expandible: no se pudo leer el scroll', error);
+                console.warn('ventas-expandible: no se pudo leer sessionStorage', error);
                 return null;
             }
         }
 
         // Al cargar el listado: reabre las tarjetas que estaban abiertas y vuelve al scroll guardado.
         function restaurar() {
-            var scrollGuardado = leerYBorrarScroll();
+            var scrollGuardado = leerYBorrar(PREFIJO_SCROLL);
+            var cargadas = leerYBorrar(PREFIJO_CARGADAS) || 0;
+            // Primero se completa el listado (y se espera a que se apliquen los filtros recordados), si es de a tramos.
+            var listo = window.ListadoPorTramos ? window.ListadoPorTramos.asegurar(cargadas) : Promise.resolve();
+            listo.then(function () { reabrir(scrollGuardado); });
+        }
+
+        function reabrir(scrollGuardado) {
             var pendientes = [];
 
             leerAbiertas().slice(-TOPE_RESTAURAR).forEach(function (id) {

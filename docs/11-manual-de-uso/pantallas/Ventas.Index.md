@@ -5,10 +5,10 @@ rol: usuario
 modulo: Ventas
 orden: 1
 permiso: Venta.VerVentas (sin el permiso se muestra "Acceso denegado"; a los usuarios de producción les pide elegir el operador de Ventas antes de entrar)
-revisada: 2026-12-12
+revisada: 2026-12-21
 ---
 ## Para qué sirve
-Ver las **ventas de un período**, agrupadas por día, con la cantidad y el total de lo que se está mostrando. Tocando una venta se **despliega** su detalle sin salir de la lista.
+Ver las **ventas de un período**, agrupadas por día, con la cantidad y el total de todas las ventas que cumplen los filtros. Tocando una venta se **despliega** su detalle sin salir de la lista.
 
 ## Ver el detalle de una venta sin salir de la lista
 - Tocá una venta (o, con el teclado, Enter o Espacio sobre ella): se despliega debajo con los **artículos** (un renglón por artículo en computadora: cantidad × precio, bonificación o recargo y subtotal), el comentario completo y las marcas de **Facturada** y **nota de crédito**. El **total** y la cantidad de artículos van en el pie, a la derecha de los botones (en celular, arriba de ellos). Volvé a tocarla para cerrarla. Podés tener **varias desplegadas a la vez** para compararlas.
@@ -17,13 +17,18 @@ Ver las **ventas de un período**, agrupadas por día, con la cantidad y el tota
 - Al volver del detalle con la flecha **Volver**, la lista queda como estaba: las mismas ventas desplegadas y en la misma posición. Esto se recuerda en el navegador por pestaña y por período; si el navegador no lo permite, la lista vuelve simplemente al principio. Los filtros de Vendedor, Cliente, Forma de pago y Tipo comprobante ya tienen su propio recuerdo (ver arriba).
 - Si no se puede cargar el detalle (venta inexistente, sesión vencida, venta de otro vendedor a una cuenta corriente reservada) el panel muestra el motivo; al cerrarlo y abrirlo de nuevo se reintenta.
 
+## La lista viene de a 100 ventas
+- **De a 100 (desde 2026-12-21):** se muestran las primeras 100 ventas y, al bajar, se cargan solas las siguientes (o con **Mostrar más**). Al pie dice cuántas se ven del total (*Mostrando 100 de 685*). **Cant.** y **Total** son siempre de todo el período filtrado. Buscar con Ctrl+F del navegador encuentra solo lo ya cargado.
+- Al volver de un detalle se cargan de nuevo las que ya habías visto (hasta 1.000) para quedar en la misma venta.
+- Si se corta la conexión mientras carga, aparece *No se pudo cargar el listado* con **Reintentar**.
+
 ## Filtros
 - **Desde / Hasta**: al cambiarlos aparece el aviso de que hay filtros sin aplicar; tocá **Buscar** para recargar.
 - **Sucursal**: al cambiarla, la pantalla se recarga sola.
 - **Limpiar filtros** (debajo de *Buscar*): vuelve la pantalla a como se entra: hoy, todas las sucursales y sin vendedor, cliente, forma de pago ni comprobante. También olvida los filtros recordados.
 - **Vendedor** y **Cliente**: escribiendo buscás por letras; con la **lupa** (o **F9** vendedor, **F10** cliente) elegís de una lista, de a uno o varios, y filtra **exacto** por esas personas. Ver [cómo funciona el selector](ayuda:concepto/selector-cliente-vendedor-proveedor). Cliente busca por razón social o identificación.
 - **Forma de pago** y **Tipo comprobante**: se tildan en el desplegable.
-- Vendedor, Cliente, Forma de pago y Tipo comprobante se aplican **en el momento** sobre lo ya cargado y recalculan **Cant.** y **Total**. Los filtros quedan recordados en la sesión del navegador (al volver a la pantalla siguen puestos).
+- Vendedor, Cliente, Forma de pago y Tipo comprobante se aplican **en el momento** sobre **todo el período** (no solo sobre las ventas que se ven) y recalculan **Cant.** y **Total**. Los filtros quedan recordados en la sesión del navegador (al volver a la pantalla siguen puestos).
 - **Balanza** (desde 2026-12-07; aparece si está cargada la fecha desde la que se marca el peso de balanza o si está prendido el registro de taras, ver [Configuraciones](ayuda:referencia/configuraciones)): **Con tara** (ventas con alguna línea pesada con la balanza tarada), **Con advertencia de tara** (alguna línea registrada igual pese al aviso de tara del POS) y **Con líneas a mano** (algún producto pesable con la cantidad escrita a mano). Se aplica en el momento, como Vendedor y Cliente, pero **no** queda recordado al volver a la pantalla. Cada venta lleva la marca **Con tara**, **Tara advertida** (o **Tara posible**, en ventas del 2026-12-07 y 08) o **Peso a mano**; el detalle de cada tara está en **Actividades** (filtro «Solo taras de balanza») y por línea en [Líneas de venta](ayuda:pantalla/Ventas.Lineas).
 
 ## Aviso de búsqueda pesada
@@ -43,7 +48,7 @@ Es para ventas **mal cargadas o de prueba**. Una venta **con factura electrónic
 **Una sola:** tocá la venta y, en el panel (o en el [detalle completo](ayuda:pantalla/Ventas.DetalleVenta)), **Eliminar**.
 
 **Varias:**
-1. Arriba, **Seleccionar**. Cada venta muestra una casilla; tocarla la marca (no se despliega). Abajo aparece la barra con la cantidad y el total, **Seleccionar todas** (las que se ven con los filtros), **Cancelar** y **Eliminar**. Hasta 50 por tanda. Una venta que los filtros ocultan no cuenta.
+1. Arriba, **Seleccionar**. Cada venta muestra una casilla; tocarla la marca (no se despliega). Abajo aparece la barra con la cantidad y el total, **Seleccionar todas** (las ya cargadas en pantalla: la lista viene de a 100), **Cancelar** y **Eliminar**. Hasta 50 por tanda. Una venta que los filtros ocultan no cuenta.
 2. **Eliminar** muestra la **advertencia**: cuántas ventas, por cuánto, cuáles son y **cuáles quedan afuera y por qué**. Tocá **Continuar**.
 3. Elegí el **motivo**, poné **tu contraseña** y tocá **Eliminar N ventas definitivamente**.
 

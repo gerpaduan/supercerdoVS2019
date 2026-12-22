@@ -26,10 +26,19 @@
     bool mostrarTitulares = comprobantesDisponibles && ViewBag.MostrarTitulares != null && (bool)ViewBag.MostrarTitulares;
     string estadoFactura = ViewBag.EstadoFactura as string ?? "";
     int idTitularFiltro = ViewBag.IdTitularFiltro != null ? (int)ViewBag.IdTitularFiltro : 0;
+    // "Últimos cargados" (2026-12-21, docs/DECISIONS.md): la lista va por fecha de carga; Desde/Hasta no se usan y no hay totales de período.
+    bool recientes = ViewBag.Recientes != null && (bool)ViewBag.Recientes;
+    bool tieneRecientes = ViewBag.TieneRecientes != null && (bool)ViewBag.TieneRecientes;
+    var filtrosVista = new
+    {
+        idSucursal = idSucursal, tipoCompra = tipoCompra, texto = texto, proveedor = proveedorTexto, idsProveedor = idsProveedor,
+        estadoFactura = estadoFactura, idTitular = idTitularFiltro,
+        fechaDesde = fechaDesde.ToString("yyyy-MM-dd"), fechaHasta = fechaHasta.ToString("yyyy-MM-dd")
+    };
     var titularesOpciones = ViewBag.TitularesOpciones as List<WebCore.Models.TitularCompraOpcionVm> ?? new List<WebCore.Models.TitularCompraOpcionVm>();
 }
 
-<div class="container-fluid compras-index-page">
+<div class="container-fluid compras-index-page @(recientes ? "compras-recientes" : "")">
     @if (!string.IsNullOrWhiteSpace(successMessage))
     {
         <div id="comprasSuccessAlert" class="alert alert-success alert-dismissible fade show" role="alert">
@@ -46,6 +55,19 @@
        conserva el orden de siempre (acciones, filtros, totales, vista completa). *@
     <div class="compras-top">
     <div class="d-flex flex-wrap align-items-center mb-3 compras-acciones-header">
+        @if (tieneRecientes)
+        {
+            <div class="btn-group compras-vista-lista" role="group" aria-label="Orden del listado">
+                <a class="btn compras-btn-accion @(recientes ? "btn-outline-primary" : "btn-primary active")" href="@Url.Action("Index", "Compras", filtrosVista)" id="btnComprasPorFecha"
+                   aria-current="@(recientes ? null : "true")" title="Compras del período elegido, por fecha de la compra">
+                    <i class="fas fa-calendar-alt mr-1"></i> Por fecha
+                </a>
+                <a class="btn compras-btn-accion @(recientes ? "btn-primary active" : "btn-outline-primary")" href="@(Url.Action("Index", "Compras", filtrosVista) + "&recientes=true")" id="btnComprasRecientes"
+                   aria-current="@(recientes ? "true" : null)" title="Las últimas compras que se cargaron, tengan la fecha que tengan">
+                    <i class="fas fa-history mr-1"></i> Últimos cargados
+                </a>
+            </div>
+        }
         <a class="btn btn-success mt-2 mt-md-0 compras-btn-accion" href="@Url.Action("NuevaCompra", "Compras", new { origen = "layout" })" id="btnNuevaCompraIndex">
             <i class="fas fa-plus mr-1"></i> Nueva compra
         </a>
@@ -63,6 +85,10 @@
     <div class="card shadow-sm mb-3 compras-filtros-card" data-filtros-celular>
         <div class="card-body">
             <form method="get" action="@Url.Action("Index", "Compras")">
+                @if (recientes)
+                {
+                    <input type="hidden" name="recientes" value="true" />
+                }
                 <div class="compras-filtros-stack">
                     <div id="alertaFiltrosPendientesCompras" class="alert alert-warning d-none mb-0" role="alert">
                         Cambiaste las fechas. Presioná <strong>Buscar</strong> para actualizar los resultados.
@@ -71,13 +97,13 @@
                     <div class="compras-filtros-row compras-filtros-row-fechas">
                         <div class="form-group mb-0 compras-f-desde">
                             <label class="compras-filtro-label">Desde</label>
-                            <input type="date" id="fechaDesde" name="fechaDesde" value="@fechaDesde.ToString("yyyy-MM-dd")" class="form-control" />
+                            <input type="date" id="fechaDesde" name="fechaDesde" value="@fechaDesde.ToString("yyyy-MM-dd")" class="form-control" readonly="@recientes" tabindex="@(recientes ? "-1" : null)" />
                             @Html.Partial("_AdvertenciaPermisoFecha")
                         </div>
 
                         <div class="form-group mb-0 compras-f-hasta">
                             <label class="compras-filtro-label">Hasta</label>
-                            <input type="date" name="fechaHasta" value="@fechaHasta.ToString("yyyy-MM-dd")" class="form-control" />
+                            <input type="date" name="fechaHasta" value="@fechaHasta.ToString("yyyy-MM-dd")" class="form-control" readonly="@recientes" tabindex="@(recientes ? "-1" : null)" />
                         </div>
 
                         <div class="form-group mb-0 compras-filtro-accion">
@@ -170,8 +196,10 @@
 
     @* Estado de la busqueda: vive fuera del form para ocupar un lugar en la barra de escritorio.
        En escritorio tambien avisa "Cambiaste las fechas" (ahi se oculta la alerta amarilla). *@
-    <div id="estadoBusquedaCompras" class="compras-estado text-muted small mb-2">Resultados actualizados.</div>
+    <div id="estadoBusquedaCompras" class="compras-estado text-muted small mb-2">@(recientes ? "Últimas " + WebCore.Services.ComprasRecientes.Maximo + " compras cargadas, de la más nueva a la más vieja. No usa Desde ni Hasta." : "Resultados actualizados.")</div>
 
+    @if (!recientes)
+    {
     <div class="row mb-3 compras-totales">
         @if (permiteMediaRes)
         {
@@ -202,6 +230,7 @@
         </div>
     </div>
 
+    }
     <div class="d-flex justify-content-end align-items-center mb-2 compras-vista-completa">
         <div class="custom-control custom-switch">
             <input type="checkbox" class="custom-control-input" id="switchVistaCompletaCompras">
@@ -215,9 +244,23 @@
             @Html.Partial("~/Views/Compras/_ComprasTabla.cshtml", Model)
         </div>
     </div>
+    <script src="~/Scripts/app/listado-por-tramos.js" asp-append-version="true"></script>
 </div>
 
 <style>
+    /* Botones "Por fecha / Últimos cargados": siempre uno al lado del otro, también donde los demás botones ocupan todo el ancho. */
+    .compras-index-page .compras-vista-lista { flex: 0 1 auto; margin-right: .5rem; }
+    .compras-index-page .compras-vista-lista > .btn { width: auto; white-space: nowrap; }
+    @@media (max-width: 767.98px) {
+        body.app-shell .container-fluid.compras-index-page .compras-top > .compras-acciones-header { flex-wrap: wrap !important; }
+        .compras-index-page .compras-vista-lista { flex: 0 0 100%; margin-right: 0; }
+        .compras-index-page .compras-vista-lista > .btn { flex: 1 1 0; }
+    }
+
+    /* En "Últimos cargados" las fechas no filtran: se ven apagadas y no se pueden tocar (se conservan para volver a "Por fecha"). */
+    .compras-recientes .compras-f-desde,
+    .compras-recientes .compras-f-hasta { opacity: .5; pointer-events: none; }
+
     .compras-filtros-card {
         border: 1px solid #e9ecef;
         border-radius: .75rem;
@@ -503,7 +546,7 @@
        si se muestra, en su propio renglon debajo de la barra, mientras dure. */
     @* Tambien en el escritorio angosto (< 1200 px con mouse, desde 2026-12-07): ahi entra todavia menos. *@
     @@media (min-width: 1200px) and (max-width: 1399.98px), (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
-        body.app-shell .compras-index-page .compras-estado:not(.compras-estado-pendiente) {
+        body.app-shell .compras-index-page:not(.compras-recientes) .compras-estado:not(.compras-estado-pendiente) {
             display: none;
         }
 
@@ -796,7 +839,7 @@
             if (inputEstadoFactura) inputEstadoFactura.addEventListener('change', enviarFiltrosEnVivo);
             if (inputTitular) inputTitular.addEventListener('change', enviarFiltrosEnVivo);
 
-            document.querySelectorAll("#btnNuevaCompraIndex, #btnVerLineasComprasIndex").forEach(function (link) {
+            document.querySelectorAll("#btnNuevaCompraIndex, #btnVerLineasComprasIndex, #btnComprasPorFecha, #btnComprasRecientes").forEach(function (link) {
                 link.addEventListener("click", function (event) {
                     var href = link.getAttribute("href") || "";
                     if (!href) return;
@@ -877,6 +920,11 @@
                 if (!row) return;
                 const btnDetalle = row.querySelector(".btn-detalles-compra");
                 if (btnDetalle) btnDetalle.click();
+            });
+
+            // Filas agregadas al bajar (listado-por-tramos.js): con el interruptor puesto tambien van desplegadas.
+            document.addEventListener("listado-tramos:cambio", function () {
+                if (switchVista.checked) switchVista.dispatchEvent(new Event("change"));
             });
 
             switchVista.addEventListener("change", function () {

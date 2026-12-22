@@ -14,7 +14,8 @@ using Microsoft.Playwright;
 IEscenario[] escenarios =
 {
     new UsuariosIndex(),
-    new Tutorial()
+    new Tutorial(),
+    new Formula()
 };
 
 string nombre = args.Length > 0 ? args[0] : "usuarios";

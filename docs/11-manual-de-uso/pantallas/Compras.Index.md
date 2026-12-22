@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 1
 permiso: Compra.VerCompras (sin el permiso se muestra "Acceso denegado"; a los usuarios de producción les pide elegir el operador de Compras antes de entrar)
-revisada: 2026-12-07
+revisada: 2026-12-21
 ---
 ## Para qué sirve
 Ver las **compras de un período** (proveedor, tipo, cantidad, total, sucursal) y abrir el detalle de cada una.
@@ -17,12 +17,19 @@ Ver las **compras de un período** (proveedor, tipo, cantidad, total, sucursal) 
 - **Proveedor**: escribiendo buscás por la razón social; con la **lupa** (o **F9**) elegís de una lista, de a uno o varios, y filtra **exacto** por esos proveedores. Ver [cómo funciona el selector](ayuda:concepto/selector-cliente-vendedor-proveedor). Tocá **Buscar** para aplicarlo.
 - **Descripción**: busca texto en el proveedor, el número de documento y las observaciones. Es independiente de **Proveedor**: si usás los dos, se piden las dos condiciones.
 
+## Últimos cargados (desde 2026-12-21; solo bases Postgres)
+- Arriba de la lista, **Por fecha** es el listado de siempre y **Últimos cargados** muestra las últimas 500 compras según **cuándo se cargaron**, de la más nueva a la más vieja, tengan la fecha que tengan. Sirve para encontrar una compra que guardaste con la fecha equivocada y no aparece en el período.
+- Suma las columnas **Cargado el** y **Cargó**. Si la fecha de la compra está a un mes o más del día en que se cargó, la fila va en amarillo con la marca **Revisar fecha**.
+- **Desde** y **Hasta** no se usan (se ven apagados) y no hay totales. Los demás filtros buscan dentro de esas últimas compras.
+- Si tu permiso para ver compras está limitado por días, acá ves igual las que **cargaste vos**. Podés abrirlas; para modificarlas hace falta el permiso de siempre o que autorice otro usuario.
+
 ## Botones
 - **Ver eliminados**: lleva a [Registros eliminados](ayuda:pantalla/RegistrosEliminados.Index) de compras (solo para administradores y quien puede modificar compras).
 - **Nueva compra** (Alt+N) y **Ver lineas** (Alt+V): abren la carga de una compra y las [líneas de compra](ayuda:pantalla/Compras.Lineas). *Ver lineas* lleva los filtros que ya están aplicados (incluido el proveedor).
 
 ## Totales y lista
-- Debajo de los filtros (en la computadora, en una misma barra con **Vista completa** y los botones **Nueva compra**, **Ver lineas** y **Ver eliminados**): **Cant. Medias** (donde corresponde), **Total Un./Kg.** y **Total**, de lo que muestra la lista, y el texto de estado (*Resultados actualizados.*). Si la ventana es angosta, los botones bajan a un segundo renglón.
+- **De a 100 (desde 2026-12-21):** se muestran las primeras 100 compras y, al bajar, se cargan solas las siguientes (o con **Mostrar más**). Al pie dice cuántas se ven del total (*Mostrando 100 de 685*). Los totales son de todo el período. Buscar con Ctrl+F del navegador encuentra solo lo ya cargado.
+- Debajo de los filtros (en la computadora, en una misma barra con **Vista completa** y los botones **Nueva compra**, **Ver lineas** y **Ver eliminados**): **Cant. Medias** (donde corresponde), **Total Un./Kg.** y **Total**, de todas las compras que cumplen los filtros, y el texto de estado (*Resultados actualizados.*). Si la ventana es angosta, los botones bajan a un segundo renglón.
 - **Vista completa** despliega el detalle de todas las compras; también se abre el de una sola con el botón de cada fila o con doble clic.
 
 ## Notas

@@ -5,7 +5,7 @@ rol: usuario
 modulo: Stock
 orden: 4
 permiso: PENDIENTE (no verificado contra el código en esta revisión)
-revisada: 2026-12-07
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Ver los **movimientos de stock con sus líneas** (producto y cantidad de cada ingreso, egreso, cierre, pesaje o ajuste), por sucursal y fechas. Se llega desde [Stock](ayuda:pantalla/Stock.Index) con **Ver lineas**, que lleva los filtros ya aplicados.
@@ -14,7 +14,10 @@ Ver los **movimientos de stock con sus líneas** (producto y cantidad de cada in
 - En la **computadora** (pantalla de 1200 px o más) los filtros van en **una sola fila**: **Fecha desde**, **Fecha hasta** (con hora y segundos), **Sucursal**, **Producto**, **Tipo de operación** y **Buscar**. Debajo, en una barra, van los **cuatro totales**, el texto de estado, **Ver detalles**, **Ver solo líneas** y **Volver al índice**. En una **ventana angosta con mouse** también se compactan (ver *En una ventana angosta con mouse*, más abajo); en el celular y la tablet se ven apilados, como antes.
 - Ya no hay un título *Lineas de stock* en la pantalla (lo muestra la barra superior de la aplicación).
 - **Fecha desde**, **Fecha hasta** y **Sucursal** consultan de nuevo: la sucursal recarga sola; las fechas esperan a **Buscar**. Mientras hay fechas sin aplicar, en la computadora el botón **Buscar** se pone **amarillo** y el texto de estado dice *Cambiaste las fechas: tocá Buscar para actualizar.* (también en una ventana angosta con mouse); en el celular y la tablet aparece la alerta amarilla.
-- **Producto** (código o descripción) y **Tipo de operación** (Ingreso, Egreso, Cierre, Pesaje, Ajuste) **filtran en vivo** lo que ya está cargado, sin consultar de nuevo.
+- **Producto** (código o descripción) y **Tipo de operación** (Ingreso, Egreso, Cierre, Pesaje, Ajuste) **filtran en vivo**, sin tocar *Buscar*.
+
+## De a 100 (desde 2026-12-21)
+La pantalla muestra las primeras **100** tarjetas (en *Ver solo líneas*, 100 líneas) y trae más al bajar o al tocar **Mostrar más**; abajo dice *Mostrando 100 de …*. Los **totales de arriba, los filtros y el orden** siempre cuentan **todo el período**, no solo lo que se ve. Si se corta la conexión aparece **Reintentar**.
 
 ## Totales y lista
 - Los totales (**Total Kg**, **Total pesos**, **Cantidad de lineas**, **Cantidad de registros**) siguen el filtro en vivo.

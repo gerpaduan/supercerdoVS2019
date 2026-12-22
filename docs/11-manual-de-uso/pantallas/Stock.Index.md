@@ -5,7 +5,7 @@ rol: usuario
 modulo: Stock
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-11-26
+revisada: 2026-12-21
 ---
 ## Para qué sirve
 Ver los **movimientos de stock** de un período (ingresos, egresos, cierres, pesajes y ajustes) por sucursal, con el total de kilos, y cargar uno nuevo.
@@ -21,7 +21,8 @@ Ver los **movimientos de stock** de un período (ingresos, egresos, cierres, pes
 - En la computadora, los siete botones van en la **barra de abajo de los filtros**, junto al **Total Kg**, el texto de estado (*Resultados actualizados.*) y **Ver detalles**. Si la ventana no alcanza, la barra baja a un segundo renglón y el texto de estado inactivo se oculta.
 
 ## Totales y lista
-- **Total Kg**: de lo que muestra la lista.
+- **De a 100 (desde 2026-12-21):** se muestran los primeros 100 registros y, al bajar, se cargan solos los siguientes (o con **Mostrar más**). Al pie dice cuántos se ven del total (*Mostrando 100 de 685*). El **Total Kg** es de todo el período. Buscar con Ctrl+F del navegador encuentra solo lo ya cargado.
+- **Total Kg**: de todos los registros que cumplen los filtros.
 - **Ver detalles** despliega el detalle de todos los movimientos.
 - PENDIENTE: el detalle de cada columna, de las acciones de fila y del modal *Ver Porcentaje Cortes* (pesajes) no se revisó en esta versión.
 

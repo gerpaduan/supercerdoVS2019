@@ -15,7 +15,7 @@ namespace DatosPostgres
     // decision de la Etapa 6): quitarStockMedia completo; la parte de anularCompra que no sea el
     // UPDATE de estado; la parte de quitarStockTeoricoMedia que no sea el DELETE de MediaRes; la
     // parte de agregarMediaRes que no sea el INSERT.
-    public class CompraPg : Contratos.ICompraRepository
+    public class CompraPg : Contratos.ICompraRepository, Contratos.ICompraLotesRepository, Contratos.ICompraRecientesRepository
     {
         private readonly string _connectionString;
         private readonly int _idEmpresa;
@@ -314,6 +314,54 @@ namespace DatosPostgres
             });
         }
 
+        // Ver Contratos/ICompraRecientesRepository.cs. Primero se eligen las N ultimas cargadas y recien despues se suman sus
+        // lineas. LEFT JOIN: una compra sin lineas o sin proveedor tambien se tiene que ver.
+        public DataTable obtenerUltimasCargadas(int idSucursal, string tipoCompra, string texto, int idCreador, int cantidad)
+        {
+            const string sql = @"
+                WITH ultimas AS (
+                    SELECT c.*, p.razonsocial
+                    FROM compras c
+                    LEFT JOIN personas p ON p.idpersona = c.idproveedor
+                    WHERE c.idempresa = @idEmpresa
+                      AND c.tipocompra IN ('Cortes', 'Media Res')
+                      AND (@tipoCompra IN ('', 'Todos') OR c.tipocompra = @tipoCompra)
+                      AND (@idSucursal <= 0 OR c.idsucursal = @idSucursal)
+                      AND (@idCreador <= 0 OR c.creadopor = @idCreador)
+                      AND (@texto = '' OR p.razonsocial ILIKE '%' || @texto || '%' OR c.nroremito ILIKE '%' || @texto || '%')
+                    ORDER BY c.creado DESC NULLS LAST, c.idcompra DESC
+                    LIMIT @cantidad
+                )
+                SELECT c.idcompra, c.idpesajeajustado, c.nroremito, c.fechacompra, c.idproveedor, c.razonsocial, c.tipocompra, c.idsucursal, s.sucursal,
+                       l.cantkg, l.totals, c.cantmedias, c.estado, c.observaciones, c.creado, cp.nombre AS creadopor,
+                       c.actualizado, ap.nombre AS actualizadopor, c.creadopor AS idcreador
+                FROM ultimas c
+                INNER JOIN sucursal s ON s.idsucursal = c.idsucursal
+                LEFT JOIN usuarios cp ON cp.id = c.creadopor
+                LEFT JOIN usuarios ap ON ap.id = c.actualizadopor
+                LEFT JOIN LATERAL (
+                    SELECT SUM(x.kg) AS cantkg, SUM(x.kg * x.precio) AS totals
+                    FROM (
+                        SELECT cpc.cantkg AS kg, cpc.preciokg AS precio FROM corteporcompra cpc
+                        WHERE c.tipocompra = 'Cortes' AND cpc.idcompra = c.idcompra
+                        UNION ALL
+                        SELECT m.kgmedia, m.preciomedia FROM mediares m
+                        WHERE c.tipocompra = 'Media Res' AND m.idcompra = c.idcompra
+                    ) x
+                ) l ON true
+                ORDER BY c.creado DESC NULLS LAST, c.idcompra DESC;";
+
+            return DbPg.DataTable(_connectionString, _idEmpresa, sql, p =>
+            {
+                p.AddWithValue("idEmpresa", _idEmpresa);
+                p.AddWithValue("tipoCompra", tipoCompra ?? "");
+                p.AddWithValue("idSucursal", idSucursal);
+                p.AddWithValue("idCreador", idCreador);
+                p.AddWithValue("texto", (texto ?? "").Trim());
+                p.AddWithValue("cantidad", cantidad);
+            });
+        }
+
         public DataTable getLineasCompras(int idSucursal, string tipoCompra, string texto, string codigo, string corte, DateTime fechaDesde, DateTime fechaHasta, string conexionSucursal)
         {
             const string sql = @"
@@ -370,6 +418,46 @@ namespace DatosPostgres
                 "SELECT * FROM compras WHERE idcompra = @idCompra;",
                 p => p.AddWithValue("idCompra", idCompra));
         }
+
+        #region Lectura por lotes (listados "Lineas", ver Contratos/ILecturaPorLotes.cs)
+
+        public DataTable findByIds(int[] idsCompra)
+        {
+            return DbPg.DataTable(_connectionString, _idEmpresa,
+                "SELECT * FROM compras WHERE idcompra = ANY(@idsCompra);",
+                p => p.AddWithValue("idsCompra", idsCompra));
+        }
+
+        // Mismo SELECT que obtenerCortesPorCompra. El desempate por id fija el orden de un producto repetido.
+        public DataTable obtenerCortesPorCompras(int[] idsCompra)
+        {
+            const string sql = @"
+                SELECT cpc.idcompra, cpc.idcorteporcompra, cpc.idcorte, co.codigo, co.corte, cpc.cantkg, cpc.preciokg,
+                       cpc.cantkg * cpc.preciokg AS totals, cpc.balanza, cpc.idsucursal, s.sucursal, cpc.creado, cpc.creadopor, cpc.nocontado, cpc.tarakg
+                FROM corteporcompra cpc
+                INNER JOIN corte co ON cpc.idcorte = co.idcorte
+                INNER JOIN sucursal s ON cpc.idsucursal = s.idsucursal
+                WHERE cpc.idcompra = ANY(@idsCompra)
+                ORDER BY co.codigo, cpc.idcorteporcompra;";
+
+            return DbPg.DataTable(_connectionString, _idEmpresa, sql, p => p.AddWithValue("idsCompra", idsCompra));
+        }
+
+        // Mismo SELECT que obtenerMediasPorCompra (que no fija orden): aca van por orden de carga.
+        public DataTable obtenerMediasPorCompras(int[] idsCompra)
+        {
+            const string sql = @"
+                SELECT m.idcompra, m.idmedia, m.nrotropa, m.kgmedia, m.preciomedia, m.kgmedia * m.preciomedia AS totals, m.idsucursal, s.sucursal
+                FROM compras c
+                INNER JOIN mediares m ON c.idcompra = m.idcompra
+                INNER JOIN sucursal s ON m.idsucursal = s.idsucursal
+                WHERE m.idcompra = ANY(@idsCompra)
+                ORDER BY m.idmedia;";
+
+            return DbPg.DataTable(_connectionString, _idEmpresa, sql, p => p.AddWithValue("idsCompra", idsCompra));
+        }
+
+        #endregion
 
         public int addOrEditCompra(Compra oCompraE, Contratos.IUnitOfWork unitOfWork = null)
         {

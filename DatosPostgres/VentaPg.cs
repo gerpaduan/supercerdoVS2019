@@ -22,7 +22,7 @@ namespace DatosPostgres
     //
     // agregarStockVenta: no-op deliberado -- el SP real solo toca StockCorteSucursal (tabla
     // obsoleta, nunca portada, decision de la Etapa 6).
-    public class VentaPg : Contratos.IVentaRepository
+    public class VentaPg : Contratos.IVentaRepository, Contratos.IVentaLotesRepository
     {
         private readonly string _connectionString;
         private readonly int _idEmpresa;
@@ -346,6 +346,8 @@ namespace DatosPostgres
 
         public List<Venta> getAllVentas(DateTime fechaDesde, DateTime fechaHasta, string texto, int? idVendedor, int? idCliente, int? idSucursal, bool soloAnulados, bool cargarLineas)
         {
+            // LATERAL (2026-12-21): suma solo las lineas de las ventas del filtro. Con un GROUP BY de toda lineaventa, mostrar
+            // un dia sumaba la historia completa (1 millon de lineas, mas de 1 s) -- ver docs/DECISIONS.md.
             const string sql = @"
                 SELECT
                     v.*,
@@ -362,10 +364,10 @@ namespace DatosPostgres
                 LEFT JOIN sucursal s ON s.idsucursal = v.idsucursal
                 LEFT JOIN personas p ON p.idpersona = v.idpersona
                 LEFT JOIN iva iv ON iv.id = p.idiva
-                LEFT JOIN (
-                    SELECT idventa, SUM(cantkg * preciokg) AS totalimportecalculado, COUNT(*) AS cantitemscalculado
-                    FROM lineaventa GROUP BY idventa
-                ) lv ON lv.idventa = v.idventa
+                LEFT JOIN LATERAL (
+                    SELECT SUM(l.cantkg * l.preciokg) AS totalimportecalculado, COUNT(*) AS cantitemscalculado
+                    FROM lineaventa l WHERE l.idventa = v.idventa
+                ) lv ON true
                 WHERE v.fechaventa >= @fechaDesde AND v.fechaventa < @fechaHastaMas1
                   AND (@idVendedor = -1 OR v.idvendedor = @idVendedor)
                   AND (@idCliente = -1 OR v.idpersona = @idCliente)
@@ -399,6 +401,8 @@ namespace DatosPostgres
 
             return ventas;
         }
+
+        public void cargarLineas(List<Venta> ventas) => CargarLineasEnLote(ventas);
 
         // Cuantas ventas entran en cada consulta de lineas de getAllVentas. Partir el rango acota
         // lo que tarda cada comando (Npgsql corta a los 30 s por defecto) en rangos de varios anios.

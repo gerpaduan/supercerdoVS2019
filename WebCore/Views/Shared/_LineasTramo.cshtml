@@ -1,0 +1,3 @@
+@* Tramo de una pantalla "Lineas": tarjetas de esa pantalla (ViewBag.VistaTarjetas) + pie (ver Services/LineasListado.cs). *@
+@Html.Partial((string)ViewBag.VistaTarjetas, (object)Model)
+@Html.Partial("~/Views/Shared/_ListadoTramo.cshtml", (WebCore.Helpers.TramoListadoVm)ViewBag.Tramo)

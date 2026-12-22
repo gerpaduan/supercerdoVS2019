@@ -43,5 +43,23 @@ Solo Postgres. Decisiones y alternativas descartadas: `docs/DECISIONS.md` (2026-
 - **Al eliminar una compra** sus comprobantes se dan de baja (`CompraPg.EjecutarEliminarCompra`, paso 5).
 - **Configuración:** `Compras:AlicuotaIvaDefault`, `Compras:AlicuotasIva`.
 
+## Últimos cargados y fecha mal escrita (2026-12-21)
+
+- `Compras/Index?recientes=true`: `CompraPg.obtenerUltimasCargadas` (interfaz `Contratos/ICompraRecientesRepository.cs`, solo Postgres), por `creado` descendente. Qué ve cada usuario: `WebCore/Services/ComprasRecientes.cs`.
+- `Compras/Guardar` responde `tipoConfirmacion = "fechaSospechosa"` (`WebCore/Helpers/FechaSospechosaRespuesta.cs`) y `fecha-sospechosa-confirm.js` muestra el aviso. Regla única: `Negocio/FechaSospechosa.cs`; usarla al llevarlo a otros módulos.
+- Un reenvío confirmado tiene que sumar su parámetro a lo ya confirmado (fecha, caja cerrada), no partir del formulario original: si no, los dos avisos se repiten sin fin.
+
+Ver `docs/DECISIONS.md` (2026-12-21 (g)).
+
+## Listado de a 100 (2026-12-21)
+
+`Compras/Index` muestra de a 100 registros (`WebCore/Helpers/ListadoPorTramos.cs` + `wwwroot/Scripts/app/listado-por-tramos.js`); los totales salen de la lista completa. La consulta necesita un orden único (fecha + id) o los tramos pueden repetir o saltear filas. Ver `docs/DECISIONS.md` (2026-12-21 (e)).
+
+`Compras/Lineas` también va de a 100 (2026-12-21): los totales, el orden y los filtros salen de `WebCore/Services/LineasListado.cs`; un filtro nuevo va en el servidor, no en `lineas-agrupadas.js`. Ver `docs/DECISIONS.md` (2026-12-21 (h)).
+
+## Carga del listado «Líneas» (2026-12-21)
+
+`Compras/Lineas` pide todas las compras con sus líneas a `Negocio.Compra.cargarComprasConLineas(ids)`. En Postgres son unas pocas consultas en total; en SQL Server las líneas se leen por compra, pero proveedores, sucursales, usuarios y productos una sola vez. No llamar en un bucle a los métodos de un solo registro desde un listado. Ver `docs/DECISIONS.md` (2026-12-21 (d)).
+
 ## Autorización al guardar sin permiso (2026-12-12)
 `Compras/Guardar` rechaza con `requiereAutorizacion` (solo la pantalla completa ofrece autorizar). Endpoints: `AutorizacionRegistroController` (`ClaveOperador`, `Autorizar`, `Revocar`). Decisión: `WebCore/Helpers/PermisoRegistroHelper.cs`; regla de vigencia: `Negocio/AutorizacionesRegistro.cs`; auditoría: tabla `auditoriaautorizacionesregistro` (Postgres y SQL Server). Detalle en `docs/DECISIONS.md` (2026-12-12).

@@ -5,9 +5,6 @@
 @{
     ViewBag.Title = "Lineas de venta";
     var sucursales = ViewBag.Sucursales as List<Sucursal> ?? new List<Sucursal>();
-    // Color de cada sucursal en la tabla: su posicion en la lista (lineas-agrupadas.js usa el mismo orden, el del select).
-    var colorSucursal = sucursales.Select((s, i) => new { Nombre = s.SucursalNombre ?? "", Indice = i % 4 })
-        .GroupBy(x => x.Nombre).ToDictionary(g => g.Key, g => g.First().Indice);
 }
 
 @* Escritorio angosto (< 1200 px con mouse, 2026-12-07): .lineas-angosto (filtros en renglones compactos; Shared/_LineasAgrupadasStyles).
@@ -164,8 +161,8 @@
                             }
                         </div>
                     </div>
-                    @* Filtros por linea (2026-11-27): se aplican en el navegador como los demas; llevan name para que Buscar conserve lo
-                       elegido. El servidor solo los aplica en PDF y Excel (LineasVentaClasificacion). *@
+                    @* Filtros por linea (2026-11-27): los aplica el servidor (LineasVentaClasificacion) en la pantalla, PDF y Excel; llevan name para que
+                       Buscar conserve lo elegido. *@
                     <div class="form-group mb-0">
                         <label class="elaborados-filtro-label" for="filtroDescuentoVentasLineas">Descuento / recargo</label>
                         <select name="descuento" id="filtroDescuentoVentasLineas" class="form-control js-filtro-vivo" data-live-filter="descuento">
@@ -272,120 +269,7 @@
 
     @* Vista agrupada (tarjeta por venta). Se oculta el CONTENEDOR y no las tarjetas: los botones de exportar de abajo
        consultan `.js-registro-card:not(.d-none)` para saber si hay resultados. *@
-    <div class="js-vista-agrupada">
-    @if (Model.Ventas != null)
-    {
-        foreach (var venta in Model.Ventas)
-        {
-            var cliente = venta.Campos.FirstOrDefault(x => x.Etiqueta == "Cliente");
-            var vendedor = venta.Campos.FirstOrDefault(x => x.Etiqueta == "Vendedor");
-            var formaPago = venta.Campos.FirstOrDefault(x => x.Etiqueta == "Forma de pago");
-            <div class="card shadow-sm mb-3 linea-registro-card js-registro-card"
-                 data-cliente="@(cliente != null ? cliente.Valor : "")"
-                 data-vendedor="@(vendedor != null ? vendedor.Valor : "")"
-                 data-id-cliente="@venta.IdCliente"
-                 data-id-vendedor="@venta.IdVendedor"
-                 data-formaPago="@(formaPago != null ? formaPago.Valor : "")"
-                 data-fecha="@venta.FechaVenta.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)"
-                 data-creado="@(venta.Creado == DateTime.MinValue ? "" : venta.Creado.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture))"
-                 data-creado-texto="@(venta.Creado == DateTime.MinValue ? "-" : venta.Creado.ToString("dd/MM/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture))">
-                <div class="card-header bg-white">
-                    <div class="d-flex justify-content-between align-items-start flex-wrap">
-                        <div>
-                            @{
-                                var sucursalVenta = venta.Campos.FirstOrDefault(x => x.Etiqueta == "Sucursal")?.Valor ?? "-";
-                            }
-                            <div class="linea-resumen-principal">
-                                <span class="vl-fecha">@venta.FechaVenta.ToString("dd/MM/yyyy") <span class="vl-hora">@venta.FechaVenta.ToString("HH:mm")</span></span>
-                                <span class="vl-suc vl-suc-@(colorSucursal.TryGetValue(sucursalVenta, out var indiceColor) ? indiceColor : 0)">@sucursalVenta</span>
-                                <span class="vl-vend">@(vendedor != null ? vendedor.Valor : "-")</span>
-                            </div>
-                            <div class="linea-resumen-secundario">@venta.ResumenSecundario</div>
-                        </div>
-                        <div class="linea-resumen-tools mt-2 mt-md-0">
-                            <span class="badge badge-success badge-pill px-3 py-2">@venta.TotalTexto</span>
-                            <a class="btn btn-sm btn-outline-primary" href="@venta.EditUrl">Ver registro</a>
-                        </div>
-                    </div>
-                    <div class="row mt-3 linea-registro-extra d-none">
-                        @foreach (var campo in venta.Campos)
-                        {
-                            <div class="col-12 col-md-4 mb-2">
-                                <div class="small text-muted text-uppercase">@campo.Etiqueta</div>
-                                <div>@campo.Valor</div>
-                            </div>
-                        }
-                    </div>
-                </div>
-                <div class="table-responsive js-sync-scroll-body">
-                    <table class="table table-sm table-hover mb-0 vl-tabla lineas-cel lineas-cel-precio">
-                        <thead class="thead-light">
-                            <tr>
-                                <th>Codigo producto</th>
-                                <th>Producto</th>
-                                <th class="text-right">Cantidad / kg</th>
-                                <th class="text-right">Precio</th>
-                                <th class="text-right">Total linea</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var linea in venta.Lineas)
-                            {
-                                var claseAnulada = linea.TipoAnulacion == "contra" ? "anulada contra" : (linea.TipoAnulacion == "original" ? "anulada original-anulada" : "");
-
-                                <tr class="js-linea-row @claseAnulada"
-                                    data-descuento="@linea.TipoDescuento"
-                                    data-descuento-texto="@linea.DescuentoTexto"
-                                    data-anulacion="@linea.TipoAnulacion"
-                                    data-solo-anulado="@(linea.SoloAnulado ? "1" : "0")"
-                                    data-peso="@linea.Peso"
-                                    data-tara="@linea.Tara"
-                                    data-venta-anulacion="@(venta.ConAnulacion ? "1" : "0")"
-                                    data-cancelada="@(venta.Cancelada ? "1" : "0")"
-                                    data-codigo="@linea.Codigo"
-                                    data-producto="@linea.Producto"
-                                    data-kg="@linea.CantidadKg"
-                                    data-precio="@linea.Precio"
-                                    data-total="@linea.Total"
-                                    data-unidades="0">
-                                    <td class="lc-codigo">@linea.Codigo</td>
-                                    <td class="lc-producto">
-                                        <span class="js-producto-nombre">@linea.Producto</span>
-                                        @if (linea.TipoDescuento != "")
-                                        {
-                                            <span class="vl-dr vl-dr-@linea.TipoDescuento">@linea.DescuentoTexto</span>
-                                        }
-                                        @if (linea.TipoAnulacion != "")
-                                        {
-                                            <span class="vl-marca">@(linea.TipoAnulacion == "contra" ? "Anulación" : "Anulada")</span>
-                                        }
-                                        @if (venta.Cancelada)
-                                        {
-                                            <span class="vl-marca vl-marca-cancelada">Venta cancelada</span>
-                                        }
-                                        @if (linea.Tara != "")
-                                        {
-                                            <span class="vl-marca vl-marca-tara-@linea.Tara" title="Pesada con una tara de @linea.TaraKg.ToString("N3") kg en la balanza@(linea.Tara == "confirmada" ? "; se registró pese a la advertencia" : "")">@(linea.Tara == "confirmada" ? "Tara advertida" : (linea.Tara == "con" ? "tara " + linea.TaraKg.ToString("N3") : "Tara posible"))</span>
-                                        }
-                                    </td>
-                                    <td class="text-right lc-kg">
-                                        @if (linea.Peso != "")
-                                        {
-                                            <i class="fas fa-balance-scale vl-peso vl-peso-@linea.Peso" role="img" aria-label="@(linea.Peso == "bal" ? "Peso de balanza" : "Peso a mano")" title="@(linea.Peso == "bal" ? "Peso leído de la balanza" : "Peso cargado a mano")"></i>
-                                        }
-                                        <span class="vl-cant">@linea.CantidadKgTexto</span>
-                                    </td>
-                                    <td class="text-right lc-precio" data-label="Precio">@linea.PrecioTexto</td>
-                                    <td class="text-right lc-total" data-label="Total">@linea.TotalTexto</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        }
-    }
-    </div>
+    @Html.Partial("~/Views/Ventas/_LineasTarjetas.cshtml", Model)
 
     @* Vista plana ("Ver solo líneas"): una fila por línea. La arma lineas-agrupadas.js a partir de las tarjetas de arriba
        (encabezado y filas se generan en el navegador); empieza oculta. *@
@@ -397,6 +281,8 @@
             </table>
         </div>
     </div>
+
+    @Html.Partial("~/Views/Shared/_ListadoTramo.cshtml", (WebCore.Helpers.TramoListadoVm)ViewBag.Tramo)
 </div>
 
 <style>
@@ -744,7 +630,7 @@
             // ---- Exportar a PDF / Excel ----
             // El archivo respeta lo que se ve en pantalla: sucursal, fechas YA aplicadas (fechasAplicadas, no las que
             // estan a medio editar) y los filtros "en vivo" (producto, cliente, vendedor, formas de pago), que no viajan
-            // en el formulario porque se aplican en el navegador (lineas-agrupadas.js). El servidor los recibe por
+            // en el formulario (los pide aparte lineas-agrupadas.js). El servidor los recibe por
             // querystring con los mismos nombres que acepta la accion Lineas.
             var botonesExportar = document.querySelectorAll('.js-exportar-lineas');
 
@@ -974,6 +860,7 @@
             }
         })();
     </script>
+    <script src="@Url.Content("~/Scripts/app/listado-por-tramos.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/lineas-agrupadas.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/columnas-visibles.js")" asp-append-version="true"></script>
 }

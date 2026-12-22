@@ -20,6 +20,10 @@ namespace WebCore.Models
         // reenvia el formulario con ConfirmarCajaCerrada=true.
         public bool ConfirmarCajaCerrada { get; set; }
 
+        // Fecha a un mes o más de hoy que el usuario confirmó (aviso de Negocio/FechaSospechosa.cs). Viaja la fecha y no un sí/no:
+        // si después escribe otra, se vuelve a preguntar.
+        public DateTime? FechaConfirmada { get; set; }
+
         public bool DesdePos { get; set; }
 
         // Origen "modal": embebida en un modal fuera del POS (Cta. Cte. de proveedor). Sin logica de caja.

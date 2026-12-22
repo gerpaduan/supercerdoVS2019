@@ -49,7 +49,9 @@ using System.Linq;
 using System.Runtime.Caching;
 using Microsoft.AspNetCore.Mvc;
 using Utilidades;
+using WebCore.Helpers;
 using WebCore.Models;
+using WebCore.Services;
 
 namespace WebCore.Controllers
 {
@@ -263,7 +265,24 @@ namespace WebCore.Controllers
             return Convert.ToString(row[columna]) ?? "";
         }
 
-        public IActionResult Index(int idSucursal = -1, string tipoCompra = "Todos", string texto = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null, string proveedor = "", string idsProveedor = "", string estadoFactura = "", int idTitular = 0)
+        // Filas de "Últimos cargados": lo que el permiso deja ver más lo que cargó el propio operador (ver Services/ComprasRecientes.cs).
+        private DataTable ObtenerRecientes(int idSucursal, string tipoCompra, string texto, Entidades.Usuario operador)
+        {
+            DataTable Leer(int idCreador) => _oCompraN.obtenerUltimasCargadas(idSucursal, tipoCompra, texto, idCreador, WebCore.Services.ComprasRecientes.Maximo);
+            return WebCore.Services.ComprasRecientes.Visibles(Leer(0), () => Leer(operador.Id),
+                fecha => _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Compra.VerCompras, fecha, -1), operador.Id);
+        }
+
+        // Ver una compra puntual: el permiso alcanza su fecha, o la cargó el propio operador (que hoy puede ver compras). Sin lo segundo,
+        // quien cargó una compra con la fecha equivocada la vería en "Últimos cargados" pero no podría abrirla. No habilita a modificarla.
+        private bool PuedeVerCompra(Entidades.Usuario operador, Entidades.Compra compra)
+        {
+            return _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Compra.VerCompras, compra.FechaCompra, -1)
+                || (_oCompraN.TieneUltimasCargadas && operador != null && compra.CreadoPor != null && compra.CreadoPor.Id == operador.Id
+                    && _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Compra.VerCompras, DateTime.Today, -1));
+        }
+
+        public IActionResult Index(int idSucursal = -1, string tipoCompra = "Todos", string texto = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null, string proveedor = "", string idsProveedor = "", string estadoFactura = "", int idTitular = 0, bool recientes = false, [FromQuery] TramoPedido? pedido = null)
         {
             // Usuario de produccion: exige operador autorizado antes de entrar (Batch 5, ver
             // docs/DECISIONS.md "Login de operador para el modulo Compras"). Port literal de
@@ -278,7 +297,9 @@ namespace WebCore.Controllers
             // el OPERADOR resuelto (para produccion, la persona real ya identificada; para un
             // usuario normal, ResolverOperadorModulo devuelve el mismo user sin cambios).
             var operadorIndex = ResolverOperadorModulo("Compras", _usuarioActual);
-            if (!_oUsuarioN.tienePermiso(operadorIndex, Entidades.Permisos.Compra.VerCompras, desde, -1))
+            // "Últimos cargados" (2026-12-21, ver docs/DECISIONS.md): ordena por fecha de carga y no usa Desde/Hasta.
+            recientes = recientes && _oCompraN.TieneUltimasCargadas;
+            if (!_oUsuarioN.tienePermiso(operadorIndex, Entidades.Permisos.Compra.VerCompras, recientes ? DateTime.Today : desde, -1))
             {
                 ViewBag.Seccion = "Compras";
                 return View("~/Views/Shared/AccesoDenegado.cshtml");
@@ -296,14 +317,21 @@ namespace WebCore.Controllers
             var seleccionProveedor = ResolverProveedoresFiltro(idsProveedor);
             string proveedorTexto = seleccionProveedor.Ids.Count > 0 ? "" : (proveedor ?? "").Trim();
 
-            DataTable dt = _oCompraN.obtenerCompras(idSucursal, tipoFiltrado, texto ?? "", desde, hasta, null) ?? new DataTable();
+            DataTable dt = recientes
+                ? ObtenerRecientes(idSucursal, tipoFiltrado, texto ?? "", operadorIndex)
+                : _oCompraN.obtenerCompras(idSucursal, tipoFiltrado, texto ?? "", desde, hasta, null) ?? new DataTable();
             dt = FiltrarPorProveedor(dt, seleccionProveedor.Ids, proveedorTexto);
             // Estado de factura y titular propio de cada compra, y filtros "Factura" y "Titular" (2026-11-09, solo Postgres).
             dt = AgregarInfoFactura(dt, estadoFactura, idTitular);
+            // De a 100 (ver Helpers/ListadoPorTramos.cs); los totales de mas abajo son de todo el periodo (dt).
+            var (comprasTramo, tramo) = ListadoPorTramos.Cortar(dt, fila => Convert.ToInt32(fila["idCompra"]), pedido ?? new TramoPedido());
             var model = new CompraIndexVm
             {
-                Compras = dt
+                Compras = comprasTramo
             };
+            ViewBag.Tramo = tramo;
+            ViewBag.Recientes = recientes;
+            ViewBag.TieneRecientes = _oCompraN.TieneUltimasCargadas;
 
             ViewBag.Title = "Compras";
             ViewBag.PuedeVerEliminados = WebCore.Helpers.EliminacionRegistroWeb.PuedeVerEliminados(_usuarioActual, _oUsuarioN, Entidades.AuditoriaEliminacion.ModuloCompra);
@@ -328,10 +356,12 @@ namespace WebCore.Controllers
             ViewBag.TotalKg = CalcularTotalKg(dt);
             ViewBag.TotalS = CalcularTotalImporte(dt);
 
+            if (pedido?.Tramo == true)
+                return PartialView("~/Views/Compras/_ComprasTabla.cshtml", model);
             return View("~/Views/Compras/Index.cshtml", model);
         }
 
-        public IActionResult Lineas(int idSucursal = -1, string tipoCompra = "Todos", string texto = "", string producto = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null, string proveedor = "", string idsProveedor = "")
+        public IActionResult Lineas(int idSucursal = -1, string tipoCompra = "Todos", string texto = "", string producto = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null, string proveedor = "", string idsProveedor = "", [FromQuery] LineasVista? modo = null, [FromQuery] TramoPedido? pedido = null)
         {
             DateTime desde = fechaDesde ?? DateTime.Today;
             DateTime hasta = fechaHasta ?? DateTime.Today;
@@ -357,7 +387,10 @@ namespace WebCore.Controllers
             string proveedorTexto = seleccionProveedor.Ids.Count > 0 ? "" : (proveedor ?? "").Trim();
 
             DataTable dt = _oCompraN.obtenerCompras(idSucursal, tipoFiltrado, texto ?? "", desde.Date, hasta.Date, null) ?? new DataTable();
-            dt = FiltrarPorProveedor(dt, seleccionProveedor.Ids, proveedorTexto);
+            // Al entrar sin proveedor, el campo Proveedor arranca con la "Descripcion" del Indice y filtra por ella; en los pedidos
+            // de la pantalla (tramo) ese campo siempre viaja, asi que vale lo que traiga, aunque este vacio.
+            string proveedorDelCampo = proveedorTexto == "" && pedido?.Tramo != true ? texto ?? "" : proveedorTexto;
+            dt = FiltrarPorProveedor(dt, seleccionProveedor.Ids, proveedorDelCampo);
             var model = new CompraLineasIndexVm
             {
                 IdSucursal = idSucursal,
@@ -377,17 +410,22 @@ namespace WebCore.Controllers
             var nombresTitular = mostrarTitulares ? ListarTitularesCompra().ToDictionary(t => t.IdTitular, t => t.Nombre) : new Dictionary<int, string>();
             int idTitularPrincipalLineas = mostrarTitulares ? IdTitularPrincipal() : 0;
 
+            // Todas las compras del listado con sus lineas de una vez (antes, varias consultas por cada compra).
+            var comprasConLineas = _oCompraN.cargarComprasConLineas(dt.AsEnumerable()
+                .Where(fila => fila["idCompra"] != DBNull.Value).Select(fila => Convert.ToInt32(fila["idCompra"])));
+
             foreach (DataRow row in dt.Rows)
             {
                 int idCompra = row["idCompra"] == DBNull.Value ? 0 : Convert.ToInt32(row["idCompra"]);
                 if (idCompra <= 0 || model.Compras.Any(x => x.IdCompra == idCompra))
                     continue;
 
-                Entidades.Compra compra = _oCompraN.findById_convertToCompra(idCompra);
-                if (compra == null || compra.IdCompra == 0)
+                Negocio.CompraConLineas? compraConLineas;
+                if (!comprasConLineas.TryGetValue(idCompra, out compraConLineas))
                     continue;
 
-                var lineas = ConstruirLineasCompra(compra);
+                Entidades.Compra compra = compraConLineas.Compra;
+                var lineas = ConstruirLineasCompra(compraConLineas);
                 if (!string.IsNullOrWhiteSpace(producto))
                     lineas = lineas.Where(x => CoincideProducto(x.Codigo, x.Producto, producto)).ToList();
 
@@ -435,6 +473,15 @@ namespace WebCore.Controllers
             ViewBag.Seccion = "Compras";
             ViewBag.Sucursales = _oSucursalN.findAll();
 
+            var (registrosTramo, tramo) = LineasListados.Compras.Preparar(model.Compras, modo, pedido);
+            model.Compras = registrosTramo;
+            ViewBag.Tramo = tramo;
+            if (pedido?.Tramo == true)
+            {
+                ViewBag.VistaTarjetas = "~/Views/Compras/_LineasTarjetas.cshtml";
+                return PartialView("~/Views/Shared/_LineasTramo.cshtml", model);
+            }
+
             return View("~/Views/Compras/Lineas.cshtml", model);
         }
 
@@ -453,7 +500,7 @@ namespace WebCore.Controllers
             // resuelto, no contra el usuario de sesion directamente: sin esto, expandir una fila
             // fallaria para el operador de produccion aunque Index ya lo haya dejado entrar.
             var operadorDetalle = ResolverOperadorModulo("Compras", _usuarioActual);
-            if (!_oUsuarioN.tienePermiso(operadorDetalle, Entidades.Permisos.Compra.VerCompras, compra.FechaCompra, -1))
+            if (!PuedeVerCompra(operadorDetalle, compra))
             {
                 ViewBag.ComprasDetalleError = "No tiene permisos para consultar esta compra.";
                 return PartialView("~/Views/Compras/_ComprasDetalle.cshtml", null);
@@ -616,7 +663,7 @@ namespace WebCore.Controllers
                 // Compra guardada que puede ver pero no modificar (pantalla completa): se abre en solo lectura y el boton
                 // "Modificar" pide la autorizacion de otro usuario.
                 if (compra != null && !desdePos && !enModal
-                    && _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Compra.VerCompras, fechaPermiso, -1))
+                    && PuedeVerCompra(operador, compra))
                 {
                     var autorizacion = EvaluarPermiso(Negocio.AutorizacionesRegistro.AccionModificacion, compra.IdCompra,
                         fechaPermiso, permiso, idCreador, operador, "");
@@ -969,6 +1016,17 @@ namespace WebCore.Controllers
                     compraActual = _oCompraN.findById_convertToCompra(model.IdCompra);
                     if (compraActual == null || compraActual.IdCompra == 0)
                         return Fallo("No se encontró la compra a modificar.");
+                }
+
+                // Fecha a un mes o más de hoy: se pregunta antes de seguir (2026-12-21, ver docs/DECISIONS.md). Va antes del permiso: con el
+                // año mal escrito, lo primero es corregirlo y no pedir la autorización de otro usuario.
+                object avisoFecha = WebCore.Helpers.FechaSospechosaRespuesta.SiHaceFalta(
+                    model.FechaCompra, compraActual != null ? (DateTime?)compraActual.FechaCompra : null, model.FechaConfirmada, DateTime.Today);
+                if (avisoFecha != null)
+                {
+                    // Igual que Fallo(): se libera el lock para poder reenviar el mismo formulario.
+                    MemoryCache.Default.Remove(claveLock);
+                    return Json(avisoFecha);
                 }
 
                 // Egreso de caja ORIGINAL de la compra (solo las de POS lo tienen), leido antes de modificar nada: es lo
@@ -1564,14 +1622,10 @@ namespace WebCore.Controllers
             return fecha.HasValue ? fecha.Value.ToString("dd/MM/yyyy HH:mm") : "-";
         }
 
-        private List<CompraLineaDetalleVm> ConstruirLineasCompra(Entidades.Compra compra)
+        private static List<CompraLineaDetalleVm> ConstruirLineasCompra(Negocio.CompraConLineas compra)
         {
             var lineas = new List<CompraLineaDetalleVm>();
-            if (compra == null)
-                return lineas;
-
-            var cortes = _oCompraN.convertCortesPorCompraToList(compra.IdCompra) ?? new List<Entidades.CortePorCompra>();
-            foreach (var corte in cortes)
+            foreach (var corte in compra.Cortes)
             {
                 float totalLinea = corte.CantKgs * corte.precioKgs;
                 lineas.Add(new CompraLineaDetalleVm
@@ -1590,8 +1644,7 @@ namespace WebCore.Controllers
             if (lineas.Count > 0)
                 return lineas;
 
-            DataTable dtMedias = _oCompraN.obtenerMediasPorCompra(compra.IdCompra) ?? new DataTable();
-            foreach (DataRow row in dtMedias.Rows)
+            foreach (DataRow row in compra.Medias)
             {
                 float kg = row.Table.Columns.Contains("kgMedia") && row["kgMedia"] != DBNull.Value ? Convert.ToSingle(row["kgMedia"]) : 0f;
                 float precio = row.Table.Columns.Contains("precioMedia") && row["precioMedia"] != DBNull.Value ? Convert.ToSingle(row["precioMedia"]) : 0f;

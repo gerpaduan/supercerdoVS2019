@@ -13,7 +13,7 @@
     bool puedeSeleccionar = !modoModal && ViewBag.PuedeEliminarVentas != null && (bool)ViewBag.PuedeEliminarVentas;
 }
 
-<ul id="listaVentas" class="list-group list-group-flush">
+<ul id="listaVentas" class="list-group list-group-flush" data-tramo-filas data-tramo-vuelta-propia>
     @if (Model == null || Model.Count == 0)
     {
         <li class="list-group-item text-center text-muted py-4">
@@ -27,7 +27,7 @@
         {
             if (ventaAgrupada.Any())
             {
-                <li class="list-group-item bg-light font-weight-bold fecha-grupo">
+                <li class="list-group-item bg-light font-weight-bold fecha-grupo" data-fecha-grupo="@ventaAgrupada.Key.ToString("yyyy-MM-dd")">
                     @ventaAgrupada.Key.ToString("dd/MM/yyyy")
                 </li>
 

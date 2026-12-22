@@ -84,6 +84,19 @@ namespace Negocio
             return oVentaD.getAllVentas(fechaDesde, fechaHasta, texto, idVendedor, idCliente, idSucursal, soloAnulados, cargarLineas);
         }
 
+        // Trae las lineas de esas ventas (leidas con cargarLineas: false). Devuelve false si el motor no lo permite (SQL Server):
+        // ahi las lineas se piden con getAllVentas(cargarLineas: true), como siempre.
+        public bool cargarLineas(List<Entidades.Venta> ventas)
+        {
+            var lotes = oVentaD as Contratos.IVentaLotesRepository;
+            if (lotes == null) return false;
+            if (ventas.Count > 0) lotes.cargarLineas(ventas);
+            return true;
+        }
+
+        // Si cargarLineas(ventas) esta disponible en este motor.
+        public bool PuedeCargarLineasPorVentas => oVentaD is Contratos.IVentaLotesRepository;
+
         public List<Entidades.Venta> getVentasBalancePeriodo(
                                             DateTime fechaDesde,
                                             DateTime fechaHasta,

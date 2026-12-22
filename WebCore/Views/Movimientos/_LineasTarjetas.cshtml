@@ -1,0 +1,64 @@
+@model WebCore.Models.MovimientoLineasIndexPageVm
+@* Tarjetas de Movimientos/Lineas: las usan la pagina y los pedidos de "Mostrar más" (Services/LineasListado.cs). En "Ver solo líneas" vienen
+   de a una linea y ocultas: lineas-agrupadas.js arma con ellas las filas de la tabla. *@
+<div class="js-vista-agrupada" data-tramo-filas>
+@if (Model.Movimientos != null)
+{
+    foreach (var movimiento in Model.Movimientos)
+    {
+        var campoEstado = movimiento.Campos.FirstOrDefault(x => x.Etiqueta == "Estado");
+        var estado = campoEstado != null ? campoEstado.Valor : "";
+        <div class="card shadow-sm mb-3 linea-registro-card js-registro-card" data-estado="@estado"
+             data-fecha="@movimiento.Fecha.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)">
+            <div class="card-header bg-white">
+                <div class="d-flex justify-content-between align-items-start flex-wrap">
+                    <div>
+                        <div class="linea-resumen-principal">@movimiento.ResumenCompacto</div>
+                        <div class="linea-resumen-secundario">@movimiento.ResumenSecundario @(string.IsNullOrWhiteSpace(estado) ? "" : "| " + estado)</div>
+                    </div>
+                    <div class="linea-resumen-tools mt-2 mt-md-0">
+                        <span class="badge badge-primary badge-pill px-3 py-2">@movimiento.TotalKg.ToString("N3") kg</span>
+                        <a class="btn btn-sm btn-outline-primary" href="@movimiento.EditUrl">Ver registro</a>
+                    </div>
+                </div>
+                <div class="row mt-3 linea-registro-extra d-none">
+                    @foreach (var campo in movimiento.Campos)
+                    {
+                        <div class="col-12 col-md-4 mb-2">
+                            <div class="small text-muted text-uppercase">@campo.Etiqueta</div>
+                            <div>@campo.Valor</div>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="table-responsive js-sync-scroll-body">
+                <table class="table table-sm table-hover mb-0 lineas-cel lineas-cel-mov">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Código producto</th>
+                            <th>Producto</th>
+                            <th class="text-right">Cantidad / kg</th>
+                            <th class="text-right">Total unidades</th>
+                            <th class="text-center">Balanza</th>
+                            <th>Observación línea</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var linea in movimiento.Lineas)
+                        {
+                            <tr class="js-linea-row" data-codigo="@linea.Codigo" data-producto="@linea.Producto" data-kg="@linea.CantidadKg" data-total="0" data-unidades="@linea.CantidadUnidad">
+                                <td>@linea.Codigo</td>
+                                <td>@linea.Producto</td>
+                                <td class="text-right">@linea.CantidadKgTexto</td>
+                                <td class="text-right" data-label="Un.">@linea.CantidadUnidadTexto</td>
+                                <td class="text-center" data-label="Balanza">@(linea.Balanza ? "Sí" : "No")</td>
+                                <td class="@(string.IsNullOrWhiteSpace(linea.Observacion) || linea.Observacion == "-" ? "lineas-sin-dato" : null)">@linea.Observacion</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+</div>

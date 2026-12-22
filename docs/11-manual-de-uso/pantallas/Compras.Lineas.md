@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 2
 permiso: Compra.VerCompras (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-12-07
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Ver **cada compra con sus líneas** (producto, cantidad, precio y total), con una tarjeta por compra, de un período.
@@ -13,12 +13,15 @@ Ver **cada compra con sus líneas** (producto, cantidad, precio y total), con un
 ## Filtros
 - **Sucursal**: al cambiarla, la pantalla se recarga sola.
 - **Fecha desde / Fecha hasta**: al cambiarlas aparece el aviso; tocá **Buscar** para recargar los datos.
-- **Producto** (código o descripción) y **Tipo de compra**: se aplican en el momento sobre lo ya cargado, y los totales de arriba se recalculan.
+- **Producto** (código o descripción) y **Tipo de compra**: se aplican en el momento, y los totales de arriba se recalculan.
 - **Proveedor**: escribiendo buscás por letras; con la **lupa** (o **F9**) elegís de una lista, de a uno o varios, y filtra **exacto**. Ver [cómo funciona el selector](ayuda:concepto/selector-cliente-vendedor-proveedor). Si venís de [Compras](ayuda:pantalla/Compras.Index), ya llega con el proveedor que tenías elegido.
 - **Ver detalles**: muestra en cada compra la fecha, el proveedor, la sucursal, el tipo y el número de comprobante.
 
+## De a 100 (desde 2026-12-21)
+La pantalla muestra las primeras **100** compras (en *Ver solo líneas*, 100 líneas) y trae más al bajar o al tocar **Mostrar más**; abajo dice *Mostrando 100 de …*. Los **totales de arriba, los filtros y el orden** siempre cuentan **todo el período**, no solo lo que se ve. Si se corta la conexión aparece **Reintentar**.
+
 ## Totales
-Cuatro tarjetas: **Total Kg**, **Total pesos**, **Cantidad de líneas** y **Cantidad de registros** (compras), calculadas con lo que está visible.
+Cuatro tarjetas: **Total Kg**, **Total pesos**, **Cantidad de líneas** y **Cantidad de registros** (compras), de todo lo que cumple los filtros.
 
 ## Ver solo líneas
 El botón **Ver solo líneas** (debajo de los filtros) cambia la pantalla de una tarjeta por compra a **una sola tabla con una fila por línea**; al tocarlo de nuevo (*Ver agrupado por compra*) volvés a las tarjetas.

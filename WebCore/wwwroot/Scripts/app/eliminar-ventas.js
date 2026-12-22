@@ -427,9 +427,9 @@ function iniciarEliminarVentas(window, document, $) {
             if (ids.length) abrir(ids, true, '');
         });
 
-        // Los filtros en vivo ocultan tarjetas cambiando su style: la barra se recalcula.
+        // Los filtros en vivo cambian la lista (la vuelven a pedir u ocultan tarjetas con su style): la barra se recalcula.
         new MutationObserver(function () { if (activo) pintarBarra(); })
-            .observe(lista, { subtree: true, attributes: true, attributeFilter: ['style'] });
+            .observe(lista, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
     }
 
     iniciarSeleccion();

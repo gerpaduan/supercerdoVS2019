@@ -23,6 +23,7 @@ using System.Data;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Utilidades;
+using WebCore.Helpers;
 using WebCore.Models;
 using WebCore.Services;
 
@@ -56,7 +57,7 @@ namespace WebCore.Controllers
             _auditoriaEliminacionN = WebCore.Infrastructure.NegocioFactory.CrearAuditoriaEliminaciones(_empresa);
         }
 
-        public IActionResult Index(int idSucursalOrigen = 0, int idSucursalDestino = 0, DateTime? fechaDesde = null, DateTime? fechaHasta = null, bool verDetalles = false)
+        public IActionResult Index(int idSucursalOrigen = 0, int idSucursalDestino = 0, DateTime? fechaDesde = null, DateTime? fechaHasta = null, bool verDetalles = false, [FromQuery] TramoPedido? pedido = null)
         {
             var user = _usuarioActual;
             DateTime fechaLimiteSinPermiso = DateTime.Today.AddDays(-_param.GetInt(Entidades.ParamKeys.DiasLimitFechaDesde, 0));
@@ -67,6 +68,9 @@ namespace WebCore.Controllers
             string sucOrigen = ObtenerNombreSucursalFiltro(sucursales, idSucursalOrigen);
             string sucDestino = ObtenerNombreSucursalFiltro(sucursales, idSucursalDestino);
             DataTable dt = _oCorteN.obtenerMovimientos(sucOrigen, sucDestino, desde, hasta, "") ?? new DataTable();
+            // De a 100 (ver Helpers/ListadoPorTramos.cs).
+            var (movimientosTramo, tramo) = ListadoPorTramos.Cortar(dt, fila => ToInt(fila, "Id Movimiento", "idMovimiento", "movimiento"), pedido ?? new TramoPedido());
+            ViewBag.Tramo = tramo;
 
             var model = new MovimientoIndexVm
             {
@@ -76,8 +80,10 @@ namespace WebCore.Controllers
                 FechaHasta = hasta,
                 VerDetalles = verDetalles,
                 MostrarColumnasInternas = ObtenerEmpresaCuit(user) == CuitColumnasInternas,
-                Movimientos = ConstruirResumenes(dt)
+                Movimientos = ConstruirResumenes(movimientosTramo)
             };
+            if (pedido?.Tramo == true)
+                return PartialView("~/Views/Movimientos/_MovimientosTabla.cshtml", model);
 
             ViewBag.Title = "Movimientos";
             ViewBag.PuedeVerEliminados = WebCore.Helpers.EliminacionRegistroWeb.PuedeVerEliminados(user, _oUsuarioN, Entidades.AuditoriaEliminacion.ModuloMovimiento);
@@ -86,7 +92,7 @@ namespace WebCore.Controllers
             return View(model);
         }
 
-        public IActionResult Lineas(int idSucursalOrigen = 0, int idSucursalDestino = 0, DateTime? fechaDesde = null, DateTime? fechaHasta = null, string producto = "")
+        public IActionResult Lineas(int idSucursalOrigen = 0, int idSucursalDestino = 0, DateTime? fechaDesde = null, DateTime? fechaHasta = null, string producto = "", string estado = "", [FromQuery] LineasVista? modo = null, [FromQuery] TramoPedido? pedido = null)
         {
             DateTime fechaLimiteSinPermiso = DateTime.Today.AddDays(-_param.GetInt(Entidades.ParamKeys.DiasLimitFechaDesde, 0));
             DateTime desde = fechaDesde ?? fechaLimiteSinPermiso;
@@ -106,14 +112,20 @@ namespace WebCore.Controllers
                 FechaHasta = hasta
             };
 
+            // Todos los movimientos del listado con sus lineas de una vez (antes, varias consultas por cada movimiento).
+            var movimientos = _oCorteN.cargarMovimientos(dt.AsEnumerable()
+                .Select(fila => ToInt(fila, "Id Movimiento", "idMovimiento", "movimiento")));
+
             foreach (DataRow row in dt.Rows)
             {
                 int idMovimiento = ToInt(row, "Id Movimiento", "idMovimiento", "movimiento");
                 if (idMovimiento <= 0 || model.Movimientos.Any(x => x.IdMovimiento == idMovimiento))
                     continue;
 
-                Entidades.Movimiento movimiento = _oCorteN.cargarMovimiento(idMovimiento, false);
-                if (movimiento == null || movimiento.IdMovimiento <= 0)
+                Entidades.Movimiento? movimiento;
+                if (!movimientos.TryGetValue(idMovimiento, out movimiento))
+                    continue;
+                if (!string.IsNullOrWhiteSpace(estado) && ToString(row, "Estado", "estado").IndexOf(estado.Trim(), StringComparison.OrdinalIgnoreCase) < 0)
                     continue;
 
                 var lineas = (movimiento.ListaCortesPorMov ?? new List<Entidades.CortePorMovimiento>())
@@ -128,8 +140,10 @@ namespace WebCore.Controllers
                         CantidadKg = Convert.ToDecimal(linea.CantKg),
                         CantidadUnidad = Convert.ToDecimal(linea.CantUnidad)
                     })
-                    .Where(x => CoincideProductoMovimiento(x.Codigo, x.Producto, producto))
                     .ToList();
+                // El total de la tarjeta es el del movimiento entero, aunque el filtro de producto muestre solo algunas lineas.
+                decimal totalKgMovimiento = lineas.Sum(x => x.CantidadKg);
+                lineas = lineas.Where(x => CoincideProductoMovimiento(x.Codigo, x.Producto, producto)).ToList();
 
                 if (lineas.Count == 0)
                     continue;
@@ -144,7 +158,7 @@ namespace WebCore.Controllers
                     ResumenSecundario = (movimiento.SucursalOrigen != null ? movimiento.SucursalOrigen.SucursalNombre : "-") + " -> " + (movimiento.SucursalDestino != null ? movimiento.SucursalDestino.SucursalNombre : "-"),
                     EditUrl = Url.Action("Editar", "Movimientos", new { id = movimiento.IdMovimiento }),
                     Fecha = movimiento.FechaMovimiento,
-                    TotalKg = lineas.Sum(x => x.CantidadKg),
+                    TotalKg = totalKgMovimiento,
                     TotalUnidades = lineas.Sum(x => x.CantidadUnidad)
                 };
 
@@ -161,6 +175,15 @@ namespace WebCore.Controllers
 
             ViewBag.Title = "Lineas de movimiento";
             ViewBag.Sucursales = ConstruirSucursalesConTodas(sucursales);
+
+            var (registrosTramo, tramo) = LineasListados.Movimientos.Preparar(model.Movimientos, modo, pedido);
+            model.Movimientos = registrosTramo;
+            ViewBag.Tramo = tramo;
+            if (pedido?.Tramo == true)
+            {
+                ViewBag.VistaTarjetas = "~/Views/Movimientos/_LineasTarjetas.cshtml";
+                return PartialView("~/Views/Shared/_LineasTramo.cshtml", model);
+            }
 
             return View(model);
         }

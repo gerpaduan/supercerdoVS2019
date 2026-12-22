@@ -1746,7 +1746,19 @@
                 if (window.CajaCerradaConfirm && window.CajaCerradaConfirm.manejar(res, function () {
                     state.saving = true;
                     $btn.prop('disabled', true);
-                    enviarCompra(datosCompra + '&ConfirmarCajaCerrada=true');
+                    // Sobre `datos` y no sobre datosCompra: conserva lo ya confirmado (la fecha), si no los dos avisos se repetirian.
+                    enviarCompra(datos + '&ConfirmarCajaCerrada=true');
+                })) {
+                    return;
+                }
+
+                // Fecha a un mes o mas de hoy (fecha-sospechosa-confirm.js).
+                if (window.FechaSospechosaConfirm && window.FechaSospechosaConfirm.manejar(res, function (fecha) {
+                    state.saving = true;
+                    $btn.prop('disabled', true);
+                    enviarCompra(datos + '&FechaConfirmada=' + encodeURIComponent(fecha));
+                }, function () {
+                    $form.find('#FechaCompra').trigger('focus');
                 })) {
                     return;
                 }

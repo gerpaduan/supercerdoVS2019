@@ -17,7 +17,9 @@
     bool mostrarFactura = ViewBag.ComprobantesDisponibles != null && (bool)ViewBag.ComprobantesDisponibles
         && dt != null && dt.Columns.Contains("estadoFactura");
     bool mostrarTitular = mostrarFactura && ViewBag.MostrarTitulares != null && (bool)ViewBag.MostrarTitulares;
-    int totalColumnas = 7 + (mostrarTipoCompra ? 1 : 0) + (mostrarMediasReses ? 1 : 0) + (mostrarFactura ? 1 : 0) + (mostrarTitular ? 1 : 0);
+    // "Últimos cargados" (2026-12-21): suma cuándo y quién la cargó, y marca las fechas que quedaron a un mes o más de la carga.
+    bool recientes = ViewBag.Recientes != null && (bool)ViewBag.Recientes;
+    int totalColumnas = 7 + (recientes ? 2 : 0) + (mostrarTipoCompra ? 1 : 0) + (mostrarMediasReses ? 1 : 0) + (mostrarFactura ? 1 : 0) + (mostrarTitular ? 1 : 0);
 }
 
 @* En celular (<768px) cada compra se muestra como tarjeta (CSS compartido wwwroot/Content/css/tabla-cards.css):
@@ -26,6 +28,10 @@
     <table class="table table-bordered table-hover mb-0 tabla-cards">
         <thead class="thead-light">
             <tr>
+                @if (recientes)
+                {
+                    <th>Cargado el</th>
+                }
                 <th>Fecha</th>
                 <th>Nro.Remito/Factura</th>
                 <th>Proveedor</th>
@@ -48,10 +54,14 @@
                     <th>Factura</th>
                 }
                 <th>Sucursal</th>
+                @if (recientes)
+                {
+                    <th>Cargó</th>
+                }
                 <th style="width: 180px;">Acciones</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody data-tramo-filas>
             @if (dt == null || dt.Rows.Count == 0)
             {
                 <tr>
@@ -70,6 +80,8 @@
                     string estado = row.Table.Columns.Contains("estado") && row["estado"] != DBNull.Value ? row["estado"].ToString() : "";
                     bool anulado = !string.IsNullOrWhiteSpace(estado) && !estado.Equals("Alta", StringComparison.OrdinalIgnoreCase);
                     string detailId = "detCompra_" + idCompra;
+                    DateTime? cargada = recientes && row["creado"] != DBNull.Value ? Convert.ToDateTime(row["creado"]) : (DateTime?)null;
+                    bool revisarFecha = cargada.HasValue && fechaCompra.HasValue && Negocio.FechaSospechosa.Es(fechaCompra.Value, cargada.Value);
 
                     // Factura del proveedor: solo las compras de cortes o media res la llevan (las operaciones de stock no).
                     bool admiteComprobantes = mostrarFactura
@@ -82,8 +94,18 @@
                     bool conNotaDebito = admiteComprobantes && row["tieneND"] != DBNull.Value && Convert.ToBoolean(row["tieneND"]);
                     string titularNombre = mostrarTitular && row["titularNombre"] != DBNull.Value ? Convert.ToString(row["titularNombre"]) : "";
 
-                    <tr class="@(anulado ? "table-danger" : "")">
-                        <td data-label="Fecha">@(fechaCompra.HasValue ? fechaCompra.Value.ToString("dd/MM/yyyy HH:mm") : "-")</td>
+                    <tr class="@(anulado ? "table-danger" : revisarFecha ? "table-warning" : "")">
+                        @if (recientes)
+                        {
+                            <td data-label="Cargado el" class="text-nowrap">@(cargada.HasValue ? cargada.Value.ToString("dd/MM/yyyy HH:mm") : "-")</td>
+                        }
+                        <td data-label="Fecha">
+                            @(fechaCompra.HasValue ? fechaCompra.Value.ToString("dd/MM/yyyy HH:mm") : "-")
+                            @if (revisarFecha)
+                            {
+                                <span class="badge badge-warning" title="La fecha de la compra está a un mes o más del día en que se cargó">Revisar fecha</span>
+                            }
+                        </td>
                         <td data-label="Nro. remito/factura">@row["nroRemito"]</td>
                         <td class="cc-titulo cc-titulo-flex">@row["razonSocial"]<span class="cc-solo-card cc-titulo-extra" title="Número de compra">#@idCompra</span></td>
                         @if (mostrarTipoCompra)
@@ -132,6 +154,10 @@
                             </td>
                         }
                         <td data-label="Sucursal">@row["sucursal"]</td>
+                        @if (recientes)
+                        {
+                            <td data-label="Cargó">@row["creadopor"]</td>
+                        }
                         <td class="text-center text-nowrap cc-acciones">
                             <button type="button"
                                     class="btn btn-sm btn-outline-secondary btn-detalles-compra"
@@ -174,3 +200,4 @@
         </tbody>
     </table>
 </div>
+@Html.Partial("~/Views/Shared/_ListadoTramo.cshtml", (WebCore.Helpers.TramoListadoVm)ViewBag.Tramo)

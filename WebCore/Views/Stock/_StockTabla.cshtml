@@ -68,7 +68,7 @@
                 <th>Acciones</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody data-tramo-filas>
             @if (dt == null || dt.Rows.Count == 0)
             {
                 <tr>
@@ -280,6 +280,7 @@
         </tbody>
     </table>
 </div>
+@Html.Partial("~/Views/Shared/_ListadoTramo.cshtml", (WebCore.Helpers.TramoListadoVm)ViewBag.Tramo)
 
 <style>
     .stock-detalle-body {

@@ -51,9 +51,9 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Recuperar contraseña | Acceso y seguridad | `pantallas/Login.ForgotPassword.md` | 2026-12-08 |
 | pantallas | Restablecer contraseña | Acceso y seguridad | `pantallas/Login.ResetPassword.md` | 2026-12-08 |
 | pantallas | Egresos de caja | Caja | `pantallas/Cajas.EgresosCaja.md` | 2026-12-10 |
-| pantallas | Cargar, modificar o eliminar una compra | Compras | `pantallas/Compras.Editar.md` | 2026-12-12 |
-| pantallas | Compras | Compras | `pantallas/Compras.Index.md` | 2026-12-07 |
-| pantallas | Líneas de compra | Compras | `pantallas/Compras.Lineas.md` | 2026-12-07 |
+| pantallas | Cargar, modificar o eliminar una compra | Compras | `pantallas/Compras.Editar.md` | 2026-12-21 |
+| pantallas | Compras | Compras | `pantallas/Compras.Index.md` | 2026-12-21 |
+| pantallas | Líneas de compra | Compras | `pantallas/Compras.Lineas.md` | 2026-12-22 |
 | pantallas | Registros eliminados | Configuración | `pantallas/RegistrosEliminados.Index.md` | 2026-12-10 |
 | pantallas | Utilidades (contador de billetes, aplicaciones instalables y agentes locales) | Configuración | `pantallas/Home.Utilidades.md` | 2026-12-20 |
 | pantallas | Editar fórmula | Elaborados | `pantallas/Elaborados.EditarFormula.md` | 2026-12-21 |
@@ -69,8 +69,8 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Pago / Cobro | Finanzas | `pantallas/Finanzas.AddOrEditPago.md` | 2026-12-21 |
 | pantallas | Pantalla dividida (varios módulos lado a lado) | Inicio | `pantallas/PantallaDividida.Index.md` | 2026-11-24 |
 | pantallas | Tablero diario (inicio) | Inicio | `pantallas/Home.Index.md` | 2026-11-20 |
-| pantallas | Líneas de movimiento | Movimientos | `pantallas/Movimientos.Lineas.md` | 2026-12-07 |
-| pantallas | Movimientos | Movimientos | `pantallas/Movimientos.Index.md` | 2026-11-25 |
+| pantallas | Líneas de movimiento | Movimientos | `pantallas/Movimientos.Lineas.md` | 2026-12-22 |
+| pantallas | Movimientos | Movimientos | `pantallas/Movimientos.Index.md` | 2026-12-21 |
 | pantallas | Nuevo movimiento entre sucursales | Movimientos | `pantallas/Movimientos.Editar.md` | 2026-12-15 |
 | pantallas | Personas | Personas | `pantallas/Personas.Index.md` | 2026-11-02 |
 | pantallas | Ver / modificar persona | Personas | `pantallas/Personas.Editar.md` | 2026-11-02 |
@@ -81,13 +81,13 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Expendios generados | Punto de Expendio | `pantallas/PuntosExpendio.ExpendiosGenerados.md` | 2026-12-07 |
 | pantallas | Punto de expendio (pantalla de trabajo y app instalada) | Punto de Expendio | `pantallas/PuntosExpendio.POS.md` | 2026-12-11 |
 | pantallas | Cargar o modificar un movimiento de stock | Stock | `pantallas/Stock.Editar.md` | 2026-12-21 |
-| pantallas | Líneas de stock | Stock | `pantallas/Stock.Lineas.md` | 2026-12-07 |
-| pantallas | Stock | Stock | `pantallas/Stock.Index.md` | 2026-11-26 |
+| pantallas | Líneas de stock | Stock | `pantallas/Stock.Lineas.md` | 2026-12-22 |
+| pantallas | Stock | Stock | `pantallas/Stock.Index.md` | 2026-12-21 |
 | pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-12 |
 | pantallas | Facturas | Ventas | `pantallas/Ventas.Facturas.md` | 2026-12-21 |
-| pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-12 |
+| pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-22 |
 | pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-20 |
-| pantallas | Ventas | Ventas | `pantallas/Ventas.Index.md` | 2026-12-12 |
+| pantallas | Ventas | Ventas | `pantallas/Ventas.Index.md` | 2026-12-21 |
 
 ## Manual del administrador
 

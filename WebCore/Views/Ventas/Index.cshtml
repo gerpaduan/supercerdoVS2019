@@ -288,33 +288,32 @@
 
     <!-- 🧮 Total del período -->
 
-    @if (ViewBag.TotalFiltrado != null)
-    {
+    @{
+        // Cantidad y total de TODO el periodo filtrado, no solo de las ventas cargadas (ver Helpers/ListadoPorTramos.cs).
+        var tramoVentas = (WebCore.Helpers.TramoListadoVm)ViewBag.Tramo;
+    }
         <div class="card mb-2 shadow-sm ventas-totales-card" style="padding: 6px 10px;">
             <div class="d-flex justify-content-between">
                 <h5 id="cantFiltrado" class="text-muted m-0" style="font-weight: 500;">
-                    Cant.: @Model.Count
+                    Cant.: @tramoVentas.Total
                 </h5>
 
                 <h5 id="totalFiltrado" class="text-muted m-0" style="font-weight: 500;">
-                    Total: @(((decimal)ViewBag.TotalFiltrado).ToString("C"))
+                    Total: @((tramoVentas.Importe ?? 0m).ToString("C"))
                 </h5>
 
             </div>
         </div>
-    }
 
     <!-- 🧾 Listado de ventas -->
     <div class="card shadow-sm ventas-card w-100">
         <div class="card-body p-0">
-            @{
-                ViewBag.ModoModalVentas = false;
-            }
-            @Html.Partial("~/Views/Ventas/_TablaVentas.cshtml", Model)
+            @Html.Partial("~/Views/Ventas/_VentasTramo.cshtml", Model)
         </div>
     </div>
 </div>
 
+<script src="~/Scripts/app/listado-por-tramos.js" asp-append-version="true"></script>
 @Html.Partial("~/Views/Ventas/_VentasFacturasFiltrosScripts.cshtml", "ventas")
 @* Tarjetas expandibles: tocar una venta despliega su detalle en el lugar (docs/DECISIONS.md, 2026-10-28). *@
 <partial name="_VentasExpandible" />

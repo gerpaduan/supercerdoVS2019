@@ -144,6 +144,7 @@
             @Html.Partial("~/Views/Stock/_StockTabla.cshtml", Model)
         </div>
     </div>
+    <script src="~/Scripts/app/listado-por-tramos.js" asp-append-version="true"></script>
 
     <div class="d-none">
         @Html.AntiForgeryToken()
@@ -872,6 +873,11 @@
                 void destino.offsetWidth; // reinicia la animacion si se hace clic dos veces seguidas
                 destino.classList.add("stock-fila-destello");
                 setTimeout(function () { destino.classList.remove("stock-fila-destello"); }, 2000);
+            });
+
+            // Filas agregadas al bajar (listado-por-tramos.js): con el interruptor puesto tambien van desplegadas.
+            document.addEventListener("listado-tramos:cambio", function () {
+                if (switchVista.checked) switchVista.dispatchEvent(new Event("change"));
             });
 
             switchVista.addEventListener("change", function () {

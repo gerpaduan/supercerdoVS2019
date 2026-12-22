@@ -36,7 +36,9 @@ using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Utilidades;
+using WebCore.Helpers;
 using WebCore.Models;
+using WebCore.Services;
 
 namespace WebCore.Controllers
 {
@@ -93,7 +95,7 @@ namespace WebCore.Controllers
             _auditoriaEliminacionN = WebCore.Infrastructure.NegocioFactory.CrearAuditoriaEliminaciones(_empresa);
         }
 
-        public IActionResult Index(int? idSucursal = null, string tipoCompra = "Ver Todos", DateTime? fechaDesde = null, DateTime? fechaHasta = null)
+        public IActionResult Index(int? idSucursal = null, string tipoCompra = "Ver Todos", DateTime? fechaDesde = null, DateTime? fechaHasta = null, [FromQuery] TramoPedido? pedido = null)
         {
             DateTime fechaLimiteSinPermiso = DateTime.Today.AddDays(-_param.GetInt(Entidades.ParamKeys.DiasLimitFechaDesde, 0));
             DateTime desde = fechaDesde ?? fechaLimiteSinPermiso;
@@ -115,11 +117,14 @@ namespace WebCore.Controllers
             DataTable dt = _oCompraN.obtenerCompras(sucursalSeleccionada, tipoNormalizado, "", desde, hasta, null) ?? new DataTable();
             dt = FiltrarSoloStock(dt);
 
+            // De a 100 (ver Helpers/ListadoPorTramos.cs); Total Kg es de todo el periodo (dt).
+            var (registrosTramo, tramo) = ListadoPorTramos.Cortar(dt, fila => Convert.ToInt32(fila["idCompra"]), pedido ?? new TramoPedido());
             var model = new CompraIndexVm
             {
-                Compras = dt,
-                Detalles = ConstruirDetallesIndex(dt)
+                Compras = registrosTramo,
+                Detalles = ConstruirDetallesIndex(registrosTramo)
             };
+            ViewBag.Tramo = tramo;
 
             ViewBag.Title = "Stock";
             ViewBag.PuedeVerEliminados = WebCore.Helpers.EliminacionRegistroWeb.PuedeVerEliminados(_usuarioActual, _oUsuarioN, Entidades.AuditoriaEliminacion.ModuloStock);
@@ -130,10 +135,12 @@ namespace WebCore.Controllers
             ViewBag.FechaHasta = hasta;
             ViewBag.TotalKg = CalcularTotalKg(dt);
 
+            if (pedido?.Tramo == true)
+                return PartialView("~/Views/Stock/_StockTabla.cshtml", model);
             return View(model);
         }
 
-        public IActionResult Lineas(int? idSucursal = null, string tipoCompra = "Ver Todos", string producto = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null)
+        public IActionResult Lineas(int? idSucursal = null, string tipoCompra = "Ver Todos", string producto = "", DateTime? fechaDesde = null, DateTime? fechaHasta = null, string tipoOperacion = "", [FromQuery] LineasVista? modo = null, [FromQuery] TramoPedido? pedido = null)
         {
             Entidades.Usuario user = _usuarioActual;
 
@@ -146,6 +153,9 @@ namespace WebCore.Controllers
             // stub admin siempre tiene permiso total, esa funcion nunca recortaria `desde`.
 
             int sucursalSeleccionada = idSucursal.HasValue ? idSucursal.Value : (user.IdSucursal > 0 ? user.IdSucursal : 0);
+            // "Tipo de operación" de la pantalla (tipoOperacion) reemplaza al tipo con el que se entro desde el Indice.
+            if (pedido?.Tramo == true)
+                tipoCompra = tipoOperacion;
             string tipoNormalizado = NormalizarTipoFiltro(tipoCompra);
 
             DataTable dt = _oCompraN.obtenerCompras(sucursalSeleccionada, tipoNormalizado, "", desde.Date, hasta.Date, null) ?? new DataTable();
@@ -160,17 +170,22 @@ namespace WebCore.Controllers
                 FechaHasta = hasta
             };
 
+            // Todos los registros del listado con sus lineas de una vez (antes, varias consultas por cada registro).
+            var comprasConLineas = _oCompraN.cargarComprasConLineas(dt.AsEnumerable()
+                .Where(fila => fila["idCompra"] != DBNull.Value).Select(fila => Convert.ToInt32(fila["idCompra"])));
+
             foreach (DataRow row in dt.Rows)
             {
                 int idCompra = row["idCompra"] == DBNull.Value ? 0 : Convert.ToInt32(row["idCompra"]);
                 if (idCompra <= 0 || model.Registros.Any(x => x.IdCompra == idCompra))
                     continue;
 
-                Entidades.Compra compra = _oCompraN.findById_convertToCompra(idCompra);
-                if (compra == null || compra.IdCompra == 0)
+                Negocio.CompraConLineas? compraConLineas;
+                if (!comprasConLineas.TryGetValue(idCompra, out compraConLineas))
                     continue;
 
-                var lineas = (_oCompraN.convertCortesPorCompraToList(compra.IdCompra) ?? new List<Entidades.CortePorCompra>())
+                Entidades.Compra compra = compraConLineas.Compra;
+                var lineas = compraConLineas.Cortes
                     .Select(corte => new StockLineaDetalleVm
                     {
                         Codigo = corte.Corte != null ? corte.Corte.Codigo.ToString() : "-",
@@ -180,8 +195,10 @@ namespace WebCore.Controllers
                         Observacion = corte.Balanza ? "Peso balanza" : "-",
                         CantidadKg = Convert.ToDecimal(corte.CantKgs)
                     })
-                    .Where(x => CoincideProductoStock(x.Codigo, x.Producto, producto))
                     .ToList();
+                // El total de la tarjeta es el del registro entero, aunque el filtro de producto muestre solo algunas lineas.
+                decimal totalKgRegistro = lineas.Sum(x => x.CantidadKg);
+                lineas = lineas.Where(x => CoincideProductoStock(x.Codigo, x.Producto, producto)).ToList();
 
                 if (lineas.Count == 0)
                     continue;
@@ -196,7 +213,7 @@ namespace WebCore.Controllers
                     ResumenSecundario = string.IsNullOrWhiteSpace(compra.TipoCompra) ? "-" : compra.TipoCompra,
                     EditUrl = Url.Action("Editar", "Stock", new { id = compra.IdCompra, tipoCompra = compra.TipoCompra }) ?? "",
                     Fecha = compra.FechaCompra,
-                    TotalKg = lineas.Sum(x => x.CantidadKg)
+                    TotalKg = totalKgRegistro
                 };
 
                 grupo.Campos.Add(new CabeceraDetalleCampoVm { Etiqueta = "Fecha", Valor = compra.FechaCompra.ToString("dd/MM/yyyy HH:mm") });
@@ -212,6 +229,15 @@ namespace WebCore.Controllers
             ViewBag.Title = "Lineas de stock";
             ViewBag.Seccion = "Stock";
             ViewBag.Sucursales = _oSucursalN.findAll();
+
+            var (registrosTramo, tramo) = LineasListados.Stock.Preparar(model.Registros, modo, pedido);
+            model.Registros = registrosTramo;
+            ViewBag.Tramo = tramo;
+            if (pedido?.Tramo == true)
+            {
+                ViewBag.VistaTarjetas = "~/Views/Stock/_LineasTarjetas.cshtml";
+                return PartialView("~/Views/Shared/_LineasTramo.cshtml", model);
+            }
 
             return View("~/Views/Stock/Lineas.cshtml", model);
         }

@@ -153,6 +153,11 @@
             $('#verDetalles').trigger('change');
         }
 
+        // Filas agregadas al bajar (listado-por-tramos.js): con "Expandir todos" puesto tambien van desplegadas.
+        $(document).on('listado-tramos:cambio.movimientosIndex', function () {
+            if ($('#verDetalles').is(':checked')) $('#verDetalles').trigger('change');
+        });
+
         // Boton "Imprimir" nuevo en la columna Acciones (cuarta ronda de pedidos, 2026-09-10, ver
         // docs/DECISIONS.md "Batch 7"). Trae pdfUrl/imprimirUrl/whatsappTexto recien al click
         // (MovimientosController.ImprimirInfo) -- el listado arma la tabla desde un DataTable

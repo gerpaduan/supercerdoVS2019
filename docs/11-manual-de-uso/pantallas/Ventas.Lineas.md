@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 3
 permiso: PENDIENTE (la acción no valida un permiso propio; a los usuarios de producción les pide elegir el operador de Ventas antes de entrar)
-revisada: 2026-12-12
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Ver **cada venta con sus líneas** (producto, cantidad en kilos, precio y total de cada línea) de un período, con una tarjeta por venta. Sirve para revisar qué se vendió producto por producto y para **exportarlo a PDF o Excel**.
@@ -16,7 +16,7 @@ Ver **cada venta con sus líneas** (producto, cantidad en kilos, precio y total 
 - **Limpiar filtros** (al lado de *Buscar*): vuelve a hoy de 00:00 a 23:59, todas las sucursales y sin cliente, vendedor, formas de pago ni producto.
 - **Forma de pago** son botones: tocá uno para marcarlo y otra vez para sacarlo.
 - **Fecha desde / Fecha hasta**: al cambiarlas aparece el aviso de que hay filtros sin aplicar; tocá **Buscar** para recargar los datos.
-- **Producto** (código o descripción), **Cliente**, **Vendedor** y **Forma de pago** (Efectivo, Debito, Credito, CtaCte, Qr, Transferencia): se aplican en el momento sobre lo ya cargado, sin recargar, y los totales de arriba se recalculan.
+- **Producto** (código o descripción), **Cliente**, **Vendedor** y **Forma de pago** (Efectivo, Debito, Credito, CtaCte, Qr, Transferencia): se aplican en el momento (al escribir, tras una pausa corta), sin recargar la pantalla, y los totales de arriba se recalculan.
 - **Cliente** y **Vendedor** se pueden escribir (busca por letras) o **elegir de una lista** con la lupa (o **F10** cliente, **F9** vendedor), de a uno o varios: así filtra **exacto** por esas personas. Ver [cómo funciona el selector](ayuda:concepto/selector-cliente-vendedor-proveedor). Si venís de [Ventas](ayuda:pantalla/Ventas.Index) con personas elegidas, llegan ya cargadas, y las que elegís se conservan al tocar **Buscar**.
 - **Ver detalles**: muestra en cada venta la fecha, el nro/comprobante, la sucursal, el cliente, el vendedor y la forma de pago.
 
@@ -66,8 +66,11 @@ Antes de cargar un período grande (desde **1.500 líneas**, configurable) apare
 ## Cómo se ven los datos
 La fecha y la hora (en gris), la sucursal (un color por sucursal), el producto, la cantidad y el total van resaltados, con filas de color intercalado; las líneas anuladas tienen fondo rojo suave.
 
+## De a 100 (desde 2026-12-21)
+La pantalla muestra las primeras **100** ventas (en *Ver solo líneas*, 100 líneas) y trae más al bajar o al tocar **Mostrar más**; abajo dice *Mostrando 100 de …*. Los **totales de arriba, los filtros y el orden** siempre cuentan **todo el período**, no solo lo que se ve. Si se corta la conexión aparece **Reintentar**.
+
 ## Totales
-Cuatro tarjetas: **Total Kg**, **Total pesos** (suma de las líneas que se ven), **Cantidad de líneas** y **Cantidad de registros** (ventas).
+Cuatro tarjetas: **Total Kg**, **Total pesos** (suma de todas las líneas que cumplen los filtros), **Cantidad de líneas** y **Cantidad de registros** (ventas).
 
 ## Ver solo líneas
 El botón **Ver solo líneas** (arriba a la derecha) cambia la pantalla de una tarjeta por venta a **una sola tabla con una fila por línea**; al tocarlo de nuevo (*Ver agrupado por venta*) volvés a las tarjetas.

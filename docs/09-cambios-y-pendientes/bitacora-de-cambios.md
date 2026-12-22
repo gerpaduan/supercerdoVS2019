@@ -1,9 +1,32 @@
 # Bitacora de cambios
 
+## 2026-12-21 - Líneas de Ventas, Compras, Stock y Movimientos de a 100
+
+- **Cambio:** las pantallas de Líneas muestran de a 100; filtros, orden y totales los resuelve el servidor sobre todo el período. Detalle: `docs/DECISIONS.md` (2026-12-21 (h)).
+- **Pendiente:** Egresos de caja de a 100; pasos 3 a 5 del plan de listados pesados, sin aprobar.
+
+---
+
+## 2026-12-21 - Compras: «Últimos cargados» y aviso de fecha mal escrita
+
+- **Cambio:** el listado de Compras suma la vista «Últimos cargados» (por fecha de carga) y al guardar una compra con fecha a un mes o más de hoy se pide confirmarla. Detalle: `docs/DECISIONS.md` (2026-12-21 (g)).
+- **Permisos:** quien tiene *ver Compras* limitado por días ahora ve también las compras que cargó él, con cualquier fecha (solo ver).
+- **Sin cambios de base ni de configuración.** «Últimos cargados» solo aparece en bases Postgres.
+
 ## 2026-12-21 - Permisos que faltaban: facturar, cheques, cuentas corrientes, empleados, liquidaciones, fórmulas y ajuste de pesaje
 
 - **Cambio:** el servidor ahora exige permiso en acciones que solo ocultaban el botón. Facturar y emitir notas de crédito: cualquiera que pueda vender. Detalle: `docs/DECISIONS.md` (2026-12-21 (f)).
 - **Al publicar:** quien solo tenía **ver** *Ventas* (sin POS ni «Puede editar») deja de poder facturar, y quien no tenga permiso de *Empleados* o de *Liquidación de sueldos* deja de ver esas pantallas.
+- **Sin cambios de base ni de configuración.**
+
+## 2026-12-21 - Ventas, Compras, Stock y Movimientos de a 100
+
+- **Cambio:** los cuatro listados muestran 100 registros y cargan el resto al bajar; los totales y los filtros de Ventas son sobre todo el período. Detalle: `docs/DECISIONS.md` (2026-12-21 (e)).
+- **Sin cambios de base ni de configuración.**
+
+## 2026-12-21 - Listados de Ventas y de Líneas más rápidos
+
+- **Cambio:** Ventas ya no suma todas las líneas de la historia para mostrar un período, y Líneas de Compras, Stock y Movimientos se cargan juntas en vez de registro por registro. Mismos datos en pantalla. Detalle y mediciones: `docs/DECISIONS.md` (2026-12-21 (d)).
 - **Sin cambios de base ni de configuración.**
 
 ## 2026-12-21 - Fórmulas: crear el producto elaborado sin salir

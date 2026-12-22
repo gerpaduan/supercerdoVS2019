@@ -1,0 +1,4 @@
+@model List<Entidades.Venta>
+@* Tramo de Ventas/Index: tarjetas + pie. Lo usan la pagina y los pedidos de "Mostrar más" (ver Helpers/ListadoPorTramos.cs). *@
+@Html.Partial("~/Views/Ventas/_TablaVentas.cshtml", Model)
+@Html.Partial("~/Views/Shared/_ListadoTramo.cshtml", (WebCore.Helpers.TramoListadoVm)ViewBag.Tramo)

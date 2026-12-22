@@ -175,6 +175,14 @@ namespace WebCore.Models
         public bool Cancelada { get; set; }
         public List<CabeceraDetalleCampoVm> Campos { get; set; }
         public List<VentaLineaDetalleVm> Lineas { get; set; }
+
+        // Copia con esa unica linea, para "Ver solo lineas" (Services/LineasListado.cs).
+        public VentaLineasGrupoVm ConUnaLinea(VentaLineaDetalleVm linea)
+        {
+            var copia = (VentaLineasGrupoVm)MemberwiseClone();
+            copia.Lineas = new List<VentaLineaDetalleVm> { linea };
+            return copia;
+        }
     }
 
     public class VentaLineaDetalleVm

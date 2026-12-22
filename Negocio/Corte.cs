@@ -754,6 +754,20 @@ namespace Negocio
              return oCorteD.cargarMovimiento(idMovimiento, acumulado);
          }
 
+         // Movimientos con sus lineas sin acumular, por id (los que no existen no estan). Para listados: en Postgres son pocas
+         // consultas en total; en SQL Server se leen de a uno, como siempre (ver Contratos/ILecturaPorLotes.cs).
+         public Dictionary<int, Entidades.Movimiento> cargarMovimientos(IEnumerable<int> idsMovimiento)
+         {
+             int[] ids = (idsMovimiento ?? Enumerable.Empty<int>()).Where(id => id > 0).Distinct().ToArray();
+             if (ids.Length == 0) return new Dictionary<int, Entidades.Movimiento>();
+
+             var lotes = oCorteD as Contratos.IMovimientoLotesRepository;
+             var movimientos = lotes != null
+                 ? lotes.cargarMovimientos(ids)
+                 : ids.Select(id => oCorteD.cargarMovimiento(id, false)).Where(m => m != null && m.IdMovimiento > 0);
+             return movimientos.ToDictionary(m => m.IdMovimiento);
+         }
+
          //public void quitarCortesPorMovimiento(Entidades.Movimiento oMovimientoE)
          //{
          //

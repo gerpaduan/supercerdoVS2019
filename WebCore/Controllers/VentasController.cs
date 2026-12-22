@@ -72,6 +72,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewEngines;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Utilidades;
+using WebCore.Helpers;
 using WebCore.Models;
 using WebCore.Models.DTO;
 using WebCore.Services;
@@ -1482,7 +1483,9 @@ namespace WebCore.Controllers
             }
         }
 
-        public IActionResult Index(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1)
+        // Listado de a 100 (ver Helpers/ListadoPorTramos.cs): filtros, Cant. y Total miran todo el periodo; filtro y pedido llegan
+        // en los pedidos que hace la pantalla al filtrar o al bajar.
+        public IActionResult Index(DateTime? fechaDesde, DateTime? fechaHasta, VentasListadoFiltro filtro, TramoPedido pedido, int idSucursal = -1)
         {
             // Usuario de produccion: exige operador autorizado antes de entrar (Batch 5, ver
             // docs/DECISIONS.md "Login de operador para el modulo Ventas"). Port literal de
@@ -1522,22 +1525,45 @@ namespace WebCore.Controllers
             // Filtro "Balanza" (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): "con lineas a mano" necesita las lineas,
             // que solo se cargan si el rango llega a ventas con el dato confiable (fecha de corte). Mismo costo que Ventas > Lineas.
             DateTime? inicioMarcaBalanza = WebCore.Helpers.BalanzaTaraSettings.FechaInicioMarcaBalanza;
-            bool cargarLineasBalanza = inicioMarcaBalanza.HasValue && hasta >= inicioMarcaBalanza.Value;
+            bool usarLineasBalanza = inicioMarcaBalanza.HasValue && hasta >= inicioMarcaBalanza.Value;
+            // En Postgres las lineas se piden despues, solo de las ventas que hacen falta; en SQL Server van con el listado.
+            bool lineasConElListado = usarLineasBalanza && !_oVentaN.PuedeCargarLineasPorVentas;
 
-            List<Entidades.Venta> ventas = _oVentaN.getAllVentas(desde, hasta, "", -1, -1, idSucursal, false, cargarLineasBalanza) ?? new List<Entidades.Venta>();
+            List<Entidades.Venta> ventas = _oVentaN.getAllVentas(desde, hasta, "", -1, -1, idSucursal, false, lineasConElListado) ?? new List<Entidades.Venta>();
             var ventasOcultas = _ctaCteReservada.IdsOcultos(Entidades.RestriccionCtaCteReservada.TablaVentas);
             ventas = ventas
                 .Where(v => v != null && v.FechaVenta >= desde && v.FechaVenta <= hasta)
                 .Where(v => !ventasOcultas.Contains(v.IdVenta))
+                // Desempate por id: el orden tiene que ser el mismo en cada tramo.
+                .OrderByDescending(v => v.FechaVenta).ThenByDescending(v => v.IdVenta)
                 .ToList();
+            ventas = filtro.Aplicar(ventas);
+
+            // Marcas de balanza: solo de las ventas que se muestran, salvo que se filtre por ellas (hay que mirarlas todas).
+            Dictionary<int, LineasVentaMarcaVenta> MarcasBalanza(List<Entidades.Venta> deVentas)
+            {
+                if (usarLineasBalanza && !lineasConElListado) _oVentaN.cargarLineas(deVentas);
+                return ObtenerMarcasBalanzaVentas(deVentas);
+            }
+            Dictionary<int, LineasVentaMarcaVenta>? marcas = null;
+            if (filtro.FiltraBalanza)
+            {
+                marcas = MarcasBalanza(ventas);
+                ventas = ventas.Where(v => filtro.CoincideBalanza(marcas.GetValueOrDefault(v.IdVenta))).ToList();
+            }
+
+            var (ventasTramo, tramo) = ListadoPorTramos.Cortar(ventas, v => v.IdVenta, pedido);
+            tramo.Importe = ventas.Sum(v => (decimal)v.TotalImporte);
+            ViewBag.Tramo = tramo;
+            ViewBag.MarcasBalanzaVentas = marcas ?? MarcasBalanza(ventasTramo);
+            ViewBag.ModoModalVentas = false;
 
             ViewBag.MostrarFiltroBalanza = inicioMarcaBalanza.HasValue || WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado;
-            ViewBag.MarcasBalanzaVentas = ObtenerMarcasBalanzaVentas(ventas);
-
-            ViewBag.TotalFiltrado = ventas.Sum(v => v.TotalImporte);
             // Eliminar ventas cargadas por error o de prueba (2026-12-10): "Seleccionar" y "Ver eliminados" solo para el admin.
             ViewBag.PuedeEliminarVentas = PuedeEliminarVentas();
-            return View(ventas);
+            if (pedido.Tramo)
+                return PartialView("~/Views/Ventas/_VentasTramo.cshtml", ventasTramo);
+            return View(ventasTramo);
         }
 
         public IActionResult Facturas(
@@ -1700,23 +1726,27 @@ namespace WebCore.Controllers
             }
         }
 
-        public IActionResult Lineas(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "", string cantidadMin = "", string cantidadMax = "")
+        // De a 100 (Services/LineasListado.cs): filtros, orden y totales miran todo el periodo, con el mismo armado que PDF y Excel.
+        public IActionResult Lineas(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "", string cantidadMin = "", string cantidadMax = "", [FromQuery] LineasVista? modo = null, [FromQuery] TramoPedido? pedido = null)
         {
             // Usuario de produccion: mismo gate que Index (Batch 5, ver docs/DECISIONS.md).
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
 
             var sucursales = _oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
-            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor);
-            model.FiltroDescuento = LineasVentaClasificacion.NormalizarFiltroDescuento(descuento);
-            model.FiltroAnulaciones = LineasVentaClasificacion.NormalizarFiltroAnulaciones(anulaciones);
-            model.FiltroPeso = LineasVentaClasificacion.NormalizarFiltroPeso(peso);
-            model.FiltroTara = LineasVentaClasificacion.NormalizarFiltroTara(tara);
-            model.CantidadMinima = LineasVentaClasificacion.NormalizarCantidad(cantidadMin);
-            model.CantidadMaxima = LineasVentaClasificacion.NormalizarCantidad(cantidadMax);
+            var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara, cantidadMin, cantidadMax);
 
             ViewBag.Title = "Lineas de venta";
             ViewBag.Sucursales = sucursales;
+
+            var (registrosTramo, tramo) = LineasListados.Ventas.Preparar(model.Ventas, modo, pedido);
+            model.Ventas = registrosTramo;
+            ViewBag.Tramo = tramo;
+            if (pedido?.Tramo == true)
+            {
+                ViewBag.VistaTarjetas = "~/Views/Ventas/_LineasTarjetas.cshtml";
+                return PartialView("~/Views/Shared/_LineasTramo.cshtml", model);
+            }
 
             return View("~/Views/Ventas/Lineas.cshtml", model);
         }
@@ -1837,12 +1867,12 @@ namespace WebCore.Controllers
         }
 
         // Arma el modelo de Lineas de venta (tarjetas por venta con sus lineas). Lo comparten la pantalla (Lineas)
-        // y sus exports (LineasPdf / LineasExcel): trae todo el rango sin paginar, oculta las ventas reservadas
+        // y sus exports (LineasPdf / LineasExcel): arma todo el rango (la pantalla lo corta despues), oculta las ventas reservadas
         // (_ctaCteReservada) y aplica los filtros de cliente / vendedor / forma de pago / producto.
         // No toca ViewBag ni el gate de usuario: eso queda en cada accion.
         private VentaLineasIndexVm ConstruirModeloLineas(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal, string cliente, string vendedor, string formasPago, string producto, string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "", string cantidadMin = "", string cantidadMax = "")
         {
-            // Filtros por linea: solo los mandan los exports (la pantalla trae todo y filtra en el navegador).
+            // Filtros por linea.
             string filtroDescuento = LineasVentaClasificacion.NormalizarFiltroDescuento(descuento);
             string filtroAnulaciones = LineasVentaClasificacion.NormalizarFiltroAnulaciones(anulaciones);
             string filtroPeso = LineasVentaClasificacion.NormalizarFiltroPeso(peso);
@@ -1907,10 +1937,13 @@ namespace WebCore.Controllers
                     || WebCore.Helpers.BalanzaTaraSettings.FechaInicioMarcaBalanza.HasValue
             };
 
+            string urlDePagina = TramoPedido.UrlDePagina(Request);
+
             // Taras de balanza registradas por el POS para estas ventas (solo Postgres; ver docs/DECISIONS.md "Taras de balanza").
             var tarasPorVenta = ObtenerTarasPorVenta(ventas.Select(v => v.IdVenta).ToList());
 
-            foreach (var venta in ventas.OrderByDescending(x => x.FechaVenta))
+            // Desempate por id: el orden tiene que ser el mismo en cada tramo.
+            foreach (var venta in ventas.OrderByDescending(x => x.FechaVenta).ThenByDescending(x => x.IdVenta))
             {
                 // Se clasifica la venta ENTERA (la anulacion se reconoce por la pareja) y recien despues se filtra.
                 var todas = venta.LineasVenta ?? new List<Entidades.LineaVenta>();
@@ -1948,8 +1981,8 @@ namespace WebCore.Controllers
                     // "Batch 4: boton Volver siempre visible + recuerda el filtro de origen") --
                     // antes faltaba, asi que "Volver" no aparecia al entrar a DetalleVenta desde
                     // esta pantalla. Mismo patron que _TablaVentas.cshtml (URL actual completa,
-                    // con su querystring de filtros).
-                    EditUrl = Url.Action("DetalleVenta", "Ventas", new { id = venta.IdVenta, returnUrl = Request.PathBase + Request.Path + Request.QueryString })
+                    // con su querystring de filtros), sin los parametros del tramo.
+                    EditUrl = Url.Action("DetalleVenta", "Ventas", new { id = venta.IdVenta, returnUrl = urlDePagina })
                 };
 
                 grupo.Campos.Add(new CabeceraDetalleCampoVm { Etiqueta = "Fecha", Valor = venta.FechaVenta.ToString("dd/MM/yyyy HH:mm") });

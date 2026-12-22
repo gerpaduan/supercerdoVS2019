@@ -77,7 +77,7 @@ namespace WebCore.Controllers
             var operador = ResolverOperadorModulo("Compras", _usuarioActual);
             bool puede = escritura
                 ? _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Compra.ModificarCompra, DateTime.Today, operador.Id)
-                : _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Compra.VerCompras, compra.FechaCompra, -1);
+                : PuedeVerCompra(operador, compra);
 
             return puede ? null : (escritura
                 ? "No tenés permiso para modificar compras: no podés cargar ni cambiar comprobantes."

@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 3
 permiso: PENDIENTE (no se revisó el permiso exacto para entrar)
-revisada: 2026-12-07
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Ver **cada movimiento entre sucursales con sus líneas** (producto, cantidad, unidades y si se pesó en balanza), con una tarjeta por movimiento, de un período. Se llega desde [Movimientos](ayuda:pantalla/Movimientos.Index) con **Ver lineas**, que lleva las sucursales y fechas ya aplicadas.
@@ -16,7 +16,7 @@ Ver **cada movimiento entre sucursales con sus líneas** (producto, cantidad, un
 
 ## Filtros
 - **Sucursal origen / destino**: al cambiarlas la pantalla se recarga sola. **Fecha desde / hasta**: al cambiarlas aparece el aviso; tocá **Buscar** para recargar.
-- **Producto** (código o descripción) y **Estado**: se aplican en el momento sobre lo ya cargado y los totales de arriba se recalculan.
+- **Producto** (código o descripción) y **Estado**: se aplican en el momento y los totales de arriba se recalculan.
 - **Ver detalles**: muestra en cada movimiento la fecha, las sucursales, el estado, el usuario y las observaciones.
 
 ## Líneas
@@ -29,8 +29,11 @@ El botón **Ver solo líneas** (debajo de los filtros, junto a *Ver detalles*) c
 - Los **filtros en vivo y los totales** funcionan igual en las dos vistas. *Ver detalles* se oculta en la vista plana.
 - El navegador **recuerda la vista elegida** al tocar *Buscar* o cambiar una sucursal.
 
+## De a 100 (desde 2026-12-21)
+La pantalla muestra las primeras **100** tarjetas (en *Ver solo líneas*, 100 líneas) y trae más al bajar o al tocar **Mostrar más**; abajo dice *Mostrando 100 de …*. Los **totales de arriba, los filtros y el orden** siempre cuentan **todo el período**, no solo lo que se ve. Si se corta la conexión aparece **Reintentar**.
+
 ## Totales
-Cuatro tarjetas: **Total Kg**, **Total unidades**, **Cantidad de líneas** y **Cantidad de registros** (movimientos), calculadas con lo que está visible.
+Cuatro tarjetas: **Total Kg**, **Total unidades**, **Cantidad de líneas** y **Cantidad de registros** (movimientos), de todo lo que cumple los filtros.
 
 ## Verificado y pendiente
 - Verificado el 2026-11-11 con un usuario de prueba en la base local: sin subtítulo, botón *Volver* chico, columna *Balanza*, cambio entre las dos vistas, orden por cantidad, filtro en vivo por producto y totales.
