@@ -96,9 +96,9 @@ namespace WebCore.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult MarcarEgresoAtendido(int id, DateTime? fecha = null)
+        public JsonResult MarcarEgresoAtendido(int id, DateTime? fecha = null, string? observacion = null)
         {
-            return CambiarAtencion(id, persona => _oCierreN.marcarEgresoAtendido(id, fecha, persona, DateTime.Now));
+            return CambiarAtencion(id, persona => _oCierreN.marcarEgresoAtendido(id, fecha, persona, DateTime.Now, observacion));
         }
 
         [HttpPost]

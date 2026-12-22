@@ -5,7 +5,7 @@ rol: usuario
 modulo: Punto de Expendio
 orden: 1
 permiso: cualquier usuario activo puede operar Expendio (verificado en `PuntosExpendioController.POS`); no pide permiso POS ni apertura de caja
-revisada: 2026-12-11
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Pantalla de trabajo del **Punto de expendio**: se elige el sector y se cargan los expendios. **Esta ayuda cubre solo cómo usarlo como aplicación instalada (desde 2026-11-17).** El resto de la pantalla está PENDIENTE de documentar.
@@ -51,6 +51,8 @@ El recuadro de la cámara es más alto (120 px) y muestra el **centro** de la im
 
 ### Código que no existe (desde 2026-11-26)
 Si la cámara lee dos veces seguidas el **mismo** código inexistente (unos 2 s apuntando), pregunta **«¿Desea darlo de alta?»**. Mientras está la pregunta, o el formulario de alta, la cámara **no cambia el código**. Se suelta con **No** (o **Cancelar** en el formulario) o completando el alta con **Sí**; después de «No», ese código no se vuelve a preguntar durante 5 s. Con el teclado o la pistola, cargar otro código cuenta como «No».
+
+**Desde 2026-12-22, el alta solo se ofrece si el código es un número entero** (solo dígitos). Con punto, coma, letras o signos (ej. `1.5`) la pantalla solo avisa que no lo encontró.
 
 ## Desplazarse en el celular (2026-11-26)
 En el celular, deslizá el dedo hacia arriba o hacia abajo para ver el resto de la pantalla. Deslizar hacia abajo estando al principio no recarga el punto de venta. PENDIENTE: probarlo en un celular real.

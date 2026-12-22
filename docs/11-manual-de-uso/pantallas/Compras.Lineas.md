@@ -17,6 +17,9 @@ Ver **cada compra con sus líneas** (producto, cantidad, precio y total), con un
 - **Proveedor**: escribiendo buscás por letras; con la **lupa** (o **F9**) elegís de una lista, de a uno o varios, y filtra **exacto**. Ver [cómo funciona el selector](ayuda:concepto/selector-cliente-vendedor-proveedor). Si venís de [Compras](ayuda:pantalla/Compras.Index), ya llega con el proveedor que tenías elegido.
 - **Ver detalles**: muestra en cada compra la fecha, el proveedor, la sucursal, el tipo y el número de comprobante.
 
+## Cuenta de producción
+- Usa la **misma identificación que Compras**: si todavía no te identificaste, se pide usuario y contraseña al entrar. Se ven las compras que permite **tu usuario**.
+
 ## De a 100 (desde 2026-12-21)
 La pantalla muestra las primeras **100** compras (en *Ver solo líneas*, 100 líneas) y trae más al bajar o al tocar **Mostrar más**; abajo dice *Mostrando 100 de …*. Los **totales de arriba, los filtros y el orden** siempre cuentan **todo el período**, no solo lo que se ve. Si se corta la conexión aparece **Reintentar**.
 

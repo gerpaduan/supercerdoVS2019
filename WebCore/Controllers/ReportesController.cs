@@ -49,6 +49,10 @@ namespace WebCore.Controllers
 
         private Entidades.Usuario _usuarioActual => _sesion.UsuarioActual;
 
+        // Con quien se evaluan los permisos de reportes: con la cuenta de produccion, la persona identificada (2026-12-22).
+        private Entidades.Usuario _usuarioPermisos =>
+            WebCore.Helpers.PermisosHelper.OperadorDe(HttpContext.Session, _usuarioActual, "Reportes") ?? _usuarioActual;
+
         public ReportesController(WebCore.Services.IUsuarioSesionService sesion)
         {
             _sesion = sesion;
@@ -88,16 +92,22 @@ namespace WebCore.Controllers
             bool popup = false)
         {
             var user = _usuarioActual;
+            if (user.EsUsuarioProduccion && WebCore.Helpers.PermisosHelper.ObtenerOperadorModulo(HttpContext.Session, "Reportes") == null)
+                return WebCore.Helpers.PermisosHelper.PedirOperador(this, "Reportes");
+            var permisos = _usuarioPermisos;
 
-            DateTime desde = fechaDesde ?? DateTime.Today.AddDays(-7);
+            DateTime desde = fechaDesde ?? PermisosReportes.DesdePorDefecto(permisos,
+                string.IsNullOrWhiteSpace(tipoReporte) ? TipoReporteStockActual : tipoReporte.Trim(),
+                DateTime.Today.AddDays(-7), DateTime.Today);
             DateTime hasta = fechaHasta ?? DateTime.Now;
 
             // Permiso por tipo de reporte (filas 25-30 de `formularios`, 2026-11-10; antes todos se habilitaban con "Stocks").
             // Si el tipo pedido (por defecto Stock Actual) no esta permitido, se muestra el primero que si lo esta; sin ninguno,
             // acceso denegado.
-            var tipoPermitido = ResolverTipoReportePermitido(user, tipoReporte, desde);
+            var tipoPermitido = ResolverTipoReportePermitido(permisos, tipoReporte, desde);
             if (tipoPermitido == null)
             {
+                ViewBag.UrlOtroUsuario = WebCore.Helpers.PermisosHelper.UrlOtroOperador(this, user, "Reportes");
                 ViewBag.Seccion = "Reportes";
                 return View("~/Views/Shared/AccesoDenegado.cshtml");
             }
@@ -203,7 +213,7 @@ namespace WebCore.Controllers
             DateTime hasta = fechaHasta ?? DateTime.Now;
 
             // Permiso del tipo de reporte que se exporta (2026-11-10: antes, Stocks para los tres).
-            if (!PermisosReportes.Permite(_oUsuarioN, user, tipo, desde))
+            if (!PermisosReportes.Permite(_oUsuarioN, _usuarioPermisos, tipo, desde))
             {
                 ViewBag.Seccion = "Reportes";
                 return View("~/Views/Shared/AccesoDenegado.cshtml");
@@ -256,7 +266,7 @@ namespace WebCore.Controllers
 
             // Port de Web/Controllers/ReportesController.cs:180-185 -- fallo distinto de Index:
             // sin permiso, no bloquea con AccesoDenegado, devuelve la parcial vacia.
-            if (!PermisosReportes.Permite(_oUsuarioN, user, tipoReporte, desde))
+            if (!PermisosReportes.Permite(_oUsuarioN, _usuarioPermisos, tipoReporte, desde))
                 return PartialView("~/Views/Reportes/_FiltrosSecundarios.cshtml", new ReportesViewModel());
 
             // Misma resolucion de sucursales que Index (la parcial solo la usa para armar el modelo base).
@@ -298,7 +308,7 @@ namespace WebCore.Controllers
         {
             // Esta serie alimenta el grafico del reporte "Ventas por Producto": exige el permiso de ese reporte (2026-11-10;
             // antes no chequeaba nada).
-            if (!PermisosReportes.Permite(_oUsuarioN, _usuarioActual, TipoReporteVentasProducto, fechaDesde))
+            if (!PermisosReportes.Permite(_oUsuarioN, _usuarioPermisos, TipoReporteVentasProducto, fechaDesde))
                 return Json(new { error = "No tenés permisos para ver este reporte." });
 
             // Una sucursal o todas: la consulta de siempre (una sola). Varias tildadas: una por sucursal y se suman
@@ -470,7 +480,7 @@ namespace WebCore.Controllers
                 CrearItemReporte(TipoReporteVentasProducto, model.TipoReporteSeleccionado),
                 CrearItemReporte(TipoReporteBalance, model.TipoReporteSeleccionado)
             }
-            .Where(item => PermisosReportes.Permite(_oUsuarioN, user, item.Value, fechaDesde))
+            .Where(item => PermisosReportes.Permite(_oUsuarioN, _usuarioPermisos, item.Value, fechaDesde))
             .ToList();
 
             bool requiereCatalogoCortes =

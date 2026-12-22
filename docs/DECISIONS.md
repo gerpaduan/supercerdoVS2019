@@ -1,3 +1,29 @@
+## 2026-12-22 (l) - Egresos de caja: observación al marcar atendido
+
+- **Pedido (usuario):** poder escribir la observación en la misma ventana de «Marcar atendido»; es una observación de ese egreso de caja.
+- **Qué se decidió:** se suma al **Detalle** del egreso (renglón nuevo si ya tenía texto, nunca lo pisa) y queda citada en la línea ATENDIDO del historial, todo en la misma transacción que la marca. Opcional, hasta 500 caracteres. Sin cambios de base; los dos motores.
+- **No toca `actualizado` / `actualizadopor`:** atender no es modificar el egreso; quién la escribió está en el historial. Quitar el atendido no la borra.
+- **Alcance:** puede escribirla quien puede marcar atendido, aunque no tenga permiso de modificar egresos (solo agrega texto).
+- **Alternativa descartada:** columna propia en `egresoscajaatencion`: exigía migración en los dos motores y la observación no saldría en el listado, el comprobante ni el escritorio, que ya muestran el Detalle.
+
+## 2026-12-22 (k) - Cuenta de producción: identificarse en las pantallas que daban «Acceso denegado»
+
+- **Pedido (usuario):** en las pantallas que rechazan a la cuenta de producción, poder identificarse y ver los datos según los permisos propios, como en Compras y Ventas. Alcance elegido de la lista relevada: Compras > Líneas, Cuentas Corrientes, Pagos, Cheques, Reportes, Expendios generados y Fórmulas.
+- **Qué se decidió:** un solo controlador y una sola vista (`OperadorModulo/Autorizar`) para los módulos nuevos; el operador queda en `OperadorModulo_<controller>` y caduca al salir del controlador, como los existentes. La clave solo autentica; cada pantalla decide con los permisos de la persona y «Acceso denegado» ofrece entrar con otro usuario. Identificarse **no agrega permisos**.
+- **Reportes:** la fecha «desde» inicial se recorta a lo que permite el permiso (vale para cualquier usuario): con permiso de solo hoy abría 7 días atrás y rechazaba.
+- **Pagos:** reasignar y eliminar pasan a decidirse y firmarse con quien opera, no con la cuenta compartida.
+- **Fuera de alcance (decisión del usuario):** Sectores, Empleados, Jornadas, Liquidaciones, Tipos / Marcas / alta de productos y Registros eliminados.
+- **Alternativa descartada:** repetir el par «Autorizar módulo» y su vista en cada controlador (cuatro copias del mismo código).
+- **Límite conocido:** Pagos, Cheques y el listado de Cuentas Corrientes solo miran que el permiso alcance a hoy, no recortan las fechas elegidas (ya era así para todos los usuarios).
+
+## 2026-12-22 - Nuevo movimiento: asistente de origen y destino al abrir
+
+- **Pedido (usuario):** un modal «Estás en … / Vas a enviar mercadería a …» que cargue los select de siempre. Con 2 sucursales, cambiar una invierte la otra; con más, el destino se elige siempre. Mockup aprobado antes de programar.
+- **Qué se decidió:** el asistente solo escribe en `#IdSucursalOrigen` / `#IdSucursalDestino` (con su `change`, así se entera el panel Stock destino). Se muestra una vez, en un alta vacía. Los select de la pantalla **no** se invierten solos (pedido expreso). «Más de 3» se tomó como 3 o más. El servidor no cambió: sigue validando origen y destino distintos.
+- **Alternativas descartadas:** cargar la lista de sucursales aparte (se copia de las opciones de la pantalla); invertir también en la pantalla.
+- **Verificado:** reglas con tests JS; en el navegador, una página de ensayo con el parcial, los CSS y los JS reales (2 y 4 sucursales, celular y PC). **PENDIENTE:** verlo en la pantalla completa con login, dentro del POS y en modo oscuro; los E2E de Movimientos se adaptaron (confirman el asistente) y compilan, pero no se corrieron.
+- **Archivos:** `WebCore/wwwroot/Scripts/app/movimiento-asistente.js`, `movimientos.js`, `WebCore/Views/Movimientos/_AsistenteMovimiento.cshtml`, `Editar.cshtml`; tests `WebCore.Tests/js/movimiento-asistente.test.js`, `WebCore.E2ETests/MovimientosTests.cs`.
+
 ## 2026-12-22 - Índice por fecha en Ventas (Postgres)
 
 - **Pedido (usuario):** crearlo solo en la base local y medir. **No está en ninguna base real.**
@@ -83,6 +109,13 @@
 - **Lupa:** el `padding` de los controles compactos le ganaba en especificidad al espacio previsto para el ícono.
 - **Verificado:** arnés con la vista, los estilos y los scripts reales y datos de ejemplo, a 622 × 780: fila de 18,4 px (80%), 22,6 (100%) y 37 (160%); encabezado y columnas fijas alineados en los siete tamaños; al recargar vuelven letra, anchos, orden y Estado. **PENDIENTE:** pantalla real con login, panel del movimiento, *Ingresar pedido* con otra letra y celular real.
 - **Contra:** en la pantalla normal no hay tres puntos: el control va en la barra, que a 1366 px pasa a dos renglones (en el arnés, sin el menú lateral).
+
+## 2026-12-22 (j) - POS: el alta rápida solo se ofrece con un código entero
+
+- **Pedido (usuario):** al escribir un número con punto decimal en Código, el POS ofrecía darlo de alta.
+- **Qué se decidió:** se ofrece solo si el código son únicamente dígitos (`esCodigoNumericoEntero` en `pos-product.js`; vale para el POS de venta y el de expendio). Si no, queda el aviso de «no encontrado». La búsqueda no cambia.
+- **Por qué:** el código de producto es `bigint`: `1.5` o `12A` nunca podrían ser un producto nuevo.
+- **Test:** `WebCore.Tests/js/pos-alta-rapida-codigo.test.js`.
 
 ## 2026-12-21 (h) - Listados pesados: las pantallas de Líneas de a 100
 

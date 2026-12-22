@@ -2111,11 +2111,19 @@
         var anuncio = (documento && esNuevoActivo)
             ? documento.anunciarNuevo({ sinAviso: vieneDeTraspaso })
             : Promise.resolve({ accion: 'seguir' });
+        var yaNoEsNuevoVacio = false;   // se volvio al listado o se trajo el movimiento de otra pestaña: esta ya no es un Nuevo vacio
         anuncio.then(function (resultado) {
-            if (resultado.accion === 'listado' || resultado.accion === 'traido') return;
+            if (resultado.accion === 'listado' || resultado.accion === 'traido') { yaNoEsNuevoVacio = true; return; }
             if (state.borradorGenerico || vieneDeTraspaso) return;
             if (documento && esNuevoActivo) documento.adoptarBorradorHuerfano(config.draftKey);
             if (readDraft()) showDraftBanner();
+        }).then(function () {
+            // Asistente de origen y destino (movimiento-asistente.js): solo en un Nuevo vacio. Si ya vino algo cargado (otra pestaña, otra
+            // ventana, un borrador para recuperar) las sucursales son las de ese trabajo y no se pregunta.
+            if (!esNuevoActivo || vieneDeTraspaso || state.lines.length || !$('#movimientoDraftBanner').hasClass('d-none')) return;
+            if (yaNoEsNuevoVacio) return;
+            // El foco a Codigo que ya estaba pedido se cancela: si no, el cursor queda detras del asistente (y en el celular abre el teclado).
+            if (window.MovimientoAsistente && window.MovimientoAsistente.abrir({ alCerrar: focusCodigo })) cancelarFocoCodigo();
         });
         focusCodigo();
 

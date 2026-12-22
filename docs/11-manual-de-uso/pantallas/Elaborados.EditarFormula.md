@@ -6,10 +6,13 @@ modulo: Elaborados
 orden: 5
 alias: Elaborados.GuardarFormula
 permiso: Elaborado.IngresoFormula (editar)
-revisada: 2026-12-21
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Crear o modificar la **fórmula** de un elaborado: sus ingredientes, la proporción de cada uno y la receta. Se llega desde *Elaborados → Fórmulas*.
+
+## Cuenta de producción
+Pide identificarse igual que [Fórmulas](Elaborados.Formulas.md); la fórmula queda a tu nombre.
 
 ## Crear el producto elaborado sin salir
 Si el elaborado todavía no existe como producto, se puede crear acá mismo. Hace falta el permiso de **crear productos**; sin ese permiso no aparece el botón y un código inexistente solo muestra *"No se encontró el producto"*.

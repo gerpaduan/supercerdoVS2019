@@ -10,6 +10,12 @@ revisada: 2026-12-22
 ## Para qué sirve
 Ver en una sola lista todos los **pagos** y **cobros** de un período. Tocando una fila se abre el [pago o cobro](ayuda:pantalla/Finanzas.AddOrEditPago); **Volver** regresa a esta lista con los mismos filtros.
 
+## Cuenta de producción
+- Si la sesión es la **cuenta compartida de producción**, al entrar se pide tu **usuario y contraseña** (desde el 2026-12-22; antes aparecía «Acceso denegado»).
+- Los permisos y los días que podés ver son los de **tu usuario**, no los de la cuenta compartida. Si tu usuario no tiene permiso, aparece «Acceso denegado» con el botón **Ingresar con otro usuario**.
+- La identificación **vale mientras estés en Finanzas**; al ir a otra parte del sistema caduca.
+- Modificar, cambiar de persona o eliminar un pago o cobro se decide con tu usuario y queda registrado a tu nombre.
+
 ## Filtros
 - **Persona o N° de recibo**, **Desde**, **Hasta** y **Operación** (pagos, cobros o los dos). Al entrar muestra el último mes. Se aplican con el botón de la lupa.
 - **Titular:** solo si la empresa tiene 2 o más titulares.

@@ -5,10 +5,15 @@ rol: usuario
 modulo: Punto de Expendio
 orden: 2
 permiso: Venta.NuevaVenta (el mismo que "Nueva venta"); sin él la pantalla y los archivos PDF/Excel redirigen al inicio con un aviso
-revisada: 2026-12-07
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Consultar **todos los expendios** de la empresa de un período (remitos, presupuestos, carnicería…), con sus líneas, de todas las sucursales y usuarios. Se puede ver **una tarjeta por expendio** o **una sola tabla con todas las líneas**, filtrar por cliente (eligiéndolo de una lista), y **exportar a PDF o Excel** lo que se ve.
+
+## Cuenta de producción
+- Si la sesión es la **cuenta compartida de producción**, al entrar se pide tu **usuario y contraseña** (desde el 2026-12-22; antes aparecía «Acceso denegado»).
+- Los permisos y los días que podés ver son los de **tu usuario**, no los de la cuenta compartida. Si tu usuario no tiene permiso, aparece «Acceso denegado» con el botón **Ingresar con otro usuario**.
+- La identificación **vale mientras estés en Puntos de expendio**; al ir a otra parte del sistema caduca.
 
 ## Filtros
 - **Fecha desde / hasta**: al cambiarlas aparece el aviso *Cambiaste las fechas: tocá Buscar para actualizar* y **Buscar** se pone en ámbar; tocá **Buscar** para volver a consultar. Es lo único (junto con el cliente elegido) que se consulta al servidor.
@@ -47,4 +52,4 @@ El botón **Ver solo líneas** cambia de una tarjeta por expendio a **una tabla 
 - Lo que hay arriba del primer expendio pasa de unos 270 a unos 165 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular y la tablet no cambia nada.
 
 ## Notas
-- PENDIENTE: `ExpendiosGeneradosData` (el listado que usa la pantalla) no valida el permiso `Venta.NuevaVenta`; la pantalla sí. Existía así antes de esta revisión.
+- PENDIENTE: `ExpendiosGeneradosData` (el listado que usa la pantalla) no valida el permiso `Venta.NuevaVenta`; la pantalla sí. Desde el 2026-12-22 solo exige, en la cuenta de producción, que haya alguien identificado.

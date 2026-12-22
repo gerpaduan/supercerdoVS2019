@@ -16,6 +16,17 @@ public sealed class MovimientosTests
         _fixture = fixture;
     }
 
+    // El alta abre el asistente de origen y destino (2026-12-22): sin confirmarlo, el modal tapa el formulario. Con dos sucursales ya vienen
+    // las dos elegidas; con mas, se toma el primer destino que ofrece.
+    private static async Task ConfirmarAsistenteAsync(IPage page)
+    {
+        await page.WaitForSelectorAsync("#modalAsistenteMovimiento.show", new PageWaitForSelectorOptions { Timeout = 5000 });
+        if (string.IsNullOrEmpty(await page.InputValueAsync("#asistenteDestino")))
+            await page.SelectOptionAsync("#asistenteDestino", new SelectOptionValue { Index = 1 });
+        await page.ClickAsync("#btnAsistenteConfirmar");
+        await page.WaitForSelectorAsync("#modalAsistenteMovimiento", new PageWaitForSelectorOptions { State = WaitForSelectorState.Hidden, Timeout = 5000 });
+    }
+
     [Fact]
     public async Task NuevoMovimiento_AgregaLineaYGuardaReal()
     {
@@ -40,6 +51,7 @@ public sealed class MovimientosTests
 
         // Codigo real (CARRE, ya usado en el resto de la migracion) -- Enter dispara
         // BuscarProductoPorCodigo y completa el nombre del producto.
+        await ConfirmarAsistenteAsync(page);
         await page.FillAsync("#txtCodigoProducto", "1");
         await page.Locator("#txtCodigoProducto").PressAsync("Enter");
         await page.WaitForFunctionAsync("() => document.getElementById('txtProductoNombre').value.length > 0", new PageWaitForFunctionOptions { Timeout = 5000 });
@@ -102,6 +114,7 @@ public sealed class MovimientosTests
             WaitUntil = WaitUntilState.NetworkIdle,
             Timeout = 20000
         });
+        await ConfirmarAsistenteAsync(page);
         await page.FillAsync("#txtCodigoProducto", "1");
         await page.Locator("#txtCodigoProducto").PressAsync("Enter");
         await page.WaitForFunctionAsync("() => document.getElementById('txtProductoNombre').value.length > 0", new PageWaitForFunctionOptions { Timeout = 5000 });
@@ -178,6 +191,7 @@ public sealed class MovimientosTests
             WaitUntil = WaitUntilState.NetworkIdle,
             Timeout = 20000
         });
+        await ConfirmarAsistenteAsync(page);
         await page.FillAsync("#txtCodigoProducto", "1");
         await page.Locator("#txtCodigoProducto").PressAsync("Enter");
         await page.WaitForFunctionAsync("() => document.getElementById('txtProductoNombre').value.length > 0", new PageWaitForFunctionOptions { Timeout = 5000 });

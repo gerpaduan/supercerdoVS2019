@@ -10,6 +10,14 @@ revisada: 2026-12-22
 ## Para qué sirve
 Consultar **stock, ventas y balance** de una, varias o todas las sucursales. Se elige el **tipo de reporte**, las **fechas** y las **sucursales**, y se toca **Buscar**.
 
+## Cuenta de producción
+- Si la sesión es la **cuenta compartida de producción**, al entrar se pide tu **usuario y contraseña** (desde el 2026-12-22; antes aparecía «Acceso denegado»).
+- Los permisos y los días que podés ver son los de **tu usuario**, no los de la cuenta compartida. Si tu usuario no tiene permiso, aparece «Acceso denegado» con el botón **Ingresar con otro usuario**.
+- La identificación **vale mientras estés en Reportes**; al ir a otra parte del sistema caduca.
+
+## Fecha con la que abre
+Abre con los **últimos 7 días**. Si el permiso de tu usuario deja ver menos (por ejemplo solo hoy), abre desde el **primer día permitido** (desde el 2026-12-22).
+
 ## Tipos de reporte
 El selector muestra **solo los tipos que tu usuario tiene permitidos** (cada uno es un permiso aparte en *Usuarios → Permisos*, módulo Reportes; el permiso **Stock** ya no los habilita). *Días ver* de ese permiso limita hasta cuántos días atrás podés poner la fecha «desde». Si pedís un tipo que no tenés, se muestra el primero que sí; sin ninguno, «Acceso denegado».
 

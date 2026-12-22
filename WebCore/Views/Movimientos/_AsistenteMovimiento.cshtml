@@ -1,0 +1,44 @@
+@*
+    Asistente de Nuevo movimiento (2026-12-22): pregunta origen y destino al abrir la pantalla y los pasa a los select de siempre.
+    Las opciones las llena movimiento-asistente.js con las de #IdSucursalOrigen (una sola lista de sucursales). «(origen)» y «(destino)»
+    son los nombres de los campos que despues se ven en la pantalla. Solo lo incluye Editar.cshtml en un alta.
+*@
+<div class="modal fade" id="modalAsistenteMovimiento" tabindex="-1" role="dialog" aria-labelledby="tituloAsistenteMovimiento" aria-hidden="true"
+     data-backdrop="static" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered asistente-mov-dialogo" role="document">
+        <div class="modal-content asistente-mov">
+            <div class="modal-header">
+                <h5 class="modal-title mb-0" id="tituloAsistenteMovimiento"><i class="fas fa-truck" aria-hidden="true"></i>Nuevo movimiento</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <label for="asistenteOrigen">Estás en <span class="asistente-mov-campo">(origen)</span></label>
+                <select id="asistenteOrigen" class="form-control"></select>
+                <div class="asistente-mov-flecha" aria-hidden="true"><i class="fas fa-arrow-down"></i></div>
+                <label for="asistenteDestino">Vas a enviar mercadería a <span class="asistente-mov-campo">(destino)</span></label>
+                <select id="asistenteDestino" class="form-control" aria-describedby="asistenteError"></select>
+                <div id="asistenteError" class="asistente-mov-error" role="alert"></div>
+                <button type="button" class="btn btn-success w-100" id="btnAsistenteConfirmar">Empezar a cargar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .asistente-mov { font-size: .86rem; }
+    /* !important: ui-refresh.css pinta de oscuro el titulo de todos los modales, tambien sobre un encabezado de color. */
+    .asistente-mov .modal-header { background: #2d5b8f !important; padding: .65rem 1rem; }
+    .asistente-mov .modal-title { font-size: 1rem; color: #fff !important; }
+    .asistente-mov .modal-title i { margin-right: .5rem; color: #fff; }
+    .asistente-mov label { font-size: .86rem; font-weight: 600; margin-bottom: .25rem; }
+    .asistente-mov .asistente-mov-campo { font-size: .78rem; font-weight: 400; color: var(--ui-text-muted, #6c757d); }
+    .asistente-mov .form-control { min-height: 2.5rem; font-size: .95rem; font-weight: 700; }
+    .asistente-mov .btn-success { min-height: 2.5rem; font-size: .9rem; font-weight: 600; }
+    .asistente-mov-flecha { text-align: center; padding: .55rem 0 .2rem; color: var(--ui-primary, #2d5b8f); }
+    /* Alto reservado: el aviso no corre el boton cuando aparece. */
+    .asistente-mov-error { min-height: 1.5rem; padding: .2rem 0; font-size: .8rem; color: #b02a37; }
+    html.dark-mode .asistente-mov-error { color: #ff9aa5; }
+    @@media (min-width: 576px) { .asistente-mov-dialogo { max-width: 26rem; } }
+</style>

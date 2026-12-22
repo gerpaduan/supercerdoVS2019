@@ -150,13 +150,25 @@ namespace WebCore.Controllers
             return View(model);
         }
 
+        // Quien administra formulas: el usuario de la sesion o, con la cuenta de produccion, la persona identificada
+        // (2026-12-22). Sin nadie identificado queda la cuenta, que no suma permisos.
+        private Entidades.Usuario UsuarioFormulas() =>
+            WebCore.Helpers.PermisosHelper.OperadorDe(HttpContext.Session, _usuarioActual, "Elaborados") ?? _usuarioActual;
+
+        private bool FaltaIdentificarParaFormulas() =>
+            _usuarioActual.EsUsuarioProduccion
+            && WebCore.Helpers.PermisosHelper.ObtenerOperadorModulo(HttpContext.Session, "Elaborados") == null;
+
         public IActionResult Formulas(string descripcion = "")
         {
-            var user = _usuarioActual;
+            if (FaltaIdentificarParaFormulas())
+                return WebCore.Helpers.PermisosHelper.PedirOperador(this, "Elaborados");
+            var user = UsuarioFormulas();
 
             // Port de Web/Controllers/ElaboradosController.cs:127-131.
             if (!_oUsuarioN.tienePermiso(user, Entidades.Permisos.Elaborado.VerFormulas, DateTime.Today, -1))
             {
+                ViewBag.UrlOtroUsuario = WebCore.Helpers.PermisosHelper.UrlOtroOperador(this, _usuarioActual, "Elaborados");
                 ViewBag.Seccion = "Elaborados";
                 return View("~/Views/Shared/AccesoDenegado.cshtml");
             }
@@ -191,7 +203,9 @@ namespace WebCore.Controllers
 
         public IActionResult EditarFormula(int id = 0)
         {
-            var user = _usuarioActual;
+            if (FaltaIdentificarParaFormulas())
+                return WebCore.Helpers.PermisosHelper.PedirOperador(this, "Elaborados");
+            var user = UsuarioFormulas();
 
             // Port de Web/Controllers/ElaboradosController.cs:158-164.
             if (!_oUsuarioN.tienePermiso(user, Entidades.Permisos.Elaborado.IngresoFormula, DateTime.Today, user.Id))
@@ -238,7 +252,7 @@ namespace WebCore.Controllers
             // Costeo (solo Usuario.Admin, ver docs/DECISIONS.md pedido 2026-09-21): visibilidad de
             // toda la columna/panel de costo en EditarFormula.cshtml.
             model.EsAdmin = user.Admin;
-            model.PuedeCrearProducto = _oUsuarioN.tienePermisoEdicion(user, Entidades.Permisos.Producto.NuevoCorte);
+            model.PuedeCrearProducto = _oUsuarioN.tienePermisoEdicion(_usuarioActual, Entidades.Permisos.Producto.NuevoCorte);
 
             ViewBag.Title = model.EsEdicion ? "Modificar fórmula" : "Nueva fórmula";
             return View(model);
@@ -877,7 +891,7 @@ namespace WebCore.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult GuardarFormula(ElaboradoFormulaEditVm model)
         {
-            var user = _usuarioActual;
+            var user = UsuarioFormulas();
             int idCreador = user.Id;
             Entidades.Formula formulaActual = null;
             if (model != null && model.IdFormula > 0)
@@ -1018,7 +1032,7 @@ namespace WebCore.Controllers
         public JsonResult EliminarFormula(int idFormula)
         {
             // Mismo permiso con el que se cargan (la lista ya ocultaba el boton, pero el servidor no lo validaba).
-            if (!WebCore.Helpers.PermisosAcciones.PuedeEliminarFormula(_oUsuarioN, _usuarioActual))
+            if (!WebCore.Helpers.PermisosAcciones.PuedeEliminarFormula(_oUsuarioN, UsuarioFormulas()))
                 return Json(new { ok = false, mensaje = WebCore.Helpers.PermisosAcciones.MensajeEliminarFormula });
 
             try

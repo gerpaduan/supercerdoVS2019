@@ -817,6 +817,11 @@
                     <input type="datetime-local" class="form-control form-control-sm" id="atnFecha" />
                 </div>
                 <button type="button" class="btn btn-link btn-sm p-0 mt-1" id="atnCambiarFecha">Cambiar fecha de atención</button>
+                @* Solo al marcar: se suma al Detalle del egreso. *@
+                <div class="mt-2" id="atnCampoObservacion">
+                    <label class="small font-weight-bold text-muted mb-1" for="atnObservacion">Observación (opcional)</label>
+                    <textarea class="form-control form-control-sm" id="atnObservacion" rows="2" maxlength="@Negocio.EgresoCajaReglas.LargoMaximoObservacion" placeholder="Se agrega al detalle del egreso"></textarea>
+                </div>
                 <div class="alert alert-danger py-1 px-2 small d-none mt-2 mb-0" id="atnError" role="alert"></div>
             </div>
             <div class="modal-footer py-2">

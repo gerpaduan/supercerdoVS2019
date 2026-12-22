@@ -104,6 +104,22 @@ namespace DatosPostgres
             }, unitOfWork) == 1;
         }
 
+        public bool agregarObservacionEgreso(int idEgreso, string observacion, Contratos.IUnitOfWork unitOfWork)
+        {
+            // Se concatena en la base (no leer y reescribir) para no pisar un cambio simultaneo del detalle.
+            const string sql = @"
+                UPDATE egresoscaja
+                SET detalle = CASE WHEN btrim(COALESCE(detalle, '')) = '' THEN @observacion ELSE detalle || chr(10) || @observacion END
+                WHERE id = @id AND idempresa = @idEmpresa;";
+
+            return DbPg.NonQuery(_connectionString, _idEmpresa, sql, p =>
+            {
+                p.AddWithValue("idEmpresa", _idEmpresa);
+                p.AddWithValue("id", idEgreso);
+                p.AddWithValue("observacion", observacion);
+            }, unitOfWork) == 1;
+        }
+
         public bool cambiarFechaAtencionEgreso(int idEgreso, DateTime fechaAtencion, Contratos.IUnitOfWork unitOfWork)
         {
             return DbPg.NonQuery(_connectionString, _idEmpresa,

@@ -1,6 +1,8 @@
 @{
     string seccion = ViewBag.Seccion ?? "esta sección";
     string mensajePermiso = ViewBag.MensajePermiso as string;
+    // Cuenta de produccion: quien se identifico no tiene permiso y se puede probar con otro usuario.
+    string urlOtroUsuario = ViewBag.UrlOtroUsuario as string;
     ViewBag.Title = seccion;
 }
 
@@ -13,6 +15,10 @@
         <button class="btn btn-secondary mt-4" onclick="volverAtras()">
             ← Volver
         </button>
+        @if (!string.IsNullOrEmpty(urlOtroUsuario))
+        {
+            <a class="btn btn-primary mt-4 ml-2" href="@urlOtroUsuario">Ingresar con otro usuario</a>
+        }
     </div>
 
 </div>

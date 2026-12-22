@@ -8,7 +8,16 @@ permiso: Movimientos (PENDIENTE: documentar el permiso exacto; esta página desc
 revisada: 2026-12-22
 ---
 ## Para qué sirve
-Armar un movimiento de mercadería de una sucursal a otra. Esta página documenta por ahora solo el panel **Stock destino**; el resto de la pantalla (origen, destino, fecha, agregar productos, guardar) no está documentado todavía (**PENDIENTE**).
+Armar un movimiento de mercadería de una sucursal a otra. Esta página documenta por ahora el **asistente** de origen y destino, el panel **Stock destino** y los temas de abajo; el resto de la pantalla (fecha, agregar productos, guardar) no está documentado todavía (**PENDIENTE**).
+
+## Asistente al abrir: de dónde sale y a dónde va (2026-12-22)
+Al abrir un movimiento **nuevo** aparece una ventana que pregunta **Estás en (origen)** y **Vas a enviar mercadería a (destino)**. Con **Empezar a cargar** las dos sucursales quedan puestas en los campos **Origen** y **Destino** de la pantalla y el cursor va a **Código**.
+- **Origen:** viene con tu sucursal y se puede cambiar.
+- **Con 2 sucursales:** el destino ya viene puesto. Si cambiás una, la otra se invierte sola.
+- **Con 3 o más:** el destino hay que elegirlo siempre. La sucursal de origen no figura en la lista; si ponés como origen la que estaba de destino, el destino se vacía para elegirlo de nuevo.
+- **Cerrar con la ✕** (o Esc) no cambia nada: seguís con los campos de la pantalla como estaban.
+- Aparece **una sola vez** al abrir. Después, **Origen** y **Destino** se cambian directamente en la pantalla (ahí no se invierten solos).
+- No aparece al ver o modificar un movimiento guardado, al recuperar uno eliminado, ni cuando la pantalla ya trae algo cargado (de otra pestaña o ventana, o un borrador para recuperar).
 
 ## Stock destino: ver el stock de la sucursal que recibe
 Para decidir qué mandar conviene mirar cuánto stock tiene la sucursal **destino**. El botón **Stock destino** (arriba, junto a *Movimientos sin guardar*; solo en pantallas de escritorio) muestra ese stock **al lado** del movimiento:

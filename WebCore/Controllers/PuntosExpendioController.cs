@@ -492,9 +492,19 @@ namespace WebCore.Controllers
         public IActionResult ExpendiosGenerados()
         {
             // Port de Web/Controllers/PuntosExpendioController.cs:146-152.
-            var user = _usuarioActual;
+            // Con la cuenta de produccion decide la persona identificada (2026-12-22).
+            var user = OperadorExpendios();
+            if (user == null)
+                return WebCore.Helpers.PermisosHelper.PedirOperador(this, "PuntosExpendio");
             if (!_oUsuarioN.tienePermiso(user, Entidades.Permisos.Venta.NuevaVenta, DateTime.Today, user.Id))
             {
+                if (_usuarioActual.EsUsuarioProduccion)
+                {
+                    ViewBag.UrlOtroUsuario = WebCore.Helpers.PermisosHelper.UrlOtroOperador(this, _usuarioActual, "PuntosExpendio");
+                    ViewBag.Seccion = "Expendios generados";
+                    return View("~/Views/Shared/AccesoDenegado.cshtml");
+                }
+
                 TempData["AlertType"] = "warning";
                 TempData["AlertTitle"] = "Permisos";
                 TempData["AlertMsg"] = "No tiene permisos para consultar expendios generados.";
@@ -532,6 +542,11 @@ namespace WebCore.Controllers
 
             return View("~/Views/PuntosExpendio/ExpendiosGenerados.cshtml");
         }
+
+        // Quien consulta expendios generados: el usuario de la sesion o, con la cuenta de produccion, la persona
+        // identificada (null si todavia no hay ninguna).
+        private Entidades.Usuario OperadorExpendios() =>
+            WebCore.Helpers.PermisosHelper.OperadorDe(HttpContext.Session, _usuarioActual, "PuntosExpendio");
 
         // Tope de expendios por consulta. Cada uno carga sus lineas con una consulta propia (getExpedioById): sin tope
         // un rango largo seria muy lento. Con filtro de persona se filtra ANTES de cargar las lineas, asi que el
@@ -636,6 +651,8 @@ namespace WebCore.Controllers
             var user = _usuarioActual;
             if (user.IdSucursal == 0)
                 return Json(new { ok = false, mensaje = "Sesión inválida o sucursal no seleccionada." });
+            if (OperadorExpendios() == null)
+                return Json(new { ok = false, mensaje = "Tu autorización venció. Recargá la página e ingresá de nuevo con tu usuario." });
 
             try
             {
@@ -685,8 +702,8 @@ namespace WebCore.Controllers
         // Mismo gate de la pantalla (Permisos.Venta.NuevaVenta) para los exports; null = puede.
         private IActionResult RechazarSiNoPuedeConsultarExpendios()
         {
-            var user = _usuarioActual;
-            if (user.IdSucursal != 0 && _oUsuarioN.tienePermiso(user, Entidades.Permisos.Venta.NuevaVenta, DateTime.Today, user.Id))
+            var user = OperadorExpendios();
+            if (_usuarioActual.IdSucursal != 0 && user != null && _oUsuarioN.tienePermiso(user, Entidades.Permisos.Venta.NuevaVenta, DateTime.Today, user.Id))
                 return null;
 
             TempData["AlertType"] = "warning";

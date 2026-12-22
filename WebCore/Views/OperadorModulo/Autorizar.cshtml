@@ -1,0 +1,46 @@
+@{
+    // Clave del usuario que va a ver el modulo desde la cuenta de produccion (mismo patron que Views/Compras/AutorizarModulo.cshtml).
+    ViewBag.Title = "Autorizar operador";
+    ViewBag.Seccion = ViewBag.ModuloTitulo;
+    string modulo = ViewBag.Modulo;
+    string titulo = ViewBag.ModuloTitulo;
+    string returnUrlModulo = ViewBag.ReturnUrlModulo;
+}
+
+@Html.AntiForgeryToken()
+
+<div class="container-fluid mt-5">
+    <div class="text-center">
+        <h4 class="text-primary"><i class="fas fa-user-shield mr-1"></i> Autorizate para continuar</h4>
+        <p class="text-gray-500 mb-4">Esta sesión usa la cuenta de producción: identificate con tu usuario y contraseña para entrar a @titulo.</p>
+    </div>
+</div>
+
+@Html.Partial("~/Views/Shared/_ModalSeleccionUsuario.cshtml")
+
+@section Scripts {
+    <script src="@Url.Content("~/Scripts/app/seleccion-usuario.js")" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var returnUrlModulo = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(returnUrlModulo));
+            var inicioUrl = '@Url.Action("Index", "Home")';
+            var resuelto = false;
+
+            $(document).on('hidden.bs.modal', '#modalSeleccionUsuario', function () {
+                if (!resuelto && !$(this).data('resuelto')) window.location.href = inicioUrl;
+            });
+
+            window.SeleccionUsuario.abrir({
+                titulo: @Html.Raw(System.Text.Json.JsonSerializer.Serialize("Autorizate para entrar a " + titulo)),
+                usuarios: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.UsuariosActivosEmpresa ?? new System.Collections.Generic.List<object>())),
+                requierePassword: true,
+                validarUrl: '@Url.Action("Validar", "OperadorModulo", new { modulo = modulo })'
+            }).then(function () {
+                resuelto = true;
+                window.location.href = returnUrlModulo;
+            }).catch(function () {
+                window.location.href = inicioUrl;
+            });
+        })();
+    </script>
+}

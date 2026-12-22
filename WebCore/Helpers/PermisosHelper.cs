@@ -49,6 +49,32 @@ namespace WebCore.Helpers
             return string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<Entidades.Usuario>(json);
         }
 
+        // Quien mira una pantalla del modulo: el usuario de la sesion o, con la cuenta compartida de produccion, el que se
+        // identifico en OperadorModulo/Autorizar (o la pantalla propia del modulo). null = todavia no se identifico nadie.
+        public static Entidades.Usuario OperadorDe(ISession session, Entidades.Usuario usuarioSesion, string modulo)
+        {
+            if (usuarioSesion == null || !usuarioSesion.EsUsuarioProduccion) return usuarioSesion;
+            return ObtenerOperadorModulo(session, modulo);
+        }
+
+        // Manda a identificarse y vuelve a la pantalla pedida.
+        public static RedirectToActionResult PedirOperador(Controller controller, string modulo)
+        {
+            var request = controller.Request;
+            return controller.RedirectToAction("Autorizar", "OperadorModulo",
+                new { modulo, returnUrl = request.PathBase + request.Path + request.QueryString });
+        }
+
+        // Para "Acceso denegado": con la cuenta de produccion ofrece identificarse con otro usuario (si no, el operador sin
+        // permiso quedaria registrado hasta salir del modulo).
+        public static string UrlOtroOperador(Controller controller, Entidades.Usuario usuarioSesion, string modulo)
+        {
+            if (usuarioSesion == null || !usuarioSesion.EsUsuarioProduccion) return null;
+            var request = controller.Request;
+            return controller.Url.Action("Autorizar", "OperadorModulo",
+                new { modulo, returnUrl = request.PathBase + request.Path + request.QueryString });
+        }
+
         public static void LimpiarOperadorModulo(ISession session, string modulo)
         {
             if (session == null || string.IsNullOrWhiteSpace(modulo)) return;
@@ -76,7 +102,7 @@ namespace WebCore.Helpers
         // DispositivosSegurosController): el operador vive solo mientras se esta en ese controller.
         // 2026-11-02: se suma "Finanzas" (operador de la cuenta corriente de una persona, ver
         // FinanzasController.AutorizarModuloCtaCte): vive mientras se navega dentro de Finanzas.
-        private static readonly string[] ControllersConOperadorModuloSesion = { "Compras", "Ventas", "DispositivosSeguros", "Finanzas" };
+        private static readonly string[] ControllersConOperadorModuloSesion = { "Compras", "Ventas", "DispositivosSeguros", "Finanzas", "Reportes", "PuntosExpendio", "Elaborados" };
 
         // Cargas desde el POS (2026-11-18): el navegador marca con "Sec-Fetch-Dest: iframe" el pedido de una pagina que se
         // muestra dentro de un iframe. Un render asi no es navegar "afuera" del modulo ni del POS, y los layouts no deben

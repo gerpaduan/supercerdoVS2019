@@ -62,7 +62,8 @@ namespace Negocio
 
         // ===== Atencion =====
         // fechaElegida null = "ahora" (el boton rapido). persona es quien marca (el operador, con la cuenta de produccion).
-        public ResultadoEgreso marcarEgresoAtendido(int idEgreso, DateTime? fechaElegida, Entidades.Usuario persona, DateTime ahora)
+        // observacion (opcional) se suma al Detalle del egreso y queda en el historial, en la misma transaccion que la marca.
+        public ResultadoEgreso marcarEgresoAtendido(int idEgreso, DateTime? fechaElegida, Entidades.Usuario persona, DateTime ahora, string observacion = null)
         {
             if (persona == null || persona.Id <= 0) return ResultadoEgreso.Mal("Sesión inválida.");
 
@@ -80,12 +81,20 @@ namespace Negocio
             }
             DateTime fecha = fechaElegida ?? ahora;
 
+            string texto = EgresoCajaReglas.LimpiarObservacion(observacion);
+            if (texto.Length > EgresoCajaReglas.LargoMaximoObservacion)
+                return ResultadoEgreso.Mal("La observación no puede superar los " + EgresoCajaReglas.LargoMaximoObservacion + " caracteres.");
+
             var linea = LineaDeEgreso(egreso, persona.Id, Entidades.HistorialEgresoCaja.AccionAtendido,
-                "atendido " + EgresoCajaReglas.Fecha(fecha));
+                "atendido " + EgresoCajaReglas.Fecha(fecha)
+                + (texto.Length > 0 ? " · observación: «" + texto.Replace("\n", " ") + "»" : ""));
 
             bool marco = EnTransaccion(null, uow =>
             {
                 if (!oCierreD.insertarAtencionEgreso(idEgreso, fecha, persona.Id, uow)) return false;
+                // Si el egreso se elimino en el medio no hay donde guardarla: se corta y no queda nada a medias.
+                if (texto.Length > 0 && !oCierreD.agregarObservacionEgreso(idEgreso, texto, uow))
+                    throw new InvalidOperationException("No se pudo guardar la observación del egreso " + idEgreso + ".");
                 oCierreD.registrarHistorialEgreso(linea, uow);
                 return true;
             });

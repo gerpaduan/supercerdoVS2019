@@ -10,6 +10,8 @@ namespace Negocio
     {
         private static readonly CultureInfo CulturaAr = new CultureInfo("es-AR");
         private const int LargoMaximoDescripcion = 60;
+        // Observacion que se escribe al marcar atendido (el modal usa el mismo tope).
+        public const int LargoMaximoObservacion = 500;
 
         // Tipos que carga el propio sistema: no se editan en "Tipos Egresos", asi que tampoco pueden pedir atencion.
         public static bool TipoReservado(int idTipo)
@@ -66,6 +68,12 @@ namespace Negocio
             if (AlMinuto(fechaAtencion) > AlMinuto(ahora))
                 return "La fecha de atención no puede ser futura.";
             return null;
+        }
+
+        // Saltos de linea unificados y sin espacios alrededor; "" si no se escribio nada.
+        public static string LimpiarObservacion(string observacion)
+        {
+            return Normalizar(observacion);
         }
 
         public static bool ModificadoDespuesDeAtendido(Entidades.AtencionEgresoCaja atencion)

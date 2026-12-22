@@ -5,7 +5,7 @@ rol: usuario
 modulo: Finanzas
 orden: 1
 permiso: Finanza.VerCtasCtes (Cuentas corrientes)
-revisada: 2026-11-10
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Ver las **cuentas corrientes** de todas las personas con su **saldo**, buscar una y abrirla. Tocar (o hacer clic en) una persona abre su [cuenta corriente](Finanzas.CtaCtePersona.md).
@@ -14,6 +14,12 @@ Ver las **cuentas corrientes** de todas las personas con su **saldo**, buscar un
 Los administradores y quienes tienen el permiso **Cuentas corrientes** (se da en [Permisos del usuario](ayuda:pantalla/Usuarios.Asistente), módulo Finanzas; su *Días ver* limita hasta cuántos días atrás ve los movimientos de cada persona). Quien no lo tiene ve «Acceso denegado».
 
 Las personas con **cuenta corriente reservada** figuran en la lista, pero quien no tiene el permiso **Ver cuentas corrientes reservadas** ve **«Reservada»** en lugar del saldo.
+
+## Cuenta de producción
+- Si la sesión es la **cuenta compartida de producción**, al entrar se pide tu **usuario y contraseña** (desde el 2026-12-22; antes aparecía «Acceso denegado»).
+- Los permisos y los días que podés ver son los de **tu usuario**, no los de la cuenta compartida. Si tu usuario no tiene permiso, aparece «Acceso denegado» con el botón **Ingresar con otro usuario**.
+- La identificación **vale mientras estés en Finanzas**; al ir a otra parte del sistema caduca.
+- Vale también para abrir las cuentas, **Pagos** y **Cheques**: no se vuelve a pedir la clave mientras no salgas de Finanzas. Desde el POS (F2) no cambia nada.
 
 ## Buscar y ordenar
 - Al abrir la pantalla el cursor queda en el cuadro de búsqueda. Con las flechas ↑ ↓ elegís una persona y con **Enter** abrís su cuenta.

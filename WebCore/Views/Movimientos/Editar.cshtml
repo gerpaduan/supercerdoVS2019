@@ -460,6 +460,11 @@
 
 @Html.Partial("~/Views/Productos/_BuscarProductoModal.cshtml", modalProductoData)
 @Html.Partial("~/Views/Movimientos/_ModalPostMovimiento.cshtml")
+@* Asistente de origen y destino: solo en un alta comun (al recuperar uno eliminado las sucursales ya vienen). *@
+@if (!Model.EsEdicion && !(ViewBag.RecuperandoEliminado is string))
+{
+    @Html.Partial("~/Views/Movimientos/_AsistenteMovimiento.cshtml")
+}
 @Html.Partial("~/Views/Shared/_ModalSeleccionUsuario.cshtml")
 @if (borradorGenericoHabilitado)
 {
@@ -1062,6 +1067,7 @@
     <script src="@Url.Content("~/Scripts/app/documento-abierto.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/linea-editor.js")" asp-append-version="true"></script>
     @Html.Partial("_TaraCarga")
+    <script src="@Url.Content("~/Scripts/app/movimiento-asistente.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/movimientos.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/ventana-independiente.js")" asp-append-version="true"></script>
     <script>window.movimientoStockDestinoConfig = { url: '@Url.Action("ExistenciaPorSucursales", "Stock")' };</script>

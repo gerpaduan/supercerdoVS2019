@@ -366,8 +366,15 @@ namespace WebCore.Controllers
             DateTime desde = fechaDesde ?? DateTime.Today;
             DateTime hasta = fechaHasta ?? DateTime.Today;
 
+            // Cuenta de produccion: mismo operador que el listado (2026-12-22); antes miraba la cuenta y rechazaba igual.
+            if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Compras") == null)
+            {
+                if (pedido?.Tramo == true) return StatusCode(403, "Autorizate con tu usuario para ver las compras.");
+                return RedirectToAction("AutorizarModuloCompras", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
+            }
+
             // Port de Web/Controllers/ComprasController.cs:104-109.
-            if (!_oUsuarioN.tienePermiso(_usuarioActual, Entidades.Permisos.Compra.VerCompras, desde, -1))
+            if (!_oUsuarioN.tienePermiso(ResolverOperadorModulo("Compras", _usuarioActual), Entidades.Permisos.Compra.VerCompras, desde, -1))
             {
                 ViewBag.Seccion = "Compras";
                 return View("~/Views/Shared/AccesoDenegado.cshtml");

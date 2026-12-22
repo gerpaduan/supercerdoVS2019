@@ -80,6 +80,8 @@ namespace Contratos
         Entidades.ResumenEgresosSinAtender obtenerResumenSinAtender(int idSucursal, DateTime? desde);
         // false si ya estaba atendido. El monto atendido lo toma del propio egreso.
         bool insertarAtencionEgreso(int idEgreso, DateTime fechaAtencion, int idUsuario, IUnitOfWork unitOfWork);
+        // Suma el texto al final del Detalle del egreso (en un renglon nuevo si ya tenia algo). false si el egreso no existe.
+        bool agregarObservacionEgreso(int idEgreso, string observacion, IUnitOfWork unitOfWork);
         // false si no estaba atendido.
         bool cambiarFechaAtencionEgreso(int idEgreso, DateTime fechaAtencion, IUnitOfWork unitOfWork);
         bool quitarAtencionEgreso(int idEgreso, IUnitOfWork unitOfWork);

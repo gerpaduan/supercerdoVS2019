@@ -129,6 +129,12 @@ namespace NegocioTests.Fakes
             a.IdUsuario = idUsuario;
             return true;
         }
+        public bool agregarObservacionEgreso(int idEgreso, string observacion, Contratos.IUnitOfWork unitOfWork)
+        {
+            if (!Egresos.TryGetValue(idEgreso, out var e)) return false;
+            e.Detalle = string.IsNullOrWhiteSpace(e.Detalle) ? observacion : e.Detalle + "\n" + observacion;
+            return true;
+        }
         public bool cambiarFechaAtencionEgreso(int idEgreso, DateTime fechaAtencion, Contratos.IUnitOfWork unitOfWork)
         {
             if (!Atenciones.TryGetValue(idEgreso, out var a) || !a.Atendido) return false;

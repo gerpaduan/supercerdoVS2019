@@ -49,6 +49,25 @@ namespace WebCore.Helpers
             return clave != null && negocioUsuario.tienePermiso(usuario, clave, desde, -1);
         }
 
+        // Fecha "desde" con la que abre la pantalla cuando no viene en la URL (2026-12-22): la propuesta, recortada a lo que
+        // deja ver el permiso del reporte pedido (o del primero otorgado). Sin esto, quien solo puede ver "hoy" recibia
+        // acceso denegado porque la pantalla abria 7 dias atras. Admin o sin ningun permiso: queda la propuesta.
+        public static DateTime DesdePorDefecto(Entidades.Usuario? usuario, string? tipoPedido, DateTime propuesta, DateTime hoy)
+        {
+            if (usuario == null || usuario.Admin) return propuesta;
+
+            foreach (var tipo in new[] { tipoPedido }.Concat(TiposEnOrden))
+            {
+                var clave = ClaveDe(tipo);
+                if (clave == null) continue;
+
+                var minima = PermisosHelper.FechaMinimaMasAmplia(usuario.Permisos, new[] { clave }, hoy);
+                if (minima.HasValue) return minima.Value > propuesta ? minima.Value : propuesta;
+            }
+
+            return propuesta;
+        }
+
         // Tipos de reporte que el usuario puede ver con esa fecha "desde", en el orden del selector.
         public static List<string> TiposPermitidos(Negocio.Usuario negocioUsuario, Entidades.Usuario? usuario, DateTime desde)
         {

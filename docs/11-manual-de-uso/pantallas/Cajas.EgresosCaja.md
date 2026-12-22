@@ -43,6 +43,7 @@ Sirve para controlar que alguien se haya ocupado de un egreso (por ejemplo, que 
 - Los tipos que carga el sistema (**Compra**, **Cta Cte**, **Pago Electrónico**, **Pago | Cobro**) no se pueden editar, así que no piden atención.
 
 **Cómo se marca:** en la columna **Atención** de la tabla (o en la tarjeta, en pantalla angosta) tocá **Marcar atendido**. Se abre una ventana con el tipo, la fecha del egreso, el importe, la hora y tu nombre: **OK** (o Enter) confirma. Con **Cambiar fecha de atención** podés indicar otra fecha y hora: no puede ser anterior al egreso ni futura.
+- **Observación (opcional, desde 2026-12-22):** en esa misma ventana podés escribir una observación (hasta 500 caracteres). Es una observación **del egreso**: se agrega al final de su **Detalle**, en un renglón nuevo si ya tenía algo, sin borrar nada, y se ve también en el comprobante. En el **Historial** queda quién la escribió. No marca el egreso como *Modificado*. Si después se quita el atendido, la observación **queda** en el Detalle; se corrige con **Modificar**.
 - Puede marcar **cualquier persona que pueda ver este listado**. Queda guardado quién marcó, la fecha de atención y cuándo se marcó.
 - Una vez atendido, la fila muestra **quién y cuándo**. Al tocarlo se ven los datos y, solo para **quien lo marcó o un administrador**, **Cambiar fecha de atención** y **Quitar atendido**.
 - Si después de atendido se cambia el **importe**, no se bloquea: aparece **Modificado después de atendido**.

@@ -5,10 +5,16 @@ rol: usuario
 modulo: Elaborados
 orden: 4
 permiso: Elaborado.VerFormulas (ver) / Elaborado.IngresoFormula (crear, modificar, eliminar)
-revisada: 2026-12-21
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Ver el listado de **fórmulas** de los elaborados y, si tenés permiso de ingresar fórmulas, crearlas, modificarlas o eliminarlas.
+
+## Cuenta de producción
+- Si la sesión es la **cuenta compartida de producción**, al entrar se pide tu **usuario y contraseña** (desde el 2026-12-22; antes aparecía «Acceso denegado»).
+- Los permisos y los días que podés ver son los de **tu usuario**, no los de la cuenta compartida. Si tu usuario no tiene permiso, aparece «Acceso denegado» con el botón **Ingresar con otro usuario**.
+- La identificación **vale mientras estés en Elaborados**; al ir a otra parte del sistema caduca.
+- Crear, modificar y eliminar fórmulas se decide con tu usuario. El botón para crear un producto nuevo desde la fórmula sigue el permiso de la cuenta de la sesión.
 
 ## Fórmula secreta
 Las fórmulas marcadas como [secretas](ayuda:concepto/formula-secreta) llevan un **candado** junto al nombre del elaborado. Esta pantalla muestra el detalle de todas las fórmulas a quien tiene permiso de **ver fórmulas**, sin pedir usuario y contraseña: el permiso es el que protege la pantalla. El pedido de usuario y contraseña se hace en las pantallas donde se carga y consulta la producción (Ingreso rápido, Carga, detalle y líneas).

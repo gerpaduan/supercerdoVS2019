@@ -466,13 +466,20 @@
             ocultarBloquesAltaRapida();
         }
 
+        // El codigo de producto es un entero: con punto, coma, letras o signos (ej. un peso "1.5"
+        // tipeado en Codigo) no puede ser un producto nuevo.
+        function esCodigoNumericoEntero(codigo) {
+            return /^[0-9]+$/.test(codigo);
+        }
+
         // Decide si corresponde ofrecer el alta rapida para "codigo" (ya confirmado por el server
         // como inexistente). No hace nada si: la feature esta deshabilitada en esta vista, ya hay
-        // un alta en curso, el codigo vino de la camara sin las dos lecturas iguales todavia, o el
+        // un alta en curso, el codigo no es un numero entero, el codigo vino de la camara sin las dos lecturas iguales todavia, o el
         // mismo codigo ya fue sugerido o descartado hace menos de 5s (freeze).
         function evaluarSugerenciaAlta(codigo) {
             if (!window.POS_ALTA_RAPIDA_HABILITADA) return;
             if (modoAltaProductoActivo) return;
+            if (!esCodigoNumericoEntero(codigo)) return;
 
             if (origenLecturaCamara && origenLecturaCamara.codigo === codigo && !origenLecturaCamara.confirmado) {
                 return;

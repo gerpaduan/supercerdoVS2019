@@ -116,6 +116,44 @@ namespace NegocioTests
             Assert.Equal(HistorialEgresoCaja.AccionAtendido, Assert.Single(repo.Historial).Accion);
         }
 
+        [Theory]
+        [InlineData("", "lo retiró Juan")]
+        [InlineData("sobre azul", "sobre azul\nlo retiró Juan")]
+        public void Marcar_ConObservacion_LaSumaAlDetalleSinPisarloYQuedaEnElHistorial(string detalle, string esperado)
+        {
+            var (sut, repo) = CrearSut();
+            repo.Egresos[IdEgreso].Detalle = detalle;
+
+            Assert.True(sut.marcarEgresoAtendido(IdEgreso, null, Otro, Ahora, "  lo retiró Juan \r\n").Ok);
+
+            Assert.Equal(esperado, repo.Egresos[IdEgreso].Detalle);
+            Assert.Contains("observación: «lo retiró Juan»", Assert.Single(repo.Historial).Detalle);
+        }
+
+        [Fact]
+        public void Marcar_ConObservacionEnBlancoODemasiadoLarga_NoTocaElDetalle()
+        {
+            var (sut, repo) = CrearSut();
+            repo.Egresos[IdEgreso].Detalle = "sobre azul";
+
+            Assert.False(sut.marcarEgresoAtendido(IdEgreso, null, Otro, Ahora, new string('x', Negocio.EgresoCajaReglas.LargoMaximoObservacion + 1)).Ok);
+            Assert.False(repo.Atenciones[IdEgreso].Atendido);
+            Assert.True(sut.marcarEgresoAtendido(IdEgreso, null, Otro, Ahora, "   ").Ok);
+
+            Assert.Equal("sobre azul", repo.Egresos[IdEgreso].Detalle);
+            Assert.DoesNotContain("observación", Assert.Single(repo.Historial).Detalle);
+        }
+
+        [Fact]
+        public void Marcar_YaAtendido_NoAgregaLaObservacion()
+        {
+            var (sut, repo) = CrearSut();
+            sut.marcarEgresoAtendido(IdEgreso, null, Cajero, Ahora);
+
+            Assert.False(sut.marcarEgresoAtendido(IdEgreso, null, Otro, Ahora, "tarde").Ok);
+            Assert.Equal("", repo.Egresos[IdEgreso].Detalle);
+        }
+
         [Fact]
         public void Marcar_UnEgresoQueNoRequiereAtencion_NoHaceNada()
         {

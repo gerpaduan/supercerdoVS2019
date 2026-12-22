@@ -279,9 +279,15 @@ namespace WebCore.Controllers
             // POS (F2)"): faltaba el parametro desdePos -- el gate de permiso corria siempre, asi
             // que F2 desde POS quedaba bloqueado para cualquier usuario sin el permiso general,
             // en vez de entrar igual (consulta puntual) con el saldo oculto.
-            bool puedeVerCtasCtes = _oUsuarioN.tienePermiso(_usuarioActual, Entidades.Permisos.Finanza.VerCtasCtes, DateTime.Today, -1);
+            // Fuera del POS, con la cuenta de produccion decide la persona identificada (2026-12-22).
+            if (!desdePos && _usuarioActual.EsUsuarioProduccion && ObtenerOperadorFinanzas() == null)
+                return PedirOperadorFinanzas(renderParcial);
+
+            var usuarioListado = desdePos ? _usuarioActual : UsuarioConsultaCtaCte();
+            bool puedeVerCtasCtes = _oUsuarioN.tienePermiso(usuarioListado, Entidades.Permisos.Finanza.VerCtasCtes, DateTime.Today, -1);
             if (!desdePos && !puedeVerCtasCtes)
             {
+                ViewBag.UrlOtroUsuario = UrlOtroOperadorFinanzas();
                 ViewBag.Seccion = "Cuenta Corriente";
                 return View("~/Views/Shared/AccesoDenegado.cshtml");
             }
@@ -327,8 +333,12 @@ namespace WebCore.Controllers
 
             // Port de Web/Controllers/FinanzasController.cs:179-186 (rama "no modo POS" -- esta
             // accion siempre es esa rama).
-            if (!_oUsuarioN.tienePermiso(_usuarioActual, Entidades.Permisos.Finanza.VerCheques, DateTime.Today, -1))
+            if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorFinanzas() == null)
+                return PedirOperadorFinanzas(renderParcial);
+
+            if (!_oUsuarioN.tienePermiso(UsuarioConsultaCtaCte(), Entidades.Permisos.Finanza.VerCheques, DateTime.Today, -1))
             {
+                ViewBag.UrlOtroUsuario = UrlOtroOperadorFinanzas();
                 ViewBag.Seccion = "Cheques";
                 return View("~/Views/Shared/AccesoDenegado.cshtml");
             }
@@ -474,7 +484,7 @@ namespace WebCore.Controllers
         {
             try
             {
-                var user = _usuarioActual;
+                var user = UsuarioConsultaCtaCte();
 
                 if (cheque == null)
                     return Json(new { ok = false, message = "No se recibieron los datos del cheque." });
@@ -728,6 +738,7 @@ namespace WebCore.Controllers
                 || _oUsuarioN.tienePermiso(usuarioConsulta, Entidades.Permisos.Finanza.VerCtasCtes, DateTime.Today, -1);
             if (!desdePos && !puedeVerCuentaFueraDelPos)
             {
+                ViewBag.UrlOtroUsuario = UrlOtroOperadorFinanzas();
                 ViewBag.Seccion = "Cuenta Corriente Persona";
                 return View("~/Views/Shared/AccesoDenegado.cshtml");
             }
@@ -1057,6 +1068,16 @@ namespace WebCore.Controllers
             return WebCore.Helpers.PermisosHelper.ObtenerOperadorModulo(HttpContext.Session, ModuloOperadorFinanzas);
         }
 
+        // Listados (cuentas corrientes, pagos, cheques) con la cuenta de produccion sin nadie identificado. Un pedido por
+        // AJAX no puede mostrar la pantalla de clave: se corta con 403.
+        private IActionResult PedirOperadorFinanzas(bool parcial) =>
+            parcial
+                ? StatusCode(403, "Autorizate con tu usuario para ver esta pantalla.")
+                : WebCore.Helpers.PermisosHelper.PedirOperador(this, ModuloOperadorFinanzas);
+
+        private string UrlOtroOperadorFinanzas() =>
+            WebCore.Helpers.PermisosHelper.UrlOtroOperador(this, _usuarioActual, ModuloOperadorFinanzas);
+
         // Ver comentario identico en ComprasController.ObtenerSessionIdEstable: ASP.NET Core no manda la cookie
         // de sesion hasta el primer write, y sin eso el rate-limit por sesion nunca acumula intentos.
         private string ObtenerSessionIdEstable()
@@ -1339,8 +1360,13 @@ namespace WebCore.Controllers
         {
             bool renderParcial = EsPeticionAjax();
 
-            if (!_oUsuarioN.tienePermiso(_usuarioActual, Entidades.Permisos.Finanza.VerPagos, DateTime.Today, -1))
+            if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorFinanzas() == null)
+                return PedirOperadorFinanzas(renderParcial);
+
+            var usuarioPagos = UsuarioConsultaCtaCte();
+            if (!_oUsuarioN.tienePermiso(usuarioPagos, Entidades.Permisos.Finanza.VerPagos, DateTime.Today, -1))
             {
+                ViewBag.UrlOtroUsuario = UrlOtroOperadorFinanzas();
                 ViewBag.Seccion = "Pagos";
                 return View("~/Views/Shared/AccesoDenegado.cshtml");
             }
@@ -1355,8 +1381,8 @@ namespace WebCore.Controllers
             // operador (Services/UltimosCargados.cs). Las cuentas reservadas se ocultan igual que en el listado por fecha.
             var repoRecientes = WebCore.Infrastructure.NegocioFactory.CrearRegistrosRecientes(_empresa);
             UltimosCargados? ultimos = recientes && repoRecientes != null
-                ? UltimosCargados.Leer(repoRecientes, Contratos.TipoRegistroReciente.Pago, 0, _usuarioActual.Id,
-                    fecha => _oUsuarioN.tienePermiso(_usuarioActual, Entidades.Permisos.Finanza.VerPagos, fecha, -1))
+                ? UltimosCargados.Leer(repoRecientes, Contratos.TipoRegistroReciente.Pago, 0, usuarioPagos.Id,
+                    fecha => _oUsuarioN.tienePermiso(usuarioPagos, Entidades.Permisos.Finanza.VerPagos, fecha, -1))
                 : null;
             ViewBag.TieneRecientes = repoRecientes != null;
             ViewBag.UltimosCargados = ultimos;
@@ -1414,11 +1440,11 @@ namespace WebCore.Controllers
         // Cambiar la persona de un pago o eliminarlo son operaciones sensibles (mueven saldos de cta cte):
         // requieren el permiso de edicion de pagos. Al resto de la edicion del pago no se le agrega gate
         // (paridad con el clasico, ver comentario de cabecera del controller). Admin siempre puede.
-        private bool PuedeReasignarOEliminarPago(Entidades.Pago pago)
+        private bool PuedeReasignarOEliminarPago(Entidades.Pago pago, string posInstanceId)
         {
             if (pago == null) return false;
             int idCreador = pago.CreadoPor != null ? pago.CreadoPor.Id : 0;
-            return _oUsuarioN.tienePermiso(_usuarioActual, Entidades.Permisos.Finanza.AddOrEditPago, pago.Fecha, idCreador);
+            return _oUsuarioN.tienePermiso(ActorPago(posInstanceId), Entidades.Permisos.Finanza.AddOrEditPago, pago.Fecha, idCreador);
         }
 
         // Quien esta operando sobre un pago. Con la cuenta compartida de produccion: el operador de la pestaña de POS o,
@@ -1525,13 +1551,13 @@ namespace WebCore.Controllers
                     "El egreso opuesto se registra con la fecha de hoy, en la caja actual de quien elimina: la caja cerrada queda sin ese reverso."));
             }
 
-            var (ok, mensaje) = _oCtaCteN.eliminarPagoConContraasiento(id, motivo, _usuarioActual);
+            var (ok, mensaje) = _oCtaCteN.eliminarPagoConContraasiento(id, motivo, ActorPago(posInstanceId));
 
             if (ok)
             {
                 cajaCerradaN.Registrar(
                     Entidades.AuditoriaCierreCaja.OrigenPago, id, Entidades.AuditoriaCierreCaja.AccionEliminacion,
-                    cajasCerradasPago, _usuarioActual.Id, _usuarioActual.Nombre,
+                    cajasCerradasPago, ActorPago(posInstanceId).Id, ActorPago(posInstanceId).Nombre,
                     pago.Importe, 0, pago.FormaPago, null,
                     "Se eliminó el " + (pago.AProveedor ? "pago" : "cobro") + ". Motivo: " + (motivo ?? ""));
             }
@@ -1659,7 +1685,7 @@ namespace WebCore.Controllers
             // Sin permiso para modificarlo queda solo lectura, con el motivo a la vista (el POST lo vuelve a validar).
             bool puedeModificarPago = pagoExistente != null && !pagoEliminado && PuedeModificarPago(pagoExistente, pagoExistente.Fecha, posInstanceId);
             ViewBag.MotivoNoModificar = pagoExistente != null && !pagoEliminado && !puedeModificarPago ? Negocio.ModificacionPago.MotivoNoPuede : "";
-            ViewBag.PuedeReasignarOEliminar = !desdePos && puedeModificarPago && PuedeReasignarOEliminarPago(pagoExistente);
+            ViewBag.PuedeReasignarOEliminar = !desdePos && puedeModificarPago && PuedeReasignarOEliminarPago(pagoExistente, posInstanceId);
             ViewBag.PuedeEliminar = !desdePos && puedeModificarPago;
             ViewBag.UrlPagosListado = Url.Action("Pagos", "Finanzas");
             ViewBag.UrlEliminarPago = Url.Action("EliminarPago", "Finanzas");
@@ -1805,7 +1831,7 @@ namespace WebCore.Controllers
                 if (!PuedeModificarPago(pagoAnterior, oPagoE.Fecha, posInstanceId))
                     return Json(new { ok = false, mensaje = Negocio.ModificacionPago.MotivoNoPuede });
 
-                if (idPersona != pagoAnterior.IdPersona && (desdePos || !PuedeReasignarOEliminarPago(pagoAnterior)))
+                if (idPersona != pagoAnterior.IdPersona && (desdePos || !PuedeReasignarOEliminarPago(pagoAnterior, posInstanceId)))
                     return Json(new { ok = false, mensaje = "No tiene permiso para cambiar la persona del pago o cobro." });
             }
 

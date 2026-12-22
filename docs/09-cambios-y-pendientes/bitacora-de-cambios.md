@@ -1,5 +1,25 @@
 # Bitacora de cambios
 
+## 2026-12-22 - Egresos de caja: observación al marcar atendido
+
+- **Cambio:** la ventana «Marcar atendido» suma una observación opcional que se agrega al Detalle del egreso y al historial. Detalle: `docs/DECISIONS.md` (2026-12-22 l).
+- **Sin cambios de base ni de configuración.** Tests en verde; la ventana se probó en el navegador con datos simulados, **pendiente** el recorrido con login.
+
+---
+
+## 2026-12-22 - Cuenta de producción: identificarse en Pagos, Cheques, Cuentas Corrientes, Reportes y más
+
+- **Cambio:** las pantallas que daban «Acceso denegado» a la cuenta de producción ahora piden usuario y clave; Reportes abre desde la fecha que el permiso deja ver. Detalle: `docs/DECISIONS.md` (2026-12-22 k).
+- **Sin cambios de base ni de configuración.** Tests en verde; **pendiente** probarlo en el navegador con login.
+
+---
+
+## 2026-12-22 - POS: el alta rápida solo se ofrece con un código entero
+
+- **Cambio:** `Scripts/app/pos-product.js` y test. Detalle: `docs/DECISIONS.md` (2026-12-22 j).
+
+---
+
 ## 2026-12-22 - «Últimos cargados» y aviso de fecha en los demás módulos
 
 - **Cambio:** Stock, Movimientos, Elaborados, Pagos, Egresos y Ventas suman la vista «Últimos cargados»; todos menos Ventas avisan al guardar si la fecha está a un mes o más de hoy. Detalle: `docs/DECISIONS.md` (2026-12-22 g).

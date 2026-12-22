@@ -125,6 +125,21 @@ namespace Datos
             }) == 1;
         }
 
+        public bool agregarObservacionEgreso(int idEgreso, string observacion, Contratos.IUnitOfWork unitOfWork)
+        {
+            // Se concatena en la base (no leer y reescribir) para no pisar un cambio simultaneo del detalle.
+            const string sql = @"
+                UPDATE dbo.EgresosCaja
+                SET detalle = CASE WHEN LTRIM(RTRIM(ISNULL(detalle, ''))) = '' THEN @observacion ELSE detalle + CHAR(10) + @observacion END
+                WHERE id = @id";
+
+            return Db.NonQuery(_empresa, sql, CommandType.Text, p =>
+            {
+                p.Add("@id", SqlDbType.Int).Value = idEgreso;
+                p.Add("@observacion", SqlDbType.NVarChar, -1).Value = observacion;
+            }) == 1;
+        }
+
         public bool cambiarFechaAtencionEgreso(int idEgreso, DateTime fechaAtencion, Contratos.IUnitOfWork unitOfWork)
         {
             return Db.NonQuery(_empresa,

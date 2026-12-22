@@ -68,6 +68,9 @@
 
         $("#atnCampoFecha").addClass("d-none");
         $("#atnFecha").val("");
+        // La observacion se escribe solo al marcar; despues se ve (y se corrige) en el Detalle del egreso.
+        $("#atnCampoObservacion").toggleClass("d-none", atendido);
+        $("#atnObservacion").val("");
         $("#atnCambiarFecha").toggleClass("d-none", atendido && !actual.puedeCambiar);
         $("#atnQuitar").toggleClass("d-none", !(atendido && actual.puedeCambiar));
         // Si no puede cambiar nada, OK solo cierra.
@@ -120,7 +123,11 @@
 
         if (!actual.atendido) {
             // Sin fecha elegida el servidor usa su propia hora ("ahora").
-            enviar(urls().marcarAtendido, fecha ? { id: actual.id, fecha: fecha } : { id: actual.id });
+            var datos = { id: actual.id };
+            var observacion = $.trim($("#atnObservacion").val());
+            if (fecha) datos.fecha = fecha;
+            if (observacion) datos.observacion = observacion;
+            enviar(urls().marcarAtendido, datos);
         } else if (eligeFecha) {
             enviar(urls().cambiarFechaAtencion, { id: actual.id, fecha: fecha });
         } else {
