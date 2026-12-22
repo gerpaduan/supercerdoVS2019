@@ -229,3 +229,7 @@ Evitar errores de tara: una tara sirve para un producto, dentro de una ventana d
 - **Config:** `WebCore/Helpers/BalanzaTaraSettings.cs`, claves `BalanzaTara:*` (`AvisoHabilitado`, `RegistroHabilitado`, `TaraMinimaGramos`, `VentanaTaraSegundos`, `MinutosTaraRecordada`, `FechaInicioMarcaBalanza`; detalle en `docs/11-manual-de-uso/referencia/configuraciones.md`).
 - **Tests:** `WebCore.Tests/js/carnisys-tara.test.js`, `WebCore.Tests/TaraBalanzaTests.cs`, `LineasVentaClasificacionTests.cs`, `LineasVentaExportTaraTests.cs`.
 - **Límites:** una tara hecha con el POS cerrado no se ve; dentro de la ventana, mover la bolsa reinicia el reloj (riesgo aceptado); el POS sin conexión no guarda tara; Expendios no se enlaza con `idexpendio`.
+
+## Quién puede facturar (2026-12-21)
+
+Emitir facturas y notas de crédito, cerrar una venta sin facturar y la factura sin venta exigen poder vender (`PermisosAcciones.PuedeFacturar`: algún permiso «POS - …» o *Ventas* con «Puede editar»). Con la cuenta de producción decide el operador de la pestaña. Ver `docs/DECISIONS.md` (2026-12-21 (f)).

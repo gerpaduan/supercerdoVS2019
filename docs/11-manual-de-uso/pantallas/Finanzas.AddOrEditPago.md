@@ -5,7 +5,7 @@ rol: usuario
 modulo: Finanzas
 orden: 1
 permiso: Modificar o eliminar uno guardado: el propio de hoy posterior a la apertura de tu caja; el administrador, o "Pagos" con 1 o más días de edición, además los de otros. Cambiar la persona requiere el permiso de edición de pagos
-revisada: 2026-12-12
+revisada: 2026-12-21
 ---
 ## Para qué sirve
 Registrar un **pago** (entregás dinero a una persona) o un **cobro** (recibís dinero de una persona) y dejar el movimiento en su cuenta corriente. Se abre desde la cuenta corriente de la persona (**Agregar Pago / Cobro**), desde el listado de Pagos o desde el POS.
@@ -74,3 +74,6 @@ Ver también: [mapa de configuraciones](ayuda:referencia/configuraciones)
 
 ## Doble clic o Enter repetido al guardar (2026-11-26)
 Un doble clic en **Guardar**, varios **Enter** / **Alt + Enter** o un reintento con **los mismos datos** (por ejemplo, después de que se cortó la conexión) guardan **una sola vez**: no se crea otro registro. Si cambiás algo y volvés a guardar, sí se guarda. Ver [Un doble clic en Guardar no guarda dos veces](ayuda:concepto/guardado-unico).
+
+## Buscar cheques (desde 2026-12-21)
+La lista y la búsqueda de cheques piden el permiso **Cheques** o el de **cargar pagos**. Desde el POS vale el del operador de esa pestaña, o la autorización de otro usuario para ese pago.

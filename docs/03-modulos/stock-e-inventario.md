@@ -148,3 +148,7 @@ Un Pesaje que no es de cortes de media res se guarda sin proveedor, medias ni ki
 
 ## Autorización al guardar sin permiso (2026-12-12)
 Stock envía un formulario clásico: antes pregunta a `Stock/VerificarPermisoGuardar`. `Movimientos/Guardar` rechaza con `requiereAutorizacion` y la pantalla reintenta. Endpoints: `AutorizacionRegistroController` (`ClaveOperador`, `Autorizar`, `Revocar`). Decisión: `WebCore/Helpers/PermisoRegistroHelper.cs`; regla de vigencia: `Negocio/AutorizacionesRegistro.cs`; auditoría: tabla `auditoriaautorizacionesregistro` (Postgres y SQL Server). Detalle en `docs/DECISIONS.md` (2026-12-12).
+
+## Generar el ajuste de un pesaje (2026-12-21)
+
+`StockController.GenerarAjustePesaje` exige poder cargar stock (`AddOrEditStock`, sin mirar la fecha del pesaje). Ver `docs/DECISIONS.md` (2026-12-21 (f)).

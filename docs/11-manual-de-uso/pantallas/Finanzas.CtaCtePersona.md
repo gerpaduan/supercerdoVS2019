@@ -4,9 +4,9 @@ titulo: Cuenta corriente de una persona
 rol: usuario
 modulo: Finanzas
 orden: 2
-permiso: PENDIENTE (no verificado contra el código en esta revisión)
+permiso: Finanza.VerCtasCtes o Finanza.VerCtaCtePersona (desde el POS, Finanza.VerCtaCtePersona del operador)
 alias: Finanzas.AutorizarModuloCtaCte
-revisada: 2026-12-12
+revisada: 2026-12-21
 ---
 
 ## Para qué sirve
@@ -51,8 +51,11 @@ Si la sesión es la **cuenta compartida de producción**, al abrir una cuenta co
 ## Desde el POS
 La misma lista se ve en el celular al abrir las cuentas corrientes desde el POS (F2), en modo claro y oscuro. En la computadora se ve la misma tabla con Débito / Crédito que en la página.
 
+## Descargar o enviar por mail (desde 2026-12-21)
+**PDF**, **Excel** y **Enviar por mail** piden el mismo permiso que ver la cuenta, y respetan los **días** que tu permiso te deja ver: si la fecha *Desde* es más vieja, el archivo sale desde el primer día permitido. En la cuenta de producción vale el usuario con el que te identificaste; si venció, pide identificarse de nuevo.
+
 ## Resto de la pantalla
-PENDIENTE: documentar permisos, el recorte de fecha por permiso, el uso desde el POS y el envío por mail (no verificado contra el código en esta revisión).
+PENDIENTE: documentar el uso desde el POS (no verificado contra el código en esta revisión).
 
 ## Titulares y control fiscal del proveedor (desde 2026-11-09; solo bases Postgres, solo con 2 o más titulares)
 - **Titular** (filtro): deja solo los movimientos de ese titular; el **saldo anterior y el saldo acumulado** se calculan solo con lo filtrado. Cada compra y cada pago muestran su titular en la línea gris. Pensado para proveedores: una venta cuenta como del titular principal.

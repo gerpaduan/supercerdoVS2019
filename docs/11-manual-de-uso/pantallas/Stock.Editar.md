@@ -5,7 +5,7 @@ rol: usuario
 modulo: Stock
 orden: 2
 permiso: Stock.AddOrEditStock para guardar (PENDIENTE: en WebCore el chequeo de abrir la pantalla está omitido, ver TODO en StockController)
-revisada: 2026-12-15
+revisada: 2026-12-21
 alias: Stock.Nuevo
 ---
 ## Para qué sirve
@@ -225,3 +225,6 @@ Un doble clic en **Guardar**, varios **Enter** / **Alt + Enter** o un reintento 
 
 ## Si no tenés permiso para la fecha (desde 2026-12-12)
 Al **Guardar** sin permiso para la fecha, antes de enviar se pide tu clave y, si no alcanza, la de un usuario con permiso; las líneas cargadas quedan en pantalla. Lo mismo al tocar **Modificar** en un registro guardado. Ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario).
+
+## Generar el ajuste de un pesaje (desde 2026-12-21)
+Lo puede generar quien tiene permiso para **cargar stock**. Sin él aparece «No tenés permiso para generar el ajuste de stock».

@@ -243,11 +243,11 @@
                         </a>
                         @if (puedeExportarCuentaCorriente)
                         {
-                            <a href="@Url.Action("ExportarPdfPersona", "Finanzas", new { idPersona = ViewBag.IdPersona, fechaDesde, mostrarAnulados, idTitular = idTitularFiltro })"
+                            <a href="@Url.Action("ExportarPdfPersona", "Finanzas", new { idPersona = ViewBag.IdPersona, fechaDesde, mostrarAnulados, idTitular = idTitularFiltro, desdePos, posInstanceId = posInstanceIdCtaCte })"
                                class="btn btn-outline-danger mr-2">
                                 <i class="fas fa-file-pdf"></i> PDF
                             </a>
-                            <a href="@Url.Action("ExportarExcelPersona", "Finanzas", new { idPersona = ViewBag.IdPersona, fechaDesde, mostrarAnulados, idTitular = idTitularFiltro })"
+                            <a href="@Url.Action("ExportarExcelPersona", "Finanzas", new { idPersona = ViewBag.IdPersona, fechaDesde, mostrarAnulados, idTitular = idTitularFiltro, desdePos, posInstanceId = posInstanceIdCtaCte })"
                                class="btn btn-outline-success mr-2">
                                 <i class="fas fa-file-excel"></i> Excel
                             </a>
@@ -969,6 +969,8 @@
             $btn[0].click();
         }, true);
         var puedeExportarCuentaCorriente = @Html.Raw(puedeExportarCuentaCorriente ? "true" : "false");
+        // El servidor valida el permiso del operador de esta pestaña del POS (vacío fuera del POS).
+        var posInstanceIdMailCtaCte = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(posInstanceIdCtaCte ?? ""));
         var emailConfigUrl = '@Url.Action("ObtenerDatosEmailCuentaCorriente", "Finanzas")';
         var emailSendUrl = '@Url.Action("EnviarCuentaCorrienteEmail", "Finanzas")';
 
@@ -1278,6 +1280,8 @@
             document.getElementById('btnConfirmarEmailCtaCte').disabled = true;
 
             var params = new URLSearchParams({ idPersona: idPersona, fechaDesde: fechaDesde, mostrarAnulados: mostrarAnuladosActual(), idTitular: idTitularFiltro });
+            params.set('desdePos', desdePosCtaCte);
+            params.set('posInstanceId', posInstanceIdMailCtaCte);
             fetch(emailConfigUrl + '?' + params.toString())
                 .then(function (r) { return r.json(); })
                 .then(function (resp) {
@@ -1320,6 +1324,8 @@
                 formato: formato
             });
 
+            body.set('desdePos', desdePosCtaCte);
+            body.set('posInstanceId', posInstanceIdMailCtaCte);
             fetch(emailSendUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() })
                 .then(function (r) { return r.json(); })
                 .then(function (resp) {

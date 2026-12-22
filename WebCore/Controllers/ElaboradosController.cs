@@ -1002,6 +1002,10 @@ namespace WebCore.Controllers
         [ValidateAntiForgeryToken]
         public JsonResult EliminarFormula(int idFormula)
         {
+            // Mismo permiso con el que se cargan (la lista ya ocultaba el boton, pero el servidor no lo validaba).
+            if (!WebCore.Helpers.PermisosAcciones.PuedeEliminarFormula(_oUsuarioN, _usuarioActual))
+                return Json(new { ok = false, mensaje = WebCore.Helpers.PermisosAcciones.MensajeEliminarFormula });
+
             try
             {
                 var formula = _oCorteN.findFormulaByID(idFormula, 0);

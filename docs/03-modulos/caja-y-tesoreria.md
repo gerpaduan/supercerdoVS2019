@@ -87,3 +87,7 @@ Solo Postgres y solo con 2 o más titulares fiscales. Detalle en `docs/DECISIONS
 - **Pagos:** `pagos.idtitular` (NULL = principal). Finanzas/AddOrEditPago pide «Pagado a nombre de» en los **pagos a proveedor** (un cobro lo ignora y se guarda sin titular); el listado Finanzas/Pagos suma filtro y columna de titular. `movctacte.idtitular` copia el del documento origen (los contra-asientos llevan el del movimiento que anulan).
 - **Cuenta corriente (Finanzas/CtaCtePersona):** filtro **Titular** (saldo anterior y acumulado salen solo de lo filtrado: `IResumenProveedorRepository.ObtenerExtractoPorTitular`), titular de cada compra y pago en la línea gris, atajo **Desde el inicio**, y un bloque **Deuda por titular** (comprado, pagado, saldo; el total es la deuda real) para las personas con compras.
 - **Control fiscal** (facturado contra pagado bancarizado y en efectivo, «Sin factura»): solo administrador o quien edita Pagos del menú (`Usuario.PuedeEditarFormularioPorConsulta(user, Permisos.Finanza.VerPagos)`); se decide en el servidor y el permiso del POS no cuenta. El PDF/CSV por descarga respeta filtro y permiso; el que se **envía por mail** nunca lleva el control fiscal.
+
+## Permisos de cheques y de la cuenta corriente descargada (2026-12-21)
+
+Los datos de cheques exigen el permiso *Cheques* o el de cargar pagos (`PuedeVerDatosDeCheques`). PDF, Excel y mail de la cuenta de una persona aplican lo mismo que la pantalla: permiso, operador y días ver (`ValidarSalidaCtaCte`). Ver `docs/DECISIONS.md` (2026-12-21 (f)).

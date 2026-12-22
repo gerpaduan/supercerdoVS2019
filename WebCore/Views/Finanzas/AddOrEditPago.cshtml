@@ -1008,7 +1008,8 @@
             window.PagoCheques.init({
                 buscarChequePorNro: '@Url.Action("BuscarChequePorNro", "Finanzas")',
                 getCheques: '@Url.Action("GetCheques", "Finanzas")',
-                guardarCheque: '@Url.Action("GuardarCheque", "Finanzas")'
+                guardarCheque: '@Url.Action("GuardarCheque", "Finanzas")',
+                posInstanceId: posInstanceIdPago || ''
             });
 
             actualizarVisibilidadCheques();

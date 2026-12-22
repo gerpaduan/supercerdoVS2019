@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 4
 permiso: Elaborado.VerFormulas (ver) / Elaborado.IngresoFormula (crear, modificar, eliminar)
-revisada: 2026-12-07
+revisada: 2026-12-21
 ---
 ## Para qué sirve
 Ver el listado de **fórmulas** de los elaborados y, si tenés permiso de ingresar fórmulas, crearlas, modificarlas o eliminarlas.
@@ -23,3 +23,6 @@ PENDIENTE: documentar búsqueda, detalle desplegable y botones (no verificado co
 
 ## En el celular
 Cada fórmula se muestra como una **tarjeta**: arriba el elaborado (con el candado si es secreta) y el número de fórmula en gris a la derecha, el código debajo, *Creado* y *Actualizado* en dos columnas, y los botones **Ver**, **Eliminar** y **Detalles**. **Detalles** despliega la receta (si tiene) y los ingredientes como lista: ingrediente y porcentaje arriba, código abajo, y un rayo verde si el ingrediente es **Auto** (se agrega solo al guardar el elaborado) o gris si se carga a mano. En la computadora sigue la tabla de siempre.
+
+## Eliminar una fórmula (desde 2026-12-21)
+Hace falta el mismo permiso que para cargarla. Sin él, el sistema responde «No tenés permiso para eliminar fórmulas».

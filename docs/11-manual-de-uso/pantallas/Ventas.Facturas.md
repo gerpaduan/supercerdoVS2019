@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 2
 permiso: Venta.VerVentas (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-12-07
+revisada: 2026-12-21
 ---
 ## Para qué sirve
 Ver las **facturas electrónicas emitidas** (con CAE) de un período: factura, nota de crédito, a quién y cuánto. Desde acá también se puede cargar una **nueva factura** sin venta.
@@ -27,6 +27,7 @@ Ver las **facturas electrónicas emitidas** (con CAE) de un período: factura, n
 - El panel no tiene acciones: para ver el comprobante completo y operar, abrí el detalle.
 
 ## Notas
+- **Quién puede facturar (desde 2026-12-21):** emitir una factura o una **nota de crédito**, cargar una **nueva factura** sin venta o cerrar una venta sin facturar lo puede hacer cualquiera que pueda vender: con algún permiso **POS - …**, o con **Puede editar** en *Ventas*. Con solo **ver** Ventas aparece «No tenés permiso para emitir facturas ni notas de crédito».
 - PENDIENTE: no se verificó en esta revisión qué permiso muestra la entrada de esta pantalla en el menú ni el detalle del botón **Nueva factura**.
 
 ## En una ventana angosta con mouse (desde el 2026-12-07)

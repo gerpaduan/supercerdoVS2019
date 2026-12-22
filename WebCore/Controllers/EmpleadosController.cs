@@ -41,6 +41,8 @@ namespace WebCore.Controllers
 
         public IActionResult Index(string texto)
         {
+            if (!PuedeVer()) return AccesoDenegado();
+
             var items = _oEmpleadoN.Listar(_empresa.IdEmpresa, texto, null, null)
                 .Select(MapResumen)
                 .ToList();
@@ -253,6 +255,8 @@ namespace WebCore.Controllers
         [HttpGet]
         public IActionResult Vacaciones(int id)
         {
+            if (!PuedeVer()) return AccesoDenegado();
+
             var empleado = _oEmpleadoN.ObtenerPorId(id, _empresa.IdEmpresa);
             if (empleado == null) return NotFoundEmpleado();
 
@@ -311,6 +315,8 @@ namespace WebCore.Controllers
         [HttpGet]
         public IActionResult Historial(int id, DateTime? desde, DateTime? hasta)
         {
+            if (!PuedeVer()) return AccesoDenegado();
+
             var empleado = _oEmpleadoN.ObtenerPorId(id, _empresa.IdEmpresa);
             if (empleado == null) return NotFoundEmpleado();
 
@@ -340,6 +346,9 @@ namespace WebCore.Controllers
         [HttpGet]
         public JsonResult BuscarPersonas(string filtro)
         {
+            // Los buscadores son del alta de empleados: los usa solo quien puede cargarlos.
+            if (!PuedeAdministrar(_usuarioActual)) return new JsonResult(Array.Empty<object>()) { StatusCode = 403 };
+
             DataTable dt = _oPersonaN.buscarPersona(filtro ?? "", false) ?? new DataTable();
 
             var personas = dt.AsEnumerable()
@@ -366,6 +375,8 @@ namespace WebCore.Controllers
         [HttpGet]
         public JsonResult BuscarUsuarios(string filtro)
         {
+            if (!PuedeAdministrar(_usuarioActual)) return new JsonResult(Array.Empty<object>()) { StatusCode = 403 };
+
             filtro = (filtro ?? "").Trim();
             DataTable dt = _oUsuarioN.obtenerUsuarios(true) ?? new DataTable();
 
@@ -411,6 +422,16 @@ namespace WebCore.Controllers
                 .Concat(Enum.GetValues(typeof(Entidades.DiaSemana)).Cast<Entidades.DiaSemana>()
                     .Select(d => new SelectListItem { Value = d.ToString(), Text = d.ToString() }))
                 .ToList();
+        }
+
+        // Ver empleados, sus vacaciones y su historial de sueldos (2026-12-21). "Mi jornada" y el fichaje van por
+        // JornadasController y no pasan por aca: cada empleado sigue viendo lo suyo.
+        private bool PuedeVer() => WebCore.Helpers.PermisosAcciones.PuedeVerEmpleados(_oUsuarioN, _usuarioActual);
+
+        private IActionResult AccesoDenegado()
+        {
+            ViewBag.Seccion = "Empleados";
+            return View("~/Views/Shared/AccesoDenegado.cshtml");
         }
 
         internal bool PuedeAdministrar(Entidades.Usuario usuarioActual)

@@ -1741,6 +1741,9 @@ namespace WebCore.Controllers
         {
             Entidades.Usuario user = _usuarioActual;
 
+            if (!WebCore.Helpers.PermisosAcciones.PuedeGenerarAjustePesaje(_oUsuarioN, user))
+                return Json(new { ok = false, mensaje = WebCore.Helpers.PermisosAcciones.MensajeAjustePesaje });
+
             var pesaje = _oCompraN.findById_convertToCompra(idCompra);
             if (pesaje == null || pesaje.IdCompra <= 0 || !EsPesaje(pesaje.TipoCompra))
                 return Json(new { ok = false, mensaje = "No se encontró el pesaje seleccionado." });

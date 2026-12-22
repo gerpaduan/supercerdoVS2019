@@ -232,6 +232,11 @@
     $('#btnNuevaFacturaSinVenta').on('click', function () {
         $.get(window.AppUrls.ventasNuevaFacturaSinVenta)
             .done(function (html) {
+                // Rechazo del servidor (sin permiso, titular sin certificado...): viene como JSON, no como formulario.
+                if (html && html.ok === false) {
+                    Swal.fire({ icon: 'warning', title: 'Factura', text: html.msg || 'No se pudo abrir el formulario de factura manual.' });
+                    return;
+                }
                 $('#contenedorFacturaElectronica').html(html);
                 var $modal = $('#modalFacturaElectronica');
                 traerModalFacturaAlFrenteFacturas($modal);

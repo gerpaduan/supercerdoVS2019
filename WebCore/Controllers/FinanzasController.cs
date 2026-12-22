@@ -355,9 +355,22 @@ namespace WebCore.Controllers
             return View("~/Views/Finanzas/Cheques.cshtml");
         }
 
-        [HttpGet]
-        public IActionResult GetCheques(string estado, string nroCheque, string desde)
+        // Datos de cheques (2026-12-21): los piden la pantalla Cheques y el alta de pago/cobro (tambien dentro del POS). Alcanza
+        // con el usuario de la sesion, con quien esta operando, o con la autorizacion provisoria vigente para ESE pago.
+        private bool PuedeVerDatosDeCheques(string posInstanceId, int pagoId)
         {
+            return WebCore.Helpers.PermisosAcciones.PuedeVerCheques(_oUsuarioN, _usuarioActual)
+                || WebCore.Helpers.PermisosAcciones.PuedeVerCheques(_oUsuarioN, ActorPago(posInstanceId))
+                || WebCore.Helpers.AutorizacionProvisoriaPosHelper.Autorizante(HttpContext.Session, _oUsuarioN,
+                    posInstanceId, Negocio.AutorizacionesProvisoriasPos.AccionPago, pagoId) != null;
+        }
+
+        [HttpGet]
+        public IActionResult GetCheques(string estado, string nroCheque, string desde, int pagoId = 0, string posInstanceId = "")
+        {
+            if (!PuedeVerDatosDeCheques(posInstanceId, pagoId))
+                return StatusCode(403, new { ok = false, mensaje = WebCore.Helpers.PermisosAcciones.MensajeCheques });
+
             DateTime fechaDesde = DateTime.Today.AddMonths(-1);
             if (!string.IsNullOrEmpty(desde))
                 DateTime.TryParse(desde, out fechaDesde);
@@ -418,6 +431,9 @@ namespace WebCore.Controllers
         [HttpGet]
         public IActionResult GetCheque(int id)
         {
+            if (!PuedeVerDatosDeCheques("", 0))
+                return StatusCode(403, new { ok = false, mensaje = WebCore.Helpers.PermisosAcciones.MensajeCheques });
+
             try
             {
                 var cheque = _oCtaCteN.getChequePorIDorNro(id, "");
@@ -537,8 +553,11 @@ namespace WebCore.Controllers
         }
 
         [HttpGet]
-        public IActionResult BuscarChequePorNro(string numero, int pagoId = 0, bool esAProveedor = true, string chequesJson = "")
+        public IActionResult BuscarChequePorNro(string numero, int pagoId = 0, bool esAProveedor = true, string chequesJson = "", string posInstanceId = "")
         {
+            if (!PuedeVerDatosDeCheques(posInstanceId, pagoId))
+                return Json(new { ok = false, mensaje = WebCore.Helpers.PermisosAcciones.MensajeCheques });
+
             try
             {
                 var pagoActual = pagoId > 0 ? _oCtaCteN.getPagoById(pagoId) : null;
@@ -596,8 +615,11 @@ namespace WebCore.Controllers
         }
 
         [HttpGet]
-        public IActionResult ValidarChequeParaPago(string numero, int pagoId = 0, bool esAProveedor = true, bool validarCheque = false)
+        public IActionResult ValidarChequeParaPago(string numero, int pagoId = 0, bool esAProveedor = true, bool validarCheque = false, string posInstanceId = "")
         {
+            if (!PuedeVerDatosDeCheques(posInstanceId, pagoId))
+                return Json(new { ok = false, mensaje = WebCore.Helpers.PermisosAcciones.MensajeCheques });
+
             try
             {
                 var pagoActual = pagoId > 0 ? _oCtaCteN.getPagoById(pagoId) : null;
@@ -1108,12 +1130,54 @@ namespace WebCore.Controllers
             return Json(new { ok = true, nombre = validado.Nombre });
         }
 
+        // Descargar o mandar por mail la cuenta corriente (2026-12-21): las mismas reglas que la pantalla CtaCtePersona. Desde
+        // el POS decide el operador de la pestana (o quien lo autorizo); fuera, el usuario o el operador identificado en Finanzas.
+        // Devuelve null si puede, o el motivo; fecha queda acotada a los dias que su permiso deja ver.
+        private string ValidarSalidaCtaCte(bool desdePos, string posInstanceId, ref DateTime fecha)
+        {
+            Entidades.Usuario usuarioConsulta = _usuarioActual;
+            DateTime? fechaMinima;
+            if (desdePos)
+            {
+                string motivo = ValidarCtaCteDesdePos(posInstanceId, out usuarioConsulta);
+                if (motivo != null) return motivo;
+                fechaMinima = WebCore.Helpers.PermisosHelper.ObtenerFechaMinimaPermitida(usuarioConsulta, Entidades.Permisos.Finanza.VerCtaCtePersona);
+            }
+            else
+            {
+                if (_usuarioActual.EsUsuarioProduccion)
+                {
+                    usuarioConsulta = ObtenerOperadorFinanzas();
+                    if (usuarioConsulta == null) return "Autorizate con tu usuario para ver la cuenta corriente.";
+                }
+                if (!WebCore.Helpers.PermisosAcciones.PuedeVerCtaCtePersona(_oUsuarioN, usuarioConsulta))
+                    return WebCore.Helpers.PermisosAcciones.MensajeCtaCte;
+                fechaMinima = WebCore.Helpers.PermisosHelper.ObtenerFechaMinimaPermitidaEntre(usuarioConsulta,
+                    Entidades.Permisos.Finanza.VerCtaCtePersona, Entidades.Permisos.Finanza.VerCtasCtes);
+            }
+
+            if (fechaMinima.HasValue && fecha < fechaMinima.Value) fecha = fechaMinima.Value;
+            return null;
+        }
+
+        // Las descargas se abren como una pagina: el rechazo es la pantalla de acceso denegado, con 403.
+        private IActionResult DescargaDenegada(string motivo)
+        {
+            Response.StatusCode = 403;
+            ViewBag.Seccion = "Cuenta Corriente Persona";
+            ViewBag.MensajePermiso = motivo;
+            return View("~/Views/Shared/AccesoDenegado.cshtml");
+        }
+
         [HttpGet]
-        public IActionResult ExportarPdfPersona(int idPersona, string fechaDesde, bool mostrarAnulados = false, int idTitular = 0)
+        public IActionResult ExportarPdfPersona(int idPersona, string fechaDesde, bool mostrarAnulados = false, int idTitular = 0, bool desdePos = false, string posInstanceId = "")
         {
             DateTime fechaD;
             if (!DateTime.TryParse(fechaDesde, out fechaD))
                 fechaD = DateTime.Today.AddMonths(-1);
+
+            string sinPermiso = ValidarSalidaCtaCte(desdePos, posInstanceId, ref fechaD);
+            if (sinPermiso != null) return DescargaDenegada(sinPermiso);
 
             string fileName;
             // Descarga directa: incluye el control fiscal solo si el usuario tiene el permiso (se decide adentro).
@@ -1122,20 +1186,26 @@ namespace WebCore.Controllers
         }
 
         [HttpGet]
-        public IActionResult ExportarExcelPersona(int idPersona, string fechaDesde, bool mostrarAnulados = false, int idTitular = 0)
+        public IActionResult ExportarExcelPersona(int idPersona, string fechaDesde, bool mostrarAnulados = false, int idTitular = 0, bool desdePos = false, string posInstanceId = "")
         {
             DateTime fecha = ParsearFechaCuentaCorriente(fechaDesde);
+            string sinPermiso = ValidarSalidaCtaCte(desdePos, posInstanceId, ref fecha);
+            if (sinPermiso != null) return DescargaDenegada(sinPermiso);
+
             string fileName;
             byte[] buffer = GenerarExcelCuentaCorrienteBytes(idPersona, fecha, mostrarAnulados, idTitular, true, out fileName);
             return File(buffer, "text/csv", fileName);
         }
 
         [HttpGet]
-        public IActionResult ObtenerDatosEmailCuentaCorriente(int idPersona, string fechaDesde, bool mostrarAnulados = false)
+        public IActionResult ObtenerDatosEmailCuentaCorriente(int idPersona, string fechaDesde, bool mostrarAnulados = false, bool desdePos = false, string posInstanceId = "")
         {
             try
             {
                 DateTime fecha = ParsearFechaCuentaCorriente(fechaDesde);
+                string sinPermiso = ValidarSalidaCtaCte(desdePos, posInstanceId, ref fecha);
+                if (sinPermiso != null) return Json(new { ok = false, msg = sinPermiso });
+
                 var persona = _oPersonaN.findById(idPersona);
                 var empresaActual = _usuarioActual.Empresa;
                 string nombreEmpresa = empresaActual != null
@@ -1171,10 +1241,14 @@ namespace WebCore.Controllers
         }
 
         [HttpPost]
-        public IActionResult EnviarCuentaCorrienteEmail(int idPersona, string fechaDesde, bool mostrarAnulados, string emailDestino, string asunto, string mensaje, string formato, int idTitular = 0)
+        public IActionResult EnviarCuentaCorrienteEmail(int idPersona, string fechaDesde, bool mostrarAnulados, string emailDestino, string asunto, string mensaje, string formato, int idTitular = 0, bool desdePos = false, string posInstanceId = "")
         {
             try
             {
+                DateTime fecha = ParsearFechaCuentaCorriente(fechaDesde);
+                string sinPermiso = ValidarSalidaCtaCte(desdePos, posInstanceId, ref fecha);
+                if (sinPermiso != null) return Json(new { ok = false, msg = sinPermiso });
+
                 emailDestino = (emailDestino ?? "").Trim();
                 asunto = (asunto ?? "").Trim();
                 mensaje = (mensaje ?? "").Trim();
@@ -1192,7 +1266,6 @@ namespace WebCore.Controllers
                 if (formatoNormalizado != "pdf" && formatoNormalizado != "excel")
                     return Json(new { ok = false, msg = "Seleccione un formato válido para adjuntar." });
 
-                DateTime fecha = ParsearFechaCuentaCorriente(fechaDesde);
                 var persona = _oPersonaN.findById(idPersona);
                 var empresaActual = _usuarioActual.Empresa;
                 string nombreEmpresa = empresaActual != null

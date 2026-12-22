@@ -324,7 +324,8 @@
                 numero: nro,
                 pagoId: $("#Id").val(),
                 esAProveedor: $("#AProveedor").val() === "true",
-                chequesJson: obtenerChequesActualesJson()
+                chequesJson: obtenerChequesActualesJson(),
+                posInstanceId: config.posInstanceId || ""
             }, function (data) {
                 if (!data || !data.ok || !data.cheque) {
                     var mensaje = (data && data.mensaje) || "No se pudo validar el cheque.";
@@ -469,7 +470,10 @@
                 data: {
                     estado: $("#filtroEstado").val(),
                     nroCheque: $("#filtroNroCheque").val(),
-                    desde: $("#filtroDesde").val()
+                    desde: $("#filtroDesde").val(),
+                    // El servidor valida el permiso de quien opera esta pestaña del POS.
+                    pagoId: $("#Id").val() || 0,
+                    posInstanceId: config.posInstanceId || ""
                 },
                 success: function (lista) {
                     renderizarTablaBusqueda(lista);

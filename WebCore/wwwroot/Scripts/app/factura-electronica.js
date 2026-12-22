@@ -28,6 +28,16 @@
         return (input && input.value) || '';
     }
 
+    // Pestaña del POS (vacío fuera del POS): con la cuenta compartida de producción el servidor valida el permiso del
+    // operador de esa pestaña, no el de la cuenta (2026-12-21, docs/DECISIONS.md). El detalle de una venta abierto desde
+    // el POS no tiene POSModo: la trae en su propia URL.
+    function conPos(url) {
+        const instancia = (window.POSModo && window.POSModo.instanceId)
+            || new URLSearchParams(window.location.search).get('posInstanceId') || '';
+        if (!instancia) return url;
+        return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'posInstanceId=' + encodeURIComponent(instancia);
+    }
+
     // Alt+1..9 selecciona la fila N -- fila superior (DigitN) o numpad (NumpadN), matcheado por
     // e.code (no e.key: en layouts no-US Alt puede alterar el caracter que reporta e.key).
     // Duplicado a proposito en cada modal de seleccion (no hay modulo de utils compartido en este
@@ -308,7 +318,7 @@
         const $btn = $('#btnGenerarNotaCredito').prop('disabled', true);
 
         $.ajax({
-            url: (window.AppUrls && window.AppUrls.ventasGenerarNotaCredito) || '/Ventas/GenerarNotaCredito',
+            url: conPos((window.AppUrls && window.AppUrls.ventasGenerarNotaCredito) || '/Ventas/GenerarNotaCredito'),
             type: 'POST',
             headers: { RequestVerificationToken: tokenAntiForgery() },
             data: {
@@ -1134,7 +1144,7 @@
         const datos = $form.serialize();
 
         $.ajax({
-            url: (window.AppUrls && window.AppUrls.ventasGenerarFactura) || '/Ventas/GenerarFactura',
+            url: conPos((window.AppUrls && window.AppUrls.ventasGenerarFactura) || '/Ventas/GenerarFactura'),
             type: 'POST',
             headers: { RequestVerificationToken: tokenAntiForgery() },
             data: datos
@@ -1185,7 +1195,7 @@
                         const idVentaCreada = parseInt($('#feIdVenta').val() || '0', 10) || 0;
                         if (idVentaCreada) {
                             $.ajax({
-                                url: window.AppUrls.ventasLimpiarLineasVentaManual,
+                                url: conPos(window.AppUrls.ventasLimpiarLineasVentaManual),
                                 type: 'POST',
                                 headers: { RequestVerificationToken: tokenAntiForgery() },
                                 data: { idVenta: idVentaCreada }
@@ -1256,7 +1266,7 @@
         }
 
         $.ajax({
-            url: window.AppUrls.ventasCrearVentaManual,
+            url: conPos(window.AppUrls.ventasCrearVentaManual),
             type: 'POST',
             headers: { RequestVerificationToken: tokenAntiForgery() },
             data: {
@@ -1322,7 +1332,7 @@
             $('#btnRegistrarFactura').prop('disabled', true);
 
             $.ajax({
-                url: (window.AppUrls && window.AppUrls.ventasCerrarSinFacturar) || '/Ventas/CerrarVentaSinFacturar',
+                url: conPos((window.AppUrls && window.AppUrls.ventasCerrarSinFacturar) || '/Ventas/CerrarVentaSinFacturar'),
                 type: 'POST',
                 headers: { RequestVerificationToken: tokenAntiForgery() },
                 data: { idVenta: idVenta }

@@ -68,6 +68,8 @@ Cada pantalla del módulo suma un ícono "i" (mismo patrón que `Usuarios/Editar
 
 ## Validaciones
 
+- **Permiso para ver (2026-12-21):** el listado, *Vacaciones* e *Historial* (sueldos) exigen el permiso *Empleados* (ver o editar); los buscadores del alta, editar. «Mi jornada» y el fichaje no lo piden. El listado de *Liquidación de sueldos* exige su propio permiso (ver o editar); el de *Empleados* no alcanza. Ver `docs/DECISIONS.md` (2026-12-21 (f)).
+
 - Una Persona y un Usuario solo pueden estar vinculados a un Empleado.
 - No se puede confirmar una liquidación cuyo rango se superponga con otra `Confirmada` del mismo empleado.
 - Un `RegistroJornada` solo se puede corregir o completar (autoreporte/alta manual) mientras su fecha no esté cubierta por una liquidación `Confirmada`.

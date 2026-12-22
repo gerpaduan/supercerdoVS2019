@@ -44,3 +44,7 @@ Una fórmula se puede marcar como **secreta** (casilla en `Elaborados/EditarForm
 
 ## Autorización al guardar sin permiso (2026-12-12)
 `GuardarCarga`, `GuardarIngresoRapido` y `Anular` rechazan con `requiereAutorizacion` y la pantalla reintenta después de autorizar. Endpoints: `AutorizacionRegistroController` (`ClaveOperador`, `Autorizar`, `Revocar`). Decisión: `WebCore/Helpers/PermisoRegistroHelper.cs`; regla de vigencia: `Negocio/AutorizacionesRegistro.cs`; auditoría: tabla `auditoriaautorizacionesregistro` (Postgres y SQL Server). Detalle en `docs/DECISIONS.md` (2026-12-12).
+
+## Eliminar una fórmula (2026-12-21)
+
+`ElaboradosController.EliminarFormula` exige `IngresoFormula`, igual que cargarla. Antes solo se ocultaba el botón. Ver `docs/DECISIONS.md` (2026-12-21 (f)).

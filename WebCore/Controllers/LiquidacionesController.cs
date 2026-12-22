@@ -39,6 +39,14 @@ namespace WebCore.Controllers
         [HttpGet]
         public IActionResult Index(int? idEmpleado)
         {
+            // Muestra lo que cobro cada empleado (2026-12-21): exige el permiso de Liquidacion de sueldos, ver o editar.
+            // Va con la vista de acceso denegado y no con SinPermiso(), que redirige aca mismo y quedaria en un bucle.
+            if (!WebCore.Helpers.PermisosAcciones.PuedeVerLiquidaciones(_oUsuarioN, _usuarioActual))
+            {
+                ViewBag.Seccion = "Liquidación de sueldos";
+                return View("~/Views/Shared/AccesoDenegado.cshtml");
+            }
+
             var model = new LiquidacionIndexVm
             {
                 PuedeAdministrar = PuedeAdministrar(),

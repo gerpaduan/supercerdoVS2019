@@ -1,5 +1,11 @@
 # Bitacora de cambios
 
+## 2026-12-21 - Permisos que faltaban: facturar, cheques, cuentas corrientes, empleados, liquidaciones, fórmulas y ajuste de pesaje
+
+- **Cambio:** el servidor ahora exige permiso en acciones que solo ocultaban el botón. Facturar y emitir notas de crédito: cualquiera que pueda vender. Detalle: `docs/DECISIONS.md` (2026-12-21 (f)).
+- **Al publicar:** quien solo tenía **ver** *Ventas* (sin POS ni «Puede editar») deja de poder facturar, y quien no tenga permiso de *Empleados* o de *Liquidación de sueldos* deja de ver esas pantallas.
+- **Sin cambios de base ni de configuración.**
+
 ## 2026-12-21 - Fórmulas: crear el producto elaborado sin salir
 
 - **Cambio:** en Nueva/Modificar fórmula, un código de elaborado que no existe ofrece crear el producto, y hay un botón **+ Nuevo**. Detalle: `docs/DECISIONS.md` (2026-12-21 (b)).

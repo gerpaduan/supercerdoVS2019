@@ -761,15 +761,21 @@ namespace WebCore.Controllers
         // editar). Admin siempre. Cada permiso despues habilita solo su funcion.
         private bool TieneAlgunPermisoPOS(Entidades.Usuario operador)
         {
-            if (operador == null) return false;
-            if (operador.Admin) return true;
+            return WebCore.Helpers.PermisosAcciones.TieneAlgunPermisoPos(_oUsuarioN, operador);
+        }
 
-            return _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Finanza.VerCtaCtePersona, DateTime.Today, -1)
-                || _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Finanza.AddOrEditPago, DateTime.Now, operador.Id)
-                || _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Venta.Bonificar, DateTime.Today, -1)
-                || _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Venta.VerVentasVendedor, DateTime.Today, -1)
-                || _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Venta.UltimaVenta, DateTime.Now, operador.Id)
-                || _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Venta.VerGetAllLineaVenta, DateTime.Today, -1);
+        // Facturar, notas de credito y cerrar sin facturar (2026-12-21): quien puede vender. null = puede. Con la cuenta
+        // compartida de produccion decide el operador de la pestana del POS (posInstanceId, lo manda factura-electronica.js)
+        // o, fuera del POS, el identificado en Ventas; sin ninguno, los permisos de la cuenta compartida.
+        private string MotivoSinPermisoFacturar(string posInstanceId)
+        {
+            var user = _usuarioActual;
+            var operador = user != null && user.EsUsuarioProduccion
+                ? ObtenerOperadorPOS(posInstanceId) ?? ObtenerOperadorModulo("Ventas") ?? user
+                : user;
+            return WebCore.Helpers.PermisosAcciones.PuedeFacturar(_oUsuarioN, operador)
+                ? null
+                : WebCore.Helpers.PermisosAcciones.MensajeFacturar;
         }
 
         // ===== Autorizacion provisoria de otro usuario (2026-11-03, ver docs/DECISIONS.md "POS: autorizacion provisoria
@@ -2207,8 +2213,11 @@ namespace WebCore.Controllers
         // _FacturaElectronica.cshtml) en vez de JSON -- gap ya cerrado, WebCore.VentasFacturaModal
         // la consume igual que el clasico (GET + inyeccion AJAX en #contenedorFacturaElectronica).
         [HttpGet]
-        public IActionResult NuevaFacturaSinVenta(int idTitular = 0)
+        public IActionResult NuevaFacturaSinVenta(int idTitular = 0, string posInstanceId = "")
         {
+            string sinPermiso = MotivoSinPermisoFacturar(posInstanceId);
+            if (sinPermiso != null) return Json(new { ok = false, msg = sinPermiso });
+
             try
             {
                 return NuevaFacturaSinVentaInterno(idTitular);
@@ -2265,8 +2274,11 @@ namespace WebCore.Controllers
         // normal de GenerarFactura sin tocarlo. La linea se borra despues, una vez que la factura
         // ya tiene CAE (ver LimpiarLineasVentaManual).
         [HttpPost]
-        public IActionResult CrearVentaManualParaFactura(int idPersona, decimal montoTotal, int idAlicuotaIva, float alicuotaIva, int idTitular = 0, int cbteTipo = 0)
+        public IActionResult CrearVentaManualParaFactura(int idPersona, decimal montoTotal, int idAlicuotaIva, float alicuotaIva, int idTitular = 0, int cbteTipo = 0, string posInstanceId = "")
         {
+            string sinPermiso = MotivoSinPermisoFacturar(posInstanceId);
+            if (sinPermiso != null) return Json(new { ok = false, msg = sinPermiso });
+
             try
             {
                 if (idPersona <= 0)
@@ -2357,8 +2369,11 @@ namespace WebCore.Controllers
         // $form.serialize()), no JSON -- FacturaElectronicaDto se bindea por defecto desde los
         // campos del form (mismo binder implicito que MVC5), sin [FromBody].
         [HttpPost]
-        public IActionResult GenerarFactura(FacturaElectronicaDto dto)
+        public IActionResult GenerarFactura(FacturaElectronicaDto dto, string posInstanceId = "")
         {
+            string sinPermiso = MotivoSinPermisoFacturar(posInstanceId);
+            if (sinPermiso != null) return Json(new { ok = false, msg = sinPermiso });
+
             try
             {
                 if (dto == null)
@@ -2534,8 +2549,11 @@ namespace WebCore.Controllers
         // 00000004, CAE 86361677370904, revirtiendo la Factura B 00056387 (CAE 86361666170878)
         // emitida en la misma sesion -- ver docs/DECISIONS.md.
         [HttpPost]
-        public IActionResult GenerarNotaCredito(int idFactura)
+        public IActionResult GenerarNotaCredito(int idFactura, string posInstanceId = "")
         {
+            string sinPermiso = MotivoSinPermisoFacturar(posInstanceId);
+            if (sinPermiso != null) return Json(new { ok = false, msg = sinPermiso });
+
             try
             {
                 if (idFactura <= 0)
@@ -2667,8 +2685,11 @@ namespace WebCore.Controllers
         // una vez que la factura ya fue emitida (tiene CAE).
         [HttpPost]
         [WebCore.Helpers.ProtegerRegistroReservado(Entidades.RestriccionCtaCteReservada.TablaVentas, "idVenta")]
-        public IActionResult LimpiarLineasVentaManual(int idVenta)
+        public IActionResult LimpiarLineasVentaManual(int idVenta, string posInstanceId = "")
         {
+            string sinPermiso = MotivoSinPermisoFacturar(posInstanceId);
+            if (sinPermiso != null) return Json(new { ok = false, msg = sinPermiso });
+
             try
             {
                 if (idVenta <= 0)
@@ -2699,8 +2720,11 @@ namespace WebCore.Controllers
         // que esVentaSinFacturar deje de considerar la venta pendiente de facturar.
         [HttpPost]
         [WebCore.Helpers.ProtegerRegistroReservado(Entidades.RestriccionCtaCteReservada.TablaVentas, "idVenta")]
-        public IActionResult CerrarVentaSinFacturar(int idVenta)
+        public IActionResult CerrarVentaSinFacturar(int idVenta, string posInstanceId = "")
         {
+            string sinPermiso = MotivoSinPermisoFacturar(posInstanceId);
+            if (sinPermiso != null) return Json(new { ok = false, msg = sinPermiso });
+
             try
             {
                 if (idVenta <= 0)
@@ -2742,8 +2766,11 @@ namespace WebCore.Controllers
         // GenerarFactura, en vez de adivinar CodTipoCbteAfip/TipoDocAfip/etc a mano.
         [HttpGet]
         [WebCore.Helpers.ProtegerRegistroReservado(Entidades.RestriccionCtaCteReservada.TablaVentas, "idVenta")]
-        public IActionResult PreviewFacturaDto(int idVenta)
+        public IActionResult PreviewFacturaDto(int idVenta, string posInstanceId = "")
         {
+            string sinPermiso = MotivoSinPermisoFacturar(posInstanceId);
+            if (sinPermiso != null) return Json(new { ok = false, msg = sinPermiso });
+
             var venta = _oVentaN.getVentaById(idVenta);
             if (venta == null)
                 return Json(new { ok = false, msg = "Venta no encontrada" });
