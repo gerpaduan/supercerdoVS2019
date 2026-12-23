@@ -1,3 +1,15 @@
+## 2026-12-22 (m) - Permisos: Cuentas corrientes, Ventas y puntos de expendio
+
+- **Pedido (usuario):** simplificar los permisos y separar el menú del POS. Solo Postgres; con SQL Server siguen las reglas y el catálogo anteriores. No se asignó ni cambió el permiso de ningún usuario.
+- **Cuentas corrientes (idform 17)** es el único permiso del menú para cuentas corrientes, pagos y cheques, con días de ver, días de modificar y alcance (`Negocio/PermisoCuentasCorrientes.cs`). *Pagos* (2) y *Cheques* (3) quedan sin efecto y ocultos. Modificar exige ver >= 0 **y** editar >= 0: hay filas con «editar = 0» suelto que nadie otorgó.
+- **POS - Cuentas corrientes de clientes (18)** vale solo en el POS y sigue atado a la apertura de la caja. Alta de usuario: 30 días de ver (antes 14); los existentes conservan lo suyo.
+- **Ventas (7) → Ver y modificar** permite modificar **cualquier** venta desde el menú, incluida la fecha (`Negocio/PermisoVentasMenu.cs`). El link lleva `desdeVentas=true` y el servidor revalida el permiso. Se mantienen la confirmación de caja cerrada, el aviso en el cierre, las cuentas reservadas y el permiso de bonificar. Los cuatro permisos del POS no cambian.
+- **Puntos de expendio (9004, nuevo):** por sector, en `usuariosectoresexpendio` (`20261222b-Create_usuariosectoresexpendio.sql`). Sin fila = todos, también los sectores nuevos; una lista vacía = ninguno, para que eliminar el único sector marcado no abra todos. *Ventas → modificar* (`formNuevaVenta`) sigue valiendo para todos los sectores.
+- **Presupuestos (F8):** se muestran de cualquier cliente, también reservado; solo se ocultan las compras y el saldo. Los guardados sin cliente (`idpersona` NULL) se reconocen por identificación igual, sin modificarlos.
+- **Alternativas descartadas:** un «POS - Vender» y renombrar o quitar permisos del POS (el usuario pidió dejarlos igual); guardar los sectores en `permisosusuarios` (no tiene dónde).
+- **Límites conocidos:** Ventas > Líneas no controla el permiso *Ventas*; la opción «continuar sin caja abierta» del POS sigue pidiendo también *Ventas → Ver*; el PDF y el ticket de un expendio por número no miran el sector.
+- **Al publicar:** donde `DataEngine=SqlServer` (SM y SL) no hay migración ni permisos que revisar: siguen las reglas anteriores. Donde `DataEngine=Postgres`, correr `20261222b` **antes** que el código (renombrar o eliminar un sector usa la tabla nueva) y revisar quién tiene `permisosusuarios` con idform 7 o 17 en ver >= 0 y editar >= 0: gana modificar ventas o pagos desde el menú. Lo mismo el día que SM o SL pasen a Postgres.
+
 ## 2026-12-22 (l) - Egresos de caja: observación al marcar atendido
 
 - **Pedido (usuario):** poder escribir la observación en la misma ventana de «Marcar atendido»; es una observación de ese egreso de caja.

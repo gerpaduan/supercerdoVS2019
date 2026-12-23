@@ -301,7 +301,7 @@ namespace DatosPostgres
                                 (1,   0,  0, false),
                                 (2,  -1,  0, false),
                                 (32,  0, -1, false),
-                                (18, 14,  0, true),
+                                (18, 30,  0, true),
                                 (33,  0,  0, true),
                                 (34,  0,  0, true),
                                 (5,   0,  0, false),

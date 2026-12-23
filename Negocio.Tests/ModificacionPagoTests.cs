@@ -86,5 +86,28 @@ namespace NegocioTests
         [Fact]
         public void PermisoDelPosNoCuentaComoEncargado() =>
             Assert.False(Puede(Usuario(diasPagos: 5, formConsulta: "formCtaCtePersona"), creador: Otro, deSuCaja: false));
+
+        // ----- Regla nueva (2026-12-22, solo Postgres): "Cuentas corrientes: Ver y modificar" en lugar de "Pagos" -----
+
+        private static bool PuedeReglaNueva(string formConsulta, DateTime fecha, bool deSuCaja = false)
+        {
+            var usuario = Usuario(diasPagos: 5, formConsulta: formConsulta);
+            usuario.Permisos[0].DiasPermitidosVer = 30; // "Ver y modificar" exige las dos partes
+            return ModificacionPago.Puede(usuario, Otro, deSuCaja, Apertura, fecha, fecha, Ahora, permisoCuentasCorrientes: true);
+        }
+
+        [Fact]
+        public void ReglaNueva_MandaCuentasCorrientesConSusDias()
+        {
+            Assert.True(PuedeReglaNueva("formCtasCtes", Ahora.AddDays(-5)));
+            Assert.False(PuedeReglaNueva("formCtasCtes", Ahora.AddDays(-6)));
+        }
+
+        [Fact]
+        public void ReglaNueva_PagosYaNoHabilita() => Assert.False(PuedeReglaNueva("formPagos", Ahora.AddDays(-1)));
+
+        [Fact]
+        public void ReglaNueva_ElCajeroSigueConLoDeSuCajaAbierta() =>
+            Assert.True(PuedeReglaNueva("formCtaCtePersona", Apertura.AddHours(1), deSuCaja: true));
     }
 }

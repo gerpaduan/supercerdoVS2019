@@ -14,34 +14,52 @@ namespace WebCore.Helpers
         public const string MensajeEliminarFormula = "No tenés permiso para eliminar fórmulas.";
         public const string MensajeAjustePesaje = "No tenés permiso para generar el ajuste de stock.";
 
+        // Con Postgres (2026-12-22) cuentas corrientes, pagos y cheques dependen de Negocio.PermisoCuentasCorrientes: el permiso
+        // del menu vale fuera del POS y el del POS solo adentro. "reglaNueva" existe para poder probar las dos reglas; sin
+        // indicarla decide el motor.
+        private static bool ReglaNueva(bool? reglaNueva) => reglaNueva ?? WebCore.Infrastructure.NegocioFactory.UsarPostgres;
+
         // Entrar al POS: tener activo al menos un permiso "POS - ..." (docs/DECISIONS.md, 2026-11-02). Admin siempre.
-        public static bool TieneAlgunPermisoPos(Negocio.Usuario usuarioN, Entidades.Usuario usuario)
+        public static bool TieneAlgunPermisoPos(Negocio.Usuario usuarioN, Entidades.Usuario usuario, bool? reglaNueva = null)
         {
             if (usuario == null) return false;
             if (usuario.Admin) return true;
 
             return Consulta(usuarioN, usuario, Entidades.Permisos.Finanza.VerCtaCtePersona)
-                || Edicion(usuarioN, usuario, Entidades.Permisos.Finanza.AddOrEditPago)
+                || PuedeCargarPagosPos(usuarioN, usuario, reglaNueva)
                 || Consulta(usuarioN, usuario, Entidades.Permisos.Venta.Bonificar)
                 || Consulta(usuarioN, usuario, Entidades.Permisos.Venta.VerVentasVendedor)
                 || Edicion(usuarioN, usuario, Entidades.Permisos.Venta.UltimaVenta)
                 || Consulta(usuarioN, usuario, Entidades.Permisos.Venta.VerGetAllLineaVenta);
         }
 
+        // Cargar y modificar pagos/cobros desde el POS: la parte "modificar" de "POS - Ctas.Ctes Persona". Antes tambien
+        // contaba la fila "Pagos" del menu, que comparte la clave de edicion.
+        public static bool PuedeCargarPagosPos(Negocio.Usuario usuarioN, Entidades.Usuario usuario, bool? reglaNueva = null) =>
+            ReglaNueva(reglaNueva)
+                ? Negocio.PermisoCuentasCorrientes.PosPuedeModificar(usuario)
+                : Edicion(usuarioN, usuario, Entidades.Permisos.Finanza.AddOrEditPago);
+
         // Facturar y emitir notas de credito: quien puede vender. Vender no exige el permiso "Ventas" (ese es el historial):
         // un cajero vende con cualquiera de los "POS - ...", por eso alcanza con uno de los dos.
         public static bool PuedeFacturar(Negocio.Usuario usuarioN, Entidades.Usuario usuario) =>
             TieneAlgunPermisoPos(usuarioN, usuario) || Edicion(usuarioN, usuario, Entidades.Permisos.Venta.NuevaVenta);
 
-        // Datos de cheques: permiso de Cheques (ver o editar) o el de cargar pagos, que necesita elegirlos.
-        public static bool PuedeVerCheques(Negocio.Usuario usuarioN, Entidades.Usuario usuario) =>
-            Consulta(usuarioN, usuario, Entidades.Permisos.Finanza.VerCheques)
+        // Datos de cheques: permiso de Cheques (ver o editar) o el de cargar pagos, que necesita elegirlos. Con Postgres, el
+        // de Cuentas corrientes o el de cargar pagos desde el POS.
+        public static bool PuedeVerCheques(Negocio.Usuario usuarioN, Entidades.Usuario usuario, bool? reglaNueva = null) =>
+            ReglaNueva(reglaNueva)
+            ? Negocio.PermisoCuentasCorrientes.PuedeVer(usuario) || Negocio.PermisoCuentasCorrientes.PosPuedeModificar(usuario)
+            : Consulta(usuarioN, usuario, Entidades.Permisos.Finanza.VerCheques)
             || Edicion(usuarioN, usuario, Entidades.Permisos.Finanza.VerCheques)
             || Edicion(usuarioN, usuario, Entidades.Permisos.Finanza.AddOrEditPago);
 
-        // Cuenta corriente de una persona fuera del POS: la misma regla que la pantalla CtaCtePersona.
-        public static bool PuedeVerCtaCtePersona(Negocio.Usuario usuarioN, Entidades.Usuario usuario) =>
-            Consulta(usuarioN, usuario, Entidades.Permisos.Finanza.VerCtaCtePersona)
+        // Cuenta corriente de una persona fuera del POS: la misma regla que la pantalla CtaCtePersona. Con Postgres solo
+        // cuenta "Cuentas corrientes": el permiso del POS no abre la cuenta desde el menu ni desde Personas.
+        public static bool PuedeVerCtaCtePersona(Negocio.Usuario usuarioN, Entidades.Usuario usuario, bool? reglaNueva = null) =>
+            ReglaNueva(reglaNueva)
+            ? Negocio.PermisoCuentasCorrientes.PuedeVer(usuario)
+            : Consulta(usuarioN, usuario, Entidades.Permisos.Finanza.VerCtaCtePersona)
             || Consulta(usuarioN, usuario, Entidades.Permisos.Finanza.VerCtasCtes);
 
         // Empleados: ver, o editar (quien los carga tambien tiene que verlos).

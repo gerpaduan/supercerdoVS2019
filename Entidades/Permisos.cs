@@ -120,6 +120,8 @@ namespace Entidades
             public const string NuevaVenta = "formNuevaVenta";
             public const string UltimaVenta = "formUltimaVenta";
             public const string GetAllLineaVenta = "formGetAllLineaVenta";
+            // Puntos de expendio por sector (2026-12-22): solo Postgres, ver Negocio.PermisoPuntosExpendio.
+            public const string PuntosExpendio = "formPuntosExpendio";
         }
     }
 

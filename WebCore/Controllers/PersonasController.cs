@@ -117,10 +117,9 @@ namespace WebCore.Controllers
         {
             var usuario = _usuarioActual;
             if (usuario == null) return false;
-            // 2026-11-10: tambien alcanza "Cuentas corrientes" (VerCtasCtes), no solo el permiso "POS - Ctas.Ctes Persona".
+            // La misma regla que la pantalla de la cuenta (con Postgres, solo el permiso "Cuentas corrientes").
             return usuario.EsUsuarioProduccion
-                || _oUsuarioN.tienePermiso(usuario, Entidades.Permisos.Finanza.VerCtaCtePersona, DateTime.Today, -1)
-                || _oUsuarioN.tienePermiso(usuario, Entidades.Permisos.Finanza.VerCtasCtes, DateTime.Today, -1);
+                || WebCore.Helpers.PermisosAcciones.PuedeVerCtaCtePersona(_oUsuarioN, usuario);
         }
 
         [HttpGet]
@@ -348,10 +347,10 @@ namespace WebCore.Controllers
                 razonSocial = persona.RazonSocial ?? "",
                 identificacion = persona.Identificacion ?? "",
                 cuit = persona.Cuit ?? "",
-                // El POS oculta el historial de precios si el cliente es de cuenta corriente reservada
-                // y el usuario no es admin / no tiene formCtasCtes (el limite real lo aplica
-                // VentasController.HistorialPreciosCliente). No se expone el flag crudo.
-                historialPreciosOculto = persona.CtaCteReservada && !PuedeVerCtaCteReservada(_usuarioActual),
+                // SQL Server: el POS oculta el historial de precios si el cliente es de cuenta corriente reservada y el
+                // usuario no tiene ese permiso. Con Postgres se ofrece siempre (2026-12-22): ahi se ven los presupuestos
+                // y VentasController.HistorialPreciosCliente oculta solo las compras. No se expone el flag crudo.
+                historialPreciosOculto = !WebCore.Infrastructure.NegocioFactory.UsarPostgres && persona.CtaCteReservada && !PuedeVerCtaCteReservada(_usuarioActual),
                 // El POS muestra la etiqueta "Reservada"; cuentaReservadaLimitada avisa que ve solo lo propio.
                 cuentaReservada = persona.CtaCteReservada,
                 cuentaReservadaLimitada = persona.CtaCteReservada && !PuedeVerCtaCteReservada(_usuarioActual)

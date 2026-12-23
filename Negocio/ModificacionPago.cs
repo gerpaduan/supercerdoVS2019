@@ -16,13 +16,19 @@ namespace Negocio
         //  3. El resto (cajero): solo lo suyo de la caja abierta (ver PagoEnCajaAbierta) y con fecha de hoy
         //     posterior a la apertura.
         // fechaNueva: la que quedaria al guardar (al eliminar se pasa la misma que la actual).
+        // permisoCuentasCorrientes (2026-12-22, solo Postgres): el camino 2 pasa a ser "Cuentas corrientes: Ver y modificar"
+        // con sus dias (0 = solo hoy) en vez de la fila "Pagos". Ver PermisoCuentasCorrientes.
         public static bool Puede(
             Entidades.Usuario quien, int idCreadorPago, bool esDeSuCajaAbierta, DateTime? inicioCaja,
-            DateTime fechaActual, DateTime fechaNueva, DateTime ahora)
+            DateTime fechaActual, DateTime fechaNueva, DateTime ahora, bool permisoCuentasCorrientes = false)
         {
             if (quien == null) return false;
             if (quien.Admin) return true;
-            if (GestionaPagos(quien, idCreadorPago, fechaActual, fechaNueva, ahora)) return true;
+            bool gestiona = permisoCuentasCorrientes
+                ? PermisoCuentasCorrientes.PuedeModificar(quien, fechaActual, idCreadorPago, ahora)
+                    && PermisoCuentasCorrientes.PuedeModificar(quien, fechaNueva, idCreadorPago, ahora)
+                : GestionaPagos(quien, idCreadorPago, fechaActual, fechaNueva, ahora);
+            if (gestiona) return true;
 
             return esDeSuCajaAbierta
                 && EsDeHoyEnCaja(fechaActual, inicioCaja, ahora)

@@ -4,7 +4,7 @@ titulo: Pagos y cobros
 rol: usuario
 modulo: Finanzas
 orden: 2
-permiso: Ver "Pagos"
+permiso: Finanza.VerCtasCtes (Cuentas corrientes)
 revisada: 2026-12-22
 ---
 ## Para qué sirve
@@ -26,6 +26,7 @@ Ver en una sola lista todos los **pagos** y **cobros** de un período. Tocando u
 - Si la fecha está a un mes o más del día en que se cargó, aparece la marca **Revisar fecha**.
 - **Desde** y **Hasta** no se usan (se ven apagados). Los demás filtros buscan dentro de esos últimos.
 - Si tu permiso para ver pagos está limitado por días, acá ves igual los que **cargaste vos**.
+- **Días:** la lista muestra hasta los días de *Ve hasta* del permiso **Cuentas corrientes**; si elegís una fecha más vieja, se recorta y un aviso lo dice. Para cargar, modificar o eliminar hace falta **Ver y modificar**, con fecha dentro de *Modifica hasta*.
 - **Cargado por** muestra también el día y la hora de la carga.
 
 ## En el celular

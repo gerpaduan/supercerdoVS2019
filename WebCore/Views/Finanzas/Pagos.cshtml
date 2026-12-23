@@ -30,6 +30,10 @@
 
 <div class="container-fluid px-2 px-md-3" id="pagosListadoContainer">
     <partial name="_AvisoReservadasListado" />
+    @if (!string.IsNullOrWhiteSpace(ViewBag.MensajeFechaRecortadaPorPermiso as string))
+    {
+        <div class="alert alert-warning py-2 mb-2" role="alert">@ViewBag.MensajeFechaRecortadaPorPermiso</div>
+    }
     <div class="d-flex flex-wrap mb-2">
         @Html.Partial("_UltimosCargadosBotones", "#formFiltrosPagos")
     </div>

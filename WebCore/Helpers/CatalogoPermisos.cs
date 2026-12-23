@@ -45,6 +45,8 @@ namespace WebCore.Helpers
         public bool EspejaVerEnModificar { get; set; }
         // != "" = hoy ningun chequeo del codigo mira esta fila: el asistente la oculta (la vista avanzada la marca).
         public string SinEfectoHoy { get; set; } = "";
+        // Puntos de expendio: ademas se eligen los sectores (tabla usuariosectoresexpendio, ver Negocio.PermisoPuntosExpendio).
+        public bool UsaSectores { get; set; }
     }
 
     public sealed class PerfilPermisos
@@ -91,11 +93,15 @@ namespace WebCore.Helpers
         public const int Empleados = 9001;
         public const int Liquidaciones = 9002;
         public const int CuentasReservadas = 9003;
+        public const int PuntosExpendio = 9004;
     }
 
     public static class CatalogoPermisos
     {
         public const string ModuloVentas = "Ventas y POS";
+        // Con Postgres esa seccion va separada en dos (2026-12-22): el menu Ventas y el POS no comparten permisos.
+        public const string ModuloVentasMenu = "Ventas";
+        public const string ModuloPos = "POS";
         public const string ModuloCaja = "Caja";
         public const string ModuloCompras = "Compras";
         public const string ModuloStock = "Stock y producción";
@@ -109,7 +115,7 @@ namespace WebCore.Helpers
         // Orden en que se muestran los modulos.
         public static readonly string[] OrdenModulos =
         {
-            ModuloVentas, ModuloCaja, ModuloCompras, ModuloStock, ModuloProductos, ModuloReportes, ModuloFinanzas,
+            ModuloVentas, ModuloVentasMenu, ModuloPos, ModuloCaja, ModuloCompras, ModuloStock, ModuloProductos, ModuloReportes, ModuloFinanzas,
             ModuloPersonal, ModuloConfiguracion, ModuloOtros
         };
 
@@ -119,9 +125,69 @@ namespace WebCore.Helpers
 
         private const string MotivoSinControl = "Esta pantalla solo existe en el Web clásico: WebCore todavía no la tiene, así que ningún chequeo mira este permiso.";
 
-        private static readonly Dictionary<int, DefinicionPermiso> PorIdForm = Construir();
+        private const string MotivoReemplazadoPorCuentasCorrientes =
+            "Lo reemplazó el permiso «Cuentas corrientes», que incluye pagos, cobros y cheques del menú Finanzas. Este ya no habilita nada.";
 
-        private static Dictionary<int, DefinicionPermiso> Construir()
+        // Un catalogo por motor: con Postgres rigen los permisos nuevos (2026-12-22, ver docs/DECISIONS.md "Permisos: Cuentas
+        // corrientes, Ventas y puntos de expendio"); con SQL Server queda el de siempre.
+        private static readonly Dictionary<int, DefinicionPermiso> PorIdFormSqlServer = Construir(false);
+        private static readonly Dictionary<int, DefinicionPermiso> PorIdFormPostgres = Construir(true);
+        private static Dictionary<int, DefinicionPermiso> PorIdForm => DeMotor(WebCore.Infrastructure.NegocioFactory.UsarPostgres);
+        private static Dictionary<int, DefinicionPermiso> DeMotor(bool postgres) => postgres ? PorIdFormPostgres : PorIdFormSqlServer;
+
+        // Definicion segun el motor, sin depender de la configuracion (la usan los tests).
+        public static DefinicionPermiso DeMotor(int idForm, bool postgres) => DeMotor(postgres)[idForm];
+        public static IReadOnlyCollection<DefinicionPermiso> TodasDeMotor(bool postgres) => DeMotor(postgres).Values;
+
+        // Cambios del catalogo que rigen solo con Postgres. Modifica la lista antes de numerar el orden.
+        private static void AplicarReglasPostgres(List<DefinicionPermiso> lista)
+        {
+            DefinicionPermiso De(int idForm) => lista.Single(d => d.IdForm == idForm);
+
+            foreach (var definicion in lista.Where(d => d.Modulo == ModuloVentas))
+                definicion.Modulo = definicion.IdForm == IdFormPermiso.Ventas ? ModuloVentasMenu : ModuloPos;
+
+            var ventas = De(IdFormPermiso.Ventas);
+            ventas.Titulo = "Ventas";
+            ventas.Ayuda = "Menú Ventas.";
+            ventas.TextoVer = "Ver el historial de ventas desde el menú Ventas.";
+            ventas.TextoModificar = "Además, modificar cualquier venta desde ahí, usar los puntos de expendio de todos los sectores y administrar los sectores.";
+            ventas.Aviso = "No habilita nada en el POS: eso se da con los permisos de la sección POS.";
+            ventas.RiesgoAlModificar = "";
+
+            var ctaCtePos = De(IdFormPermiso.PosCtaCtePersona);
+            ctaCtePos.TextoVer = "Ver la cuenta corriente de un cliente desde el POS (F2). Solo muestra los movimientos de los días que pongas en «Ve hasta … atrás».";
+            ctaCtePos.TextoModificar = "Además, ingresar pagos y cobros desde el POS, y modificar los que cargó esa persona. Solo con fecha desde la apertura de su caja actual.";
+            ctaCtePos.Aviso = "Aunque pongas más días en «Modifica hasta», desde el POS nunca puede ingresar ni modificar pagos anteriores a la apertura de su caja. "
+                + "Para una fecha anterior tiene que entrar por el menú Finanzas → Cuentas corrientes, con el permiso Cuentas corrientes.";
+
+            // En la seccion POS porque se usa como un punto de venta, pero no da acceso al POS de Ventas.
+            lista.Insert(lista.FindLastIndex(d => d.Modulo == ModuloPos) + 1, new DefinicionPermiso
+            {
+                IdForm = IdFormPermiso.PuntosExpendio, Modulo = ModuloPos, Titulo = "Puntos de expendio",
+                Tipo = TipoPermiso.SoloVer, UsaSectores = true,
+                TextoVer = "Registrar puntos de expendio y ver los expendios generados, solo de los sectores marcados.",
+                Aviso = "No da acceso al POS, al historial de ventas ni a modificar ventas. Quien tiene Ventas en «Ver y modificar» ya usa todos los sectores."
+            });
+
+            var cuentas = De(IdFormPermiso.CuentasCorrientes);
+            cuentas.Tipo = TipoPermiso.VerYModificar;
+            cuentas.UsaDiasEditar = true;
+            cuentas.UsaAlcance = true;
+            cuentas.TextoVer = "Entrar por el menú Finanzas a Cuentas corrientes, Pagos y Cheques, de cualquier persona. Solo muestra los días que pongas en «Ve hasta … atrás».";
+            cuentas.TextoModificar = "Además, cargar, modificar y eliminar pagos, cobros y cheques desde el menú.";
+            cuentas.Aviso = "No habilita nada en el POS. Las cuentas reservadas se ven completas solo con «Ver cuentas corrientes reservadas».";
+
+            // Ya no se ofrecen: el asistente los oculta y la vista avanzada los marca. Las filas guardadas no se tocan.
+            foreach (int idForm in new[] { IdFormPermiso.Pagos, IdFormPermiso.Cheques })
+            {
+                var reemplazado = De(idForm);
+                reemplazado.SinEfectoHoy = MotivoReemplazadoPorCuentasCorrientes;
+                reemplazado.PosConModificar = false;
+            }
+        }
+
+        private static Dictionary<int, DefinicionPermiso> Construir(bool postgres)
         {
             var lista = new List<DefinicionPermiso>
             {
@@ -338,6 +404,8 @@ namespace WebCore.Helpers
             })
                 lista.Add(new DefinicionPermiso { IdForm = idForm, Modulo = ModuloOtros, Tipo = TipoPermiso.VerYModificar, SinEfectoHoy = MotivoSinControl });
 
+            if (postgres) AplicarReglasPostgres(lista);
+
             for (int i = 0; i < lista.Count; i++) lista[i].Orden = i;
             return lista.ToDictionary(d => d.IdForm);
         }
@@ -386,7 +454,7 @@ namespace WebCore.Helpers
         {
             Permisos.Venta.Bonificar, Permisos.Venta.VerVentas, Permisos.Venta.VerBonificar,
             Permisos.Venta.VerVentasVendedor, Permisos.Venta.VerGetAllLineaVenta, Permisos.Venta.NuevaVenta,
-            Permisos.Venta.UltimaVenta, Permisos.Venta.GetAllLineaVenta,
+            Permisos.Venta.UltimaVenta, Permisos.Venta.GetAllLineaVenta, Permisos.Venta.PuntosExpendio,
             Permisos.Finanza.VerCheques, Permisos.Finanza.VerPagos, Permisos.Finanza.AddOrEditPago,
             Permisos.Finanza.VerCtasCtes, Permisos.Finanza.VerCtaCtePersona, Permisos.Finanza.VerCtaCteReservada,
             Permisos.Elaborado.VerFormulas, Permisos.Elaborado.IngresoFormula,

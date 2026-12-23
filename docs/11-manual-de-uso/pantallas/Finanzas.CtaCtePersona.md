@@ -4,9 +4,9 @@ titulo: Cuenta corriente de una persona
 rol: usuario
 modulo: Finanzas
 orden: 2
-permiso: Finanza.VerCtasCtes o Finanza.VerCtaCtePersona (desde el POS, Finanza.VerCtaCtePersona del operador)
+permiso: desde el menú, Finanza.VerCtasCtes (Cuentas corrientes); desde el POS, Finanza.VerCtaCtePersona del operador
 alias: Finanzas.AutorizarModuloCtaCte
-revisada: 2026-12-21
+revisada: 2026-12-22
 ---
 
 ## Para qué sirve
@@ -14,10 +14,10 @@ Ver los **movimientos** de la cuenta corriente de una persona (ventas, pagos y c
 
 ## Cuenta de producción: identificarse para entrar
 Si la sesión es la **cuenta compartida de producción**, al abrir una cuenta corriente (por ejemplo desde el icono en [Personas](Personas.Index.md)) aparece **Autorizate para ver la cuenta corriente**: elegí tu usuario y escribí tu contraseña.
-- El usuario tiene que tener el permiso **Cuentas corrientes** (o **POS - Ctas.Ctes Persona**). Si no lo tiene aparece «Ese usuario no tiene permiso para ver cuentas corrientes» y no se entra. Con la contraseña mal se cuentan intentos y, pasados varios, se bloquea un rato.
+- El usuario tiene que tener el permiso **Cuentas corrientes** (desde el 2026-12-22 el del POS ya no alcanza fuera del POS). Si no lo tiene aparece «Ese usuario no tiene permiso para ver cuentas corrientes» y no se entra. Con la contraseña mal se cuentan intentos y, pasados varios, se bloquea un rato.
 - Los permisos y los días que podés ver se toman de **tu usuario**, no de la cuenta compartida.
 - La autorización **vale mientras estés en Finanzas**. Al ir a cualquier otra pantalla (Personas, Ventas…) caduca y hay que identificarse de nuevo.
-- **Cuentas reservadas:** si el usuario con el que te identificaste tiene el permiso **Ver cuentas corrientes reservadas** (o es administrador), ves la cuenta reservada **completa**: el saldo, todos los movimientos y sus ítems, sin el aviso amarillo. Si solo tiene *Cuentas corrientes* o *POS - Ctas.Ctes Persona*, la ves recortada, como cualquier usuario restringido: solo lo que cargó desde la apertura de su caja y sin saldo (sus propias **ventas** sí las ve y opera siempre desde Ventas, de cualquier caja). Este permiso rige **únicamente dentro de Finanzas**: al abrir una venta o una compra de una cuenta reservada desde acá se vuelve a evaluar sin ese permiso y, salvo que sea una venta propia del empleado autorizado, se deniega.
+- **Cuentas reservadas:** si el usuario con el que te identificaste tiene el permiso **Ver cuentas corrientes reservadas** (o es administrador), ves la cuenta reservada **completa**: el saldo, todos los movimientos y sus ítems, sin el aviso amarillo. Si solo tiene *Cuentas corrientes*, la ves recortada, como cualquier usuario restringido: solo lo que cargó desde la apertura de su caja y sin saldo (sus propias **ventas** sí las ve y opera siempre desde Ventas, de cualquier caja). Este permiso rige **únicamente dentro de Finanzas**: al abrir una venta o una compra de una cuenta reservada desde acá se vuelve a evaluar sin ese permiso y, salvo que sea una venta propia del empleado autorizado, se deniega.
 - **Cancelar** vuelve a la pantalla de donde venías. Abierta desde el POS (F2) no pide esto: el POS ya tiene su propio operador, y el permiso que cuenta es **POS - Ctas.Ctes Persona** de ese operador (sin él, «No tenés permiso para ver cuentas corrientes (POS - Ctas.Ctes Persona).»; los días atrás que ves son sus **Días ver**). Si falta el permiso, el POS ofrece **Autorizar con otro usuario** (vale hasta cerrar la cuenta corriente). Ver [POS](Ventas.POS.md).
 
 ## Filtros y acciones
@@ -61,6 +61,7 @@ PENDIENTE: documentar el uso desde el POS (no verificado contra el código en es
 - **Titular** (filtro): deja solo los movimientos de ese titular; el **saldo anterior y el saldo acumulado** se calculan solo con lo filtrado. Cada compra y cada pago muestran su titular en la línea gris. Pensado para proveedores: una venta cuenta como del titular principal.
 - **Desde el inicio:** pone la fecha de la primera compra de la persona (el control fiscal usa el mismo período que *Desde*; si la factura llega en otro mes que el pago, conviene mirar más).
 - **Deuda por titular** (personas con compras): saldo anterior, comprado, pagado y saldo de cada titular, con el **total**. Los saldos por titular pueden no cerrar en cero si se pagó con un titular lo comprado con otro; **el total es la deuda real** y coincide con el saldo de arriba.
-- **Control fiscal:** solo lo ven el **administrador** y quien tiene **Puede editar** en *Pagos* del menú (el permiso «POS - Ctas.Ctes Persona» no alcanza). Por titular: *Facturado neto* (facturas + notas de débito − notas de crédito), *Pagado bancarizado* (transferencia, débito, crédito, QR y cheques), *Facturado − bancarizado* (**en rojo con ⚠** si lo pagado bancarizado supera lo facturado; solo avisa, no bloquea nada), *Pagado en efectivo* (efectivo y «Otro») y *Sin factura* (comprado − facturado).
+- **Control fiscal:** solo lo ven el **administrador** y quien tiene *Cuentas corrientes → Ver y modificar* (el permiso «POS - Ctas.Ctes Persona» no alcanza). Por titular: *Facturado neto* (facturas + notas de débito − notas de crédito), *Pagado bancarizado* (transferencia, débito, crédito, QR y cheques), *Facturado − bancarizado* (**en rojo con ⚠** si lo pagado bancarizado supera lo facturado; solo avisa, no bloquea nada), *Pagado en efectivo* (efectivo y «Otro») y *Sin factura* (comprado − facturado).
+- **Agregar Pago/Cobro** (fuera del POS) aparece solo con *Cuentas corrientes → Ver y modificar*.
 - **PDF y Excel (CSV):** respetan el filtro de titular, agregan el titular y el resumen, y el control fiscal solo si tenés el permiso. El que se **envía por mail** nunca lleva el control fiscal.
 - PENDIENTE: no se probó en el celular; en el modal del POS esta pantalla queda como siempre (sin titulares).

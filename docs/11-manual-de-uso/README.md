@@ -65,7 +65,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Nuevo Elaborado (carga manual) | Elaborados | `pantallas/Elaborados.Carga.md` | 2026-12-22 |
 | pantallas | Preguntas frecuentes de Lectores Point | Facturación | `pantallas/MercadoPagoAyuda.Preguntas.md` | 2026-12-18 |
 | pantallas | Cheques | Finanzas | `pantallas/Finanzas.Cheques.md` | 2026-12-22 |
-| pantallas | Cuenta corriente de una persona | Finanzas | `pantallas/Finanzas.CtaCtePersona.md` | 2026-12-21 |
+| pantallas | Cuenta corriente de una persona | Finanzas | `pantallas/Finanzas.CtaCtePersona.md` | 2026-12-22 |
 | pantallas | Cuentas corrientes | Finanzas | `pantallas/Finanzas.CtasCtes.md` | 2026-12-22 |
 | pantallas | Pago / Cobro | Finanzas | `pantallas/Finanzas.AddOrEditPago.md` | 2026-12-22 |
 | pantallas | Pagos y cobros | Finanzas | `pantallas/Finanzas.Pagos.md` | 2026-12-22 |
@@ -85,7 +85,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Cargar o modificar un movimiento de stock | Stock | `pantallas/Stock.Editar.md` | 2026-12-22 |
 | pantallas | Líneas de stock | Stock | `pantallas/Stock.Lineas.md` | 2026-12-22 |
 | pantallas | Stock | Stock | `pantallas/Stock.Index.md` | 2026-12-22 |
-| pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-12 |
+| pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-22 |
 | pantallas | Facturas | Ventas | `pantallas/Ventas.Facturas.md` | 2026-12-21 |
 | pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-22 |
 | pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-22 |
@@ -119,9 +119,9 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Pedidos | Stock | `pantallas/Pedidos.Index.md` | 2026-12-07 |
 | pantallas | Qué pedir | Stock | `pantallas/Reposicion.Index.md` | 2026-10-13 |
 | pantallas | Sugerir puntos de stock | Stock | `pantallas/Reposicion.Puntos.md` | 2026-10-13 |
-| pantallas | Asistente de usuarios y permisos | Usuarios | `pantallas/Usuarios.Asistente.md` | 2026-12-12 |
+| pantallas | Asistente de usuarios y permisos | Usuarios | `pantallas/Usuarios.Asistente.md` | 2026-12-22 |
 | pantallas | Nuevo / Modificar usuario | Usuarios | `pantallas/Usuarios.Editar.md` | 2026-11-10 |
-| pantallas | Permisos del usuario | Usuarios | `pantallas/Usuarios.Permisos.md` | 2026-11-10 |
+| pantallas | Permisos del usuario | Usuarios | `pantallas/Usuarios.Permisos.md` | 2026-12-22 |
 | pantallas | Usuarios | Usuarios | `pantallas/Usuarios.Index.md` | 2026-11-10 |
 | pantallas | Actividades | Ventas | `pantallas/Actividades.Index.md` | 2026-12-12 |
 | referencia | Mapa de configuraciones de la empresa | Referencia | `referencia/configuraciones.md` | 2026-12-15 |

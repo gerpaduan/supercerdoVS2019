@@ -4,7 +4,7 @@ titulo: Expendios generados
 rol: usuario
 modulo: Punto de Expendio
 orden: 2
-permiso: Venta.NuevaVenta (el mismo que "Nueva venta"); sin él la pantalla y los archivos PDF/Excel redirigen al inicio con un aviso
+permiso: Venta.PuntosExpendio (solo los sectores elegidos) o Venta.NuevaVenta (todos los sectores); sin ninguno la pantalla y los archivos PDF/Excel redirigen al inicio con un aviso
 revisada: 2026-12-22
 ---
 ## Para qué sirve
@@ -13,6 +13,7 @@ Consultar **todos los expendios** de la empresa de un período (remitos, presupu
 ## Cuenta de producción
 - Si la sesión es la **cuenta compartida de producción**, al entrar se pide tu **usuario y contraseña** (desde el 2026-12-22; antes aparecía «Acceso denegado»).
 - Los permisos y los días que podés ver son los de **tu usuario**, no los de la cuenta compartida. Si tu usuario no tiene permiso, aparece «Acceso denegado» con el botón **Ingresar con otro usuario**.
+- **Cada persona ve solo sus sectores:** el listado, el filtro de sector, el PDF y el Excel muestran únicamente los marcados en su permiso *Puntos de expendio* (se eligen en la [ficha del usuario](ayuda:pantalla/Usuarios.Asistente)).
 - La identificación **vale mientras estés en Puntos de expendio**; al ir a otra parte del sistema caduca.
 
 ## Filtros
@@ -52,4 +53,4 @@ El botón **Ver solo líneas** cambia de una tarjeta por expendio a **una tabla 
 - Lo que hay arriba del primer expendio pasa de unos 270 a unos 165 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular y la tablet no cambia nada.
 
 ## Notas
-- PENDIENTE: `ExpendiosGeneradosData` (el listado que usa la pantalla) no valida el permiso `Venta.NuevaVenta`; la pantalla sí. Desde el 2026-12-22 solo exige, en la cuenta de producción, que haya alguien identificado.
+- El listado (`ExpendiosGeneradosData`) valida el permiso y los sectores igual que la pantalla (desde el 2026-12-22).

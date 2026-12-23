@@ -18,8 +18,9 @@ namespace WebCore.Models
         // Ultimo precio por producto de las compras reales del cliente (solapa Compras).
         public List<HistorialPrecioProductoVm> Compras { get; set; } = new List<HistorialPrecioProductoVm>();
 
-        // false = el usuario no tiene permiso de ver las compras del cliente (solo en modo
-        // expendio, ver VentasController.HistorialPreciosCliente): la solapa Compras no se ofrece.
+        // false = el usuario no tiene permiso de ver las compras del cliente (ver VentasController.HistorialPreciosCliente):
+        // en modo expendio la solapa Compras no se ofrece; en modo venta (cliente de cuenta corriente reservada) la solapa
+        // muestra el motivo (ViewBag.HistorialPreciosError).
         public bool MostrarCompras { get; set; } = true;
 
         // Presupuestos ya evaluados (Negocio.PresupuestosCliente.Evaluar), del mas reciente al mas viejo.

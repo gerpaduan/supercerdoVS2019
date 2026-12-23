@@ -6,7 +6,7 @@ modulo: Usuarios
 orden: 2
 alias: Usuarios.GuardarAsistente
 permiso: Usuario.NuevoUsuario (editar)
-revisada: 2026-12-12
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Crear un usuario y **modificar** uno existente (datos, ingreso y seguridad, y permisos) en una sola pantalla, con los permisos agrupados por módulo y explicados en llano. Se llega desde [Usuarios](ayuda:pantalla/Usuarios.Index): tocando la fila de un usuario (o **Modificar** / **Permisos** en el menú ⋯ de la fila) para uno existente, o **Nuevo usuario** para un alta. La grilla completa anterior sigue disponible como **Vista avanzada de permisos** ([Permisos del usuario](ayuda:pantalla/Usuarios.Permisos)). La dirección vieja *Usuarios/Editar* redirige acá.
@@ -36,7 +36,7 @@ Un administrador no usa los permisos: el editor se ve apagado con un aviso y lo 
 ## El editor de permisos
 Tres columnas: a la izquierda los **módulos** con un contador de permisos con acceso (por ejemplo *4/5*); en el centro los **permisos del módulo elegido**; a la derecha un **resumen en vivo** de lo que va a poder hacer (si entra al POS, qué tiene en cada módulo y una sección **Atención** con efectos colaterales, por ejemplo *puede vender sin caja abierta y cambiar la fecha de las ventas*). En pantallas angostas las columnas se apilan.
 
-Los módulos son: **Ventas y POS, Caja, Compras, Stock y producción, Productos, Reportes, Finanzas, Personal y Configuración** (más *Otros* si el sistema suma un permiso nuevo). El **buscador** de arriba (*Buscar permiso…*) muestra los permisos de todos los módulos que coinciden con lo escrito. Cada permiso tiene un selector, junto a su nombre:
+Los módulos son: **Ventas, POS, Caja, Compras, Stock y producción, Productos, Reportes, Finanzas, Personal y Configuración** (más *Otros* si el sistema suma un permiso nuevo). El **buscador** de arriba (*Buscar permiso…*) muestra los permisos de todos los módulos que coinciden con lo escrito. Cada permiso tiene un selector, junto a su nombre:
 - **Sin acceso / Ver / Ver y modificar** en los permisos que tienen las dos cosas (debajo se lee qué habilita cada nivel).
 - **Sin acceso / Sí** en los que tienen un solo nivel.
 
@@ -45,7 +45,7 @@ Solo aparecen los controles que **cambian algo** en ese permiso:
 - **Modifica hasta … atrás:** hasta qué antigüedad puede modificar. Aparece solo donde el sistema compara con la fecha del registro (Compras, Movimientos, Stock, Elaborados, Pagos y cobros, POS - Cuentas corrientes de clientes y POS - Mis últimas ventas).
 - **Qué registros** (*Solo los suyos* / *Todos*): aparece donde el sistema compara con quien creó el registro (Compras, Movimientos, Stock, Elaborados, Fórmulas, Cheques, Pagos y cobros).
 
-En los demás permisos (por ejemplo Cheques, Cerrar caja o Bonificar) los días **no restringen nada** —el sistema mira siempre «hoy»—, por eso no se piden. Si el usuario ya tenía días guardados en un permiso así, se conservan.
+En los demás permisos (por ejemplo Ventas, Cerrar caja o Bonificar) los días **no restringen nada** —el sistema mira siempre «hoy»—, por eso no se piden. Si el usuario ya tenía días guardados en un permiso así, se conservan.
 
 **Todo el historial** se guarda como 3650 días (10 años).
 
@@ -59,7 +59,7 @@ En los demás permisos (por ejemplo Cheques, Cerrar caja o Bonificar) los días 
 Perfil, copiar y quitar todos **no piden confirmación**: avisan cuántos permisos cambiaron y ofrecen **Deshacer** unos segundos (también se pueden ajustar permiso por permiso después).
 
 ### «Entra al POS»
-El indicador de arriba se pone en **Sí** con cualquiera de estos: *POS - Cuentas corrientes de clientes*, *POS - Bonificar precios*, *POS - Mis últimas ventas*, *POS - Últimas 5 ventas de un cliente*, o *Pagos y cobros → Ver y modificar* (comparte el permiso de cargar cobros). *Ventas (historial)* **no** da acceso al POS.
+El indicador de arriba se pone en **Sí** con cualquiera de estos: *POS - Cuentas corrientes de clientes*, *POS - Bonificar precios*, *POS - Mis últimas ventas*, *POS - Últimas 5 ventas de un cliente*. *Ventas*, *Cuentas corrientes* y *Puntos de expendio* **no** dan acceso al POS.
 
 ### Valor especial guardado
 Si un usuario tiene una combinación que el asistente no sabe representar (por ejemplo, poder modificar un permiso sin poder verlo), el permiso muestra **«Valor especial guardado»**: se **conserva tal cual** al guardar. Para cambiarlo, tocá **Reemplazar** y elegí un nivel, o usá la [vista avanzada](ayuda:pantalla/Usuarios.Permisos).
@@ -70,7 +70,13 @@ Si un usuario tiene una combinación que el asistente no sabe representar (por e
 - **No se muestran** los permisos de pantallas que solo existen en el sistema clásico: *Costo por tipo de cobro*, *Exportar lista de precios* e *Imprimir lista de precios en ticket*. La vista avanzada los muestra marcados *sin efecto hoy*.
 - **Productos y Tipos de producto** ofrecen *Ver* y *Ver y modificar*: modificar es crear, modificar y eliminar (en Productos, también cambiar precios, administrar marcas, cargar puntos de stock y dar de alta un producto rápido desde el POS).
 - **Etiquetas de productos** (módulo Productos) deja generar el PDF de etiquetas. Cada **reporte** tiene su permiso en el módulo **Reportes** (stock actual, cierre de stock, stock retroactivo, proyección de ventas vs stock, ventas por producto y balance económico): *Días ver* limita hasta cuántos días atrás puede poner la fecha «desde». El permiso **Stock** ya **no** habilita los reportes.
-- **Cuentas corrientes** (entrar al listado y a la cuenta de cualquier persona, con sus días) y **Ver cuentas corrientes reservadas** (ver completas las cuentas reservadas y poder marcar a una persona como reservada) son permisos distintos. Sin el segundo, una cuenta reservada se ve con el saldo oculto y solo lo que cargó el propio usuario desde que abrió su caja (sus propias ventas, de cualquier caja). Ver [Cuentas corrientes](ayuda:pantalla/Finanzas.CtasCtes).
+- **Ventas** (menú Ventas) y los permisos de la sección **POS** están separados desde el 2026-12-22: ninguno habilita nada del otro lado.
+  - **Ventas → Ver:** el historial desde el menú. **Ver y modificar:** además modificar **cualquier** venta desde ahí (también de cajas ya cerradas, con la confirmación de siempre), usar los puntos de expendio de todos los sectores y administrar los sectores.
+  - **POS - Cuentas corrientes de clientes:** *Ve hasta* limita los movimientos que se ven con F2 (30 días por defecto). Aunque *Modifica hasta* tenga más días, desde el POS nunca se ingresa ni se modifica un pago anterior a la apertura de la caja, y uno ya guardado tiene que ser de hoy.
+- **Puntos de expendio** (sección POS): registrar expendios y ver los [Expendios generados](ayuda:pantalla/PuntosExpendio.ExpendiosGenerados) **solo de los sectores marcados**. Al activarlo aparecen **todos marcados**; así, los sectores que se creen después quedan incluidos. Si desmarcás alguno, los nuevos hay que marcarlos a mano. Sin ningún sector marcado no puede usarlos.
+- **Cuentas corrientes** (módulo Finanzas) es el **único** permiso del menú para cuentas corrientes, **pagos, cobros y cheques**. **Ver:** muestra hasta los días de *Ve hasta*. **Ver y modificar:** además carga, modifica y elimina con fecha hasta los días de *Modifica hasta* (se propone *Solo hoy*), y *Qué registros* limita a lo suyo o a todos. Los permisos *Pagos y cobros* y *Cheques* ya no habilitan nada y no se muestran.
+- **Ver cuentas corrientes reservadas** es un permiso aparte: ver completas las cuentas reservadas y poder marcar a una persona como reservada. Sin él, una cuenta reservada se ve con el saldo oculto y solo lo que cargó el propio usuario desde que abrió su caja (sus propias ventas, de cualquier caja). Ver [Cuenta corriente de una persona](ayuda:pantalla/Finanzas.CtaCtePersona).
+- **Copiar de otro usuario** copia también los sectores de los puntos de expendio.
 - **Un administrador no necesita permisos.**
 - Si los datos del usuario se guardan pero los permisos fallan (son dos guardados seguidos), la pantalla vuelve a abrirse con el usuario ya creado y el motivo del error: reintentá desde la pestaña Permisos.
 - Esta pantalla la ven los administradores y quienes tienen permiso de **edición** de usuarios; los demás vuelven al listado con un aviso.

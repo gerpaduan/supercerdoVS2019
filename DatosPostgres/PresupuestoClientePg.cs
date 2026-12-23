@@ -26,14 +26,21 @@ namespace DatosPostgres
 
         // LEFT JOIN a lineas y producto: un presupuesto sin lineas (o con un producto ya borrado)
         // igual aparece, con idcorte NULL en esa fila. RLS filtra por empresa (DbPg abre la
-        // conexion con el tenant).
+        // conexion con el tenant). Un presupuesto escrito a mano (sin elegir al cliente, idpersona NULL) tambien es suyo si
+        // lo escrito es igual a su identificacion: misma comparacion que ExpendioClientePg (2026-12-22).
         public DataTable obtenerPresupuestosPorCliente(int idPersona)
         {
             const string sql = @"
                 WITH presupuestos AS (
                     SELECT e.idexpendio, e.fechaexpendio, e.fechacaducidad, e.importe
                     FROM expendios e
-                    WHERE e.idpersona = @idPersona
+                    WHERE (e.idpersona = @idPersona
+                           OR (e.idpersona IS NULL
+                               AND EXISTS (SELECT 1 FROM personas pe
+                                           WHERE pe.idpersona = @idPersona
+                                             AND btrim(coalesce(pe.identificacion, '')) <> ''
+                                             AND upper(unaccent(btrim(pe.identificacion)))
+                                               = upper(unaccent(btrim(coalesce(e.identificacionexpendio, '')))))))
                       AND upper(btrim(e.sector)) = @sector
                     ORDER BY e.fechaexpendio DESC, e.idexpendio DESC
                     LIMIT @tope

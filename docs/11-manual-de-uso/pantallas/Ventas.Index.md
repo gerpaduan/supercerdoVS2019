@@ -36,6 +36,7 @@ Ver las **ventas de un período**, agrupadas por día, con la cantidad y el tota
 - Si la fecha está a un mes o más del día en que se cargó, aparece la marca **Revisar fecha**.
 - **Desde** y **Hasta** no se usan (se ven apagados) y no hay **Total**. Los demás filtros buscan dentro de esas últimas.
 - Si tu permiso para ver ventas está limitado por días, acá ves igual las que **cargaste vos**.
+- Con **Ventas → Ver y modificar** también se pueden modificar las ventas desde acá (ver [Detalle de venta](ayuda:pantalla/Ventas.DetalleVenta)).
 - Las ventas se agrupan por el día en que se cargaron (*Cargadas el 22/12/2026*) y cada una muestra su fecha completa.
 
 ## Aviso de búsqueda pesada

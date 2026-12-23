@@ -489,8 +489,8 @@
             $.get(window.api.persona.obtener, { id: idPersona })
                 .done(function (resp) {
                     if (token !== tokenAccesoHistorial) return;
-                    // historialPreciosOculto: cliente de cuenta corriente reservada y usuario sin permiso
-                    // (el servidor lo vuelve a aplicar en Ventas/HistorialPreciosCliente).
+                    // historialPreciosOculto: con Postgres es siempre false; las compras de un cliente de cuenta
+                    // corriente reservada las oculta el servidor (Ventas/HistorialPreciosCliente).
                     if (resp && resp.ok && !resp.historialPreciosOculto) $btnHistorial.removeClass('d-none');
                 });
         }

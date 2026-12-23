@@ -9,15 +9,20 @@
     string filtroEstado = ViewBag.FiltroEstado ?? "";
     string filtroNroCheque = ViewBag.FiltroNroCheque ?? "";
     string filtroDesde = ViewBag.FiltroDesde ?? "";
+    // Sin permiso para modificar no se ofrecen "Nuevo cheque" ni "Modificar" (el servidor lo vuelve a controlar).
+    bool puedeModificarCheques = ViewBag.PuedeModificarCheques == null || (bool)ViewBag.PuedeModificarCheques;
 }
 
 <div class="container-fluid px-2 px-md-3 cheques-page cheques-form-compact">
     <div class="card shadow-sm mb-3 cheques-panel-card">
         <div class="card-body">
             <div class="d-flex align-items-center flex-wrap cheques-acciones-header">
+                @if (puedeModificarCheques)
+                {
                 <button type="button" class="btn btn-success cheques-btn-nuevo" id="btnNuevoCheque">
                     <i class="fas fa-plus mr-1"></i> Nuevo cheque
                 </button>
+                }
             </div>
             <div class="mt-3">
                 @Html.Partial("~/Views/Finanzas/_ChequeBusquedaTabla.cshtml", (object)null, chequeBusquedaViewData)
@@ -230,7 +235,7 @@
                             "  <td class=\"cc-ancho\" data-label=\"Titular\">" + escapeHtml(textoSeguro(c.Titular, "-")) + "</td>",
                             "  <td class=\"text-nowrap cc-acciones\">",
                             '    <button type="button" class="btn btn-sm btn-link text-decoration-none btn-detalles-cheque" data-toggle="collapse" data-target="#' + detalleId + '" aria-expanded="false" aria-controls="' + detalleId + '"><i class="fas fa-chevron-down"></i> Detalles</button>',
-                            '    <button type="button" class="btn btn-primary btn-sm btn-modificar-cheque" data-id="' + escapeHtml(c.Id) + '">Modificar</button>',
+                            @(puedeModificarCheques ? "true" : "false") ? '    <button type="button" class="btn btn-primary btn-sm btn-modificar-cheque" data-id="' + escapeHtml(c.Id) + '">Modificar</button>' : "",
                             "  </td>",
                             "</tr>",
                             '<tr class="tr-detalles-cheque cc-fila-detalle">',

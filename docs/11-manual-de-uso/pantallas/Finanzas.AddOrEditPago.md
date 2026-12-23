@@ -4,7 +4,7 @@ titulo: Pago / Cobro
 rol: usuario
 modulo: Finanzas
 orden: 1
-permiso: Modificar o eliminar uno guardado: el propio de hoy posterior a la apertura de tu caja; el administrador, o "Pagos" con 1 o más días de edición, además los de otros. Cambiar la persona requiere el permiso de edición de pagos
+permiso: fuera del POS, Cuentas corrientes en "Ver y modificar" (días y alcance de ese permiso). En el POS, POS - Ctas.Ctes Persona: el propio de hoy posterior a la apertura de tu caja. El administrador no tiene límites
 revisada: 2026-12-22
 ---
 ## Para qué sirve
@@ -57,10 +57,10 @@ El comprobante dice **Recibo de pago** o **Recibo de cobro** según la operació
 - **Desde el POS** cargar un pago o cobro pide el permiso de edición de **POS - Ctas.Ctes Persona** del operador («No tenés permiso para cargar ni modificar pagos o cobros (POS - Ctas.Ctes Persona).»). El administrador no tiene estos límites. Si falta el permiso de edición, aparece **Autorizar con otro usuario** (al guardar, o en el botón del aviso) y, con la autorización, se sigue hasta guardar el pago o cerrar la ventana. Ver [POS](Ventas.POS.md).
 - **Quién puede modificar o eliminar un pago o cobro ya guardado** (desde 2026-12-12), sea la persona de cuenta reservada o no:
   - **Cajero:** solo los que **cargó él**, con **fecha de hoy** y **posterior a la apertura de su caja actual**. La fecha nueva también tiene que cumplirlo. Con la cuenta de producción vale para el empleado autorizado. No pide otro permiso.
-  - **Encargado:** con **Pagos** → *Puede editar* de **1 día o más**, además los de otros, hasta esa cantidad de días atrás (con *solo registros propios*, solo los suyos). Con 0 días no alcanza.
+  - **Encargado:** con **Cuentas corrientes → Ver y modificar**, hasta los días de *Modifica hasta* (0 = solo hoy); con *Solo los suyos*, únicamente los que cargó él.
   - **Administrador:** cualquiera.
   - Si no puede, el pago se abre en solo lectura, sin **Modificar** ni **Eliminar**, con el aviso «Solo podés modificar o eliminar los pagos y cobros que cargaste vos, con fecha de hoy y posterior a la apertura de tu caja actual.».
-- **Eliminar** pide un motivo, genera el asiento opuesto en la cuenta corriente y queda visible como ELIMINADO. **Cambiar la persona** exige además el permiso de edición de pagos.
+- **Eliminar** pide un motivo, genera el asiento opuesto en la cuenta corriente y queda visible como ELIMINADO. **Cambiar la persona** exige además *Cuentas corrientes → Ver y modificar*.
 - **PENDIENTE:** impresión física en la térmica y envío real de mail no verificados.
 
 Ver también: [mapa de configuraciones](ayuda:referencia/configuraciones)
@@ -79,4 +79,4 @@ Un doble clic en **Guardar**, varios **Enter** / **Alt + Enter** o un reintento 
 Si al guardar la fecha está a **un mes o más** de hoy, para atrás o para adelante, aparece *«Pusiste 22/12/2025 y hoy es 22/12/2026. ¿Es correcto?»*. **Corregir fecha** (también Enter o Esc) vuelve al campo Fecha sin guardar; **Guardar igual** guarda con esa fecha. Al modificar un pago o cobro solo avisa si cambiaste el día.
 
 ## Buscar cheques (desde 2026-12-21)
-La lista y la búsqueda de cheques piden el permiso **Cheques** o el de **cargar pagos**. Desde el POS vale el del operador de esa pestaña, o la autorización de otro usuario para ese pago.
+La lista y la búsqueda de cheques piden el permiso de **cargar pagos**. Desde el POS vale el del operador de esa pestaña, o la autorización de otro usuario para ese pago. Desde el 2026-12-22, fuera del POS alcanza con **Cuentas corrientes**; el permiso *Cheques* ya no se usa.

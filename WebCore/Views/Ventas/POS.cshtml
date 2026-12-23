@@ -2970,6 +2970,7 @@ else
             window.POSModo.instancia = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(posModoInstancia));
             window.POSModo.instanceId = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(posInstanceId));
             window.POSModo.soloFormaPago = @(soloFormaPago ? "true" : "false");
+            window.POSModo.desdeVentas = @(ViewBag.DesdeVentas is true ? "true" : "false");
             window.POSModo.returnUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(returnUrlPOS));
             window.POSMultiInstance?.init?.();
 
@@ -3217,8 +3218,8 @@ else
                             return;
                         }
 
-                        // historialPreciosOculto lo calcula el servidor: cliente con cuenta corriente
-                        // reservada y usuario sin permiso de cuentas corrientes.
+                        // historialPreciosOculto lo calcula el servidor: con Postgres es siempre false (los
+                        // presupuestos se muestran de cualquier cliente; las compras las oculta el servidor).
                         if (resp.historialPreciosOculto) {
                             deshabilitar();
                         } else {

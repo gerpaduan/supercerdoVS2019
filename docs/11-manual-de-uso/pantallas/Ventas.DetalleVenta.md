@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 4
 permiso: a los usuarios de producción les pide elegir el operador de Ventas antes de entrar (no en el modal de Mis ventas); las acciones Modificar venta y Cambiar forma de pago aparecen solo si corresponden (ver abajo). PENDIENTE: no se verificó el permiso de menú de esta pantalla.
-revisada: 2026-12-12
+revisada: 2026-12-22
 ---
 ## Para qué sirve
 Ver **una venta completa**: a quién, cuándo, con qué forma de pago, cada artículo y el total, y desde ahí **facturar o imprimir**, **modificarla** o **cambiarle la forma de pago**. También se ve dentro de otras pantallas: **Mis ventas** (modal del POS y de Cajas Abiertas) y, debajo de la factura, en el [detalle de la factura](ayuda:pantalla/Ventas.Facturas).
@@ -29,6 +29,7 @@ Ver **una venta completa**: a quién, cuándo, con qué forma de pago, cada art�
 - **Cambiar forma de pago**: solo aparece si corresponde. Abre el POS en modo «solo forma de pago».
 - **Eliminar** (solo administradores, desde su propia sesión, y solo en el detalle que se abre desde Ventas, no en Mis ventas): para una venta **cargada por error o de prueba**. Muestra lo que tiene, pide el motivo y tu contraseña. Si tiene factura electrónica o está en cuenta corriente, explica que no se elimina y se anula como siempre. Ver [Eliminar ventas](ayuda:pantalla/Ventas.Index).
 - Con un usuario común, **Modificar venta** y **Cambiar forma de pago** se ofrecen para ventas de **su caja abierta actual** (misma sucursal y dentro del horario de esa caja); Modificar además pide el permiso de última venta. Quien tiene permiso administrativo sobre la venta las ve siempre. PENDIENTE: no se verificó en esta revisión cuál es el permiso administrativo exacto.
+- **Desde el menú Ventas (2026-12-22):** con el permiso **Ventas → Ver y modificar** se modifica **cualquier** venta y su forma de pago, de cualquier vendedor, sucursal y fecha. Si es de una caja ya cerrada pide la confirmación de siempre y queda el aviso en el cierre. Para agregar una bonificación hace falta además *POS - Bonificar precios*. Con la cuenta de producción cuenta la persona identificada en Ventas.
 - Con la cuenta compartida de **producción**, desde Mis ventas del POS, se evalúan con el empleado autorizado en esa pestaña.
 - Las **ventas que hiciste vos** a una persona con **cuenta corriente reservada** se ven y se operan como las de cualquier cliente (desde 2026-12-12): desplegar, **Abrir detalle**, **Factura / Imprimir** (ticket, PDF, email, factura electrónica), **Modificar venta** y **Cambiar forma de pago**, con las mismas reglas de permisos y de caja de arriba. Las ventas de otro vendedor a esa persona siguen ocultas, y el **saldo** de su cuenta no se muestra ni se imprime. Con la cuenta de producción y dos o más empleados autorizados en el mismo navegador, las ventas de cualquiera de ellos se abren.
 

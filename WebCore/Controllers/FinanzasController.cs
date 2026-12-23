@@ -173,7 +173,7 @@ namespace WebCore.Controllers
             if (operador.Admin) return null;
 
             Entidades.Usuario autorizante = null;
-            if (!_oUsuarioN.tienePermiso(operador, Entidades.Permisos.Finanza.AddOrEditPago, DateTime.Now, operador.Id))
+            if (!WebCore.Helpers.PermisosAcciones.PuedeCargarPagosPos(_oUsuarioN, operador))
             {
                 autorizante = WebCore.Helpers.AutorizacionProvisoriaPosHelper.Autorizante(
                     HttpContext.Session, _oUsuarioN, posInstanceId, Negocio.AutorizacionesProvisoriasPos.AccionPago, pagoExistente?.Id ?? 0);
@@ -195,14 +195,67 @@ namespace WebCore.Controllers
 
             // Los dias editar son los de quien tiene el permiso: el operador, o quien lo autorizo.
             var conPermiso = autorizante ?? operador;
-            DateTime? minimaPorDias = WebCore.Helpers.PermisosHelper.ObtenerFechaMinimaPermitida(
-                conPermiso, Entidades.Permisos.Finanza.AddOrEditPago, conPermiso.Id);
+            DateTime? minimaPorDias = PermisoCtaCteUnico
+                ? Negocio.PermisoCuentasCorrientes.PosFechaMinimaModificar(conPermiso, DateTime.Now)
+                : WebCore.Helpers.PermisosHelper.ObtenerFechaMinimaPermitida(
+                    conPermiso, Entidades.Permisos.Finanza.AddOrEditPago, conPermiso.Id);
             DateTime? inicioCaja = caja != null ? caja.FechaHoraInicio : null;
             if (!Negocio.LimiteEdicionCaja.PuedeEditar(pagoExistente.Fecha, inicioCaja, minimaPorDias)
                 || !Negocio.LimiteEdicionCaja.PuedeEditar(fechaNueva, inicioCaja, minimaPorDias))
                 return "Solo podés modificar pagos y cobros desde el inicio de tu caja y dentro de los días que permite tu permiso.";
 
             return null;
+        }
+
+        // ===== Permiso "Cuentas corrientes" del menu (2026-12-22, solo Postgres; regla en Negocio.PermisoCuentasCorrientes) =====
+        // Es el unico que cuenta fuera del POS para cuentas corrientes, pagos y cheques. Con SQL Server cada pantalla sigue con
+        // su permiso anterior.
+        private static bool PermisoCtaCteUnico => WebCore.Infrastructure.NegocioFactory.UsarPostgres;
+
+        // Ver una pantalla del menu Finanzas (Pagos, Cheques). permisoAnterior = el que rige con SQL Server.
+        private bool PuedeVerFinanzas(Entidades.Usuario usuario, string permisoAnterior) =>
+            PermisoCtaCteUnico
+                ? Negocio.PermisoCuentasCorrientes.PuedeVer(usuario)
+                : _oUsuarioN.tienePermiso(usuario, permisoAnterior, DateTime.Today, -1);
+
+        // Fecha mas vieja que la cuenta de una persona deja ver fuera del POS (null = sin limite).
+        private DateTime? FechaMinimaCtaCteMenu(Entidades.Usuario usuario) =>
+            PermisoCtaCteUnico
+                ? Negocio.PermisoCuentasCorrientes.FechaMinimaVer(usuario, DateTime.Now)
+                : WebCore.Helpers.PermisosHelper.ObtenerFechaMinimaPermitidaEntre(usuario,
+                    Entidades.Permisos.Finanza.VerCtaCtePersona, Entidades.Permisos.Finanza.VerCtasCtes);
+
+        // Abrir un pago ya guardado: desde el menu, dentro de los dias que se pueden ver; dentro del POS (el modal lo pide por
+        // AJAX, con o sin desdePos), con el permiso del POS o la autorizacion vigente. Lo propio se ve siempre. null = puede.
+        private string MotivoNoPuedeVerPago(Entidades.Pago pago, bool dentroDelPos, string posInstanceId)
+        {
+            if (!PermisoCtaCteUnico) return null;
+
+            var actor = ActorPago(posInstanceId);
+            if (actor != null && actor.Id == pago.IdCreadoPor) return null;
+            if (Negocio.PermisoCuentasCorrientes.PuedeVer(actor))
+            {
+                DateTime? minimaMenu = Negocio.PermisoCuentasCorrientes.FechaMinimaVer(actor, DateTime.Now);
+                if (!minimaMenu.HasValue || pago.Fecha >= minimaMenu.Value) return null;
+            }
+
+            if (dentroDelPos && ValidarCtaCteDesdePos(posInstanceId, out var operadorPos) == null)
+            {
+                DateTime? minimaPos = WebCore.Helpers.PermisosHelper.ObtenerFechaMinimaPermitida(operadorPos, Entidades.Permisos.Finanza.VerCtaCtePersona);
+                if (!minimaPos.HasValue || pago.Fecha >= minimaPos.Value) return null;
+            }
+
+            return "No tenés permiso para ver este pago o cobro.";
+        }
+
+        // Rechazo de una pantalla de Finanzas: dentro del POS o por AJAX, un 403 con el motivo; como pagina, Acceso denegado.
+        private IActionResult DenegarPago(string motivo, bool renderParcial)
+        {
+            if (renderParcial) return StatusCode(403, motivo);
+            ViewBag.UrlOtroUsuario = UrlOtroOperadorFinanzas();
+            ViewBag.Seccion = "Pagos";
+            ViewBag.MensajePermiso = motivo;
+            return View("~/Views/Shared/AccesoDenegado.cshtml");
         }
 
         // Cuenta corriente reservada (docs/DECISIONS.md, 2026-10-01). Para un usuario restringido y una
@@ -336,7 +389,7 @@ namespace WebCore.Controllers
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorFinanzas() == null)
                 return PedirOperadorFinanzas(renderParcial);
 
-            if (!_oUsuarioN.tienePermiso(UsuarioConsultaCtaCte(), Entidades.Permisos.Finanza.VerCheques, DateTime.Today, -1))
+            if (!PuedeVerFinanzas(UsuarioConsultaCtaCte(), Entidades.Permisos.Finanza.VerCheques))
             {
                 ViewBag.UrlOtroUsuario = UrlOtroOperadorFinanzas();
                 ViewBag.Seccion = "Cheques";
@@ -350,6 +403,15 @@ namespace WebCore.Controllers
                 if (fechaDesde == DateTime.MinValue)
                     fechaDesde = DateTime.Today.AddMonths(-1);
             }
+
+            // Solo el periodo que deja ver "Cuentas corrientes" (por fecha de pago del cheque, igual que el filtro).
+            if (PermisoCtaCteUnico)
+            {
+                DateTime? minimaCheques = Negocio.PermisoCuentasCorrientes.FechaMinimaVer(UsuarioConsultaCtaCte(), DateTime.Now);
+                if (minimaCheques.HasValue && fechaDesde < minimaCheques.Value) fechaDesde = minimaCheques.Value;
+                ViewBag.FechaMinimaCheques = minimaCheques?.ToString("yyyy-MM-dd");
+            }
+            ViewBag.PuedeModificarCheques = !PermisoCtaCteUnico || Negocio.PermisoCuentasCorrientes.PuedeModificar(UsuarioConsultaCtaCte());
 
             ViewBag.DesdePOS = false;
             ViewBag.RenderSinLayout = renderParcial;
@@ -384,6 +446,18 @@ namespace WebCore.Controllers
             DateTime fechaDesde = DateTime.Today.AddMonths(-1);
             if (!string.IsNullOrEmpty(desde))
                 DateTime.TryParse(desde, out fechaDesde);
+
+            // Pantalla Cheques del menu: nunca mas atras que los dias del permiso. El selector de cheques de un pago manda
+            // siempre pagoId y no se acota: ahi hay que poder elegir cualquier cheque pendiente.
+            if (PermisoCtaCteUnico && !Request.Query.ContainsKey("pagoId"))
+            {
+                var usuarioCheques = UsuarioConsultaCtaCte();
+                if (!Negocio.PermisoCuentasCorrientes.PuedeVer(usuarioCheques))
+                    return StatusCode(403, new { ok = false, mensaje = WebCore.Helpers.PermisosAcciones.MensajeCheques });
+
+                DateTime? minima = Negocio.PermisoCuentasCorrientes.FechaMinimaVer(usuarioCheques, DateTime.Now);
+                if (minima.HasValue && fechaDesde < minima.Value) fechaDesde = minima.Value;
+            }
 
             DateTime fechaHasta = DateTime.Today.AddYears(1);
             string descripcion = nroCheque ?? "";
@@ -479,6 +553,26 @@ namespace WebCore.Controllers
             }
         }
 
+        // Cargar o modificar un cheque (Postgres): "Cuentas corrientes: Ver y modificar" con la fecha de pago del cheque (la que
+        // tenia y la nueva) dentro de sus dias. Ademas, quien carga pagos desde el POS puede dar de alta el cheque con el que le
+        // pagan, y corregir el que cargo el mismo hoy. null = puede.
+        private static string MotivoNoPuedeGuardarCheque(Entidades.Usuario quien, Cheque cheque, Cheque chequeActual, int idCreador)
+        {
+            DateTime ahora = DateTime.Now;
+            bool existe = cheque.Id > 0;
+            if (existe && chequeActual == null) return "No se encontró el cheque a modificar.";
+
+            bool fechaNuevaOk = Negocio.PermisoCuentasCorrientes.PuedeModificar(quien, cheque.FechaPago, idCreador, ahora);
+            if (fechaNuevaOk && (!existe || Negocio.PermisoCuentasCorrientes.PuedeModificar(quien, chequeActual.FechaPago, idCreador, ahora)))
+                return null;
+
+            bool cargadoHoyPorEl = existe && idCreador == quien.Id && chequeActual.Creado.HasValue && chequeActual.Creado.Value.Date == ahora.Date;
+            if (Negocio.PermisoCuentasCorrientes.PosPuedeModificar(quien) && (!existe || cargadoHoyPorEl))
+                return null;
+
+            return Negocio.PermisoCuentasCorrientes.MotivoNoPuede(quien, ahora);
+        }
+
         [HttpPost]
         public IActionResult GuardarCheque(Cheque cheque, string importe, bool? esAProveedor = null)
         {
@@ -492,8 +586,14 @@ namespace WebCore.Controllers
                 // Port de Web/Controllers/FinanzasController.cs:1819-1826 -- el idCreador para el
                 // chequeo de permiso es el creador ORIGINAL del cheque (si es edicion) o el
                 // usuario actual (si es alta).
-                int idUserCreador = cheque.Id > 0 ? (_oCtaCteN.getChequePorIDorNro(cheque.Id, "")?.CreadoPor?.Id ?? user.Id) : user.Id;
-                if (!_oUsuarioN.tienePermiso(user, Entidades.Permisos.Finanza.VerCheques, DateTime.Today, idUserCreador))
+                var chequeActual = cheque.Id > 0 ? _oCtaCteN.getChequePorIDorNro(cheque.Id, "") : null;
+                int idUserCreador = chequeActual?.CreadoPor?.Id ?? user.Id;
+                if (PermisoCtaCteUnico)
+                {
+                    string motivoCheque = MotivoNoPuedeGuardarCheque(user, cheque, chequeActual, idUserCreador);
+                    if (motivoCheque != null) return Json(new { ok = false, message = motivoCheque });
+                }
+                else if (!_oUsuarioN.tienePermiso(user, Entidades.Permisos.Finanza.VerCheques, DateTime.Today, idUserCreador))
                     return Json(new { ok = false, message = "No tienes permisos para esta acción." });
 
                 if (string.IsNullOrWhiteSpace(cheque.Banco))
@@ -734,8 +834,8 @@ namespace WebCore.Controllers
             bool puedeVerCtaCtePersona = _oUsuarioN.tienePermiso(usuarioConsulta, Entidades.Permisos.Finanza.VerCtaCtePersona, DateTime.Today, -1);
             // 2026-11-10: fuera del POS tambien alcanza "Cuentas corrientes" (VerCtasCtes): entrar a la cuenta de una
             // persona no exige un permiso "POS - ...". Desde el POS sigue mandando "POS - Ctas.Ctes Persona" (ya validado arriba).
-            bool puedeVerCuentaFueraDelPos = puedeVerCtaCtePersona
-                || _oUsuarioN.tienePermiso(usuarioConsulta, Entidades.Permisos.Finanza.VerCtasCtes, DateTime.Today, -1);
+            // Con Postgres (2026-12-22) fuera del POS SOLO alcanza "Cuentas corrientes" (PermisosAcciones.PuedeVerCtaCtePersona).
+            bool puedeVerCuentaFueraDelPos = WebCore.Helpers.PermisosAcciones.PuedeVerCtaCtePersona(_oUsuarioN, usuarioConsulta);
             if (!desdePos && !puedeVerCuentaFueraDelPos)
             {
                 ViewBag.UrlOtroUsuario = UrlOtroOperadorFinanzas();
@@ -757,8 +857,7 @@ namespace WebCore.Controllers
             // Fuera del POS la ventana es la mas amplia de los dos permisos otorgados; desde el POS, solo la del POS.
             DateTime? fechaMinimaPermitidaCtaCte = desdePos
                 ? WebCore.Helpers.PermisosHelper.ObtenerFechaMinimaPermitida(usuarioConsulta, Entidades.Permisos.Finanza.VerCtaCtePersona)
-                : WebCore.Helpers.PermisosHelper.ObtenerFechaMinimaPermitidaEntre(usuarioConsulta,
-                    Entidades.Permisos.Finanza.VerCtaCtePersona, Entidades.Permisos.Finanza.VerCtasCtes);
+                : FechaMinimaCtaCteMenu(usuarioConsulta);
             bool fechaRecortadaPorPermiso = fechaMinimaPermitidaCtaCte.HasValue && fechaDesde.Value < fechaMinimaPermitidaCtaCte.Value;
             if (fechaRecortadaPorPermiso)
                 fechaDesde = fechaMinimaPermitidaCtaCte.Value;
@@ -815,6 +914,8 @@ namespace WebCore.Controllers
                 ? ArmarTitularesCtaCte(idPersona, fechaDesde.Value, idTitular, usuarioConsulta, extractoReservado, true)
                 : null;
             ViewBag.PuedeExportarCuentaCorriente = true;
+            // Desde el POS el boton de cargar un pago queda como siempre (el servidor puede pedir la autorizacion de otro usuario).
+            ViewBag.PuedeAgregarPago = desdePos || !PermisoCtaCteUnico || Negocio.PermisoCuentasCorrientes.PuedeModificar(usuarioConsulta);
             ViewBag.Title = "Cuenta Corriente";
 
             if (renderParcial)
@@ -849,8 +950,7 @@ namespace WebCore.Controllers
             }
 
             if (!desdePos
-                && !_oUsuarioN.tienePermiso(usuarioConsulta, Entidades.Permisos.Finanza.VerCtaCtePersona, DateTime.Today, -1)
-                && !_oUsuarioN.tienePermiso(usuarioConsulta, Entidades.Permisos.Finanza.VerCtasCtes, DateTime.Today, -1))
+                && !WebCore.Helpers.PermisosAcciones.PuedeVerCtaCtePersona(_oUsuarioN, usuarioConsulta))
                 return StatusCode(403, "No tenés permiso para ver la cuenta corriente.");
 
             // 2) Solo los tipos que tienen items para mostrar.
@@ -874,8 +974,7 @@ namespace WebCore.Controllers
 
             DateTime? fechaMinima = desdePos
                 ? WebCore.Helpers.PermisosHelper.ObtenerFechaMinimaPermitida(usuarioConsulta, Entidades.Permisos.Finanza.VerCtaCtePersona)
-                : WebCore.Helpers.PermisosHelper.ObtenerFechaMinimaPermitidaEntre(usuarioConsulta,
-                    Entidades.Permisos.Finanza.VerCtaCtePersona, Entidades.Permisos.Finanza.VerCtasCtes);
+                : FechaMinimaCtaCteMenu(usuarioConsulta);
             if (fechaMinima.HasValue && movimiento.Fecha < fechaMinima.Value)
                 return StatusCode(403, "No podés ver movimientos anteriores al " + fechaMinima.Value.ToString("dd/MM/yyyy") + ".");
 
@@ -1143,8 +1242,7 @@ namespace WebCore.Controllers
 
             // La clave era correcta, pero este operador tiene que poder ver la cuenta corriente: si no, no se
             // registra y el modal se lo dice (no es un intento fallido de clave).
-            if (!_oUsuarioN.tienePermiso(validado, Entidades.Permisos.Finanza.VerCtaCtePersona, DateTime.Today, -1)
-                && !_oUsuarioN.tienePermiso(validado, Entidades.Permisos.Finanza.VerCtasCtes, DateTime.Today, -1))
+            if (!WebCore.Helpers.PermisosAcciones.PuedeVerCtaCtePersona(_oUsuarioN, validado))
                 return Json(new { ok = false, msg = "Ese usuario no tiene permiso para ver cuentas corrientes." });
 
             WebCore.Helpers.PermisosHelper.RegistrarOperadorModulo(HttpContext.Session, ModuloOperadorFinanzas, validado);
@@ -1173,8 +1271,7 @@ namespace WebCore.Controllers
                 }
                 if (!WebCore.Helpers.PermisosAcciones.PuedeVerCtaCtePersona(_oUsuarioN, usuarioConsulta))
                     return WebCore.Helpers.PermisosAcciones.MensajeCtaCte;
-                fechaMinima = WebCore.Helpers.PermisosHelper.ObtenerFechaMinimaPermitidaEntre(usuarioConsulta,
-                    Entidades.Permisos.Finanza.VerCtaCtePersona, Entidades.Permisos.Finanza.VerCtasCtes);
+                fechaMinima = FechaMinimaCtaCteMenu(usuarioConsulta);
             }
 
             if (fechaMinima.HasValue && fecha < fechaMinima.Value) fecha = fechaMinima.Value;
@@ -1364,7 +1461,7 @@ namespace WebCore.Controllers
                 return PedirOperadorFinanzas(renderParcial);
 
             var usuarioPagos = UsuarioConsultaCtaCte();
-            if (!_oUsuarioN.tienePermiso(usuarioPagos, Entidades.Permisos.Finanza.VerPagos, DateTime.Today, -1))
+            if (!PuedeVerFinanzas(usuarioPagos, Entidades.Permisos.Finanza.VerPagos))
             {
                 ViewBag.UrlOtroUsuario = UrlOtroOperadorFinanzas();
                 ViewBag.Seccion = "Pagos";
@@ -1377,12 +1474,22 @@ namespace WebCore.Controllers
             if (!string.IsNullOrWhiteSpace(desde) && DateTime.TryParse(desde, out var desdeParseado)) fechaDesde = desdeParseado.Date;
             if (!string.IsNullOrWhiteSpace(hasta) && DateTime.TryParse(hasta, out var hastaParseado)) fechaHasta = hastaParseado.Date;
 
+            // Solo el periodo que deja ver "Cuentas corrientes"; si se pidio algo mas viejo, se acota y se avisa.
+            DateTime? minimaPagos = PermisoCtaCteUnico ? Negocio.PermisoCuentasCorrientes.FechaMinimaVer(usuarioPagos, DateTime.Now) : null;
+            if (minimaPagos.HasValue && fechaDesde < minimaPagos.Value)
+            {
+                fechaDesde = minimaPagos.Value;
+                if (!string.IsNullOrWhiteSpace(desde))
+                    ViewBag.MensajeFechaRecortadaPorPermiso = "No podés ver pagos ni cobros anteriores al " + minimaPagos.Value.ToString("dd/MM/yyyy") + ".";
+            }
+            string permisoVerPagos = PermisoCtaCteUnico ? Entidades.Permisos.Finanza.VerCtasCtes : Entidades.Permisos.Finanza.VerPagos;
+
             // "Últimos cargados": por orden de carga y sin mirar las fechas; lo que el permiso alcanza a ver más lo que cargó el propio
             // operador (Services/UltimosCargados.cs). Las cuentas reservadas se ocultan igual que en el listado por fecha.
             var repoRecientes = WebCore.Infrastructure.NegocioFactory.CrearRegistrosRecientes(_empresa);
             UltimosCargados? ultimos = recientes && repoRecientes != null
                 ? UltimosCargados.Leer(repoRecientes, Contratos.TipoRegistroReciente.Pago, 0, usuarioPagos.Id,
-                    fecha => _oUsuarioN.tienePermiso(usuarioPagos, Entidades.Permisos.Finanza.VerPagos, fecha, -1))
+                    fecha => _oUsuarioN.tienePermiso(usuarioPagos, permisoVerPagos, fecha, -1))
                 : null;
             ViewBag.TieneRecientes = repoRecientes != null;
             ViewBag.UltimosCargados = ultimos;
@@ -1444,6 +1551,8 @@ namespace WebCore.Controllers
         {
             if (pago == null) return false;
             int idCreador = pago.CreadoPor != null ? pago.CreadoPor.Id : 0;
+            if (PermisoCtaCteUnico)
+                return Negocio.PermisoCuentasCorrientes.PuedeModificar(ActorPago(posInstanceId), pago.Fecha, idCreador, DateTime.Now);
             return _oUsuarioN.tienePermiso(ActorPago(posInstanceId), Entidades.Permisos.Finanza.AddOrEditPago, pago.Fecha, idCreador);
         }
 
@@ -1477,7 +1586,16 @@ namespace WebCore.Controllers
             var caja = CajaAbiertaDelActor(actor);
             return Negocio.ModificacionPago.Puede(
                 actor, pago.IdCreadoPor, EsPagoDeMiCajaAbierta(pago, posInstanceId),
-                caja != null ? caja.FechaHoraInicio : null, pago.Fecha, fechaNueva, DateTime.Now);
+                caja != null ? caja.FechaHoraInicio : null, pago.Fecha, fechaNueva, DateTime.Now, PermisoCtaCteUnico);
+        }
+
+        // Motivo del rechazo de PuedeModificarPago: a quien tiene el permiso del menu se le dicen sus dias.
+        private string MotivoNoPuedeModificarPago(string posInstanceId)
+        {
+            var actor = ActorPago(posInstanceId);
+            return PermisoCtaCteUnico && Negocio.PermisoCuentasCorrientes.PuedeModificar(actor)
+                ? Negocio.PermisoCuentasCorrientes.MotivoNoPuede(actor, DateTime.Now)
+                : Negocio.ModificacionPago.MotivoNoPuede;
         }
 
         // Pago/cobro cargado por el operador desde que abrio su caja actual (regla pura en Negocio.PagoEnCajaAbierta).
@@ -1535,7 +1653,7 @@ namespace WebCore.Controllers
                 return Json(new { ok = false, mensaje = WebCore.Helpers.ProtegerRegistroReservadoFilter.MensajeDenegado });
 
             if (!PuedeModificarPago(pago, pago.Fecha, posInstanceId))
-                return Json(new { ok = false, mensaje = Negocio.ModificacionPago.MotivoNoPuede });
+                return Json(new { ok = false, mensaje = MotivoNoPuedeModificarPago(posInstanceId) });
 
             // Cajas YA CERRADAS a las que pertenecia el pago (2026-10-06, ver docs/DECISIONS.md "Cambios en cajas
             // cerradas y reapertura"): eliminarlo deja el egreso opuesto fechado HOY (cae en la caja actual de quien
@@ -1637,11 +1755,29 @@ namespace WebCore.Controllers
                     return StatusCode(403, "Debe tener una caja abierta en la sucursal activa para registrar pagos o cobros desde POS.");
             }
 
+            // Pago nuevo fuera del POS (Postgres, 2026-12-22): exige "Cuentas corrientes: Ver y modificar". Hasta entonces esta
+            // pantalla no miraba ningun permiso.
+            if (!desdePos && idPago <= 0 && PermisoCtaCteUnico)
+            {
+                if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorFinanzas() == null)
+                    return PedirOperadorFinanzas(renderParcial);
+                if (!Negocio.PermisoCuentasCorrientes.PuedeModificar(UsuarioConsultaCtaCte()))
+                    return DenegarPago(Negocio.PermisoCuentasCorrientes.MensajeSinPermiso, renderParcial);
+            }
+
             if (idPago > 0)
             {
                 pagoExistente = _oCtaCteN.getPagoById(idPago);
                 if (pagoExistente == null)
                     return NotFound();
+
+                string motivoNoVer = MotivoNoPuedeVerPago(pagoExistente, renderParcial, posInstanceId);
+                if (motivoNoVer != null)
+                {
+                    if (!renderParcial && _usuarioActual.EsUsuarioProduccion && ObtenerOperadorFinanzas() == null)
+                        return PedirOperadorFinanzas(renderParcial);
+                    return DenegarPago(motivoNoVer, renderParcial);
+                }
 
                 // Cuenta corriente reservada: se evalua con quien opera (el operador de la pestaña con la cuenta de produccion).
                 if (_ctaCteReservada.RegistroOculto(Entidades.RestriccionCtaCteReservada.TablaPagos, idPago, ActorPago(posInstanceId)))
@@ -1684,7 +1820,7 @@ namespace WebCore.Controllers
             ViewBag.PagoEliminado = pagoEliminado;
             // Sin permiso para modificarlo queda solo lectura, con el motivo a la vista (el POST lo vuelve a validar).
             bool puedeModificarPago = pagoExistente != null && !pagoEliminado && PuedeModificarPago(pagoExistente, pagoExistente.Fecha, posInstanceId);
-            ViewBag.MotivoNoModificar = pagoExistente != null && !pagoEliminado && !puedeModificarPago ? Negocio.ModificacionPago.MotivoNoPuede : "";
+            ViewBag.MotivoNoModificar = pagoExistente != null && !pagoEliminado && !puedeModificarPago ? MotivoNoPuedeModificarPago(posInstanceId) : "";
             ViewBag.PuedeReasignarOEliminar = !desdePos && puedeModificarPago && PuedeReasignarOEliminarPago(pagoExistente, posInstanceId);
             ViewBag.PuedeEliminar = !desdePos && puedeModificarPago;
             ViewBag.UrlPagosListado = Url.Action("Pagos", "Finanzas");
@@ -1829,10 +1965,18 @@ namespace WebCore.Controllers
 
                 // Se mira la fecha que tiene y la que quedaria (ver PuedeModificarPago).
                 if (!PuedeModificarPago(pagoAnterior, oPagoE.Fecha, posInstanceId))
-                    return Json(new { ok = false, mensaje = Negocio.ModificacionPago.MotivoNoPuede });
+                    return Json(new { ok = false, mensaje = MotivoNoPuedeModificarPago(posInstanceId) });
 
                 if (idPersona != pagoAnterior.IdPersona && (desdePos || !PuedeReasignarOEliminarPago(pagoAnterior, posInstanceId)))
                     return Json(new { ok = false, mensaje = "No tiene permiso para cambiar la persona del pago o cobro." });
+            }
+
+            // Pago nuevo fuera del POS (Postgres): "Cuentas corrientes: Ver y modificar" y la fecha dentro de sus dias.
+            if (pagoAnterior == null && !desdePos && PermisoCtaCteUnico)
+            {
+                var actorAlta = ActorPago("");
+                if (actorAlta == null || !Negocio.PermisoCuentasCorrientes.PuedeModificar(actorAlta, oPagoE.Fecha, actorAlta.Id, DateTime.Now))
+                    return Json(new { ok = false, mensaje = Negocio.PermisoCuentasCorrientes.MotivoNoPuede(actorAlta, DateTime.Now) });
             }
 
             // A nombre de quien opera, no de la cuenta compartida de produccion: si no, el operador no reconoce como propio
@@ -2424,7 +2568,7 @@ namespace WebCore.Controllers
 
         // Resumen por titular de la cuenta corriente de un proveedor. "Control fiscal" (facturado, pagado bancarizado y en efectivo,
         // diferencia y sin factura) solo si permitirControlFiscal Y el usuario es admin o puede EDITAR el formulario Pagos del menu
-        // (formPagos): el permiso del POS no cuenta. Sin permiso esos numeros no se leen ni viajan en el modelo.
+        // (formPagos; con Postgres, "Cuentas corrientes: Ver y modificar"): el permiso del POS no cuenta. Sin permiso esos numeros no se leen ni viajan en el modelo.
         private WebCore.Models.CtaCteTitularesVm ArmarTitularesCtaCte(int idPersona, DateTime desde, int idTitular, Entidades.Usuario usuarioConsulta, bool ocultar, bool permitirControlFiscal)
         {
             var vm = new WebCore.Models.CtaCteTitularesVm
@@ -2441,7 +2585,9 @@ namespace WebCore.Controllers
             if (repo == null) return vm;
 
             bool puedeControl = permitirControlFiscal
-                && _oUsuarioN.PuedeEditarFormularioPorConsulta(usuarioConsulta, Entidades.Permisos.Finanza.VerPagos);
+                && (PermisoCtaCteUnico
+                    ? Negocio.PermisoCuentasCorrientes.PuedeModificar(usuarioConsulta)
+                    : _oUsuarioN.PuedeEditarFormularioPorConsulta(usuarioConsulta, Entidades.Permisos.Finanza.VerPagos));
             vm.PuedeVerControlFiscal = puedeControl;
 
             var movimientos = repo.ObtenerMovimientos(idPersona);

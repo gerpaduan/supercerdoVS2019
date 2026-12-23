@@ -149,6 +149,8 @@ namespace WebCore.Models
         public string RiesgoAlModificar { get; set; } = "";
         // Una cuenta de produccion nunca puede tener este permiso.
         public bool BloqueadoProduccion { get; set; }
+        // != null = ademas se eligen sectores de punto de expendio: estos son los de la empresa.
+        public List<string>? SectoresDisponibles { get; set; }
         public WebCore.Helpers.EstadoPermisoAsistente Estado { get; set; } = new WebCore.Helpers.EstadoPermisoAsistente();
     }
 

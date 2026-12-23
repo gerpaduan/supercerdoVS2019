@@ -72,7 +72,8 @@
 
     // ---------- Instantaneas del estado (para "Deshacer" y para contar cambios) ----------
     function claveEstado(estado) {
-        return JSON.stringify([estado.nivel, estado.diasVer, !!estado.todoVer, estado.diasEditar, !!estado.todoEditar, estado.soloPropios !== false, !!estado.personalizado]);
+        return JSON.stringify([estado.nivel, estado.diasVer, !!estado.todoVer, estado.diasEditar, !!estado.todoEditar, estado.soloPropios !== false, !!estado.personalizado,
+            estado.nivel > 0 && estado.todosLosSectores === false ? (estado.sectores || []).slice().sort() : null]);
     }
     function instantanea() {
         return permisos.map(function (item) { return JSON.parse(JSON.stringify(item.estado)); });
@@ -158,6 +159,8 @@
                     '<button type="button" class="usr-alcance' + (estado.soloPropios !== false ? ' on' : '') + '" data-propios="true">Solo los suyos</button>' +
                     '<button type="button" class="usr-alcance' + (estado.soloPropios === false ? ' on' : '') + '" data-propios="false">Todos</button></span></span>';
             }
+            if (item.sectoresDisponibles && nivel >= 1)
+                controles += dibujarSectores(item) + '<span class="usr-crumb">' + escapar(textoSectores(estado)) + '</span>';
             if (controles) html += '<div class="usr-ctrls">' + controles + '</div>';
 
             // El aviso de un permiso con riesgo al modificar solo aparece al darlo; el resto, apenas hay acceso.
@@ -165,6 +168,25 @@
             if (verAviso) html += '<div class="usr-aviso">ⓘ <span>' + escapar(item.aviso) + '</span></div>';
         }
         return html + '</div>';
+    }
+
+    // ---------- Sectores (solo "Puntos de expendio") ----------
+    // Todos marcados = "todos los sectores", tambien los que se creen despues; si se desmarca alguno, queda la lista exacta.
+    function sectorElegido(estado, sector) {
+        if (estado.todosLosSectores !== false) return true;
+        return (estado.sectores || []).some(function (s) { return s.toLowerCase() === sector.toLowerCase(); });
+    }
+    function dibujarSectores(item) {
+        var html = '<span class="usr-ctrl" role="group" aria-label="Sectores">Sectores';
+        item.sectoresDisponibles.forEach(function (sector) {
+            html += ' <label style="margin:0 .5rem 0 .3rem"><input type="checkbox" class="usr-sector" value="' + escapar(sector) + '"' +
+                (sectorElegido(item.estado, sector) ? ' checked' : '') + ' /> ' + escapar(sector) + '</label>';
+        });
+        return html + '</span>';
+    }
+    function textoSectores(estado) {
+        if (estado.todosLosSectores !== false) return 'Todos los sectores, también los que se creen después.';
+        return (estado.sectores || []).length ? 'Un sector nuevo hay que marcarlo a mano.' : 'Sin ningún sector marcado no va a poder usar los puntos de expendio.';
     }
 
     function activosDe(modulo) {
@@ -351,6 +373,20 @@
         editorRaiz.addEventListener('change', function (evento) {
             var objetivo = evento.target;
             if (objetivo.id === 'usrCopiarDe') { copiarDe(objetivo); return; }
+            if (objetivo.classList.contains('usr-sector')) {
+                var itemSectores = itemDeElemento(objetivo);
+                if (!itemSectores) return;
+                var valorSector = objetivo.value;
+                var marcados = itemSectores.sectoresDisponibles.filter(function (s) {
+                    return s === valorSector ? objetivo.checked : sectorElegido(itemSectores.estado, s);
+                });
+                itemSectores.estado.todosLosSectores = marcados.length === itemSectores.sectoresDisponibles.length;
+                itemSectores.estado.sectores = itemSectores.estado.todosLosSectores ? [] : marcados;
+                redibujarFila(itemSectores);
+                // La fila se redibuja entera: se devuelve el foco al mismo casillero (uso con teclado).
+                region('lista').querySelectorAll('.usr-sector').forEach(function (c) { if (c.value === valorSector) c.focus(); });
+                return;
+            }
             if (!objetivo.classList.contains('usr-sel-dias')) return;
             var item = itemDeElemento(objetivo);
             if (!item) return;
@@ -392,6 +428,8 @@
         destino.todoEditar = !!origen.todoEditar;
         destino.soloPropios = origen.soloPropios !== false;
         destino.personalizado = false;
+        destino.todosLosSectores = origen.todosLosSectores !== false;
+        destino.sectores = (origen.sectores || []).slice();
     }
 
     function aplicarPerfil(clave) {
@@ -556,6 +594,7 @@
         if (item.usaDiasVer && nivel >= 1) detalles.push('ve ' + describirDias(estado.diasVer, estado.todoVer));
         if (item.usaDiasEditar && nivel >= 2) detalles.push('modifica ' + describirDias(estado.diasEditar, estado.todoEditar));
         if (item.usaAlcance && nivel >= 2) detalles.push(estado.soloPropios === false ? 'todo lo de todos' : 'solo lo que cargó él');
+        if (item.sectoresDisponibles && nivel >= 1) detalles.push(estado.todosLosSectores !== false ? 'todos los sectores' : 'sectores: ' + ((estado.sectores || []).join(', ') || 'ninguno'));
         return '<strong>' + escapar(item.titulo) + '</strong>' + (nivel === 1 && !esDeUnNivel(item) ? ' (ver)' : '') + ': ' + escapar(textoPermiso(item, nivel)) +
             (detalles.length ? ' <span class="usr-crumb">(' + escapar(detalles.join('; ')) + ')</span>' : '');
     }
@@ -653,6 +692,12 @@
                 '<input type="hidden" name="' + prefijo + 'TodoEditar" value="' + !!estado.todoEditar + '" />' +
                 '<input type="hidden" name="' + prefijo + 'SoloPropios" value="' + (estado.soloPropios !== false) + '" />' +
                 '<input type="hidden" name="' + prefijo + 'Personalizado" value="' + (!!estado.personalizado && !estaBloqueado(item)) + '" />';
+            if (item.sectoresDisponibles) {
+                html += '<input type="hidden" name="' + prefijo + 'TodosLosSectores" value="' + (estado.todosLosSectores !== false) + '" />';
+                (estado.sectores || []).forEach(function (sector, i) {
+                    html += '<input type="hidden" name="' + prefijo + 'Sectores[' + i + ']" value="' + escapar(sector) + '" />';
+                });
+            }
         });
         destino.innerHTML = html;
     }

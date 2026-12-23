@@ -59,6 +59,7 @@ namespace WebCore.Controllers
         private readonly Negocio.Corte _oCorteN;
         private readonly Negocio.Persona _oPersonaN;
         private readonly Negocio.BarcodeInterpreter _oBarcodeInterpreter;
+        private readonly Contratos.IPermisoSectoresExpendioRepository _permisoSectoresRepo;
 
         private Entidades.Usuario _usuarioActual => _sesion.UsuarioActual;
 
@@ -75,14 +76,36 @@ namespace WebCore.Controllers
             _oCorteN = WebCore.Infrastructure.NegocioFactory.CrearCorte(_empresa, _param);
             _oPersonaN = WebCore.Infrastructure.NegocioFactory.CrearPersona(_empresa, _param);
             _oBarcodeInterpreter = WebCore.Infrastructure.NegocioFactory.CrearBarcodeInterpreter(_empresa, _param);
+            _permisoSectoresRepo = WebCore.Infrastructure.NegocioFactory.CrearPermisoSectoresExpendioRepository(_empresa);
         }
+
+        // ===== Sectores permitidos (2026-12-22, ver docs/DECISIONS.md "Permisos: Cuentas corrientes, Ventas y puntos de
+        // expendio") =====
+        private const string MensajeSinPermisoExpendio = "No tenés permiso para usar los puntos de expendio (permiso Puntos de expendio).";
+
+        // Sectores que puede usar esa persona: null = todos; vacio = ninguno. "Ventas" (modificar) sigue valiendo para todos.
+        // Con SQL Server el permiso por sector no existe: null (no filtra) y rigen los chequeos de siempre.
+        private HashSet<string> SectoresDe(Entidades.Usuario quien)
+        {
+            if (_permisoSectoresRepo == null) return null;
+            bool porVentas = quien != null && _oUsuarioN.tienePermiso(quien, Entidades.Permisos.Venta.NuevaVenta, DateTime.Today, quien.Id);
+            bool tiene = !porVentas && Negocio.PermisoPuntosExpendio.Tiene(quien);
+            return Negocio.PermisoPuntosExpendio.Sectores(porVentas, tiene, tiene ? _permisoSectoresRepo.obtenerSectoresDeUsuario(quien.Id) : null);
+        }
+
+        private static bool SinSectores(HashSet<string> sectores) => sectores != null && sectores.Count == 0;
+
+        // Entrar a Expendios generados (y sus exports).
+        private bool PuedeConsultarExpendios(Entidades.Usuario quien) =>
+            _permisoSectoresRepo != null
+                ? !SinSectores(SectoresDe(quien))
+                : _oUsuarioN.tienePermiso(quien, Entidades.Permisos.Venta.NuevaVenta, DateTime.Today, quien.Id);
 
         // ===== "Usuario de produccion" para el POS de Expendio (2026-09-06, retomado del Batch 5
         // del plan de login/permisos reales, ver docs/DECISIONS.md) -- mismo patron que
         // VentasController, sin centralizar (ningun base controller comun entre ambos en WebCore).
-        // Diferencia real respecto a Ventas: exigirPermisoVentas=false (cualquier usuario activo
-        // puede operar Expendio, no solo quien tiene Ventas > Editar, ver
-        // Web/Controllers/BaseController.cs:328-330) y PuedeBonificarPuntoExpendio se recalcula
+        // Diferencia real respecto a Ventas: exigirPermisoVentas=false (no pide Ventas > Editar, ver
+        // Web/Controllers/BaseController.cs:328-330; con Postgres si pide tener al menos un sector permitido, 2026-12-22) y PuedeBonificarPuntoExpendio se recalcula
         // contra el operador resuelto (antes hardcodeado a true bajo el stub). =====
         private Entidades.Usuario ResolverOperadorPOS(string posInstanceId, Entidades.Usuario usuarioSesion)
         {
@@ -133,8 +156,8 @@ namespace WebCore.Controllers
             return HttpContext.Session.Id;
         }
 
-        // exigirPermisoVentas=false: a diferencia de Ventas, cualquier usuario activo puede operar
-        // Expendio (ver Web/Controllers/BaseController.cs:328-330, PuntosExpendioController.cs:127).
+        // exigirPermisoVentas=false: a diferencia de Ventas, no pide el permiso Ventas. Con Postgres quien se identifica tiene
+        // que tener algun sector permitido (SectoresDe): el aviso sale al entrar y no recien al guardar (2026-12-22).
         private JsonResult ValidarOperadorPOS(int idUsuario, string clave, string posInstanceId, bool exigirPermisoVentas = false)
         {
             string sessionId = ObtenerSessionIdEstable();
@@ -163,6 +186,8 @@ namespace WebCore.Controllers
             }
 
             WebCore.Helpers.PosOperadorStepUpRateLimiter.Reset(sessionId);
+            if (SinSectores(SectoresDe(validado)))
+                return Json(new { ok = false, msg = validado.Nombre + " no tiene permiso para usar los puntos de expendio (permiso Puntos de expendio)." });
             RegistrarOperadorPOS(posInstanceId, validado);
             return Json(new { ok = true, nombre = validado.Nombre });
         }
@@ -274,8 +299,10 @@ namespace WebCore.Controllers
                 DateTime? fechaHastaFiltro = DateTime.TryParse(fechaHasta, out var fechaHastaValue) ? fechaHastaValue.Date : (DateTime?)null;
                 DataTable dt = _oVentaN.obtenerExpendiosPorUsuario(user.IdSucursal, operador.Id, top <= 0 ? 100 : top, fechaDesdeFiltro, fechaHastaFiltro);
                 string sucursalNombre = user.Sucursal != null ? user.Sucursal.SucursalNombre : "";
+                var sectoresPermitidos = SectoresDe(operador);
 
                 var items = dt.AsEnumerable()
+                    .Where(row => Negocio.PermisoPuntosExpendio.Incluye(sectoresPermitidos, ValorString(row, "sector")))
                     .Select(row =>
                     {
                         DateTime fechaExpendio = row["fechaExpendio"] != DBNull.Value ? Convert.ToDateTime(row["fechaExpendio"]) : DateTime.MinValue;
@@ -346,13 +373,26 @@ namespace WebCore.Controllers
             {
                 HeredarOperadorDelOriginalPOS(modoPosNormalizado, posInstanceIdNormalizado, originalInstanceId);
                 operador = ObtenerOperadorPOS(posInstanceIdNormalizado);
-                requiereOperadorPOS = operador == null;
+                // Si le sacaron el permiso despues de identificarse, se pide otro usuario.
+                requiereOperadorPOS = operador == null || SinSectores(SectoresDe(operador));
                 ViewBag.UsuariosActivosEmpresa = ObtenerUsuariosActivosEmpresaParaCombo();
             }
             operador = operador ?? user;
             ViewBag.OperadorPOSNombre = (user.EsUsuarioProduccion && !requiereOperadorPOS) ? operador.Nombre : null;
 
+            // Sin ningun sector permitido no se entra: el aviso sale aca y no recien al guardar (2026-12-22).
+            var sectoresPermitidos = SectoresDe(operador);
+            if (!user.EsUsuarioProduccion && SinSectores(sectoresPermitidos))
+            {
+                ViewBag.Seccion = "Punto de expendio";
+                ViewBag.MensajePermiso = MensajeSinPermisoExpendio;
+                return View("~/Views/Shared/AccesoDenegado.cshtml");
+            }
+
+            // Un sector no permitido que venga en la URL se ignora: queda "sin seleccionar" y elige entre los suyos.
             string sectorNormalizado = (sector ?? "").Trim();
+            if (!requiereOperadorPOS && sectorNormalizado != "" && !Negocio.PermisoPuntosExpendio.Incluye(sectoresPermitidos, sectorNormalizado))
+                sectorNormalizado = "";
 
             // Topbar por modulo (2026-09-07, pedido explicito del usuario -- ver docs/DECISIONS.md):
             // port literal de Web/Views/PuntosExpendio/POS.cshtml -- _LayoutPOS.cshtml usa estos dos
@@ -367,7 +407,7 @@ namespace WebCore.Controllers
                 IdentificacionCliente = "",
                 Observaciones = "",
                 EsGuardado = false,
-                SectoresDisponibles = ObtenerSectores(),
+                SectoresDisponibles = ObtenerSectores().Where(s => Negocio.PermisoPuntosExpendio.Incluye(sectoresPermitidos, s)).ToList(),
                 PermiteEditarPrecio = Negocio.SectorPuntoExpendio.EsPresupuesto(sectorNormalizado),
                 VendedorNombre = user.Nombre ?? "",
                 SucursalNombre = user.Sucursal?.SucursalNombre ?? ""
@@ -496,7 +536,7 @@ namespace WebCore.Controllers
             var user = OperadorExpendios();
             if (user == null)
                 return WebCore.Helpers.PermisosHelper.PedirOperador(this, "PuntosExpendio");
-            if (!_oUsuarioN.tienePermiso(user, Entidades.Permisos.Venta.NuevaVenta, DateTime.Today, user.Id))
+            if (!PuedeConsultarExpendios(user))
             {
                 if (_usuarioActual.EsUsuarioProduccion)
                 {
@@ -511,7 +551,7 @@ namespace WebCore.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            var sectoresDt = _oVentaN.obtenerSectores();
+            var sectoresPermitidos = SectoresDe(user);
             var sucursales = _oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
             _oUsuarioN.obtenerUsuarios(true);
             var usuarios = (_oUsuarioN.listaUsuario() ?? new List<Entidades.Usuario>())
@@ -521,15 +561,11 @@ namespace WebCore.Controllers
 
             ViewBag.Title = "Expendios generados";
             ViewBag.FechaHoy = DateTime.Today.ToString("yyyy-MM-ddTHH:mm:ss");
-            ViewBag.SectoresExpendio = (sectoresDt != null
-                ? sectoresDt.AsEnumerable()
-                    .Select(r => Convert.ToString(r["sector"] ?? ""))
-                    .Where(s => !string.IsNullOrWhiteSpace(s))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .OrderBy(s => s)
-                    .Select(s => new SelectListItem { Value = s, Text = s })
-                    .ToList()
-                : new List<SelectListItem>());
+            // Cada persona ve solo sus sectores (2026-12-22); el listado y los exports aplican el mismo limite.
+            ViewBag.SectoresExpendio = ObtenerSectores()
+                .Where(s => Negocio.PermisoPuntosExpendio.Incluye(sectoresPermitidos, s))
+                .Select(s => new SelectListItem { Value = s, Text = s })
+                .ToList();
             ViewBag.SucursalesExpendio = sucursales
                 .Where(s => s != null && s.idSucursal > 0)
                 .OrderBy(s => s.sucursal ?? "")
@@ -582,8 +618,10 @@ namespace WebCore.Controllers
                     identificaciones.Add(identificacion);
             }
 
+            // Sectores de quien consulta: se filtra antes de cargar las lineas, igual que la persona.
+            var sectoresPermitidos = SectoresDe(OperadorExpendios());
             bool filtraPersona = idsPersona.Count > 0;
-            int top = filtraPersona ? TopExpendiosGeneradosPorPersona : TopExpendiosGenerados;
+            int top = filtraPersona || sectoresPermitidos != null ? TopExpendiosGeneradosPorPersona : TopExpendiosGenerados;
             DataTable dt = _oVentaN.obtenerExpendiosEmpresa(top, fechaDesdeFiltro, fechaHastaFiltro);
             truncado = dt.Rows.Count >= top;
 
@@ -598,6 +636,9 @@ namespace WebCore.Controllers
                 filas = filas.Where(row => ExpendiosGeneradosFiltro.CoincidePersona(
                     leerIdPersona(row), Convert.ToString(row["identificacionExpendio"] ?? ""), idsPersona, identificaciones));
             }
+
+            if (sectoresPermitidos != null)
+                filas = filas.Where(row => Negocio.PermisoPuntosExpendio.Incluye(sectoresPermitidos, Convert.ToString(row["sector"] ?? "")));
 
             return filas.Select(row =>
             {
@@ -653,6 +694,8 @@ namespace WebCore.Controllers
                 return Json(new { ok = false, mensaje = "Sesión inválida o sucursal no seleccionada." });
             if (OperadorExpendios() == null)
                 return Json(new { ok = false, mensaje = "Tu autorización venció. Recargá la página e ingresá de nuevo con tu usuario." });
+            if (SinSectores(SectoresDe(OperadorExpendios())))
+                return Json(new { ok = false, mensaje = MensajeSinPermisoExpendio });
 
             try
             {
@@ -699,11 +742,11 @@ namespace WebCore.Controllers
             return File(excel, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", NombreArchivoExpendiosGenerados("xlsx"));
         }
 
-        // Mismo gate de la pantalla (Permisos.Venta.NuevaVenta) para los exports; null = puede.
+        // Mismo gate de la pantalla (PuedeConsultarExpendios) para los exports; null = puede.
         private IActionResult RechazarSiNoPuedeConsultarExpendios()
         {
             var user = OperadorExpendios();
-            if (_usuarioActual.IdSucursal != 0 && user != null && _oUsuarioN.tienePermiso(user, Entidades.Permisos.Venta.NuevaVenta, DateTime.Today, user.Id))
+            if (_usuarioActual.IdSucursal != 0 && user != null && PuedeConsultarExpendios(user))
                 return null;
 
             TempData["AlertType"] = "warning";
@@ -948,8 +991,14 @@ namespace WebCore.Controllers
             // ver el "POS"/FinalizarPOS actual). Reusa Permisos.Venta.NuevaVenta, chequeado contra
             // el operador resuelto (igual criterio que Compras -- para produccion, la persona
             // real ya identificada; para un usuario normal, es el mismo user sin cambios).
+            // Con Postgres alcanza el permiso "Puntos de expendio" con ese sector (2026-12-22).
             if (!_oUsuarioN.tienePermiso(operador, Entidades.Permisos.Venta.NuevaVenta, fecha, operador.Id))
-                return Json(new { ok = false, mensaje = "No tiene permisos para guardar puntos de expendio." });
+            {
+                if (_permisoSectoresRepo == null || !Negocio.PermisoPuntosExpendio.Tiene(operador))
+                    return Json(new { ok = false, mensaje = "No tiene permisos para guardar puntos de expendio." });
+                if (sectorSolicitado != "" && !Negocio.PermisoPuntosExpendio.Incluye(SectoresDe(operador), sectorSolicitado))
+                    return Json(new { ok = false, mensaje = "No tenés permiso para el sector " + sectorSolicitado + "." });
+            }
 
             var model = new PuntoExpendioEditVm
             {

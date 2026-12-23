@@ -559,11 +559,14 @@ namespace WebCore.Controllers
                 return PartialView("~/Views/Ventas/_HistorialPreciosClientePOS.cshtml", (List<WebCore.Models.HistorialPrecioProductoVm>)null);
             }
 
-            // Los precios salen de las ventas del cliente: si es de cuenta corriente reservada, un
-            // usuario sin permiso no puede verlos (revelarian ventas que no cargo el).
-            if (_ctaCteReservada.SaldoOculto(persona.IdPersona))
+            // Las compras salen de las ventas del cliente: si es de cuenta corriente reservada, un usuario sin permiso no
+            // las ve (revelarian ventas que no cargo el). Los presupuestos si se muestran, de cualquier cliente y a
+            // cualquiera que use el POS (2026-12-22, ver docs/DECISIONS.md). En SQL Server no hay presupuestos.
+            bool comprasReservadas = _ctaCteReservada.SaldoOculto(persona.IdPersona);
+            if (comprasReservadas)
+                ViewBag.HistorialPreciosError = "No tenés permiso para ver las compras de este cliente.";
+            if (comprasReservadas && _presupuestoClienteRepo == null)
             {
-                ViewBag.HistorialPreciosError = "No tenés permiso para ver el historial de precios de este cliente.";
                 return PartialView("~/Views/Ventas/_HistorialPreciosClientePOS.cshtml", (List<WebCore.Models.HistorialPrecioProductoVm>)null);
             }
 
@@ -572,9 +575,9 @@ namespace WebCore.Controllers
             // En Expendio lo usan tambien operadores de produccion SIN permiso de Ventas: las
             // compras reales del cliente solo se les muestran a quien podria verlas en Ventas
             // (admin o permiso NuevaVenta). Sin permiso, solo la solapa Presupuestos.
-            bool mostrarCompras = !esExpendio
+            bool mostrarCompras = !comprasReservadas && (!esExpendio
                 || user.Admin
-                || _oUsuarioN.tienePermiso(user, Entidades.Permisos.Venta.NuevaVenta, DateTime.Now, user.Id);
+                || _oUsuarioN.tienePermiso(user, Entidades.Permisos.Venta.NuevaVenta, DateTime.Now, user.Id));
 
             var model = new List<WebCore.Models.HistorialPrecioProductoVm>();
             if (mostrarCompras)
@@ -608,7 +611,7 @@ namespace WebCore.Controllers
                 Compras = model,
                 MostrarCompras = mostrarCompras,
                 Presupuestos = presupuestos,
-                AbrirEnPresupuestos = Negocio.PresupuestosCliente.AbrirEnPresupuestos(presupuestos, ahora)
+                AbrirEnPresupuestos = comprasReservadas || Negocio.PresupuestosCliente.AbrirEnPresupuestos(presupuestos, ahora)
             };
 
             return PartialView(esExpendio
@@ -2147,23 +2150,37 @@ namespace WebCore.Controllers
             return View(venta);
         }
 
+        // true si se entro desde el menu Ventas y quien opera tiene "Ventas: Ver y modificar" (solo Postgres, ver
+        // Negocio.PermisoVentasMenu). quien = el identificado en Ventas con la cuenta de produccion, o el propio usuario.
+        private bool PuedeModificarDesdeVentas(bool desdeVentas, out Entidades.Usuario quien)
+        {
+            quien = null;
+            if (!desdeVentas || !WebCore.Infrastructure.NegocioFactory.UsarPostgres || _usuarioActual == null) return false;
+            quien = _usuarioActual.EsUsuarioProduccion ? ObtenerOperadorModulo("Ventas") : _usuarioActual;
+            return Negocio.PermisoVentasMenu.PuedeModificar(quien);
+        }
+
         // Calcula en ViewBag los permisos de "Modificar venta" / "Cambiar forma de pago" de una venta, con el vendedor
         // que corresponda (el operador de la pestaña POS si desdePos, si no el usuario actual). Lo usan DetalleVenta y
         // DetalleVentaResumen para que el panel del listado y el detalle completo apliquen exactamente las mismas reglas.
         private void CargarPermisosAccionesVenta(Entidades.Venta venta, bool desdePos, string posInstanceId)
         {
+            // Desde el menu, "Ventas: Ver y modificar" alcanza para cualquier venta (2026-12-22); los links llevan
+            // desdeVentas para que el POS en edicion y ModificarVenta apliquen ese permiso y no los del POS.
+            bool porPermisoVentas = !desdePos && PuedeModificarDesdeVentas(true, out _);
+            ViewBag.DesdeVentas = porPermisoVentas;
             var vendedor = desdePos ? ResolverOperadorPOS(posInstanceId, _usuarioActual) : _usuarioActual;
             var cierreVendedor = ObtenerCierreCajaActual(vendedor);
             ViewBag.PuedeModificarVenta = desdePos
                 ? PuedeModificarVentaOAutorizada(venta, vendedor, cierreVendedor, posInstanceId)
-                : PuedeModificarUltimaVenta(venta, vendedor, cierreVendedor);
+                : porPermisoVentas || PuedeModificarUltimaVenta(venta, vendedor, cierreVendedor);
             ViewBag.MotivoNoPuedeModificarVenta = (bool)ViewBag.PuedeModificarVenta ? "" : ObtenerMotivoNoPuedeModificarUltimaVenta(venta, vendedor, cierreVendedor);
             // Operador del POS SIN el permiso de modificar ventas: se le ofrece pedir la autorizacion de otro usuario
             // (boton "requiere autorizacion"). Con el permiso, todo queda como antes (2026-11-03).
             ViewBag.PuedeSolicitarAutorizacionModificar = desdePos && !(bool)ViewBag.PuedeModificarVenta
                 && !WebCore.Helpers.AutorizacionProvisoriaPosHelper.TienePermiso(
                     _oUsuarioN, vendedor, Negocio.AutorizacionesProvisoriasPos.AccionModificarVenta);
-            ViewBag.PuedeCambiarFormaPago = PuedeCambiarFormaPago(venta, vendedor, cierreVendedor);
+            ViewBag.PuedeCambiarFormaPago = porPermisoVentas || PuedeCambiarFormaPago(venta, vendedor, cierreVendedor);
             ViewBag.MotivoNoPuedeCambiarFormaPago = (bool)ViewBag.PuedeCambiarFormaPago ? "" : ObtenerMotivoNoPuedeCambiarFormaPago(venta, vendedor, cierreVendedor);
             // Los links de modificar llevan la misma pestaña, para que el POS en edicion reconozca al mismo operador.
             ViewBag.PosInstanceIdDetalle = desdePos ? (posInstanceId ?? "") : "";
@@ -4063,7 +4080,7 @@ namespace WebCore.Controllers
         // ModificarVenta) -- solo cambia el texto del banner y bloquea la UI de productos en la
         // vista (ver aplicarModoSoloFormaPago en POS.cshtml).
         [WebCore.Helpers.ProtegerRegistroReservado(Entidades.RestriccionCtaCteReservada.TablaVentas, "idVentaEditar")]
-        public IActionResult POS(string modoPos = "original", string posInstanceId = "", int idVentaEditar = 0, bool soloFormaPago = false, string returnUrl = "", string originalInstanceId = "")
+        public IActionResult POS(string modoPos = "original", string posInstanceId = "", int idVentaEditar = 0, bool soloFormaPago = false, string returnUrl = "", string originalInstanceId = "", bool desdeVentas = false)
         {
             // Bug real reportado 2026-09-11 (ver docs/DECISIONS.md): al modificar una venta desde
             // POS, al guardar se redirigia al layout de DetalleVenta en vez de volver a POS --
@@ -4102,13 +4119,22 @@ namespace WebCore.Controllers
             // Usuario de produccion (Batch 5, 2026-09-06, ver docs/DECISIONS.md): el operador real
             // se resuelve por posInstanceId, no por modulo (cada pestaña de POS es independiente).
             // Port literal de Web/Controllers/VentasController.cs:789-808.
+            // Venta abierta desde el menu Ventas con "Ventas: Ver y modificar" (2026-12-22): no hace falta permiso de POS.
+            // Con la cuenta de produccion modifica quien se identifico en Ventas (no se vuelve a pedir la clave).
+            bool editaDesdeVentas = PuedeModificarDesdeVentas(desdeVentas && idVentaEditar > 0, out var quienDesdeVentas);
+            ViewBag.DesdeVentas = editaDesdeVentas;
             if (user.EsUsuarioProduccion)
-                HeredarOperadorDelOriginalPOS(modoPos, posInstanceIdNormalizado, originalInstanceId);
+            {
+                if (editaDesdeVentas) RegistrarOperadorPOS(posInstanceIdNormalizado, quienDesdeVentas);
+                else HeredarOperadorDelOriginalPOS(modoPos, posInstanceIdNormalizado, originalInstanceId);
+            }
             var operador = ResolverOperadorPOS(posInstanceIdNormalizado, user);
-            bool requiereOperadorPOS = user.EsUsuarioProduccion && ObtenerOperadorPOS(posInstanceIdNormalizado) == null;
+            // Un operador que quedo en esta pestaña solo para modificar desde Ventas no sirve para vender: se pide otro.
+            bool requiereOperadorPOS = user.EsUsuarioProduccion
+                && (ObtenerOperadorPOS(posInstanceIdNormalizado) == null || (!editaDesdeVentas && !TieneAlgunPermisoPOS(operador)));
             // Sin ningun permiso "POS - ..." activo no hay acceso al POS (2026-11-02). Con la cuenta de produccion el
             // permiso se exige al elegir operador (ValidarOperadorPOS); aca cubre al usuario que entra con la suya.
-            if (!user.EsUsuarioProduccion && !TieneAlgunPermisoPOS(user))
+            if (!user.EsUsuarioProduccion && !editaDesdeVentas && !TieneAlgunPermisoPOS(user))
             {
                 ViewBag.Seccion = "Punto de Venta";
                 return View("~/Views/Shared/AccesoDenegado.cshtml");
@@ -4158,8 +4184,8 @@ namespace WebCore.Controllers
                 // con "user" (la cuenta compartida de produccion) nunca matcheaba -- ObtenerCierreCajaActual
                 // debe recibir el mismo operador que ya se resuelve mas arriba.
                 var cierreEditar = ObtenerCierreCajaActual(operador);
-                bool puedeEditarVenta = !soloFormaPago && PuedeModificarVentaOAutorizada(ventaEditar, operador, cierreEditar, posInstanceIdNormalizado);
-                bool puedeCambiarPago = soloFormaPago && PuedeCambiarFormaPago(ventaEditar, operador, cierreEditar);
+                bool puedeEditarVenta = !soloFormaPago && (editaDesdeVentas || PuedeModificarVentaOAutorizada(ventaEditar, operador, cierreEditar, posInstanceIdNormalizado));
+                bool puedeCambiarPago = soloFormaPago && (editaDesdeVentas || PuedeCambiarFormaPago(ventaEditar, operador, cierreEditar));
                 if (!puedeEditarVenta && !puedeCambiarPago)
                 {
                     TempData["AlertType"] = "warning";
@@ -4179,7 +4205,7 @@ namespace WebCore.Controllers
                 ViewBag.DiasLimitFechaVentaPOS = _param.GetInt(Entidades.ParamKeys.DiasLimitFechaDesde, 0);
                 // En modo edicion la fecha la acota el permiso, no la ventana de dias ni la caja (2026-12-03, ver
                 // FechaMinimaEdicionVenta): vacio = sin limite hacia atras (admin).
-                ViewBag.FechaMinimaEdicionVentaPOS = soloFormaPago
+                ViewBag.FechaMinimaEdicionVentaPOS = soloFormaPago || editaDesdeVentas
                     ? ""
                     : FechaMinimaEdicionVenta(ventaEditar, operador, posInstanceIdNormalizado)?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "";
                 ViewBag.SucursalNombre = user.Sucursal?.SucursalNombre ?? "";
@@ -4828,7 +4854,9 @@ namespace WebCore.Controllers
                     ? venta.getImporteVenta(venta)
                     : venta.TotalImporte;
 
-                var operador = ResolverOperadorPOS(request.PosInstanceId, user);
+                // Abierta desde el menu Ventas: manda "Ventas: Ver y modificar" de quien opera y no los permisos del POS.
+                bool desdeVentas = PuedeModificarDesdeVentas(request.DesdeVentas, out var quienDesdeVentas);
+                var operador = desdeVentas ? quienDesdeVentas : ResolverOperadorPOS(request.PosInstanceId, user);
 
                 // Cuenta corriente reservada: no se modifica una venta que el operador no puede ver.
                 if (_ctaCteReservada.RegistroOculto(Entidades.RestriccionCtaCteReservada.TablaVentas, venta.IdVenta, operador))
@@ -4841,16 +4869,18 @@ namespace WebCore.Controllers
                 // dias, como si la modificara el administrador (2026-11-03). Cambiar la forma de pago no pide permiso.
                 bool autorizadaPorAdmin = !soloFormaPago
                     && AutorizanteVigente(request.PosInstanceId, Negocio.AutorizacionesProvisoriasPos.AccionModificarVenta, venta.IdVenta)?.Admin == true;
-                bool tienePermisoAdministrativoVenta = TienePermisoAdministrativoSobreVenta(venta, operador) || autorizadaPorAdmin;
+                // Desde el menu Ventas tampoco rigen: el permiso alcanza a cualquier venta, tambien de cajas ya cerradas (se
+                // pide la confirmacion de siempre y queda el aviso en el cierre).
+                bool tienePermisoAdministrativoVenta = TienePermisoAdministrativoSobreVenta(venta, operador) || autorizadaPorAdmin || desdeVentas;
 
                 if (soloFormaPago)
                 {
-                    if (!PuedeCambiarFormaPago(venta, operador, cierreActual))
+                    if (!desdeVentas && !PuedeCambiarFormaPago(venta, operador, cierreActual))
                         return Json(new { ok = false, msg = ObtenerMotivoNoPuedeCambiarFormaPago(venta, operador, cierreActual) });
                 }
                 else
                 {
-                    if (!PuedeModificarVentaOAutorizada(venta, operador, cierreActual, request.PosInstanceId))
+                    if (!desdeVentas && !PuedeModificarVentaOAutorizada(venta, operador, cierreActual, request.PosInstanceId))
                     {
                         // Solo si es el PERMISO lo que le falta al operador se ofrece la autorizacion de otro usuario;
                         // si lo tiene y la venta no es de su caja, el rechazo es el de siempre.
@@ -4919,7 +4949,7 @@ namespace WebCore.Controllers
                     if (request.FechaVenta.Value > DateTime.Now)
                         return Json(new { ok = false, msg = "La fecha de la venta no puede ser posterior a la fecha y hora actual." });
 
-                    if (!PuedeEditarFechaVentaOAutorizada(venta, request.FechaVenta.Value, operador, request.PosInstanceId))
+                    if (!desdeVentas && !PuedeEditarFechaVentaOAutorizada(venta, request.FechaVenta.Value, operador, request.PosInstanceId))
                         return Json(RechazoConAutorizacion("No tiene permisos para modificar la venta con la fecha seleccionada.",
                             Negocio.AutorizacionesProvisoriasPos.AccionModificarVenta, venta.IdVenta));
 
@@ -4984,7 +5014,8 @@ namespace WebCore.Controllers
                     Entidades.AuditoriaCierreCaja.OrigenVenta, venta.IdVenta, Entidades.AuditoriaCierreCaja.AccionModificacion,
                     cajasCerradasVenta, operador.Id, operador.Nombre,
                     importeVentaOriginal, importeVentaNuevo, formaPagoOriginal, venta.FormaPago,
-                    soloFormaPago ? "Cambio de forma de pago desde el detalle de la venta." : "Venta modificada desde el POS.");
+                    soloFormaPago ? "Cambio de forma de pago desde el detalle de la venta."
+                        : desdeVentas ? "Venta modificada desde el menú Ventas." : "Venta modificada desde el POS.");
 
                 // Si el cambio de fecha saco la venta de la caja abierta de su vendedor (o la metio), aviso en esa caja.
                 if (cambioFechaVenta)

@@ -18,6 +18,11 @@
     bool abrirEnPresupuestos = !Model.MostrarCompras || Model.AbrirEnPresupuestos;
 }
 
+@* Cliente de cuenta corriente reservada sin permiso: se dice por que no estan sus compras. *@
+@if (!Model.MostrarCompras && !string.IsNullOrWhiteSpace(ViewBag.HistorialPreciosError as string))
+{
+    <div class="alert alert-warning py-2 mb-2">@ViewBag.HistorialPreciosError</div>
+}
 @if (Model.MostrarCompras)
 {
     <ul class="nav nav-tabs hpc-tabs mb-2" role="tablist">

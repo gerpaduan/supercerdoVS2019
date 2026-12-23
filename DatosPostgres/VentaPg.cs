@@ -1245,6 +1245,14 @@ namespace DatosPostgres
                         cmd.ExecuteNonQuery();
                     }
 
+                    // Sectores elegidos por usuario (permiso "Puntos de expendio", 2026-12-22): el sector sigue siendo el mismo.
+                    using (var cmd = new NpgsqlCommand("UPDATE usuariosectoresexpendio SET sectores = array_replace(sectores, @sectorActual::text, @sectorNuevo::text) WHERE @sectorActual::text = ANY(sectores);", con, tx))
+                    {
+                        cmd.Parameters.AddWithValue("sectorNuevo", sectorNuevo ?? "");
+                        cmd.Parameters.AddWithValue("sectorActual", sectorActual ?? "");
+                        cmd.ExecuteNonQuery();
+                    }
+
                     using (var cmd = new NpgsqlCommand("UPDATE licencias SET sector = @sectorNuevo WHERE sector = @sectorActual;", con, tx))
                     {
                         cmd.Parameters.AddWithValue("sectorNuevo", sectorNuevo ?? "");
@@ -1278,6 +1286,13 @@ namespace DatosPostgres
                 try
                 {
                     using (var cmd = new NpgsqlCommand("DELETE FROM sectores WHERE sector = @sector AND idempresa <> 0;", con, tx))
+                    {
+                        cmd.Parameters.AddWithValue("sector", sector ?? "");
+                        cmd.ExecuteNonQuery();
+                    }
+
+                    // Se quita de los usuarios que lo tenian elegido (si vuelve a crearse, hay que marcarlo de nuevo).
+                    using (var cmd = new NpgsqlCommand("UPDATE usuariosectoresexpendio SET sectores = array_remove(sectores, @sector::text) WHERE @sector::text = ANY(sectores);", con, tx))
                     {
                         cmd.Parameters.AddWithValue("sector", sector ?? "");
                         cmd.ExecuteNonQuery();

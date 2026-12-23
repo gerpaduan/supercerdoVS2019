@@ -42,7 +42,7 @@ namespace WebCore.Helpers
                 case AutorizacionesProvisoriasPos.AccionCtaCte:
                     return usuarioN.tienePermiso(usuario, Entidades.Permisos.Finanza.VerCtaCtePersona, DateTime.Today, -1);
                 case AutorizacionesProvisoriasPos.AccionPago:
-                    return usuarioN.tienePermiso(usuario, Entidades.Permisos.Finanza.AddOrEditPago, DateTime.Now, usuario.Id);
+                    return PermisosAcciones.PuedeCargarPagosPos(usuarioN, usuario);
                 case AutorizacionesProvisoriasPos.AccionMisVentas:
                     return usuarioN.tienePermiso(usuario, Entidades.Permisos.Venta.VerVentasVendedor, DateTime.Today, -1);
                 // Cargas nuevas desde el POS (2026-11-18): altas, por eso fecha de hoy y creador = el propio autorizante.

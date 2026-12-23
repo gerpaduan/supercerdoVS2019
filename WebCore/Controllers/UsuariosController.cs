@@ -428,6 +428,7 @@ namespace WebCore.Controllers
 
                 var estado = WebCore.Helpers.AsistentePermisosMapper.EstadoDesde(fila, definicion);
                 if (estado.Personalizado) { omitidos++; continue; }
+                CargarSectoresElegidos(id, estado, definicion);
                 estados.Add(estado);
             }
 
@@ -533,6 +534,40 @@ namespace WebCore.Controllers
                 .ToList();
         }
 
+        // ===== Sectores del permiso "Puntos de expendio" (2026-12-22; solo existe con Postgres, ver docs/DECISIONS.md) =====
+
+        // Sectores de la empresa (con los del sistema, PRESUPUESTO y REMITOS), en orden alfabetico.
+        private List<string> SectoresDeLaEmpresa()
+        {
+            var tabla = WebCore.Infrastructure.NegocioFactory.CrearVenta(_empresa, _param).obtenerSectores() ?? new System.Data.DataTable();
+            return tabla.Rows.Cast<System.Data.DataRow>()
+                .Select(fila => (Convert.ToString(fila["sector"]) ?? "").Trim())
+                .Where(sector => sector != "")
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(sector => sector)
+                .ToList();
+        }
+
+        // Completa el estado con lo guardado. Sin acceso queda la propuesta: todos los sectores marcados.
+        private void CargarSectoresElegidos(int idUsuario, WebCore.Helpers.EstadoPermisoAsistente estado, WebCore.Helpers.DefinicionPermiso definicion)
+        {
+            if (!definicion.UsaSectores || estado.Nivel == 0 || idUsuario <= 0) return;
+            var elegidos = WebCore.Infrastructure.NegocioFactory.CrearPermisoSectoresExpendioRepository(_empresa)?.obtenerSectoresDeUsuario(idUsuario);
+            estado.TodosLosSectores = elegidos == null;
+            estado.Sectores = elegidos ?? new List<string>();
+        }
+
+        // Guarda los sectores elegidos (null en el repositorio = todos). Solo entran sectores que existen en la empresa.
+        private void GuardarSectoresElegidos(int idUsuario, WebCore.Helpers.EstadoPermisoAsistente? estado)
+        {
+            var repositorio = WebCore.Infrastructure.NegocioFactory.CrearPermisoSectoresExpendioRepository(_empresa);
+            if (repositorio == null) return;
+
+            bool todos = estado == null || estado.Nivel == 0 || estado.TodosLosSectores;
+            var pedidos = new HashSet<string>(estado?.Sectores ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
+            repositorio.guardarSectoresDeUsuario(idUsuario, todos ? null : SectoresDeLaEmpresa().Where(pedidos.Contains).ToList());
+        }
+
         // Arma lo que la pagina necesita: sucursales, permisos agrupados por modulo (con el estado actual o el posteado si hubo
         // un error al guardar), perfiles y usuarios para copiar.
         private void CompletarAsistente(UsuarioAsistenteVm model, List<WebCore.Helpers.EstadoPermisoAsistente>? posteados)
@@ -552,9 +587,11 @@ namespace WebCore.Controllers
                 // Lo que hoy ningun chequeo mira no se ofrece (la vista avanzada lo sigue mostrando, marcado).
                 if (!string.IsNullOrEmpty(definicion.SinEfectoHoy)) continue;
 
-                var estado = posteadosPorId.TryGetValue(fila.IdForm, out var posteado)
-                    ? posteado
+                bool vieneDelFormulario = posteadosPorId.TryGetValue(fila.IdForm, out var posteado);
+                var estado = vieneDelFormulario
+                    ? posteado!
                     : WebCore.Helpers.AsistentePermisosMapper.EstadoDesde(fila, definicion);
+                if (!vieneDelFormulario) CargarSectoresElegidos(model.Id, estado, definicion);
 
                 items.Add((definicion, new AsistentePermisoItemVm
                 {
@@ -571,6 +608,7 @@ namespace WebCore.Controllers
                     PosConVer = definicion.PosConVer,
                     PosConModificar = definicion.PosConModificar,
                     RiesgoAlModificar = definicion.RiesgoAlModificar,
+                    SectoresDisponibles = definicion.UsaSectores ? SectoresDeLaEmpresa() : null,
                     BloqueadoProduccion = fila.Formulario != null && EsFormularioBloqueadoParaProduccion(fila.Formulario),
                     Estado = estado
                 }));
@@ -683,12 +721,15 @@ namespace WebCore.Controllers
                         DiasPermitidosEditar = -1,
                         SoloRegistrosPropios = true
                     });
+                    if (definicion.UsaSectores) GuardarSectoresElegidos(idUsuario, null);
                     continue;
                 }
 
                 if (!string.IsNullOrEmpty(definicion.SinEfectoHoy)) continue;
                 if (!posteados.TryGetValue(fila.IdForm, out var estado)) continue;
 
+                // Los sectores van antes que el permiso: si fallan, no queda habilitado con mas sectores que los marcados.
+                if (definicion.UsaSectores) GuardarSectoresElegidos(idUsuario, estado);
                 aGuardar.Add(WebCore.Helpers.AsistentePermisosMapper.Aplicar(idUsuario, estado, definicion, fila));
             }
 

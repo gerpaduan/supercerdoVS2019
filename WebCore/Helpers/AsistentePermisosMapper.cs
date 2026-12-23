@@ -23,6 +23,10 @@ namespace WebCore.Helpers
         public bool SoloPropios { get; set; } = true;
         // La fila guardada tiene una combinacion que el asistente no representa: se muestra aparte y NO se toca al guardar.
         public bool Personalizado { get; set; }
+        // Solo "Puntos de expendio" (DefinicionPermiso.UsaSectores): todos los sectores, tambien los que se creen despues
+        // (es lo que se propone), o solo los de la lista. Los carga y guarda UsuariosController, no este mapper.
+        public bool TodosLosSectores { get; set; } = true;
+        public List<string> Sectores { get; set; } = new List<string>();
     }
 
     public static class AsistentePermisosMapper

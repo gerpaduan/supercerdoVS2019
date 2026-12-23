@@ -13,6 +13,8 @@ Ver las **cuentas corrientes** de todas las personas con su **saldo**, buscar un
 ## Quién puede entrar
 Los administradores y quienes tienen el permiso **Cuentas corrientes** (se da en [Permisos del usuario](ayuda:pantalla/Usuarios.Asistente), módulo Finanzas; su *Días ver* limita hasta cuántos días atrás ve los movimientos de cada persona). Quien no lo tiene ve «Acceso denegado».
 
+Es el **mismo permiso** que habilita [Pagos](ayuda:pantalla/Finanzas.Pagos) y [Cheques](ayuda:pantalla/Finanzas.Cheques) del menú. Con **Ver y modificar** además se cargan y modifican, hasta los días de *Modifica hasta*. El permiso del POS (*POS - Cuentas corrientes de clientes*) no alcanza para entrar por acá.
+
 Las personas con **cuenta corriente reservada** figuran en la lista, pero quien no tiene el permiso **Ver cuentas corrientes reservadas** ve **«Reservada»** en lugar del saldo.
 
 ## Cuenta de producción

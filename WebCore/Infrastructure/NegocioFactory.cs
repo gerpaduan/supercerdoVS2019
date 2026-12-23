@@ -471,6 +471,14 @@ namespace WebCore.Infrastructure
             return new DatosPostgres.ExpendioClientePg(PgConnString, empresa.IdEmpresa);
         }
 
+        // Sectores de punto de expendio elegidos por usuario (2026-12-22, ver docs/DECISIONS.md). Solo Postgres: null en SQL Server.
+        public static Contratos.IPermisoSectoresExpendioRepository CrearPermisoSectoresExpendioRepository(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) return null;
+
+            return new DatosPostgres.PermisoSectoresExpendioPg(PgConnString, empresa.IdEmpresa);
+        }
+
         // "Últimos cargados" de Stock, Movimientos, Elaborados, Pagos, Egresos y Ventas (2026-12-22, ver docs/DECISIONS.md).
         // Solo Postgres: en SQL Server devuelve null y la pantalla no ofrece el botón.
         public static Contratos.IRegistrosRecientesRepository? CrearRegistrosRecientes(IEmpresaContext empresa)

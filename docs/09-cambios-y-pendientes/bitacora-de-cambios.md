@@ -1,5 +1,14 @@
 # Bitacora de cambios
 
+## 2026-12-22 - Permisos: Cuentas corrientes, Ventas y puntos de expendio por sector
+
+- **Cambio:** Cuentas corrientes reemplaza a Pagos y Cheques en el menú; Ventas permite modificar ventas desde el menú y queda separada del POS; permiso nuevo Puntos de expendio por sector; presupuestos en F8 para todos los clientes. Detalle: `docs/DECISIONS.md` (2026-12-22 m).
+- **Base:** migración `20261222b-Create_usuariosectoresexpendio.sql` (solo Postgres), aplicada en la `carnisys` local. **Pendiente** en cualquier otra base Postgres, antes de desplegar el código. SM y SL (SQL Server) no la llevan.
+- **SQL Server (2026-12-22):** recorridas como administrador las pantallas de Ventas, Compras, Stock, Movimientos, Elaborados, Cajas, Finanzas, Expendios, Usuarios y los seis reportes contra la `SuperCerdo` local (2022, no 2008): abren, y la ficha de usuario mantiene los permisos anteriores. Hubo tiempos agotados por falta de memoria de esta PC (`RESOURCE_SEMAPHORE`); repetidas de a una, respondieron. Sin probar: guardar datos y un usuario con permisos limitados (pide dispositivo autorizado).
+- **Pendiente:** el recorrido en el navegador con login en Postgres. Hasta que se asigne «Cuentas corrientes», solo los administradores cargan pagos y cheques desde el menú.
+
+---
+
 ## 2026-12-22 - Egresos de caja: observación al marcar atendido
 
 - **Cambio:** la ventana «Marcar atendido» suma una observación opcional que se agrega al Detalle del egreso y al historial. Detalle: `docs/DECISIONS.md` (2026-12-22 l).

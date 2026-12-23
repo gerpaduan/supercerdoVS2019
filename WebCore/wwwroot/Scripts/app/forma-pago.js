@@ -882,6 +882,8 @@ function finalizarVenta(data) {
         idPersona: data.idPersona,
         idSucursalPOS: parseInt($('#idSucursalPOS').val(), 10) || 0,
         soloFormaPago: !!window.POSModo?.soloFormaPago,
+        // Venta abierta desde el menu Ventas (permiso "Ventas: Ver y modificar"): el servidor lo revalida.
+        desdeVentas: !!window.POSModo?.desdeVentas,
         Observaciones: window.POSState?.getObservaciones?.() || '',
         listaExpendios: window.POSState?.getListaExpendios?.() || [],
         lineasVenta: lineasPayload,

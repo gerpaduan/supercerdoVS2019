@@ -24,6 +24,10 @@ namespace WebCore.Models.DTO
         public List<int> ListaExpendios { get; set; }
         public string PosInstanceId { get; set; }
 
+        // true = la venta se abrio para modificar desde el menu Ventas (permiso "Ventas: Ver y modificar", 2026-12-22). El
+        // servidor vuelve a mirar ese permiso: mandarlo en true sin tenerlo no habilita nada.
+        public bool DesdeVentas { get; set; }
+
         // Token del carrito (ventas en curso, ver VentasController.Borradores.cs). Opcional: los clientes
         // viejos no lo mandan. Con el, FinalizarVenta es idempotente (un reintento no duplica la venta) y
         // marca la venta en curso como FINALIZADA.

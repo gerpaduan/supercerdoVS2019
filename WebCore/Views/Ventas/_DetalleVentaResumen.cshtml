@@ -16,6 +16,8 @@
     bool desdePos = ViewBag.DesdePOS != null && (bool)ViewBag.DesdePOS;
     string posInstanceIdDetalle = ViewBag.PosInstanceIdDetalle as string ?? "";
     string posInstanceIdLinks = desdePos && !string.IsNullOrWhiteSpace(posInstanceIdDetalle) ? posInstanceIdDetalle : null;
+    // Modifica por "Ventas: Ver y modificar" (menu): los links lo avisan al POS en edicion. null = no viaja en la URL.
+    bool? desdeVentasLinks = ViewBag.DesdeVentas is true ? true : (bool?)null;
     // Igual que _DetalleVentaCard: desde el POS, al guardar la edicion se vuelve al POS de la misma pestaña.
     string returnUrlEdicion = desdePos ? Url.Action("POS", "Ventas", new { posInstanceId = posInstanceIdLinks }) : null;
     string returnUrlDetalle = ViewBag.ReturnUrlDetalle as string ?? "";
@@ -68,7 +70,7 @@
                 {
                     <a class="btn btn-sm btn-outline-secondary venta-accion-pos"
                        data-conservar-operador="@conservarOperador"
-                       href="@Url.Action("POS", "Ventas", new { idVentaEditar = Model.IdVenta, posInstanceId = posInstanceIdLinks, returnUrl = returnUrlEdicion })">
+                       href="@Url.Action("POS", "Ventas", new { idVentaEditar = Model.IdVenta, posInstanceId = posInstanceIdLinks, returnUrl = returnUrlEdicion, desdeVentas = desdeVentasLinks })">
                         <i class="fas fa-edit"></i> Modificar venta
                     </a>
                 }
@@ -86,7 +88,7 @@
                 {
                     <a class="btn btn-sm btn-outline-secondary venta-accion-pos"
                        data-conservar-operador="@conservarOperador"
-                       href="@Url.Action("POS", "Ventas", new { idVentaEditar = Model.IdVenta, soloFormaPago = true, posInstanceId = posInstanceIdLinks, returnUrl = returnUrlEdicion })">
+                       href="@Url.Action("POS", "Ventas", new { idVentaEditar = Model.IdVenta, soloFormaPago = true, posInstanceId = posInstanceIdLinks, returnUrl = returnUrlEdicion, desdeVentas = desdeVentasLinks })">
                         <i class="fas fa-sync-alt"></i> Cambiar forma de pago
                     </a>
                 }

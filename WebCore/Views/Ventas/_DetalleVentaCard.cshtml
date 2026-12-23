@@ -28,6 +28,8 @@
     // mismo operador de la cuenta de produccion sin pedir autorizarse de nuevo.
     string posInstanceIdDetalle = ViewBag.PosInstanceIdDetalle as string ?? "";
     string posInstanceIdLinks = desdePos && !string.IsNullOrWhiteSpace(posInstanceIdDetalle) ? posInstanceIdDetalle : null;
+    // Modifica por "Ventas: Ver y modificar" (menu): los links lo avisan al POS en edicion. null = no viaja en la URL.
+    bool? desdeVentasLinks = ViewBag.DesdeVentas is true ? true : (bool?)null;
     string returnUrlEdicion = desdePos ? Url.Action("POS", "Ventas", new { posInstanceId = posInstanceIdLinks }) : null;
     int idCierreActividad = ViewBag.IdCierreActividad != null ? (int)ViewBag.IdCierreActividad : 0;
     string returnUrlDetalle = ViewBag.ReturnUrlDetalle as string ?? "";
@@ -253,7 +255,7 @@
                cuando venimos de POS; fuera de POS (pantalla completa de Actividades/Cajas
                Abiertas) se sigue cayendo al fallback de forma-pago.js (DetalleVenta). *@
             <a id="btnModificarVentaDetalle"
-               href="@Url.Action("POS", "Ventas", new { idVentaEditar = Model.IdVenta, posInstanceId = posInstanceIdLinks, returnUrl = returnUrlEdicion })"
+               href="@Url.Action("POS", "Ventas", new { idVentaEditar = Model.IdVenta, posInstanceId = posInstanceIdLinks, returnUrl = returnUrlEdicion, desdeVentas = desdeVentasLinks })"
                class="btn btn-outline-secondary dv-accion">
                 <i class="fas fa-edit"></i> Modificar venta
             </a>
@@ -272,7 +274,7 @@
         @if (ViewBag.PuedeCambiarFormaPago != null && (bool)ViewBag.PuedeCambiarFormaPago)
         {
             <a id="btnCambiarFormaPagoDetalle"
-               href="@Url.Action("POS", "Ventas", new { idVentaEditar = Model.IdVenta, soloFormaPago = true, posInstanceId = posInstanceIdLinks, returnUrl = returnUrlEdicion })"
+               href="@Url.Action("POS", "Ventas", new { idVentaEditar = Model.IdVenta, soloFormaPago = true, posInstanceId = posInstanceIdLinks, returnUrl = returnUrlEdicion, desdeVentas = desdeVentasLinks })"
                class="btn btn-outline-secondary dv-accion">
                 <i class="fas fa-sync-alt"></i> Cambiar forma de pago
             </a>

@@ -4,9 +4,13 @@ titulo: Punto de expendio (pantalla de trabajo y app instalada)
 rol: usuario
 modulo: Punto de Expendio
 orden: 1
-permiso: cualquier usuario activo puede operar Expendio (verificado en `PuntosExpendioController.POS`); no pide permiso POS ni apertura de caja
+permiso: Venta.PuntosExpendio (Puntos de expendio, solo los sectores elegidos) o Venta.NuevaVenta (Ventas en "Ver y modificar", todos los sectores); no pide permiso POS ni apertura de caja
 revisada: 2026-12-22
 ---
+## Permiso y sectores (desde el 2026-12-22)
+- Hace falta el permiso **Puntos de expendio** (con los sectores marcados en la [ficha del usuario](ayuda:pantalla/Usuarios.Asistente)) o **Ventas → Ver y modificar** (todos los sectores).
+- Solo aparecen **tus sectores** para elegir. Sin permiso, el aviso sale **al entrar**: «Acceso Denegado» con tu usuario o, en la cuenta de producción, al identificarte («(Nombre) no tiene permiso para usar los puntos de expendio»).
+
 ## Para qué sirve
 Pantalla de trabajo del **Punto de expendio**: se elige el sector y se cargan los expendios. **Esta ayuda cubre solo cómo usarlo como aplicación instalada (desde 2026-11-17).** El resto de la pantalla está PENDIENTE de documentar.
 
