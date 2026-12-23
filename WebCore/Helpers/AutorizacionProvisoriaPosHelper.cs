@@ -27,8 +27,9 @@ namespace WebCore.Helpers
         }
 
         // El permiso que cada accion exige (mismo que ya frena al operador). La fecha de la venta o del pago y el
-        // limite de caja los suma el llamador, porque dependen del registro.
-        public static bool TienePermiso(Negocio.Usuario usuarioN, Entidades.Usuario usuario, string accion)
+        // limite de caja los suma el llamador, porque dependen del registro. enExpendio: en el punto de expendio tambien
+        // vale la casilla "Puede cambiar precios" de ese permiso (2026-12-23); en el POS no.
+        public static bool TienePermiso(Negocio.Usuario usuarioN, Entidades.Usuario usuario, string accion, bool enExpendio = false)
         {
             if (usuario == null || !usuario.Activo) return false;
             if (usuario.Admin) return true;
@@ -38,7 +39,8 @@ namespace WebCore.Helpers
                 case AutorizacionesProvisoriasPos.AccionModificarVenta:
                     return usuarioN.tienePermiso(usuario, Entidades.Permisos.Venta.UltimaVenta, DateTime.Now, usuario.Id);
                 case AutorizacionesProvisoriasPos.AccionBonificar:
-                    return usuarioN.tienePermiso(usuario, Entidades.Permisos.Venta.Bonificar, DateTime.Today, -1);
+                    return usuarioN.tienePermiso(usuario, Entidades.Permisos.Venta.Bonificar, DateTime.Today, -1)
+                        || (enExpendio && PermisoPuntosExpendio.PuedeCambiarPrecios(usuario));
                 case AutorizacionesProvisoriasPos.AccionCtaCte:
                     return usuarioN.tienePermiso(usuario, Entidades.Permisos.Finanza.VerCtaCtePersona, DateTime.Today, -1);
                 case AutorizacionesProvisoriasPos.AccionPago:
@@ -64,7 +66,7 @@ namespace WebCore.Helpers
 
         // Quien autorizo esa accion en esa pestana, si la autorizacion sigue vigente Y esa persona sigue activa y con el
         // permiso (se vuelve a leer de la base: si se lo sacaron en el medio, deja de valer). null = no hay autorizacion.
-        public static Entidades.Usuario Autorizante(ISession session, Negocio.Usuario usuarioN, string posInstanceId, string accion, int idRegistro)
+        public static Entidades.Usuario Autorizante(ISession session, Negocio.Usuario usuarioN, string posInstanceId, string accion, int idRegistro, bool enExpendio = false)
         {
             if (session == null || string.IsNullOrEmpty(posInstanceId)) return null;
 
@@ -73,7 +75,7 @@ namespace WebCore.Helpers
             if (vigente == null) return null;
 
             var autorizante = usuarioN.getUsuarioConPermisos(vigente.IdAutorizador);
-            return TienePermiso(usuarioN, autorizante, accion) ? autorizante : null;
+            return TienePermiso(usuarioN, autorizante, accion, enExpendio) ? autorizante : null;
         }
 
         // Deja constancia en la auditoria y habilita la accion. Si no se puede auditar lanza: falla cerrado, no se

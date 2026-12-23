@@ -27,6 +27,8 @@ namespace WebCore.Helpers
         // (es lo que se propone), o solo los de la lista. Los carga y guarda UsuariosController, no este mapper.
         public bool TodosLosSectores { get; set; } = true;
         public List<string> Sectores { get; set; } = new List<string>();
+        // Solo "Puntos de expendio": casilla "Puede cambiar precios". Se guarda en "dias editar" de esa fila (>= 0 = si).
+        public bool CambiaPrecios { get; set; }
     }
 
     public static class AsistentePermisosMapper
@@ -75,6 +77,7 @@ namespace WebCore.Helpers
                     if (ver) estado.Nivel = 1;
                     else estado.Nivel = 0;
                     estado.Personalizado = !ver && editar;
+                    estado.CambiaPrecios = definicion.UsaSectores && ver && editar;
                     break;
             }
 
@@ -116,6 +119,9 @@ namespace WebCore.Helpers
 
                 default: // SoloVer
                     // Cierres de Caja: ver arrastra modificar con los mismos dias. En el resto se conserva lo que ya hubiera en "editar".
+                    // Puntos de expendio: "editar" es la casilla "Puede cambiar precios".
+                    if (definicion.UsaSectores)
+                        return Fila(idUsuario, definicion.IdForm, diasVer, estado.CambiaPrecios ? Math.Max(0, existenteEditar) : -1, propiosExistente);
                     int editarGuardado = definicion.EspejaVerEnModificar ? diasVer : (existenteEditar >= 0 ? existenteEditar : -1);
                     return Fila(idUsuario, definicion.IdForm, diasVer, editarGuardado, propiosExistente);
             }

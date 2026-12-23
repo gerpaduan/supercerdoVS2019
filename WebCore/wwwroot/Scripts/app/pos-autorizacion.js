@@ -120,12 +120,8 @@
         });
     });
 
-    // El selector de usuario se abre muchas veces ENCIMA de otro modal del POS (Finanzas, pago): se lo sube de capa para
-    // que no quede detras.
-    $(document).on('shown.bs.modal', '#modalSeleccionUsuario', function () {
-        $(this).css('z-index', 1100);
-        $('.modal-backdrop').last().css('z-index', 1090);
-    });
+    // El selector se abre muchas veces ENCIMA de otro modal: la capa la pone modal-stack.js. No fijar z-index aca: sin
+    // !important pierde contra custom.css y ademas pisa el de modal-stack (quedaba tapado, 2026-12-23).
 
     // Termina la autorizacion cuando se cierra la ventana que la usaba: el modal de Finanzas (cuenta corriente, Mis
     // ventas) y el del formulario de pago.

@@ -45,6 +45,9 @@ namespace WebCore.Services
         // true si el usuario restringido no debe ver el saldo/estado de cuenta de esta persona.
         bool SaldoOculto(int idPersona);
 
+        // Personas identificadas en esta sesion con la cuenta compartida de produccion (vacio con un usuario normal).
+        IReadOnlyCollection<Usuario> PersonasIdentificadas { get; }
+
         // true si hay que avisar en un listado que algunas cuentas estan reservadas: el usuario es
         // restringido y existe al menos una persona reservada. No cuenta lo que realmente se oculto
         // (revelaria cuantos movimientos hay) y asi el aviso no depende del rango de fechas ni de la
@@ -178,6 +181,9 @@ namespace WebCore.Services
             if (_personasReservadas == null) _personasReservadas = _personaN.idsPersonasReservadas();
             return _personasReservadas;
         }
+
+        public IReadOnlyCollection<Usuario> PersonasIdentificadas =>
+            _sesion.UsuarioActual.EsUsuarioProduccion ? OperadoresIdentificados().Values : Array.Empty<Usuario>();
 
         public bool SaldoOculto(int idPersona)
         {

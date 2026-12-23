@@ -249,6 +249,22 @@
             onProductoConfirmed: function (producto) { return posBalanza ? posBalanza.onProductoConfirmed(normalizarProductoParaBalanza(producto)) : null; }
         });
 
+        // Sin el permiso de bonificar, otro usuario puede autorizar el cambio de precios hasta guardar o cancelar este
+        // expendio (2026-12-23). Decide el servidor (FinalizarPOS); esto solo lo pide y recuerda la respuesta.
+        var bonificarAutorizado = false;
+        function pedirAutorizacionBonificar(motivo) {
+            if (bonificarAutorizado) return Promise.resolve(true);
+            if (!window.PosAutorizacion) return Promise.resolve(false);
+            return window.PosAutorizacion.pedir({
+                accion: 'Bonificar',
+                idRegistro: 0,
+                motivo: motivo || 'El vendedor no tiene permiso para cambiar precios.'
+            }).then(function (ok) {
+                if (ok) bonificarAutorizado = true;
+                return ok;
+            });
+        }
+
         posCart = window.POSCart.create({
             POSState: POSState,
             soloFormaPago: false,
@@ -256,6 +272,7 @@
             deshabilitarAvisoSalida: true,
             puedeBonificar: config.puedeBonificar === true,
             mensajeSinPermisoBonificar: config.mensajeSinPermisoBonificar || 'No tiene permisos para bonificar.',
+            pedirAutorizacionBonificar: config.ofrecerAutorizacionBonificar ? function () { return pedirAutorizacionBonificar(); } : null,
             getProductoSeleccionado: function () { return posProduct.getProductoSeleccionado(); },
             setProductoSeleccionado: function (value) { return posProduct.setProductoSeleccionado(value); },
             getPrecioActual: function () { return getPrecioParaAgregar(posProduct.getProductoSeleccionado()); },
@@ -562,7 +579,12 @@
             }
 
             var idCorte = parseInt($boton.data('idcorte'), 10) || 0;
-            if (idCorte > 0) {
+            // Sin permiso para cambiar precios se compara con la lista vigente, que se consulta abajo.
+            // El precio de un presupuesto vigente del cliente se aplica sin permiso (lo revalida FinalizarPOS).
+            var precioVigente = parseFloat($boton.attr('data-precio-vigente'));
+            var controlarPrecio = config.ofrecerAutorizacionBonificar === true && !bonificarAutorizado
+                && !(precioVigente > 0 && Math.abs(precio - precioVigente) <= 0.01);
+            if (idCorte > 0 && !controlarPrecio) {
                 insertarLineaHistorial($boton, $fila, idCorte, producto, codigo, cantidad, precio);
                 return;
             }
@@ -577,7 +599,16 @@
                         firePosAlert({ icon: 'warning', title: 'Producto', text: (encontrado && encontrado.message) || 'No se encontró el producto.' });
                         return;
                     }
-                    insertarLineaHistorial($boton, $fila, parseInt(encontrado.id, 10), producto, codigo, cantidad, precio);
+                    var idEncontrado = parseInt(encontrado.id, 10);
+                    var precioLista = Number(encontrado.precioKg) || 0;
+                    if (!controlarPrecio || Math.abs(precio - precioLista) <= 0.01) {
+                        insertarLineaHistorial($boton, $fila, idEncontrado, producto, codigo, cantidad, precio);
+                        return;
+                    }
+                    pedirAutorizacionBonificar('El precio de lista de ' + producto + ' es $ ' + precioLista.toFixed(2)
+                        + '. Para agregarlo a otro precio tiene que autorizar otro usuario.').then(function (ok) {
+                        if (ok) insertarLineaHistorial($boton, $fila, idEncontrado, producto, codigo, cantidad, precio);
+                    });
                 })
                 .fail(function () {
                     firePosAlert({ icon: 'error', title: 'Producto', text: 'No se pudo verificar el producto. Intentá de nuevo.' });
@@ -1088,6 +1119,14 @@
                     if (!resp || !resp.ok) {
                         // Numero de remito repetido: el servidor devuelve el siguiente libre y se carga en el campo.
                         if (resp && resp.nroRemitoSugerido && $('#nroRemito').length) $('#nroRemito').val(resp.nroRemitoSugerido);
+                        // Precio cambiado sin permiso (o la autorizacion vencio): se pide y se vuelve a guardar.
+                        if (resp && resp.requiereAutorizacion && config.ofrecerAutorizacionBonificar) {
+                            bonificarAutorizado = false;
+                            pedirAutorizacionBonificar(resp.mensaje).then(function (ok) {
+                                if (ok) $('#btnFinalizar').trigger('click');
+                            });
+                            return;
+                        }
                         firePosAlert({
                             icon: 'error',
                             title: 'Punto de Expendio',
@@ -1096,6 +1135,8 @@
                         return;
                     }
 
+                    // El servidor cerro la autorizacion al guardar: otro cambio de precio la vuelve a pedir.
+                    bonificarAutorizado = false;
                     // La firma se calcula sin IdExpendioModificar: compara solo el contenido de la pantalla.
                     var payloadFirma = $.extend({}, payload);
                     delete payloadFirma.IdExpendioModificar;
@@ -1131,6 +1172,13 @@
                 cancelButtonText: 'No'
             }).then(function (result) {
                 if (!result.isConfirmed) return;
+                // Cancelado el expendio termina la autorizacion de otro usuario; se recarga para que el carrito la olvide.
+                if (bonificarAutorizado) {
+                    window.PosAutorizacion.revocar('Bonificar');
+                    POSState.clear();
+                    window.location.href = urlPosConSector($('#sectorPuntoExpendio').val());
+                    return;
+                }
                 expendioGuardado = null;   // pantalla en blanco: el proximo Finalizar guarda un expendio nuevo
                 POSState.clear();
                 posCart.renderTable(POSState.getLineas());

@@ -167,7 +167,8 @@ namespace WebCore.Helpers
                 IdForm = IdFormPermiso.PuntosExpendio, Modulo = ModuloPos, Titulo = "Puntos de expendio",
                 Tipo = TipoPermiso.SoloVer, UsaSectores = true,
                 TextoVer = "Registrar puntos de expendio y ver los expendios generados, solo de los sectores marcados.",
-                Aviso = "No da acceso al POS, al historial de ventas ni a modificar ventas. Quien tiene Ventas en «Ver y modificar» ya usa todos los sectores."
+                Aviso = "No da acceso al POS, al historial de ventas ni a modificar ventas. Quien tiene Ventas en «Ver y modificar» ya usa todos los sectores. "
+                    + "Para cambiar precios también sirve «POS - Bonificar precios», pero ese además da acceso al POS."
             });
 
             var cuentas = De(IdFormPermiso.CuentasCorrientes);

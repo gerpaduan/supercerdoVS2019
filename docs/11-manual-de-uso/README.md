@@ -81,14 +81,14 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Productos | Productos | `pantallas/Productos.Index.md` | 2026-12-07 |
 | pantallas | Tipos de producto | Productos | `pantallas/Productos.Tipos.md` | 2026-11-10 |
 | pantallas | Expendios generados | Punto de Expendio | `pantallas/PuntosExpendio.ExpendiosGenerados.md` | 2026-12-22 |
-| pantallas | Punto de expendio (pantalla de trabajo y app instalada) | Punto de Expendio | `pantallas/PuntosExpendio.POS.md` | 2026-12-22 |
+| pantallas | Punto de expendio (pantalla de trabajo y app instalada) | Punto de Expendio | `pantallas/PuntosExpendio.POS.md` | 2026-12-23 |
 | pantallas | Cargar o modificar un movimiento de stock | Stock | `pantallas/Stock.Editar.md` | 2026-12-22 |
 | pantallas | Líneas de stock | Stock | `pantallas/Stock.Lineas.md` | 2026-12-22 |
 | pantallas | Stock | Stock | `pantallas/Stock.Index.md` | 2026-12-22 |
-| pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-22 |
+| pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-23 |
 | pantallas | Facturas | Ventas | `pantallas/Ventas.Facturas.md` | 2026-12-21 |
 | pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-22 |
-| pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-22 |
+| pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-23 |
 | pantallas | Ventas | Ventas | `pantallas/Ventas.Index.md` | 2026-12-22 |
 
 ## Manual del administrador
@@ -119,7 +119,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Pedidos | Stock | `pantallas/Pedidos.Index.md` | 2026-12-07 |
 | pantallas | Qué pedir | Stock | `pantallas/Reposicion.Index.md` | 2026-10-13 |
 | pantallas | Sugerir puntos de stock | Stock | `pantallas/Reposicion.Puntos.md` | 2026-10-13 |
-| pantallas | Asistente de usuarios y permisos | Usuarios | `pantallas/Usuarios.Asistente.md` | 2026-12-22 |
+| pantallas | Asistente de usuarios y permisos | Usuarios | `pantallas/Usuarios.Asistente.md` | 2026-12-23 |
 | pantallas | Nuevo / Modificar usuario | Usuarios | `pantallas/Usuarios.Editar.md` | 2026-11-10 |
 | pantallas | Permisos del usuario | Usuarios | `pantallas/Usuarios.Permisos.md` | 2026-12-22 |
 | pantallas | Usuarios | Usuarios | `pantallas/Usuarios.Index.md` | 2026-11-10 |

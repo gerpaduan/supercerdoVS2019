@@ -507,7 +507,7 @@ namespace WebCore.Controllers
             try
             {
                 var venta = _oVentaN.getVentaById(id);
-                if (venta == null)
+                if (venta == null || !PuedeVerComprobante(venta))
                     return Json(new { ok = false, tieneSaldo = false, saldoPrevio = 0m, enCtaCte = false, tieneSaldoActual = false, saldoActual = 0m, totalCobros = 0m });
 
                 var cobros = ObtenerCobrosParaTicket(venta, idsCobro);
@@ -916,7 +916,9 @@ namespace WebCore.Controllers
         // auditoria. Mismo limitador por sesion que el resto de los pasos de autorizacion del POS.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult AutorizarAccionPOS(int idUsuario, string clave, string posInstanceId, string accion, int idRegistro = 0)
+        // enExpendio lo manda el punto de expendio: acepta a quien solo puede cambiar precios ahi. No es confiable ni hace
+        // falta: cada pantalla vuelve a mirar el permiso del autorizante con su propia regla al usar la autorizacion.
+        public JsonResult AutorizarAccionPOS(int idUsuario, string clave, string posInstanceId, string accion, int idRegistro = 0, bool enExpendio = false)
         {
             string sessionId = ObtenerSessionIdEstable();
             if (WebCore.Helpers.PosOperadorStepUpRateLimiter.IsBlocked(sessionId, out var retryAfter))
@@ -949,7 +951,7 @@ namespace WebCore.Controllers
             if (autorizante.Id == operador.Id)
                 return Json(WebCore.Helpers.PosOperadorStepUpRateLimiter.RegisterFailure(sessionId).ComoRespuestaJson("Tiene que autorizar otro usuario, no el mismo operador."));
 
-            if (!WebCore.Helpers.AutorizacionProvisoriaPosHelper.TienePermiso(_oUsuarioN, autorizante, accion))
+            if (!WebCore.Helpers.AutorizacionProvisoriaPosHelper.TienePermiso(_oUsuarioN, autorizante, accion, enExpendio))
                 return Json(WebCore.Helpers.PosOperadorStepUpRateLimiter.RegisterFailure(sessionId).ComoRespuestaJson(nombre + " tampoco tiene permiso para esta acción. Elegí a un usuario que lo tenga."));
 
             if (accion == Negocio.AutorizacionesProvisoriasPos.AccionModificarVenta && idRegistro > 0)
@@ -1189,6 +1191,8 @@ namespace WebCore.Controllers
         // FinalizarVenta/ModificarVenta con bonificaciones o recargos de linea se rechaza sin el permiso. Al modificar una
         // venta ya guardada se aceptan las bonificaciones que la venta ya tenia (codigo + porcentaje), para que quien no
         // puede bonificar pueda igual corregir otra cosa de una venta bonificada. null = permitido, si no el mensaje.
+        // Tambien se acepta sin permiso el precio de un presupuesto vigente del cliente de la venta (pedido del usuario,
+        // 2026-12-23): solo ese precio, para ese producto. A consumidor final no se le aplican presupuestos.
         private string ValidarBonificacionesDelRequest(FinalizarVentaRequest request, Entidades.Usuario operador, IEnumerable<Entidades.LineaVenta> lineasOriginales = null)
         {
             if (request?.LineasVenta == null || PuedeBonificarPOS(operador, request.PosInstanceId)) return null;
@@ -1198,15 +1202,28 @@ namespace WebCore.Controllers
                     .Where(l => l.Corte != null)
                     .Select(l => ClaveBonificacion(l.Corte.codigo, l.Bonificacion)));
 
+            List<Negocio.PresupuestoCliente> presupuestos = null;
             foreach (var linea in request.LineasVenta)
             {
                 if (Math.Abs(linea.Bonificacion) < 0.005f) continue;
-                if (!yaExistentes.Contains(ClaveBonificacion(linea.Codigo, linea.Bonificacion)))
+                if (yaExistentes.Contains(ClaveBonificacion(linea.Codigo, linea.Bonificacion))) continue;
+
+                presupuestos ??= PresupuestosParaVenta(request.IdPersona);
+                // Mismo producto que resuelve ConstruirLineasVentaDesdeRequest: por codigo, no por el id del navegador.
+                var corte = presupuestos.Count == 0 ? null
+                    : _oCorteN.findCorteByCodigoEmpresa(linea.Codigo, _usuarioActual.IdEmpresa, false);
+                if (corte == null || !Negocio.PresupuestosCliente.PreciosAplicables(presupuestos, corte.IdCorte)
+                        .Any(p => WebCore.Helpers.PrecioExpendio.Iguales(linea.PrecioKg, p)))
                     return "No tiene permiso para bonificar (POS - Bonificación).";
             }
 
             return null;
         }
+
+        private List<Negocio.PresupuestoCliente> PresupuestosParaVenta(int idPersona) =>
+            idPersona <= 0 || idPersona == _oPersonaN.getConsumidorFinal()?.IdPersona
+                ? new List<Negocio.PresupuestoCliente>()
+                : ObtenerPresupuestosEvaluados(idPersona, DateTime.Now);
 
         private const string MensajeSinPermisosPOS = " no tiene permisos de POS. Elegí a un usuario que los tenga.";
 
@@ -2119,6 +2136,10 @@ namespace WebCore.Controllers
                 return eliminada ?? NotFound();
             }
 
+            // Escribir la direccion con el numero de una venta ajena no alcanza para verla (2026-12-23).
+            if (!PuedeVerDetalleVenta(venta, desdePos, posInstanceId))
+                return DenegarDetalleVenta(modal);
+
             ViewBag.ModoModal = modal;
             ViewBag.DesdePOS = desdePos;
             ViewBag.PuedeEliminarVentas = !modal && !desdePos && PuedeEliminarVentas();
@@ -2148,6 +2169,45 @@ namespace WebCore.Controllers
                 return PartialView(venta);
 
             return View(venta);
+        }
+
+        // Quien mira la venta: el operador de la pestaña del POS si desdePos, si no el identificado en Ventas; un usuario
+        // normal es siempre el de sesion. La regla (y por que incluye cajas y cuentas corrientes) esta en PermisosAcciones.
+        private bool PuedeVerDetalleVenta(Entidades.Venta venta, bool desdePos, string posInstanceId) =>
+            PuedeVerVenta(desdePos ? ResolverOperadorPOS(posInstanceId, _usuarioActual) : ResolverOperadorModulo("Ventas", _usuarioActual), venta);
+
+        // Ticket, PDF, email y factura de una venta: la misma regla. Estos pedidos no dicen de que pestaña vienen, asi que con
+        // la cuenta de produccion alcanza con que pueda verla cualquiera de las personas identificadas en la sesion.
+        private bool PuedeVerComprobante(Entidades.Venta venta) =>
+            PuedeVerVenta(_usuarioActual, venta) || _ctaCteReservada.PersonasIdentificadas.Any(p => PuedeVerVenta(p, venta));
+
+        // Rechazo de los comprobantes que responden JSON ("msg" o "mensaje" segun quien lo lee).
+        private IActionResult DenegarComprobanteJson() =>
+            Json(new { ok = false, msg = WebCore.Helpers.PermisosAcciones.MensajeDetalleVenta, mensaje = WebCore.Helpers.PermisosAcciones.MensajeDetalleVenta });
+
+        private bool PuedeVerVenta(Entidades.Usuario quien, Entidades.Venta venta)
+        {
+            return WebCore.Helpers.PermisosAcciones.PuedeVerVenta(_oUsuarioN, quien, venta, () =>
+            {
+                var movimiento = _oCtaCteN.getMovCtaCteDeRegistro(Entidades.MovCtaCte.tablas.Ventas, venta.IdVenta);
+                return movimiento != null && movimiento.Id > 0 ? movimiento.Fecha : (DateTime?)null;
+            });
+        }
+
+        // En un modal devuelve el aviso como contenido (200): quien lo carga muestra lo que llega y, con un error, solo diria
+        // "No se pudo cargar". En la pantalla completa, Acceso Denegado; con la cuenta de produccion ofrece otro usuario.
+        private IActionResult DenegarDetalleVenta(bool modal)
+        {
+            string motivo = WebCore.Helpers.PermisosAcciones.MensajeDetalleVenta;
+            if (modal)
+                return Content("<div class=\"alert alert-warning m-3\">" + motivo + "</div>", "text/html; charset=utf-8");
+
+            ViewBag.Seccion = "Detalle de venta";
+            ViewBag.MensajePermiso = motivo;
+            if (_usuarioActual.EsUsuarioProduccion)
+                ViewBag.UrlOtroUsuario = Url.Action("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
+            Response.StatusCode = 403;
+            return View("~/Views/Shared/AccesoDenegado.cshtml");
         }
 
         // true si se entro desde el menu Ventas y quien opera tiene "Ventas: Ver y modificar" (solo Postgres, ver
@@ -2188,8 +2248,7 @@ namespace WebCore.Controllers
 
         // GET: Ventas/DetalleVentaResumen/5 -- panel de solo lectura que se despliega dentro de la tarjeta de los
         // listados (Ventas, Mis ventas) sin salir de la pantalla (docs/DECISIONS.md, 2026-10-28). Mismos guardas que
-        // DetalleVenta (registro reservado + operador de produccion fuera del modo modal); no exige VerVentas porque
-        // Mis ventas del POS tampoco lo exige y el listado de Ventas ya lo valida en Index. Es un pedido AJAX: los
+        // DetalleVenta (registro reservado, operador de produccion fuera del modo modal y PuedeVerDetalleVenta). Es un pedido AJAX: los
         // fallos devuelven un codigo HTTP con mensaje corto (nunca un redirect), que el panel muestra tal cual.
         [WebCore.Helpers.ProtegerRegistroReservado(Entidades.RestriccionCtaCteReservada.TablaVentas, "id")]
         public IActionResult DetalleVentaResumen(int id, bool modal = false, bool desdePos = false, string posInstanceId = "", string returnUrl = "")
@@ -2200,6 +2259,8 @@ namespace WebCore.Controllers
             Entidades.Venta venta = _oVentaN.getVentaById(id);
             if (venta == null)
                 return NotFound("No se encontró la venta.");
+            if (!PuedeVerDetalleVenta(venta, desdePos, posInstanceId))
+                return StatusCode(403, WebCore.Helpers.PermisosAcciones.MensajeDetalleVenta);
 
             ViewBag.ModoModal = modal;
             ViewBag.DesdePOS = desdePos;
@@ -2231,6 +2292,8 @@ namespace WebCore.Controllers
 
             if (_ctaCteReservada.RegistroOculto(Entidades.RestriccionCtaCteReservada.TablaVentas, venta.IdVenta))
                 return DenegarRegistroReservado();
+            if (!PuedeVerComprobante(venta))
+                return StatusCode(403, WebCore.Helpers.PermisosAcciones.MensajeDetalleVenta);
 
             var model = new FacturaDetalleVm
             {
@@ -2256,6 +2319,8 @@ namespace WebCore.Controllers
 
             if (_ctaCteReservada.RegistroOculto(Entidades.RestriccionCtaCteReservada.TablaVentas, venta.IdVenta))
                 return DenegarRegistroReservado();
+            if (!PuedeVerComprobante(venta))
+                return DenegarDetalleVenta(false);
 
             var model = new FacturaDetalleVm
             {
@@ -2861,6 +2926,7 @@ namespace WebCore.Controllers
                 var venta = _oVentaN.getVentaById(id);
                 if (venta == null)
                     return Json(new { ok = false, msg = "Venta no encontrada" });
+                if (!PuedeVerComprobante(venta)) return DenegarComprobanteJson();
 
                 if (mm != 0)
                     return Json(new { ok = false, msg = "Impresión de ticket ESC/POS no disponible en este sistema." });
@@ -3332,6 +3398,7 @@ namespace WebCore.Controllers
             var venta = _oVentaN.getVentaById(id);
             if (venta == null)
                 return NotFound();
+            if (!PuedeVerComprobante(venta)) return DenegarDetalleVenta(false);
 
             int medida = mm == 58 ? 58 : 80;
             ViewBag.Medida = medida;
@@ -3386,6 +3453,7 @@ namespace WebCore.Controllers
                 var venta = _oVentaN.getVentaById(id);
                 if (venta == null)
                     return Json(new { ok = false, mensaje = "Venta no encontrada." });
+                if (!PuedeVerComprobante(venta)) return DenegarComprobanteJson();
 
                 int ticketMm = mm == 58 ? 58 : 80;
                 // Saldo del cliente (2026-10-19) y cobros junto con la venta (2026-10-21): ver ImprimirTicketHtml.
@@ -3677,6 +3745,7 @@ namespace WebCore.Controllers
             Entidades.Venta venta = _oVentaN.getVentaById(id);
             if (venta == null)
                 return NotFound();
+            if (!PuedeVerComprobante(venta)) return DenegarDetalleVenta(false);
 
             string documentoSolicitado = (documento ?? "").Trim().ToLowerInvariant();
             byte[] pdfBytes;
@@ -3713,6 +3782,7 @@ namespace WebCore.Controllers
                 var venta = _oVentaN.getVentaById(id);
                 if (venta == null || venta.IdVenta <= 0)
                     return Json(new { ok = false, msg = "Venta no encontrada." });
+                if (!PuedeVerComprobante(venta)) return DenegarComprobanteJson();
 
                 var empresaVenta = ObtenerEmpresaVenta(venta);
                 var factuElec = ObtenerFacturaAsociadaVenta(venta.IdVenta);
@@ -3760,6 +3830,7 @@ namespace WebCore.Controllers
                 var venta = _oVentaN.getVentaById(idVenta);
                 if (venta == null || venta.IdVenta <= 0)
                     return Json(new { ok = false, msg = "Venta no encontrada." });
+                if (!PuedeVerComprobante(venta)) return DenegarComprobanteJson();
 
                 emailDestino = (emailDestino ?? "").Trim();
                 asunto = (asunto ?? "").Trim();

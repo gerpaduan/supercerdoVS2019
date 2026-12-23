@@ -130,6 +130,30 @@ namespace WebCore.Tests
         }
 
         [Fact]
+        public void Expendio_CambiarPrecios_EsLaParteEditarDeLaFilaYNoAbreElPos()
+        {
+            var def = CatalogoPermisos.TodasDeMotor(true).Single(d => d.IdForm == IdFormPermiso.PuntosExpendio);
+            foreach (bool cambia in new[] { true, false })
+            {
+                var guardada = AsistentePermisosMapper.Aplicar(7, new EstadoPermisoAsistente { Nivel = 1, CambiaPrecios = cambia }, def, null);
+                guardada.Formulario = new Formulario { FormConsulta = Permisos.Venta.PuntosExpendio, FormEdicion = "", FormEdicionExtra1 = "", FormEdicionExtra2 = "" };
+                var estado = AsistentePermisosMapper.EstadoDesde(guardada, def);
+                Assert.Equal(cambia, estado.CambiaPrecios);
+                Assert.False(estado.Personalizado);
+                Assert.False(AsistentePermisosMapper.DaAccesoAlPos(new[] { (def, estado) }));
+
+                var usuario = new Entidades.Usuario { Id = 7, Activo = true, Permisos = new System.Collections.Generic.List<PermisosUsuarios> { guardada } };
+                Assert.True(PermisoPuntosExpendio.Tiene(usuario));
+                Assert.Equal(cambia, PermisoPuntosExpendio.PuedeCambiarPrecios(usuario));
+
+                // Desmarcar la casilla la quita aunque estuviera guardada; sacar el permiso tambien.
+                Assert.Equal(-1, AsistentePermisosMapper.Aplicar(7, new EstadoPermisoAsistente { Nivel = 1 }, def, guardada).DiasPermitidosEditar);
+                Assert.Equal(-1, AsistentePermisosMapper.Aplicar(7, new EstadoPermisoAsistente { Nivel = 0, CambiaPrecios = true }, def, guardada).DiasPermitidosEditar);
+            }
+            Assert.False(PermisoPuntosExpendio.PuedeCambiarPrecios(null!));
+        }
+
+        [Fact]
         public void Expendio_PorVentas_SigueConTodosAunqueTengaSectoresElegidos()
         {
             Assert.Null(PermisoPuntosExpendio.Sectores(true, true, new[] { "REMITOS" }));
@@ -210,6 +234,57 @@ namespace WebCore.Tests
                 var resultado = AsistentePermisosMapper.Aplicar(5, estado, Pg(idForm), guardada);
                 Assert.Equal((ver, editar), (resultado.DiasPermitidosVer, resultado.DiasPermitidosEditar));
             }
+        }
+
+        // ---------- Detalle de una venta por su numero (2026-12-23) ----------
+
+        private static Negocio.Usuario UsuarioN() => (Negocio.Usuario)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Negocio.Usuario));
+
+        private static Entidades.Venta VentaDe(int idVendedor) => new Entidades.Venta
+        {
+            IdVenta = 1, Vendedor = new Entidades.Usuario { Id = idVendedor }, FormaPago = "Efectivo", FechaVenta = DateTime.Today.AddHours(10)
+        };
+
+        // diasEnCtaCte: hace cuantos dias se cargo en la cuenta corriente (null = no figura en ninguna).
+        private static bool VeVenta(Entidades.Usuario quien, Entidades.Venta venta, int? diasEnCtaCte = null) =>
+            PermisosAcciones.PuedeVerVenta(UsuarioN(), quien, venta, () => diasEnCtaCte.HasValue ? DateTime.Today.AddDays(-diasEnCtaCte.Value).AddHours(10) : (DateTime?)null, true);
+
+        [Fact]
+        public void DetalleVenta_AjenaSinPermiso_NoSeVe_YLaPropiaSi()
+        {
+            var cajero = Con(Fila("formVentasVendedor", "", 0, -1), Fila("formVentas", "formNuevaVenta", -1, 0));
+            Assert.False(VeVenta(cajero, VentaDe(99)));
+            Assert.True(VeVenta(cajero, VentaDe(40)));
+            Assert.False(VeVenta(null, VentaDe(99)));
+            Assert.False(VeVenta(cajero, null));
+        }
+
+        [Theory]
+        [InlineData("formVentas")]
+        [InlineData("formCerrarCaja")]
+        [InlineData("formCierresDeCaja")]
+        public void DetalleVenta_Ajena_ConVentasOCaja_SeVe(string permiso)
+        {
+            Assert.True(VeVenta(Con(Fila(permiso, "", 0, -1)), VentaDe(99)));
+        }
+
+        [Fact]
+        public void DetalleVenta_CuentaCorriente_SeVeDentroDeSusDias()
+        {
+            foreach (var quien in new[] { Con(CtasCtes(30, -1)), Con(PosCtaCte(30, -1)) })
+            {
+                Assert.True(VeVenta(quien, VentaDe(99), 30));
+                Assert.False(VeVenta(quien, VentaDe(99), 31));
+                Assert.False(VeVenta(quien, VentaDe(99)));
+            }
+            Assert.False(VeVenta(Con(), VentaDe(99), 0));
+        }
+
+        [Fact]
+        public void DetalleVenta_AdminVeTodo_YConSqlServerNoCambia()
+        {
+            Assert.True(VeVenta(Admin, VentaDe(99)));
+            Assert.True(PermisosAcciones.PuedeVerVenta(UsuarioN(), Con(), VentaDe(99), null, false));
         }
     }
 }

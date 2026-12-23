@@ -5,6 +5,26 @@
 - **Orden y buscador** en el navegador, sobre las filas ya cargadas. El saldo por fila se oculta si la lista no está completa y por fecha: el número seguiría siendo correcto, pero no encadena con la fila de arriba. Las tarjetas siempre son del período. PDF, Excel y mail no cambian: completos y por fecha.
 - **Alcance:** `getCtaCteByIdPersona` es compartido con SQL Server, el Web clásico y el escritorio (mismas columnas y firma); lo toman recién cuando se publiquen con este `Negocio`.
 
+## 2026-12-23 (c) - Precios y autorización en el punto de expendio
+
+- **Pedido (usuario):** que solo cambie precios quien puede bonificar y que otro usuario pueda autorizarlo, como en el POS. Solo Postgres.
+- **Hueco cerrado:** el permiso se miraba solo en el botón; `FinalizarPOS` guardaba cualquier precio, y el historial (F8) dejaba agregar un producto a cualquier precio sin permiso.
+- **Regla del servidor** (`Helpers/PrecioExpendio.cs`): sin permiso ni autorización, el precio debe ser el de lista, uno que el servidor informó a esa sesión al buscar el producto (etiqueta con precio, genérico, lista que cambió recién) o el que ya tenía el expendio que se modifica.
+- **Autorización:** la misma acción `Bonificar` y la misma auditoría del POS (una acción nueva pedía migrar el CHECK de `auditoriaautorizacionespos`). Termina al guardar, cancelar, cambiar de operario o a los 30 minutos.
+- **Límites conocidos:** si se reinicia el servidor con un carrito abierto, una etiqueta con precio ya leída pide autorización. El POS de ventas controla la bonificación declarada, no compara el precio con la lista.
+- **Permiso para cambiar precios (decidido por el usuario):** *POS - Bonificar precios* vale en los dos lados; además, *Puntos de expendio* tiene la casilla **«Puede cambiar precios»**, que vale solo ahí y no abre el POS. Se guarda en `diaspermitidoseditar` (>= 0) de la fila 9004, sin migración (`Negocio.PermisoPuntosExpendio.PuedeCambiarPrecios`). Quien solo tiene la casilla autoriza a otros en el expendio, no en el POS: cada pantalla revalida al autorizante con su regla (`enExpendio`). Descartado: que *POS - Bonificar* dejara de abrir el POS (cambiaba permisos ya dados).
+- **Capa de «Autorizar con otro usuario»:** `pos-autorizacion.js` fijaba un z-index propio que pisaba el de `modal-stack.js` y la ventana quedaba tapada por la de abajo (F8 del expendio; también Finanzas y Pagos en el POS). Se quitó.
+- **Presupuesto vigente (pedido del usuario):** el precio de un presupuesto del cliente elegido se aplica en el expendio sin permiso ni autorización, si la línea está *Aplicable* (vigente y no reemplazada; `PresupuestosCliente.PreciosAplicables`, revalidado en `FinalizarPOS`). Vale para ese cliente, producto y precio; otro precio pide autorización. Vale igual en el **POS de ventas**, al vender y al modificar una venta (`ValidarBonificacionesDelRequest`, solo Postgres: SQL Server no tiene presupuestos). A consumidor final no se le aplica. Descartado: dejar poner cualquier precio a un cliente por tener un presupuesto.
+- **Límite conocido (genéricos):** con producto genérico configurado, un código genérico lleva el precio que se tipea; ese precio se acepta sin permiso.
+
+## 2026-12-23 - Detalle de venta: control de permiso al abrirlo por número
+
+- **Pedido (usuario):** un empleado sin el permiso *Ventas* veía cualquier venta escribiendo su dirección. Solo Postgres; con SQL Server no cambia.
+- **Regla** (`PermisosAcciones.PuedeVerVenta`; la usan `DetalleVenta` y `DetalleVentaResumen`, también con `modal=true`): venta propia, *Ventas*, *Cerrar caja* / *Cierres de caja*, o cuentas corrientes (menú o POS) dentro de sus días si la venta tiene movimiento en una cuenta. Las reservadas siguen aparte.
+- **Por qué no solo *Ventas*:** cortaría Mis ventas, Cajas abiertas y «Abrir venta» de Cuentas corrientes. **Por qué el movimiento y no la forma de pago:** hay 5.769 ventas «Efectivo» en cuentas corrientes.
+- **Comprobantes:** ticket, PDF, email, saldo del ticket, modal de factura y detalle de factura aplican la misma regla (`PuedeVerComprobante`). No traen la pestaña: con la cuenta de producción alcanza con que pueda cualquiera de las personas identificadas.
+- **Límites conocidos:** Cajas abiertas lista las ventas de cada caja a cualquier usuario; ahora, sin permiso, no abre el detalle de las ajenas. Con solo *Stock*, «Ver venta» de Análisis de faltante también se rechaza.
+
 ## 2026-12-22 (m) - Permisos: Cuentas corrientes, Ventas y puntos de expendio
 
 - **Pedido (usuario):** simplificar los permisos y separar el menú del POS. Solo Postgres; con SQL Server siguen las reglas y el catálogo anteriores. No se asignó ni cambió el permiso de ningún usuario.

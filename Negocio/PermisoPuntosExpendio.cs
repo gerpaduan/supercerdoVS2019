@@ -19,6 +19,17 @@ namespace Negocio
                 && p.DiasPermitidosVer >= 0);
         }
 
+        // Casilla "Puede cambiar precios" (2026-12-23): es la parte "editar" de la misma fila. Vale SOLO en el punto de
+        // expendio; no da acceso al POS (ahi rige "POS - Bonificar precios").
+        public static bool PuedeCambiarPrecios(Entidades.Usuario quien)
+        {
+            if (quien == null) return false;
+            if (quien.Admin) return true;
+            return quien.Permisos != null && quien.Permisos.Any(p => p != null && p.Formulario != null
+                && string.Equals(p.Formulario.FormConsulta ?? "", Entidades.Permisos.Venta.PuntosExpendio, StringComparison.OrdinalIgnoreCase)
+                && p.DiasPermitidosVer >= 0 && p.DiasPermitidosEditar >= 0);
+        }
+
         // Sectores que puede usar. null = todos; vacio = ninguno (no puede entrar). porVentas = lo habilita "Ventas"
         // (modificar); elegidos = lo guardado para el usuario (null = todos), solo cuenta si tiene el permiso.
         public static HashSet<string> Sectores(bool porVentas, bool tienePermiso, IEnumerable<string> elegidos)

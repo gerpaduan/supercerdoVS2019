@@ -7,12 +7,29 @@
 
 ---
 
+## 2026-12-23 - Punto de expendio: cambiar precios exige permiso y se puede autorizar con otro usuario
+
+- **Presupuestos:** el precio de un presupuesto vigente del cliente se aplica en el expendio y en el POS de ventas sin permiso ni autorización; otro precio, otro cliente o un presupuesto caducado o futuro la piden. Probado con usuarios sin permiso en Demo Carnicería (servidor y navegador).
+- **Permiso:** casilla nueva «Puede cambiar precios» en *Puntos de expendio* (ficha del usuario): solo ahí, no abre el POS. Corregida la ventana «Autorizar con otro usuario», que quedaba tapada por otra ventana (también en el POS).
+- **Cambio:** sin ese permiso ni *POS - Bonificar precios*, cambiar un precio (en el carrito o desde F8) pide que autorice otro usuario, y el servidor lo exige al guardar. Los comprobantes de venta por número llevan el mismo control que el detalle. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-23 c).
+- **Sin cambios de base ni de configuración.** Tests en verde; probado con login en Postgres local, empresa Demo Carnicería (datos de prueba borrados): ficha, carrito, F8, cuenta de producción, etiqueta con precio y comprobantes. No se probó con SQL Server.
+
+---
+
+## 2026-12-23 - Detalle de venta: ya no se abre una venta ajena escribiendo su número
+
+- **Cambio:** ver una venta de otro pide el permiso *Ventas*, uno de caja o cuentas corrientes si figura en una. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-23).
+- **Sin cambios de base ni de configuración.** Tests en verde; **pendiente** el recorrido en el navegador con login.
+
+---
+
 ## 2026-12-22 - Permisos: Cuentas corrientes, Ventas y puntos de expendio por sector
 
 - **Cambio:** Cuentas corrientes reemplaza a Pagos y Cheques en el menú; Ventas permite modificar ventas desde el menú y queda separada del POS; permiso nuevo Puntos de expendio por sector; presupuestos en F8 para todos los clientes. Detalle: `docs/DECISIONS.md` (2026-12-22 m).
 - **Base:** migración `20261222b-Create_usuariosectoresexpendio.sql` (solo Postgres), aplicada en la `carnisys` local. **Pendiente** en cualquier otra base Postgres, antes de desplegar el código. SM y SL (SQL Server) no la llevan.
 - **SQL Server (2026-12-22):** recorridas como administrador las pantallas de Ventas, Compras, Stock, Movimientos, Elaborados, Cajas, Finanzas, Expendios, Usuarios y los seis reportes contra la `SuperCerdo` local (2022, no 2008): abren, y la ficha de usuario mantiene los permisos anteriores. Hubo tiempos agotados por falta de memoria de esta PC (`RESOURCE_SEMAPHORE`); repetidas de a una, respondieron. Sin probar: guardar datos y un usuario con permisos limitados (pide dispositivo autorizado).
-- **Pendiente:** el recorrido en el navegador con login en Postgres. Hasta que se asigne «Cuentas corrientes», solo los administradores cargan pagos y cheques desde el menú.
+- **Postgres (2026-12-23):** recorrido con login en la `carnisys` local, empresa Demo Carnicería, con administrador, vendedor limitado y encargado de prueba (borrados): ficha y sectores, menú denegado sin permiso, pagos por fecha, venta ajena modificada con *Ventas → Ver y modificar*, F8 de un cliente reservado, sector ajeno rechazado y bonificación autorizada por otro usuario. Sin probar: la cuenta compartida de producción y guardar un cheque.
+- **Pendiente:** hasta que se asigne «Cuentas corrientes», solo los administradores cargan pagos y cheques desde el menú.
 
 ---
 

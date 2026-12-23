@@ -73,7 +73,8 @@
     // ---------- Instantaneas del estado (para "Deshacer" y para contar cambios) ----------
     function claveEstado(estado) {
         return JSON.stringify([estado.nivel, estado.diasVer, !!estado.todoVer, estado.diasEditar, !!estado.todoEditar, estado.soloPropios !== false, !!estado.personalizado,
-            estado.nivel > 0 && estado.todosLosSectores === false ? (estado.sectores || []).slice().sort() : null]);
+            estado.nivel > 0 && estado.todosLosSectores === false ? (estado.sectores || []).slice().sort() : null,
+            estado.nivel > 0 && !!estado.cambiaPrecios]);
     }
     function instantanea() {
         return permisos.map(function (item) { return JSON.parse(JSON.stringify(item.estado)); });
@@ -160,7 +161,9 @@
                     '<button type="button" class="usr-alcance' + (estado.soloPropios === false ? ' on' : '') + '" data-propios="false">Todos</button></span></span>';
             }
             if (item.sectoresDisponibles && nivel >= 1)
-                controles += dibujarSectores(item) + '<span class="usr-crumb">' + escapar(textoSectores(estado)) + '</span>';
+                controles += dibujarSectores(item) + '<span class="usr-crumb">' + escapar(textoSectores(estado)) + '</span>' +
+                    '<span class="usr-ctrl"><label style="margin:0"><input type="checkbox" class="usr-cambia-precios"' + (estado.cambiaPrecios ? ' checked' : '') +
+                    ' /> Puede cambiar precios</label></span><span class="usr-crumb">Solo en los puntos de expendio. Sin marcar, tiene que autorizarlo otro usuario.</span>';
             if (controles) html += '<div class="usr-ctrls">' + controles + '</div>';
 
             // El aviso de un permiso con riesgo al modificar solo aparece al darlo; el resto, apenas hay acceso.
@@ -387,6 +390,15 @@
                 region('lista').querySelectorAll('.usr-sector').forEach(function (c) { if (c.value === valorSector) c.focus(); });
                 return;
             }
+            if (objetivo.classList.contains('usr-cambia-precios')) {
+                var itemPrecios = itemDeElemento(objetivo);
+                if (!itemPrecios) return;
+                itemPrecios.estado.cambiaPrecios = objetivo.checked;
+                redibujarFila(itemPrecios);
+                var casillaPrecios = region('lista').querySelector('.usr-cambia-precios');
+                if (casillaPrecios) casillaPrecios.focus();
+                return;
+            }
             if (!objetivo.classList.contains('usr-sel-dias')) return;
             var item = itemDeElemento(objetivo);
             if (!item) return;
@@ -430,6 +442,7 @@
         destino.personalizado = false;
         destino.todosLosSectores = origen.todosLosSectores !== false;
         destino.sectores = (origen.sectores || []).slice();
+        destino.cambiaPrecios = !!origen.cambiaPrecios;
     }
 
     function aplicarPerfil(clave) {
@@ -595,6 +608,7 @@
         if (item.usaDiasEditar && nivel >= 2) detalles.push('modifica ' + describirDias(estado.diasEditar, estado.todoEditar));
         if (item.usaAlcance && nivel >= 2) detalles.push(estado.soloPropios === false ? 'todo lo de todos' : 'solo lo que cargó él');
         if (item.sectoresDisponibles && nivel >= 1) detalles.push(estado.todosLosSectores !== false ? 'todos los sectores' : 'sectores: ' + ((estado.sectores || []).join(', ') || 'ninguno'));
+        if (item.sectoresDisponibles && nivel >= 1 && estado.cambiaPrecios) detalles.push('puede cambiar precios');
         return '<strong>' + escapar(item.titulo) + '</strong>' + (nivel === 1 && !esDeUnNivel(item) ? ' (ver)' : '') + ': ' + escapar(textoPermiso(item, nivel)) +
             (detalles.length ? ' <span class="usr-crumb">(' + escapar(detalles.join('; ')) + ')</span>' : '');
     }
@@ -693,6 +707,7 @@
                 '<input type="hidden" name="' + prefijo + 'SoloPropios" value="' + (estado.soloPropios !== false) + '" />' +
                 '<input type="hidden" name="' + prefijo + 'Personalizado" value="' + (!!estado.personalizado && !estaBloqueado(item)) + '" />';
             if (item.sectoresDisponibles) {
+                html += '<input type="hidden" name="' + prefijo + 'CambiaPrecios" value="' + !!estado.cambiaPrecios + '" />';
                 html += '<input type="hidden" name="' + prefijo + 'TodosLosSectores" value="' + (estado.todosLosSectores !== false) + '" />';
                 (estado.sectores || []).forEach(function (sector, i) {
                     html += '<input type="hidden" name="' + prefijo + 'Sectores[' + i + ']" value="' + escapar(sector) + '" />';

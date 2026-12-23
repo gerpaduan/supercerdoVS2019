@@ -5,11 +5,18 @@ rol: usuario
 modulo: Punto de Expendio
 orden: 1
 permiso: Venta.PuntosExpendio (Puntos de expendio, solo los sectores elegidos) o Venta.NuevaVenta (Ventas en "Ver y modificar", todos los sectores); no pide permiso POS ni apertura de caja
-revisada: 2026-12-22
+revisada: 2026-12-23
 ---
 ## Permiso y sectores (desde el 2026-12-22)
 - Hace falta el permiso **Puntos de expendio** (con los sectores marcados en la [ficha del usuario](ayuda:pantalla/Usuarios.Asistente)) o **Ventas → Ver y modificar** (todos los sectores).
 - Solo aparecen **tus sectores** para elegir. Sin permiso, el aviso sale **al entrar**: «Acceso Denegado» con tu usuario o, en la cuenta de producción, al identificarte («(Nombre) no tiene permiso para usar los puntos de expendio»).
+
+## Cambiar precios (desde el 2026-12-23)
+- Cambiar el precio de un producto, con **Bonificar** o al agregarlo desde el **historial del cliente (F8)**, pide el permiso **Puntos de expendio** con la casilla **«Puede cambiar precios»** (vale solo acá) o **POS - Bonificar precios** (vale acá y en el POS).
+- Sin ese permiso aparece **«Autorizar con otro usuario»**: quien lo tenga elige su nombre y pone su contraseña. Vale para todos los productos **hasta guardar o cancelar ese expendio**; el siguiente lo vuelve a pedir. Queda registrado quién autorizó.
+- El precio de un **presupuesto vigente** del cliente elegido se agrega desde **F8** sin pedir permiso, tal como figura ahí. Si lo cambiás, o si el presupuesto está caducado, reemplazado o todavía no rige, pide autorización.
+- El precio de lista, el de una etiqueta de balanza con precio y el de un código genérico no piden permiso.
+- En sistemas con SQL Server sigue como antes (solo el aviso).
 
 ## Para qué sirve
 Pantalla de trabajo del **Punto de expendio**: se elige el sector y se cargan los expendios. **Esta ayuda cubre solo cómo usarlo como aplicación instalada (desde 2026-11-17).** El resto de la pantalla está PENDIENTE de documentar.

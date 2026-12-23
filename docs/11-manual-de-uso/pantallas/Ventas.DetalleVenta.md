@@ -4,8 +4,8 @@ titulo: Detalle de venta
 rol: usuario
 modulo: Ventas
 orden: 4
-permiso: a los usuarios de producción les pide elegir el operador de Ventas antes de entrar (no en el modal de Mis ventas); las acciones Modificar venta y Cambiar forma de pago aparecen solo si corresponden (ver abajo). PENDIENTE: no se verificó el permiso de menú de esta pantalla.
-revisada: 2026-12-22
+permiso: ver la venta pide que sea propia, o Venta.VerVentas (Ventas), o Caja.CerrarCaja / Caja.CierresDeCaja, o cuentas corrientes si la venta figura en una (solo Postgres; en SQL Server no se controla); a los usuarios de producción les pide elegir el operador de Ventas antes de entrar (no en el modal de Mis ventas); las acciones Modificar venta y Cambiar forma de pago aparecen solo si corresponden (ver abajo).
+revisada: 2026-12-23
 ---
 ## Para qué sirve
 Ver **una venta completa**: a quién, cuándo, con qué forma de pago, cada artículo y el total, y desde ahí **facturar o imprimir**, **modificarla** o **cambiarle la forma de pago**. También se ve dentro de otras pantallas: **Mis ventas** (modal del POS y de Cajas Abiertas) y, debajo de la factura, en el [detalle de la factura](ayuda:pantalla/Ventas.Facturas).
@@ -13,6 +13,11 @@ Ver **una venta completa**: a quién, cuándo, con qué forma de pago, cada art�
 ## Cómo se llega
 - Desde [Ventas](ayuda:pantalla/Ventas.Index): tocá la venta para **desplegarla** y después **Abrir detalle**. **Volver** (la flecha de arriba) te devuelve al listado con las mismas ventas desplegadas y en el mismo lugar.
 - Desde **Mis ventas**: tocá la venta y **Abrir detalle**; se abre en el mismo modal.
+
+## Quién la puede ver (desde el 2026-12-23)
+- **Tus ventas**: siempre.
+- **Las de otros**: hace falta el permiso **Ventas**, uno de caja (**Cerrar caja** o **Cierres de caja**) o, si la venta figura en una cuenta corriente, el de cuentas corrientes (del menú o del POS), dentro de los días que permita.
+- Sin ninguno, aunque se escriba la dirección con el número de la venta, aparece «No tenés permiso para ver esta venta». Lo mismo vale para su ticket, PDF, email y factura.
 
 ## Qué muestra
 - **Encabezado**: flecha de volver, **Venta #número** y la fecha y hora.

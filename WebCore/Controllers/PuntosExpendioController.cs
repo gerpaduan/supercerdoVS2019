@@ -93,6 +93,42 @@ namespace WebCore.Controllers
             return Negocio.PermisoPuntosExpendio.Sectores(porVentas, tiene, tiene ? _permisoSectoresRepo.obtenerSectoresDeUsuario(quien.Id) : null);
         }
 
+        // ===== Cambiar precios en el expendio (2026-12-23, ver docs/DECISIONS.md "Precios y autorizacion en el punto de
+        // expendio") ===== Un solo lugar decide quien puede; el servidor lo exige al guardar (solo Postgres).
+        // Vale "POS - Bonificar precios" (compartido con el POS) o, con Postgres, la casilla "Puede cambiar precios" del permiso
+        // Puntos de expendio.
+        private bool PuedeBonificarExpendio(Entidades.Usuario quien) =>
+            quien != null && (_oUsuarioN.tienePermiso(quien, Entidades.Permisos.Venta.Bonificar, DateTime.Today, -1)
+                || (WebCore.Infrastructure.NegocioFactory.UsarPostgres && Negocio.PermisoPuntosExpendio.PuedeCambiarPrecios(quien)));
+
+        private Contratos.IAutorizacionPosRepository CrearAutorizacionPosRepo() =>
+            WebCore.Infrastructure.NegocioFactory.CrearAutorizacionPosRepository(_empresa);
+
+        // Con el permiso del operador o con la autorizacion vigente de otro usuario para esa pestaña.
+        private bool PuedeBonificarExpendio(Entidades.Usuario operador, string posInstanceId) =>
+            PuedeBonificarExpendio(operador)
+            || WebCore.Helpers.AutorizacionProvisoriaPosHelper.Autorizante(
+                HttpContext.Session, _oUsuarioN, posInstanceId, Negocio.AutorizacionesProvisoriasPos.AccionBonificar, 0, enExpendio: true) != null;
+
+        // Precios que ese cliente tiene en presupuestos vigentes: aplicarlos no es "cambiar el precio" (pedido del usuario,
+        // 2026-12-23). Si no se pueden leer, se loguea y no se acepta ninguno: se pide autorizacion, como sin presupuesto.
+        private List<Negocio.PresupuestoCliente> PresupuestosVigentesDe(int? idPersona)
+        {
+            var repositorio = idPersona > 0 ? WebCore.Infrastructure.NegocioFactory.CrearPresupuestoClienteRepository(_empresa) : null;
+            if (repositorio == null) return new List<Negocio.PresupuestoCliente>();
+            try
+            {
+                var presupuestos = Negocio.PresupuestosCliente.Armar(repositorio.obtenerPresupuestosPorCliente(idPersona.Value));
+                Negocio.PresupuestosCliente.Evaluar(presupuestos, DateTime.Now);
+                return presupuestos;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("No se pudieron leer los presupuestos del cliente " + idPersona + ": " + ex);
+                return new List<Negocio.PresupuestoCliente>();
+            }
+        }
+
         private static bool SinSectores(HashSet<string> sectores) => sectores != null && sectores.Count == 0;
 
         // Entrar a Expendios generados (y sus exports).
@@ -188,6 +224,8 @@ namespace WebCore.Controllers
             WebCore.Helpers.PosOperadorStepUpRateLimiter.Reset(sessionId);
             if (SinSectores(SectoresDe(validado)))
                 return Json(new { ok = false, msg = validado.Nombre + " no tiene permiso para usar los puntos de expendio (permiso Puntos de expendio)." });
+            // Un operador nuevo en la pestaña no hereda lo que otro usuario le autorizo al anterior.
+            WebCore.Helpers.AutorizacionProvisoriaPosHelper.Revocar(HttpContext.Session, CrearAutorizacionPosRepo(), posInstanceId, null, null, "cerrado");
             RegistrarOperadorPOS(posInstanceId, validado);
             return Json(new { ok = true, nombre = validado.Nombre });
         }
@@ -243,6 +281,7 @@ namespace WebCore.Controllers
         public JsonResult CerrarOperadorPOS(string posInstanceId)
         {
             LimpiarOperadorPOS(posInstanceId);
+            WebCore.Helpers.AutorizacionProvisoriaPosHelper.Revocar(HttpContext.Session, CrearAutorizacionPosRepo(), posInstanceId, null, null, "cerrado");
             return Json(new { ok = true });
         }
 
@@ -375,7 +414,6 @@ namespace WebCore.Controllers
                 operador = ObtenerOperadorPOS(posInstanceIdNormalizado);
                 // Si le sacaron el permiso despues de identificarse, se pide otro usuario.
                 requiereOperadorPOS = operador == null || SinSectores(SectoresDe(operador));
-                ViewBag.UsuariosActivosEmpresa = ObtenerUsuariosActivosEmpresaParaCombo();
             }
             operador = operador ?? user;
             ViewBag.OperadorPOSNombre = (user.EsUsuarioProduccion && !requiereOperadorPOS) ? operador.Nombre : null;
@@ -421,8 +459,13 @@ namespace WebCore.Controllers
             // -1 = Utilidades.ValoresParametrosMetodos.IdCreadorNulo() (chequeo de "ver", no de
             // edicion) -- esa clase vive en Utilidades.csproj (WinForms), no en Utilidades.Core,
             // que es lo unico que WebCore referencia; se usa el literal directo.
-            ViewBag.PuedeBonificarPuntoExpendio = !requiereOperadorPOS &&
-                _oUsuarioN.tienePermiso(operador, Entidades.Permisos.Venta.Bonificar, DateTime.Today, -1);
+            bool puedeBonificar = !requiereOperadorPOS && PuedeBonificarExpendio(operador);
+            ViewBag.PuedeBonificarPuntoExpendio = puedeBonificar;
+            // Sin el permiso se ofrece que autorice otro usuario (solo Postgres: ahi el servidor exige el permiso al guardar).
+            bool ofrecerAutorizacion = !puedeBonificar && !requiereOperadorPOS && WebCore.Infrastructure.NegocioFactory.UsarPostgres;
+            ViewBag.OfrecerAutorizacionBonificar = ofrecerAutorizacion;
+            if (user.EsUsuarioProduccion || ofrecerAutorizacion)
+                ViewBag.UsuariosActivosEmpresa = ObtenerUsuariosActivosEmpresaParaCombo();
             // Alta rapida de producto desde el POS: GuardarRapidoPOS exige Producto.NuevoCorte sobre el
             // usuario de sesion. Se calcula aca (mismo permiso, mismo usuario) para avisar al cajero al
             // apretar "Si, dar de alta" y no recien al guardar. El server igual revalida al guardar.
@@ -510,6 +553,13 @@ namespace WebCore.Controllers
                             return Json(new { success = false, message = "No se encontró el producto." });
                     }
                 }
+
+                // El servidor recuerda que precio informo: al guardar, ese precio no cuenta como "cambiado" (etiqueta con
+                // precio, codigo generico o una lista que cambio mientras se cargaba). Ver Helpers/PrecioExpendio.cs.
+                // Sin producto generico configurado, "precioG7" pondria cualquier precio al producto 7: ese no se recuerda.
+                if (WebCore.Infrastructure.NegocioFactory.UsarPostgres
+                    && (!generico.EsGenerico || _param.GetLong(ParamKeys.CodProdGenerico, 0L) > 0))
+                    WebCore.Helpers.PrecioExpendio.Recordar(HttpContext.Session, corte.IdCorte, corte.PrecioKg);
 
                 return Json(new
                 {
@@ -1111,6 +1161,8 @@ namespace WebCore.Controllers
                 // Se resuelven y validan todos los productos ANTES de escribir nada: asi un producto
                 // invalido no deja un expendio a medio crear (ni uno modificado a medias).
                 var itemsExpendio = new List<Entidades.LineaVenta>();
+                bool controlarPrecio = WebCore.Infrastructure.NegocioFactory.UsarPostgres && !PuedeBonificarExpendio(operador, request?.PosInstanceId);
+                var presupuestosCliente = controlarPrecio ? PresupuestosVigentesDe(idPersonaExpendio) : null;
                 foreach (var linea in model.Lineas)
                 {
                     int idEmpresaSesionLinea = user.IdEmpresa;
@@ -1124,6 +1176,19 @@ namespace WebCore.Controllers
 
                     if (corte == null || corte.IdCorte <= 0 || (idEmpresaSesionLinea > 0 && corte.IdEmpresa != idEmpresaSesionLinea))
                         return Json(new { ok = false, mensaje = "No se encontró uno de los productos cargados." });
+
+                    // No alcanza con ocultar el boton: un precio cambiado exige el permiso o la autorizacion de otro usuario.
+                    if (controlarPrecio && !WebCore.Helpers.PrecioExpendio.SinCambio(linea.PrecioKg, corte.PrecioKg,
+                            WebCore.Helpers.PrecioExpendio.Recordados(HttpContext.Session, corte.IdCorte)
+                                .Concat(Negocio.PresupuestosCliente.PreciosAplicables(presupuestosCliente, corte.IdCorte))
+                                .Concat((expendioActual?.LineasVenta ?? new List<Entidades.LineaVenta>())
+                                    .Where(l => l?.Corte != null && l.Corte.IdCorte == corte.IdCorte).Select(l => l.PrecioKg))))
+                        return Json(new
+                        {
+                            ok = false,
+                            mensaje = "No tenés permiso para cambiar precios. El precio de " + linea.Producto + " no es el de lista ni el de un presupuesto vigente del cliente.",
+                            requiereAutorizacion = true
+                        });
 
                     var item = new Entidades.LineaVenta
                     {
@@ -1153,6 +1218,10 @@ namespace WebCore.Controllers
                     foreach (var item in itemsExpendio)
                         _oVentaN.agregarLineaExprendio(item);
                 }
+
+                // Guardado el expendio termina la autorizacion de otro usuario: el proximo la vuelve a pedir.
+                WebCore.Helpers.AutorizacionProvisoriaPosHelper.Revocar(HttpContext.Session, CrearAutorizacionPosRepo(),
+                    request?.PosInstanceId, Negocio.AutorizacionesProvisoriasPos.AccionBonificar, null, "guardado");
 
                 return Json(new
                 {

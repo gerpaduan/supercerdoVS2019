@@ -167,6 +167,16 @@ namespace Negocio
             return presupuestos.Any(p => p.Estado == EstadoPresupuestoCliente.Vigente || p.Vigencia >= desde);
         }
 
+        // Precios de ese producto que el cliente tiene presupuestados y se pueden aplicar hoy (2026-12-23): vigentes y no
+        // reemplazados por otro presupuesto mas reciente. Requiere los presupuestos ya evaluados (Evaluar).
+        public static List<float> PreciosAplicables(IEnumerable<PresupuestoCliente> presupuestos, int idCorte)
+        {
+            if (presupuestos == null) return new List<float>();
+            return presupuestos.SelectMany(p => p.Lineas)
+                .Where(l => l.IdCorte == idCorte && l.Estado == EstadoLineaPresupuestoCliente.Aplicable)
+                .Select(l => (float)l.PrecioKg).ToList();
+        }
+
         // Mayor vigencia gana; con la misma vigencia, el de mayor numero (cargado despues).
         private static bool EsMasReciente(PresupuestoCliente candidato, PresupuestoCliente actual)
         {

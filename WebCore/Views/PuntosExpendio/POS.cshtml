@@ -735,6 +735,8 @@
     <script src="~/Scripts/app/pos-multi-instance.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-compact.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/seleccion-usuario.js" asp-append-version="true"></script>
+    @* "Autorizar con otro usuario" para cambiar precios sin el permiso de bonificar (2026-12-23), el mismo del POS de ventas. *@
+    <script src="~/Scripts/app/pos-autorizacion.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/persona-buscar.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/modal-productos.js" asp-append-version="true"></script>
 
@@ -750,6 +752,8 @@
                 posInstanceId: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(posInstanceId)),
                 urlAutorizar: '@Url.Action("AutorizarOperadorPOS", "PuntosExpendio")',
                 urlCerrar: '@Url.Action("CerrarOperadorPOS", "PuntosExpendio")',
+                urlAutorizarAccion: '@Url.Action("AutorizarAccionPOS", "Ventas", new { enExpendio = true })',
+                urlRevocarAccion: '@Url.Action("RevocarAccionPOS", "Ventas")',
                 usuariosActivos: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.UsuariosActivosEmpresa ?? new System.Collections.Generic.List<object>()))
             };
 
@@ -852,6 +856,7 @@
             idConsumidorFinal: @idConsumidorFinal,
             puedeBonificar: @(ViewBag.PuedeBonificarPuntoExpendio != null && (bool)ViewBag.PuedeBonificarPuntoExpendio ? "true" : "false"),
             mensajeSinPermisoBonificar: 'No tiene permisos para bonificar.',
+            ofrecerAutorizacionBonificar: @(ViewBag.OfrecerAutorizacionBonificar == true ? "true" : "false"),
             posInstanceId: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(posInstanceId))
         };
 

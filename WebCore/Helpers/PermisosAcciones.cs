@@ -12,6 +12,7 @@ namespace WebCore.Helpers
         public const string MensajeCheques = "No tenés permiso para ver los cheques.";
         public const string MensajeCtaCte = "No tenés permiso para ver la cuenta corriente.";
         public const string MensajeEliminarFormula = "No tenés permiso para eliminar fórmulas.";
+        public const string MensajeDetalleVenta = "No tenés permiso para ver esta venta. Podés ver las tuyas; para ver las de otros hace falta el permiso Ventas.";
         public const string MensajeAjustePesaje = "No tenés permiso para generar el ajuste de stock.";
 
         // Con Postgres (2026-12-22) cuentas corrientes, pagos y cheques dependen de Negocio.PermisoCuentasCorrientes: el permiso
@@ -61,6 +62,35 @@ namespace WebCore.Helpers
             ? Negocio.PermisoCuentasCorrientes.PuedeVer(usuario)
             : Consulta(usuarioN, usuario, Entidades.Permisos.Finanza.VerCtaCtePersona)
             || Consulta(usuarioN, usuario, Entidades.Permisos.Finanza.VerCtasCtes);
+
+        // Detalle de UNA venta por su numero (2026-12-23, solo Postgres; con SQL Server sigue sin control). Alcanza con uno de
+        // los permisos de las pantallas que muestran esa venta, para no cortar ninguna:
+        //   - la hizo el (Mis ventas, Mis actividades);
+        //   - "Ventas" del menu: todas;
+        //   - permisos de caja (cerrar caja / cierres): Cajas abiertas muestra las ventas de cada cajero;
+        //   - venta en cuenta corriente: quien ve cuentas corrientes, en el menu o en el POS, dentro de sus dias.
+        // fechaEnCtaCte: fecha del movimiento de cuenta corriente de esa venta, o null si no tiene. Se consulta solo si hace
+        // falta. No sirve la forma de pago: hay miles de ventas "Efectivo" que figuran en una cuenta corriente.
+        public static bool PuedeVerVenta(Negocio.Usuario usuarioN, Entidades.Usuario usuario, Entidades.Venta venta,
+            Func<DateTime?> fechaEnCtaCte, bool? reglaNueva = null)
+        {
+            if (!ReglaNueva(reglaNueva)) return true;
+            if (usuario == null || venta == null) return false;
+            if (usuario.Admin || (venta.Vendedor != null && venta.Vendedor.Id > 0 && venta.Vendedor.Id == usuario.Id)) return true;
+
+            if (Consulta(usuarioN, usuario, Entidades.Permisos.Venta.VerVentas)
+                || Consulta(usuarioN, usuario, Entidades.Permisos.Caja.CerrarCaja)
+                || Consulta(usuarioN, usuario, Entidades.Permisos.Caja.CierresDeCaja))
+                return true;
+
+            bool ctaCteMenu = Negocio.PermisoCuentasCorrientes.PuedeVer(usuario);
+            bool ctaCtePos = Consulta(usuarioN, usuario, Entidades.Permisos.Finanza.VerCtaCtePersona);
+            DateTime? fecha = ctaCteMenu || ctaCtePos ? fechaEnCtaCte?.Invoke() : null;
+            if (!fecha.HasValue) return false;
+
+            return (ctaCteMenu && fecha.Value >= Negocio.PermisoCuentasCorrientes.FechaMinimaVer(usuario, DateTime.Now))
+                || (ctaCtePos && fecha.Value >= (PermisosHelper.ObtenerFechaMinimaPermitida(usuario, Entidades.Permisos.Finanza.VerCtaCtePersona) ?? DateTime.MinValue));
+        }
 
         // Empleados: ver, o editar (quien los carga tambien tiene que verlos).
         public static bool PuedeVerEmpleados(Negocio.Usuario usuarioN, Entidades.Usuario usuario) =>

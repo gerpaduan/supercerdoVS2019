@@ -175,6 +175,7 @@
                                             <td class="text-center">
                                                 <button type="button" class="btn btn-sm btn-primary js-hp-agregar"
                                                         data-idcorte="@linea.IdCorte"
+                                                        data-precio-vigente="@(linea.Estado == EstadoLineaPresupuestoCliente.Aplicable ? linea.PrecioKg.ToString(CultureInfo.InvariantCulture) : "")"
                                                         data-codigo="@linea.Codigo"
                                                         data-producto="@linea.Producto"
                                                         title="Agregar al expendio">
