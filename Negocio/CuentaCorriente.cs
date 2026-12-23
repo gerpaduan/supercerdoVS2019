@@ -67,14 +67,7 @@ namespace Negocio
 
         public DataTable getCtaCteByIdPersona(int idPersona, DateTime fechaDesde)
         {
-            DataTable dtMovCtaCte = oCtaCteD.getCtaCteByIdPersona(idPersona, fechaDesde);
-
-            for (int fila = 0; fila < dtMovCtaCte.Rows.Count; fila++)
-            {
-                dtMovCtaCte.Rows[fila]["Saldo"] = fila.Equals(0) ? dtMovCtaCte.Rows[fila]["importe"] : float.Parse(dtMovCtaCte.Rows[fila - 1]["Saldo"].ToString()) + float.Parse(dtMovCtaCte.Rows[fila]["importe"].ToString());
-            }
-
-            return dtMovCtaCte;
+            return ExtractoCtaCte.OrdenarYAcumular(oCtaCteD.getCtaCteByIdPersona(idPersona, fechaDesde));
         }
 
         // unitOfWork opcional: ver Contratos/IUnitOfWork.cs. Se propaga a los llamados a

@@ -28,17 +28,14 @@ namespace WebCore.Services
         // ocultarSaldo: persona de cuenta corriente reservada vista por un usuario restringido
         // (docs/DECISIONS.md, 2026-10-01): el saldo acumulado se calculo sobre todo el libro, no se muestra.
         // titulares: resumen por titular propio (2026-11-09, solo con 2 o mas titulares); su "Control fiscal" ya viene filtrado por permiso.
-        public static byte[] GenerarPdfCtaCtePersona(DataTable dt, DateTime fechaDesde, bool ocultarSaldo = false, WebCore.Models.CtaCteTitularesVm titulares = null)
+        // saldo: el de la cuenta (Negocio.ExtractoCtaCte.SaldoFinal); no se toma de dt porque puede venir sin las versiones anteriores.
+        public static byte[] GenerarPdfCtaCtePersona(DataTable dt, DateTime fechaDesde, decimal saldo, bool ocultarSaldo = false, WebCore.Models.CtaCteTitularesVm titulares = null)
         {
             var culturaAr = new CultureInfo("es-AR");
             string persona = "";
-            decimal saldo = 0;
 
             if (dt.Rows.Count > 0)
-            {
                 persona = dt.Rows[0]["razonSocial"].ToString();
-                saldo = Convert.ToDecimal(dt.Rows[dt.Rows.Count - 1]["Saldo"]);
-            }
 
             var documento = Document.Create(container =>
             {

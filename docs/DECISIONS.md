@@ -1,3 +1,10 @@
+## 2026-12-23 (b) - Cuenta corriente de una persona: saldos del extracto, orden por columna y buscador
+
+- **Saldos (`Negocio/ExtractoCtaCte.cs`):** el extracto se ordena por fecha e **id** antes de acumular, y se suma en `decimal`. Antes la base ordenaba solo por fecha (con empate en el último movimiento el «Saldo actual» podía ser uno intermedio) y se sumaba en `float` (perdía centavos en saldos grandes). En la base local había 10 personas con ese empate y 13 con saldo por encima del límite.
+- **Saldo actual y PDF** salen del extracto completo, antes de ocultar las versiones anteriores. Lo que pesan las ocultas va en la tarjeta **Ajustes ocultos** (solo si no es cero). Descartado: recalcular el saldo con las filas visibles, porque daría un saldo falso cuando la versión original es anterior al período.
+- **Orden y buscador** en el navegador, sobre las filas ya cargadas. El saldo por fila se oculta si la lista no está completa y por fecha: el número seguiría siendo correcto, pero no encadena con la fila de arriba. Las tarjetas siempre son del período. PDF, Excel y mail no cambian: completos y por fecha.
+- **Alcance:** `getCtaCteByIdPersona` es compartido con SQL Server, el Web clásico y el escritorio (mismas columnas y firma); lo toman recién cuando se publiquen con este `Negocio`.
+
 ## 2026-12-22 (m) - Permisos: Cuentas corrientes, Ventas y puntos de expendio
 
 - **Pedido (usuario):** simplificar los permisos y separar el menú del POS. Solo Postgres; con SQL Server siguen las reglas y el catálogo anteriores. No se asignó ni cambió el permiso de ningún usuario.

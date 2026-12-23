@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-23 - Cuenta corriente de una persona: saldos corregidos, orden por columna y buscador
+
+- **Cambio:** saldo exacto con movimientos de la misma hora y con centavos, tarjeta «Ajustes ocultos», orden por Fecha / Operación / Comprobante / Detalle y buscador. Detalle: `docs/DECISIONS.md` (2026-12-23 b).
+- **Sin cambios de base ni de configuración.** Tests en verde; la vista se probó en el navegador con datos ficticios, **pendiente** el recorrido con login y dentro del POS (F2).
+
+---
+
 ## 2026-12-22 - Permisos: Cuentas corrientes, Ventas y puntos de expendio por sector
 
 - **Cambio:** Cuentas corrientes reemplaza a Pagos y Cheques en el menú; Ventas permite modificar ventas desde el menú y queda separada del POS; permiso nuevo Puntos de expendio por sector; presupuestos en F8 para todos los clientes. Detalle: `docs/DECISIONS.md` (2026-12-22 m).

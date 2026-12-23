@@ -86,6 +86,9 @@
     decimal totalCreditos = 0m;
     int cantidadDebitos = 0;
     int cantidadCreditos = 0;
+    // Neto de las versiones anteriores y anulaciones que no se muestran (0 con "Mostrar anulados"): va en su propia tarjeta para
+    // que saldo anterior - debitos + creditos + ajuste = saldo actual. Se redondea: el importe guardado puede traer mas decimales.
+    decimal ajusteOculto = Math.Round(ViewBag.AjusteOcultoCtaCte is decimal ajusteRecibido ? ajusteRecibido : 0m, 2);
 
     foreach (System.Data.DataRow row in Model.Rows)
     {
@@ -285,6 +288,13 @@
                 <span class="ctacte-resumen-rotulo">Créditos (@cantidadCreditos)</span>
                 <span class="ctacte-resumen-valor ctacte-res-credito">@(totalCreditos > 0m ? "+" : "")@totalCreditos.ToString("N2")</span>
             </div>
+            @if (!ocultarSaldo && ajusteOculto != 0m)
+            {
+                <div class="ctacte-resumen-item" title="Versiones anteriores y anulaciones que no se muestran en la lista. Se ven con «Mostrar anulados».">
+                    <span class="ctacte-resumen-rotulo">Ajustes ocultos <i class="fas fa-info-circle" aria-hidden="true"></i></span>
+                    <span class="ctacte-resumen-valor">@(ajusteOculto > 0m ? "+" : "−")@Math.Abs(ajusteOculto).ToString("N2")</span>
+                </div>
+            }
             @if (!ocultarSaldo)
             {
                 <div class="ctacte-resumen-item ctacte-resumen-final">

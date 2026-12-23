@@ -871,18 +871,15 @@ namespace WebCore.Controllers
                 : ObtenerExtractoPersona(idPersona, fechaDesde.Value, idTitular, out conTitulares);
             bool extractoReservado = AplicarReservaAlExtracto(dtMov, idPersona);
 
+            // El saldo sale del extracto completo, antes de ocultar las versiones anteriores. Lo que pesan las ocultas se muestra
+            // aparte ("Ajustes ocultos") para que las tarjetas del resumen cierren (2026-12-23, ver docs/DECISIONS.md).
+            DataTable extractoCompleto = dtMov;
+            decimal saldo = Negocio.ExtractoCtaCte.SaldoFinal(extractoCompleto);
             if (!mostrarAnulados)
                 dtMov = FiltrarRegistrosRepetidos(dtMov);
+            ViewBag.AjusteOcultoCtaCte = Negocio.ExtractoCtaCte.AjusteOculto(extractoCompleto, dtMov);
 
             dtMov = OrdenarMovimientosCuentaCorrientePorFecha(dtMov, true);
-
-            decimal saldo = 0;
-            if (dtMov != null && dtMov.Rows.Count > 0)
-            {
-                DataRow ultimaFila = dtMov.Rows[dtMov.Rows.Count - 1];
-                if (ultimaFila["Saldo"] != DBNull.Value)
-                    saldo = Convert.ToDecimal(ultimaFila["Saldo"]);
-            }
 
             // Observaciones del registro origen (Pagos/Ventas/Compras) para la columna "Obs." de la grilla.
             // (Para una persona reservada y un usuario restringido no se mandan: son de todos los registros.)
@@ -2552,9 +2549,7 @@ namespace WebCore.Controllers
             if (!conTitulares)
                 return _oCtaCteN.getCtaCteByIdPersona(idPersona, desde);
 
-            DataTable extracto = repo.ObtenerExtractoPorTitular(idPersona, desde, idTitular > 0 ? idTitular : 0);
-            Negocio.ResumenCtaCtePorTitular.AcumularSaldo(extracto);
-            return extracto;
+            return Negocio.ExtractoCtaCte.OrdenarYAcumular(repo.ObtenerExtractoPorTitular(idPersona, desde, idTitular > 0 ? idTitular : 0));
         }
 
         // Usuario cuyos permisos valen para consultar la cuenta corriente: en la cuenta de produccion (compartida) es el operador
@@ -2617,10 +2612,12 @@ namespace WebCore.Controllers
             return vm;
         }
 
-        private DataTable ObtenerMovimientosCuentaCorrienteParaExportacion(int idPersona, DateTime fecha, bool mostrarAnulados, int idTitular, out bool conTitulares)
+        private DataTable ObtenerMovimientosCuentaCorrienteParaExportacion(int idPersona, DateTime fecha, bool mostrarAnulados, int idTitular, out bool conTitulares, out decimal saldoFinal)
         {
             DataTable dt = ObtenerExtractoPersona(idPersona, fecha, idTitular, out conTitulares);
             AplicarReservaAlExtracto(dt, idPersona);
+            // Del extracto completo, igual que en la pantalla (antes de ocultar las versiones anteriores).
+            saldoFinal = Negocio.ExtractoCtaCte.SaldoFinal(dt);
             if (!mostrarAnulados)
                 dt = FiltrarRegistrosRepetidos(dt);
 
@@ -2631,7 +2628,7 @@ namespace WebCore.Controllers
         private byte[] GenerarExcelCuentaCorrienteBytes(int idPersona, DateTime fecha, bool mostrarAnulados, int idTitular, bool incluirControlFiscal, out string fileName)
         {
             bool conTitulares;
-            DataTable dt = ObtenerMovimientosCuentaCorrienteParaExportacion(idPersona, fecha, mostrarAnulados, idTitular, out conTitulares);
+            DataTable dt = ObtenerMovimientosCuentaCorrienteParaExportacion(idPersona, fecha, mostrarAnulados, idTitular, out conTitulares, out _);
             bool ocultarSaldo = _ctaCteReservada.SaldoOculto(idPersona);
             var titulares = conTitulares
                 ? ArmarTitularesCtaCte(idPersona, fecha, idTitular, UsuarioConsultaCtaCte(), ocultarSaldo, incluirControlFiscal)
@@ -2680,7 +2677,8 @@ namespace WebCore.Controllers
         private byte[] GenerarPdfCuentaCorrienteBytes(int idPersona, DateTime fecha, bool mostrarAnulados, int idTitular, bool incluirControlFiscal, out string fileName)
         {
             bool conTitulares;
-            DataTable dtMov = ObtenerMovimientosCuentaCorrienteParaExportacion(idPersona, fecha, mostrarAnulados, idTitular, out conTitulares);
+            decimal saldoFinal;
+            DataTable dtMov = ObtenerMovimientosCuentaCorrienteParaExportacion(idPersona, fecha, mostrarAnulados, idTitular, out conTitulares, out saldoFinal);
             var titulares = conTitulares
                 ? ArmarTitularesCtaCte(idPersona, fecha, idTitular, UsuarioConsultaCtaCte(), _ctaCteReservada.SaldoOculto(idPersona), incluirControlFiscal)
                 : null;
@@ -2688,7 +2686,7 @@ namespace WebCore.Controllers
 
             persona = SanitizarNombreArchivo(persona);
             fileName = "CuentaCorriente_" + persona + "_Desde_" + fecha.ToString("yyyy-MM-dd") + ".pdf";
-            return WebCore.Services.GenerarDocsCore.GenerarPdfCtaCtePersona(dtMov, fecha, _ctaCteReservada.SaldoOculto(idPersona), titulares);
+            return WebCore.Services.GenerarDocsCore.GenerarPdfCtaCtePersona(dtMov, fecha, saldoFinal, _ctaCteReservada.SaldoOculto(idPersona), titulares);
         }
 
         private string ObtenerNombreArchivoPersona(DataTable dt, int idPersona)

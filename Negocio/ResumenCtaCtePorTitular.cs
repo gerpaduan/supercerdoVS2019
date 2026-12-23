@@ -91,19 +91,6 @@ namespace Negocio
             return resultado;
         }
 
-        // Saldo acumulado del extracto (columna "Saldo"), fila a fila, igual que Negocio.CuentaCorriente.getCtaCteByIdPersona. Se usa con el
-        // extracto por titular, que viene del repositorio sin saldo.
-        public static void AcumularSaldo(System.Data.DataTable extracto)
-        {
-            if (extracto == null) return;
-            decimal acumulado = 0m;
-            foreach (System.Data.DataRow fila in extracto.Rows)
-            {
-                acumulado += Convert.ToDecimal(fila["importe"]);
-                fila["Saldo"] = acumulado;
-            }
-        }
-
         // Campos derivados de una fila (la del total tambien).
         private static void Completar(Entidades.FilaResumenTitular f)
         {
