@@ -6,7 +6,7 @@ modulo: Finanzas
 orden: 2
 permiso: desde el menú, Finanza.VerCtasCtes (Cuentas corrientes); desde el POS, Finanza.VerCtaCtePersona del operador
 alias: Finanzas.AutorizarModuloCtaCte
-revisada: 2026-12-22
+revisada: 2026-12-23
 ---
 
 ## Para qué sirve
@@ -22,6 +22,10 @@ Si la sesión es la **cuenta compartida de producción**, al abrir una cuenta co
 
 ## Filtros y acciones
 - **Desde** + **Filtrar**: muestra los movimientos a partir de esa fecha. **Mostrar anulados** suma los registros anulados.
+- **Buscar comprobante o detalle**: filtra mientras escribís y resalta todas las coincidencias. Busca en el comprobante, el detalle y la línea gris (número de registro, kilos, sucursal), sin importar mayúsculas ni acentos; con varias palabras muestra los movimientos que las tienen todas. Solo busca en el período cargado: para ir más atrás cambiá **Desde**. **Escape** o la **×** borran la búsqueda.
+- **Ordenar**: tocá el encabezado **Fecha**, **Operación**, **Comprobante** o **Detalle**; otro toque invierte el orden. En el celular está la lista **Ordenar**.
+- **El saldo de cada fila se ve solo con la lista completa y ordenada por fecha** (en cualquier sentido). Con otro orden o buscando se oculta, porque no se podría seguir de una fila a la otra; un aviso ofrece **Volver al orden por fecha**. Las tarjetas de arriba no cambian: siempre son del período completo.
+- **PDF**, **Excel** y el mail salen siempre completos y por fecha, sin importar el orden ni la búsqueda.
 - **Agregar Pago / Cobro** abre la carga de un pago (también con **Alt+Enter**).
 - **PDF**, **Excel** y **Enviar por mail** solo aparecen si tu usuario puede exportar la cuenta corriente.
 - **Tocar un movimiento lo despliega** (también con la flecha de la derecha): muestra los **ítems** de la venta o de la compra, o cómo se pagó un cobro o pago, y a un costado la sucursal, quién lo creó y modificó y las observaciones. Pueden quedar varios abiertos. Seleccionar texto de una fila (para copiarlo) no la despliega.
@@ -30,10 +34,10 @@ Si la sesión es la **cuenta compartida de producción**, al abrir una cuenta co
 
 ## En la computadora
 - El encabezado, el buscador **Desde / Filtrar**, el interruptor y los botones (**Agregar Pago / Cobro**, **PDF**, **Excel**, **Enviar por mail**) tienen el tamaño compacto del resto de las pantallas; el panel desplegado usa la misma letra chica. En el celular se mantienen los tamaños grandes para tocar.
-- Arriba de la tabla hay un **resumen del período**: saldo anterior a la fecha del filtro, **Débitos** y **Créditos** (con la cantidad de movimientos) y **Saldo actual**. Si tu usuario no puede ver saldos (o la cuenta es reservada), las tarjetas de saldo no se muestran y el saldo de cada fila es `***`.
+- Arriba de la tabla hay un **resumen del período**: saldo anterior a la fecha del filtro, **Débitos** y **Créditos** (con la cantidad de movimientos) y **Saldo actual**. Si hay versiones anteriores o anulaciones que no se muestran y cambian la cuenta, aparece **Ajustes ocultos**: saldo anterior − débitos + créditos + ajustes = saldo actual. Se ven con **Mostrar anulados**. Si tu usuario no puede ver saldos (o la cuenta es reservada), las tarjetas de saldo no se muestran y el saldo de cada fila es `***`.
 - Columnas: **Fecha**, **Operación** (etiqueta con ícono: **Venta**, **Compra**, **Cobro** o **Pago**; un pago que suma a la cuenta es un Cobro y uno que resta es un Pago), **Comprobante**, **Detalle**, **Débito** (en rojo, lo que la persona paga o se le descuenta), **Crédito** (en verde, lo que se le suma) y **Saldo** (en rojo si es negativo). El importe se muestra sin signo en la columna que corresponde.
 - Debajo del detalle, en gris, van el número de registro, **cuántos ítems y kilos** tiene una venta o compra, y la **sucursal** (`#192973 · 2 artículos · 101,3 kg · San Martín`; una compra de media res dice `5 medias · 444 kg`). Si el registro tiene observaciones se ve un ícono de comentario junto al detalle (al pasar el mouse se leen). La primera fila, **Saldo Anterior**, va sombreada y no suma a los totales.
-- La fila final **Totales del período** suma los Débitos y los Créditos de las filas mostradas (con **Mostrar anulados** incluye las versiones anteriores y los contraasientos, que es lo que hace cuadrar el saldo): saldo anterior − débitos + créditos = saldo actual.
+- La fila final **Totales del período** suma los Débitos y los Créditos de las filas mostradas (con **Mostrar anulados** incluye las versiones anteriores y los contraasientos, que es lo que hace cuadrar el saldo): saldo anterior − débitos + créditos = saldo actual. Al buscar pasa a **Totales de lo encontrado**.
 - El panel desplegado tiene dos cajas. A la izquierda, los **ítems**: en una **venta**, cada artículo con cantidad × precio, bonificación o recargo y el total; en una **compra**, cada producto (o cada media res) con kilos × precio y el total; en un **cobro o pago**, cuánto fue en efectivo y cada cheque (banco, número y fecha de cobro). Encima va el tipo de compra y el remito, o el recibo. A la derecha, **Sucursal**, **Creado**, **Actualizado**, **Observaciones** y el botón **Abrir …**.
 - Los **precios de una compra** (precio por kilo y subtotales) solo los ve quien tiene permiso para **ver compras**; sin ese permiso se ven los productos y los kilos. En una cuenta de producción se evalúa el permiso del usuario con el que te identificaste.
 - Una fila marcada **Versión anterior** o **ELIMINADO** no trae ítems: avisa que están en la versión vigente del registro. Los movimientos que no son ventas, compras ni pagos (por ejemplo una liquidación) se despliegan sin ítems.

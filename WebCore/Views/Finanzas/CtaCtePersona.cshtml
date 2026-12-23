@@ -3,8 +3,8 @@
 @*
     Port simplificado de Web/Views/Finanzas/CtaCtePersona.cshtml (1201 lineas en el original) --
     ver docs/10-migracion-aspnet-core/README.md. Se excluyen: el modo "desdePos" (embebido en POS,
-    no portado), los atajos de teclado, y el ordenamiento de columnas por click (JS propio del
-    original, no critico). El click en una fila la DESPLIEGA (2026-11-02, ver docs/DECISIONS.md): muestra los items
+    no portado) y los atajos de teclado. Orden por columna y buscador (2026-12-23): en el script de abajo, sin ir al
+    servidor; el saldo por fila solo se ve con la lista completa y por fecha. El click en una fila la DESPLIEGA (2026-11-02, ver docs/DECISIONS.md): muestra los items
     de la venta / compra / pago cargados por AJAX (Finanzas/DetalleMovimiento) y, en el panel, el boton "Abrir ..."
     lleva a Ventas/DetalleVenta (Venta), al modal de Compras/Editar (Compra) o a Finanzas/AddOrEditPago (Pago no
     historico; ver docs/10-migracion-aspnet-core/PLAN-ADDOREDITPAGO.md) -- las demas filas solo despliegan.
@@ -216,6 +216,30 @@
                                    @(mostrarAnulados ? "checked" : "") />
                             <label class="custom-control-label" for="chkMostrarAnulados">Mostrar anulados</label>
                         </div>
+
+                        @* Buscador y orden sobre las filas ya cargadas (2026-12-23). Sin "name": no viajan con el formulario. *@
+                        @if (Model.Rows.Count > 0)
+                        {
+                            <div class="ctacte-buscador mb-2 mb-md-0">
+                                <i class="fas fa-search" aria-hidden="true"></i>
+                                <input type="text" id="ctacteBuscar" class="form-control" autocomplete="off" maxlength="100"
+                                       placeholder="Buscar comprobante o detalle" aria-label="Buscar por comprobante o detalle" />
+                                <button type="button" id="ctacteBuscarLimpiar" class="d-none" aria-label="Borrar la búsqueda">&times;</button>
+                            </div>
+                            <div class="ctacte-orden-movil mb-2">
+                                <label for="ctacteOrdenMovil">Ordenar</label>
+                                <select id="ctacteOrdenMovil" class="form-control">
+                                    <option value="fecha|1">Fecha: más viejos primero</option>
+                                    <option value="fecha|-1">Fecha: más nuevos primero</option>
+                                    <option value="operacion|1">Operación: A a Z</option>
+                                    <option value="operacion|-1">Operación: Z a A</option>
+                                    <option value="comprobante|1">Comprobante: menor a mayor</option>
+                                    <option value="comprobante|-1">Comprobante: mayor a menor</option>
+                                    <option value="detalle|1">Detalle: A a Z</option>
+                                    <option value="detalle|-1">Detalle: Z a A</option>
+                                </select>
+                            </div>
+                        }
                     </div>
 
                     <div class="d-flex justify-content-end align-items-center ctacte-acciones-row">
@@ -411,18 +435,22 @@
        en el HTML y se ocultan en escritorio (<style> de abajo); las nuevas (cc-solo-tabla) se ocultan en celular. *@
     <div class="card shadow-sm ctacte-panel-card ctacte-movimientos-card">
         <div class="card-body p-2">
+            <div class="ctacte-aviso-orden d-none" id="ctacteAvisoOrden">
+                <span id="ctacteAvisoOrdenTexto" role="status"></span>
+                <button type="button" class="btn btn-link btn-sm" id="ctacteVolverFecha"></button>
+            </div>
             <div class="table-responsive">
                 <table class="table table-hover table-sm ctacte-table-compact tabla-cards tabla-cards-lista" id="tablaPersona" width="100%" cellspacing="0">
                     <thead class="ctacte-thead">
                         <tr>
                             <th style="display:none;">ID</th>
-                            <th>Fecha</th>
-                            <th>Operación</th>
-                            <th>Comprobante</th>
-                            <th>Detalle</th>
+                            <th aria-sort="ascending"><button type="button" class="ctacte-orden" data-orden="fecha">Fecha <i class="fas fa-sort-up" aria-hidden="true"></i></button></th>
+                            <th aria-sort="none"><button type="button" class="ctacte-orden" data-orden="operacion">Operación <i class="fas fa-sort" aria-hidden="true"></i></button></th>
+                            <th aria-sort="none"><button type="button" class="ctacte-orden" data-orden="comprobante">Comprobante <i class="fas fa-sort" aria-hidden="true"></i></button></th>
+                            <th aria-sort="none"><button type="button" class="ctacte-orden" data-orden="detalle">Detalle <i class="fas fa-sort" aria-hidden="true"></i></button></th>
                             <th class="ctacte-num">Débito</th>
                             <th class="ctacte-num">Crédito</th>
-                            <th class="ctacte-num">Saldo</th>
+                            <th class="ctacte-num ctacte-col-saldo">Saldo</th>
                             <th style="width:1%;"></th>
                         </tr>
                     </thead>
@@ -518,6 +546,11 @@
                                 data-es-compra="@(esCompraEditable ? "true" : "false")"
                                 data-id-compra="@(esCompraEditable ? idTablaCompra : 0)"
                                 data-mov-id="@id"
+                                data-orden-operacion="@etiquetaOperacion"
+                                data-orden-comprobante="@(tieneColumnaNroDoc ? Convert.ToString(row["NroDoc"]) : "")"
+                                data-orden-detalle="@Convert.ToString(row["Detalle"])"
+                                data-linea-gris="@lineaGrisFila"
+                                data-importe="@importeFila.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                 style="cursor:@(puedeDesplegar ? "pointer" : "default");">
                                 @* Clases ctacte-m-*: ubican cada celda en el renglon del celular (ver <style> de abajo). *@
                                 <td style="display:none;">@row["ID"]</td>
@@ -576,7 +609,7 @@
                                 @* Escritorio: el importe se reparte en Debito (importe negativo, sin signo) y Credito; la fila Saldo anterior no es un movimiento. *@
                                 <td class="cc-solo-tabla ctacte-num ctacte-color-negativo">@(!esSaldoAnterior && !importePositivo ? (-importeFila).ToString("N2") : "")</td>
                                 <td class="cc-solo-tabla ctacte-num ctacte-color-positivo">@(!esSaldoAnterior && importePositivo ? importeFila.ToString("N2") : "")</td>
-                                <td class="ctacte-m-saldo ctacte-num @(!ocultarSaldo && saldoMovimiento < 0m ? "ctacte-saldo-neg" : "")" style="text-align:right;"><span class="cc-solo-card">saldo </span>@(ocultarSaldo ? "***" : saldoMovimiento.ToString("N2"))</td>
+                                <td class="ctacte-m-saldo ctacte-col-saldo ctacte-num @(!ocultarSaldo && saldoMovimiento < 0m ? "ctacte-saldo-neg" : "")" style="text-align:right;"><span class="cc-solo-card">saldo </span>@(ocultarSaldo ? "***" : saldoMovimiento.ToString("N2"))</td>
                                 <td class="text-center ctacte-m-obs @(tieneObs ? "" : "cc-vacio")">
                                     @if (tieneObs)
                                     {
@@ -651,10 +684,10 @@
                     {
                         <tfoot class="ctacte-solo-desktop">
                             <tr>
-                                <td colspan="4">Totales del período</td>
-                                <td class="ctacte-num ctacte-color-negativo">@totalDebitos.ToString("N2")</td>
-                                <td class="ctacte-num ctacte-color-positivo">@totalCreditos.ToString("N2")</td>
-                                <td class="ctacte-num">@(ocultarSaldo ? "***" : saldo.ToString("N2"))</td>
+                                <td colspan="4" id="ctactePieRotulo">Totales del período</td>
+                                <td class="ctacte-num ctacte-color-negativo" id="ctactePieDebitos">@totalDebitos.ToString("N2")</td>
+                                <td class="ctacte-num ctacte-color-positivo" id="ctactePieCreditos">@totalCreditos.ToString("N2")</td>
+                                <td class="ctacte-num ctacte-col-saldo">@(ocultarSaldo ? "***" : saldo.ToString("N2"))</td>
                                 <td></td>
                             </tr>
                         </tfoot>
@@ -767,6 +800,25 @@
     .ctacte-compra-body { background: #f4f7fb; }
     .ctacte-page .ctacte-solo-movil { display: none; }
 
+    /* Orden por columna y buscador (2026-12-23). Colores con --ui-* (fallback claro: el modal del POS no carga ui-refresh.css). */
+    .ctacte-page .ctacte-filtros-group { flex: 1 1 30rem; }
+    .ctacte-page .ctacte-buscador { position: relative; flex: 1 1 14rem; max-width: 24rem; }
+    .ctacte-page .ctacte-buscador > i { position: absolute; left: .6rem; top: 50%; transform: translateY(-50%); color: var(--ui-text-muted, #6c757d); font-size: .78rem; pointer-events: none; }
+    #ctactePersonaContainer .ctacte-buscador > #ctacteBuscar { padding-left: 1.8rem; padding-right: 1.8rem; } /* con id: el modo compacto fija el padding de los campos */
+    .ctacte-page .ctacte-buscador > button { position: absolute; right: .15rem; top: 0; bottom: 0; width: 1.6rem; border: 0; background: none; color: var(--ui-text-muted, #6c757d); font-size: 1.1rem; line-height: 1; }
+    .ctacte-page .ctacte-orden-movil { display: none; }
+    .ctacte-page .ctacte-aviso-orden { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem .8rem; padding: .25rem .65rem; margin-bottom: .4rem; border-radius: .45rem; background: rgba(13, 110, 253, .1); font-size: .78rem; }
+    .ctacte-page .ctacte-aviso-orden .btn { font-size: .78rem; padding: .1rem 0; }
+    #tablaPersona .ctacte-orden { border: 0; background: none; padding: 0; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+    #tablaPersona .ctacte-orden > i { opacity: .45; margin-left: .15rem; }
+    #tablaPersona th[aria-sort="ascending"] .ctacte-orden,
+    #tablaPersona th[aria-sort="descending"] .ctacte-orden { color: var(--ui-text, #212529); }
+    #tablaPersona th[aria-sort="ascending"] .ctacte-orden > i,
+    #tablaPersona th[aria-sort="descending"] .ctacte-orden > i { opacity: 1; }
+    #tablaPersona mark { padding: 0; border-radius: .15rem; background: #ffe58a; color: #212529; }
+    #tablaPersona.ctacte-sin-saldo .ctacte-col-saldo,
+    #tablaPersona > tbody > tr.ctacte-fila-oculta { display: none !important; }
+
     /* Fila desplegable (2026-11-02): items del registro a la izquierda y datos del movimiento a la derecha; en celular apilados.
        Colores con las variables --ui-* del tema (con fallback claro: el modal del POS no carga ui-refresh.css). */
     #tablaPersona .ctacte-chip-icono { font-size: .72rem; margin-right: .3rem; }
@@ -857,6 +909,10 @@
 
         .ctacte-page .ctacte-filtros-group { width: 100%; }
         .ctacte-page .ctacte-fecha-group { max-width: none; }
+        .ctacte-page .ctacte-buscador { flex-basis: 100%; max-width: none; }
+        #ctactePersonaContainer #ctacteBuscar, #ctactePersonaContainer #ctacteOrdenMovil { min-height: 2.5rem; font-size: 16px; } /* 16px: iOS no agranda la pagina al enfocar */
+        .ctacte-page .ctacte-orden-movil { display: flex; align-items: center; gap: .6rem; width: 100%; }
+        .ctacte-page .ctacte-orden-movil > label { margin: 0; }
         .ctacte-page .ctacte-acciones-row { width: 100%; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; padding-top: .55rem; border-top: 1px solid #e9ecef; }
         .ctacte-page .ctacte-acciones-row .btn { flex: 1 1 0; margin: 0 !important; min-height: 2.1rem; white-space: nowrap; }
         .ctacte-page .ctacte-acciones-row #btnAgregarPagoCtaCte { flex-basis: 100%; min-height: 2.75rem; font-weight: 700; }
@@ -1276,6 +1332,206 @@
                 if (fila && fila.classList.contains('js-fila-ctacte')) abrirMovimiento(fila);
             });
         });
+
+        // ---- Orden por columna y buscador (2026-12-23) -------------------------------------------
+        // Trabaja sobre las filas ya cargadas. El saldo de cada fila es el acumulado por fecha que calculo el servidor: reordenar
+        // no cambia el numero, pero fuera de la lista completa y por fecha la columna no encadena, asi que se oculta.
+        // Las tarjetas del resumen no se tocan: siempre son del periodo completo.
+        (function () {
+            var tabla = document.getElementById('tablaPersona');
+            var campo = document.getElementById('ctacteBuscar');
+            if (!tabla || !campo) return;
+
+            var cuerpoTabla = tabla.tBodies[0];
+            var botonLimpiar = document.getElementById('ctacteBuscarLimpiar');
+            var selectorMovil = document.getElementById('ctacteOrdenMovil');
+            var aviso = document.getElementById('ctacteAvisoOrden');
+            var botonVolver = document.getElementById('ctacteVolverFecha');
+            var pie = ['ctactePieRotulo', 'ctactePieDebitos', 'ctactePieCreditos'].map(function (id) { return document.getElementById(id); });
+            var pieOriginal = pie.map(function (celda) { return celda.textContent; });
+            var saldoReservado = @Html.Raw(ocultarSaldo ? "true" : "false");
+            var comparador = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+            var ordenActual = { columna: 'fecha', sentido: 1 };
+            var ESPERA_BUSQUEDA_MS = 120;
+            var temporizador = null;
+
+            // Sin mayusculas ni acentos, letra por letra: el largo no cambia y las posiciones sirven para resaltar.
+            function normalizar(texto) {
+                return Array.from(texto || '', function (letra) {
+                    var base = letra.normalize('NFD').charAt(0).toLowerCase();
+                    return base.length === letra.length ? base : letra;
+                }).join('');
+            }
+
+            // Cada movimiento con su panel desplegable (viajan juntos). "posicion" es el orden por fecha que mando el servidor.
+            var filaSaldoAnterior = null;
+            var movimientos = [];
+            cuerpoTabla.querySelectorAll('.js-fila-ctacte').forEach(function (fila) {
+                if (fila.dataset.movId === '0') { filaSaldoAnterior = fila; return; }
+                var panel = fila.nextElementSibling;
+                movimientos.push({
+                    fila: fila,
+                    panel: panel && panel.classList.contains('ctacte-detalle-row') ? panel : null,
+                    posicion: movimientos.length,
+                    importe: Number(fila.dataset.importe),
+                    texto: normalizar([fila.dataset.ordenComprobante, fila.dataset.ordenDetalle, fila.dataset.lineaGris].join(' '))
+                });
+            });
+
+            var filaVacia = document.createElement('tr');
+            filaVacia.innerHTML = '<td colspan="8" class="text-center text-muted py-4">Ningún movimiento del período coincide con la búsqueda.</td>';
+
+            function quitarResaltado(fila) {
+                fila.querySelectorAll('mark').forEach(function (marca) {
+                    var celda = marca.parentNode;
+                    marca.replaceWith(document.createTextNode(marca.textContent));
+                    celda.normalize();
+                });
+            }
+
+            // Envuelve en <mark> todas las apariciones de cada palabra. Solo toca nodos de texto: nunca arma HTML con datos.
+            function resaltar(fila, palabras) {
+                fila.querySelectorAll('.ctacte-m-doc, .ctacte-m-detalle, .ctacte-m-suc').forEach(function (celda) {
+                    var recorrido = document.createTreeWalker(celda, NodeFilter.SHOW_TEXT);
+                    var nodos = [];
+                    while (recorrido.nextNode()) nodos.push(recorrido.currentNode);
+
+                    nodos.forEach(function (nodo) {
+                        var base = normalizar(nodo.data);
+                        var marcadas = [];
+                        palabras.forEach(function (palabra) {
+                            for (var i = base.indexOf(palabra); i >= 0; i = base.indexOf(palabra, i + 1)) {
+                                for (var j = i; j < i + palabra.length; j++) marcadas[j] = true;
+                            }
+                        });
+                        if (!marcadas.length) return;
+
+                        var fragmento = document.createDocumentFragment();
+                        for (var inicio = 0; inicio < nodo.data.length;) {
+                            var fin = inicio;
+                            while (fin < nodo.data.length && !!marcadas[fin] === !!marcadas[inicio]) fin++;
+                            var parte = document.createTextNode(nodo.data.slice(inicio, fin));
+                            if (marcadas[inicio]) {
+                                var marca = document.createElement('mark');
+                                marca.appendChild(parte);
+                                parte = marca;
+                            }
+                            fragmento.appendChild(parte);
+                            inicio = fin;
+                        }
+                        nodo.replaceWith(fragmento);
+                    });
+                });
+            }
+
+            function comparar(a, b) {
+                if (ordenActual.columna === 'fecha') return (a.posicion - b.posicion) * ordenActual.sentido;
+                var clave = { operacion: 'ordenOperacion', comprobante: 'ordenComprobante', detalle: 'ordenDetalle' }[ordenActual.columna];
+                return comparador.compare(a.fila.dataset[clave], b.fila.dataset[clave]) * ordenActual.sentido || a.posicion - b.posicion;
+            }
+
+            function formatearImporte(importe) {
+                return importe.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function actualizarEncabezados() {
+                tabla.querySelectorAll('.ctacte-orden').forEach(function (boton) {
+                    var activa = boton.dataset.orden === ordenActual.columna;
+                    var ascendente = ordenActual.sentido > 0;
+                    boton.closest('th').setAttribute('aria-sort', !activa ? 'none' : ascendente ? 'ascending' : 'descending');
+                    boton.querySelector('i').className = 'fas ' + (!activa ? 'fa-sort' : ascendente ? 'fa-sort-up' : 'fa-sort-down');
+                });
+                selectorMovil.value = ordenActual.columna + '|' + ordenActual.sentido;
+            }
+
+            function aplicar() {
+                var palabras = normalizar(campo.value).split(/\s+/).filter(Boolean);
+                var buscando = palabras.length > 0;
+                var conSaldo = ordenActual.columna === 'fecha' && !buscando;
+                var encontrados = 0, debitos = 0, creditos = 0;
+
+                // Filtra y resalta.
+                movimientos.forEach(function (mov) {
+                    var coincide = palabras.every(function (palabra) { return mov.texto.indexOf(palabra) >= 0; });
+                    mov.fila.classList.toggle('ctacte-fila-oculta', !coincide);
+                    if (mov.panel) {
+                        mov.panel.classList.toggle('ctacte-fila-oculta', !coincide);
+                        mov.panel.cells[0].colSpan = conSaldo ? 8 : 7;
+                    }
+                    quitarResaltado(mov.fila);
+                    if (!coincide) return;
+                    encontrados++;
+                    if (mov.importe < 0) debitos -= mov.importe; else creditos += mov.importe;
+                    if (buscando) resaltar(mov.fila, palabras);
+                });
+
+                // Reubica las filas. "Saldo anterior" acompana solo a la lista por fecha: arriba, o al final si va de nuevo a viejo.
+                var fragmento = document.createDocumentFragment();
+                movimientos.slice().sort(comparar).forEach(function (mov) {
+                    fragmento.appendChild(mov.fila);
+                    if (mov.panel) fragmento.appendChild(mov.panel);
+                });
+                if (filaSaldoAnterior) {
+                    filaSaldoAnterior.classList.toggle('ctacte-fila-oculta', !conSaldo);
+                    if (ordenActual.sentido > 0) fragmento.insertBefore(filaSaldoAnterior, fragmento.firstChild);
+                    else fragmento.appendChild(filaSaldoAnterior);
+                }
+                filaVacia.remove();
+                if (buscando && encontrados === 0) fragmento.appendChild(filaVacia);
+                cuerpoTabla.appendChild(fragmento);
+
+                // Pie: los totales del periodo que mando el servidor o, al buscar, los de lo encontrado.
+                var textosPie = buscando ? ['Totales de lo encontrado', formatearImporte(debitos), formatearImporte(creditos)] : pieOriginal;
+                pie.forEach(function (celda, i) { celda.textContent = textosPie[i]; });
+
+                tabla.classList.toggle('ctacte-sin-saldo', !conSaldo);
+                aviso.classList.toggle('d-none', conSaldo);
+                document.getElementById('ctacteAvisoOrdenTexto').textContent =
+                    (buscando ? encontrados + ' de ' + movimientos.length + ' movimientos. ' : '')
+                    + (saldoReservado ? '' : 'El saldo por fila se muestra solo con la lista completa y ordenada por fecha.');
+                botonVolver.textContent = buscando ? 'Ver todo por fecha' : 'Volver al orden por fecha';
+                botonLimpiar.classList.toggle('d-none', campo.value === '');
+                actualizarEncabezados();
+            }
+
+            function limpiarBusqueda() {
+                clearTimeout(temporizador);
+                campo.value = '';
+                aplicar();
+            }
+
+            tabla.querySelectorAll('.ctacte-orden').forEach(function (boton) {
+                boton.addEventListener('click', function () {
+                    var repetida = ordenActual.columna === boton.dataset.orden;
+                    ordenActual = { columna: boton.dataset.orden, sentido: repetida ? -ordenActual.sentido : 1 };
+                    aplicar();
+                });
+            });
+            selectorMovil.addEventListener('change', function () {
+                var partes = selectorMovil.value.split('|');
+                ordenActual = { columna: partes[0], sentido: Number(partes[1]) };
+                aplicar();
+            });
+            campo.addEventListener('input', function () {
+                clearTimeout(temporizador);
+                temporizador = setTimeout(aplicar, ESPERA_BUSQUEDA_MS);
+            });
+            campo.addEventListener('keydown', function (e) {
+                // Enter no envia el formulario de "Filtrar" (recargaria la pagina y se perderia la busqueda). Alt+Enter sigue siendo nuevo pago.
+                if (e.key === 'Enter' && !e.altKey) e.preventDefault();
+                // Escape con texto borra la busqueda; vacio sigue de largo y, en el POS, cierra el modal.
+                if (e.key === 'Escape' && campo.value !== '') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    limpiarBusqueda();
+                }
+            });
+            botonLimpiar.addEventListener('click', function () { limpiarBusqueda(); campo.focus(); });
+            botonVolver.addEventListener('click', function () {
+                ordenActual = { columna: 'fecha', sentido: 1 };
+                limpiarBusqueda();
+            });
+        })();
 
         if (!puedeExportarCuentaCorriente) return;
 
