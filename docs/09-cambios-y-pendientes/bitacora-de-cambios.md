@@ -3,7 +3,7 @@
 ## 2026-12-23 - Cuenta corriente de una persona: saldos corregidos, orden por columna y buscador
 
 - **Cambio:** saldo exacto con movimientos de la misma hora y con centavos, tarjeta «Ajustes ocultos», orden por Fecha / Operación / Comprobante / Detalle y buscador. Detalle: `docs/DECISIONS.md` (2026-12-23 b).
-- **Sin cambios de base ni de configuración.** Tests en verde; la vista se probó en el navegador con datos ficticios, **pendiente** el recorrido con login y dentro del POS (F2).
+- **Sin cambios de base ni de configuración.** Tests en verde. Recorrido con login en la `carnisys` local (usuario de prueba, borrado): saldo igual a la suma de la base en 20 cuentas, Finanzas y POS (F2), modo claro y oscuro, y Excel. En la `SuperCerdo` local (SQL Server) se comparó el saldo de 6 cuentas y se revisó un PDF. **Pendiente:** publicarlo en SM y SL.
 
 ---
 

@@ -801,8 +801,10 @@
     .ctacte-page .ctacte-solo-movil { display: none; }
 
     /* Orden por columna y buscador (2026-12-23). Colores con --ui-* (fallback claro: el modal del POS no carga ui-refresh.css). */
-    .ctacte-page .ctacte-filtros-group { flex: 1 1 30rem; }
-    .ctacte-page .ctacte-buscador { position: relative; flex: 1 1 14rem; max-width: 24rem; }
+    /* Con el menu lateral y el filtro Titular no entra todo en un renglon: bajan los botones, no se aplasta el buscador. */
+    .ctacte-page .ctacte-filtros-group { flex: 1 1 auto; }
+    .ctacte-page .ctacte-titular-group { flex: 0 0 auto; max-width: min(100%, 15rem); }
+    .ctacte-page .ctacte-buscador { position: relative; flex: 1 1 13rem; min-width: 13rem; max-width: 24rem; }
     .ctacte-page .ctacte-buscador > i { position: absolute; left: .6rem; top: 50%; transform: translateY(-50%); color: var(--ui-text-muted, #6c757d); font-size: .78rem; pointer-events: none; }
     #ctactePersonaContainer .ctacte-buscador > #ctacteBuscar { padding-left: 1.8rem; padding-right: 1.8rem; } /* con id: el modo compacto fija el padding de los campos */
     .ctacte-page .ctacte-buscador > button { position: absolute; right: .15rem; top: 0; bottom: 0; width: 1.6rem; border: 0; background: none; color: var(--ui-text-muted, #6c757d); font-size: 1.1rem; line-height: 1; }
@@ -813,6 +815,8 @@
     #tablaPersona .ctacte-orden > i { opacity: .45; margin-left: .15rem; }
     #tablaPersona th[aria-sort="ascending"] .ctacte-orden,
     #tablaPersona th[aria-sort="descending"] .ctacte-orden { color: var(--ui-text, #212529); }
+    html.dark-mode #tablaPersona th[aria-sort="ascending"] .ctacte-orden,
+    html.dark-mode #tablaPersona th[aria-sort="descending"] .ctacte-orden { color: #ecf2ff; } /* el POS no define --ui-text */
     #tablaPersona th[aria-sort="ascending"] .ctacte-orden > i,
     #tablaPersona th[aria-sort="descending"] .ctacte-orden > i { opacity: 1; }
     #tablaPersona mark { padding: 0; border-radius: .15rem; background: #ffe58a; color: #212529; }
@@ -873,8 +877,8 @@
         #ctactePersonaContainer .ctacte-toolbar-row .input-group-prepend .input-group-text { border-radius: .5rem 0 0 .5rem; }
         #ctactePersonaContainer .ctacte-toolbar-row .input-group-append .btn { border-radius: 0 .5rem .5rem 0; }
         #ctactePersonaContainer .ctacte-toolbar-row .ctacte-fecha-group { max-width: 17rem; flex: 0 0 auto; }
-        /* El grupo mide lo que suman sus hijos SIN el gap: si pudiera partirse, el interruptor "Mostrar anulados" bajaba de renglon. */
-        #ctactePersonaContainer .ctacte-toolbar-row .ctacte-filtros-group { flex-wrap: nowrap !important; white-space: nowrap; }
+        /* Puede partirse en dos renglones (2026-12-23): con Titular, "Desde el inicio" y el buscador no entra todo en uno. Cada control queda entero. */
+        #ctactePersonaContainer .ctacte-toolbar-row .ctacte-filtros-group { white-space: nowrap; }
         #ctactePersonaContainer .ctacte-toolbar-row .ctacte-acciones-row .btn.mr-2 { margin-right: .35rem !important; }
         #ctactePersonaContainer .ctacte-toolbar-row .custom-switch { font-size: .84rem; padding-top: .1rem; }
         #ctactePersonaContainer .ctacte-resumen { gap: .4rem; margin-bottom: .5rem; }
