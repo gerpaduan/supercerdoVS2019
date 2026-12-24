@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-24 - Stock: datos resaltados, tara en Bal y ventana del pesaje vinculado
+
+- **Cambio:** en Nuevo/Modificar Stock resaltan proveedor, medias, kilos, acción, usuario y observaciones; la etiqueta del pesaje vinculado muestra un resumen y abre su detalle. El detalle del listado suma fecha, proveedor y tara. **Corregido:** Creado pisaba Acción y el encabezado fijo dejaba ver las filas de atrás. Detalle: `docs/DECISIONS.md` (2026-12-24 b).
+- **Sin cambios de base ni de configuración.** Probado en el navegador con la vista real y datos inventados (390 a 1920 px, claro y oscuro). **Pendiente:** recorrido con login y datos reales, y publicarlo.
+
+---
+
 ## 2026-12-24 - Campana de notificaciones agrupada, con íconos y botones
 
 - **Cambio:** los avisos se agrupan en Para decidir / Para controlar / Quedó sin guardar, con ícono y color; los presupuestos vencidos se extienden o se dejan vencer desde ahí. **Corregido:** los avisos de pagos y registros eliminados abrían una venta en curso ajena o un error, y no se podían marcar atendidos. Detalle: `docs/DECISIONS.md` (2026-12-24).

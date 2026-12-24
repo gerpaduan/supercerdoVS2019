@@ -1,3 +1,12 @@
+## 2026-12-24 (b) - Stock: resaltado de datos, tabla sin columnas pisadas y ventana del pesaje vinculado
+
+- **Pedido (usuario), sobre mockup:** que resalten proveedor, medias, kilos, acción, usuario y observaciones, estilo «suave». **En pantalla grande no cambia el orden ni el lugar de ningún componente.** Solo Stock: Movimientos y Elaborados no cambian.
+- **Dónde:** `stock-editar-resaltado.css` (se carga último, solo en `Stock/Editar`), `stock.js` y `_StockDetalle.cshtml`.
+- **Anchos (reemplaza el criterio del 2026-11-04):** lo que sobra va a **Producto**, no a Creado. Creado pisaba Acción porque recibía el sobrante y, con el Código ancho, no alcanzaba para la fecha.
+- **Tara** en la columna Bal y **pesaje vinculado / No contado** en la celda del producto: en Cantidad y Creado rompían el ancho.
+- **Ventana del pesaje vinculado:** reutiliza `Stock/Detalle` (el detalle del listado, con sus mismos controles), sin endpoint nuevo. Descartado: abrir la ventana al pasar el mouse (se abriría sin querer); el mouse muestra solo un resumen.
+- **Encabezado fijo:** los fondos de orden y de mouse eran semitransparentes y se leían las filas de atrás; ahora van sobre fondo sólido.
+
 ## 2026-12-24 - Campana agrupada por lo que pide cada aviso
 
 - **Pedido (usuario):** que cada notificación resalte más, con ícono. Eligió sobre mockup la variante agrupada; descartada: lista por fecha solo con íconos.

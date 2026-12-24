@@ -68,6 +68,11 @@ else
         <span class="det-chip chip-id"><i class="fas fa-hashtag"></i><b>@Model.IdCompra</b></span>
         <span class="det-chip" title="Sucursal"><i class="fas fa-store"></i><b>@sucursalDetalle</b></span>
         <span class="det-chip" title="Acción"><i class="fas fa-tag"></i><b>@tipoDetalle</b></span>
+        <span class="det-chip" title="Fecha"><i class="far fa-calendar"></i><b>@(Model.FechaCompra.HasValue ? Model.FechaCompra.Value.ToString("dd/MM/yyyy HH:mm") : "-")</b></span>
+        @if (Model.EsPesaje && !string.IsNullOrWhiteSpace(Model.Proveedor))
+        {
+            <span class="det-chip" title="Proveedor"><i class="fas fa-truck"></i><b>@Model.Proveedor</b></span>
+        }
         @if (!string.IsNullOrWhiteSpace(Model.UsuarioCreacion) || fechaCreacion != "")
         {
             <span class="det-chip"><i class="fas fa-user-plus"></i><span class="k">Creó</span> <b>@(!string.IsNullOrWhiteSpace(Model.UsuarioCreacion) ? Model.UsuarioCreacion : "-")</b> <span class="k">@fechaCreacion</span></span>
@@ -184,12 +189,17 @@ else
                         <tr>
                             <td class="cc-l-cod tc-cod"><span class="cc-solo-card">Cód. </span>@linea.Codigo</td>
                             <td class="cc-l-prod tc-prod">@linea.Producto</td>
-                            <td class="text-right cc-l-kg tc-kg">@linea.CantidadKgTexto</td>
+                            @* Tara: en celular va junto a los kilos (la columna del icono es angosta); en desktop, junto al icono de balanza. *@
+                            <td class="text-right cc-l-kg tc-kg">@linea.CantidadKgTexto@if (!string.IsNullOrEmpty(linea.TaraTexto)) {<span class="cc-solo-card small text-muted"> tara @linea.TaraTexto</span>}</td>
                             @* Balanza: en celular un icono (azul = pesado en balanza, gris tenue = no); en desktop tambien icono. *@
                             <td class="text-center cc-l-bal cc-l-ultimo tc-ico">
                                 <i class="fas fa-balance-scale @(linea.Balanza ? "text-primary" : "cc-ico-off")" role="img"
                                    aria-label="@(linea.Balanza ? "Pesado en balanza" : "Sin balanza")"
                                    title="@(linea.Balanza ? "Pesado en balanza" : "Sin balanza")"></i>
+                                @if (!string.IsNullOrEmpty(linea.TaraTexto))
+                                {
+                                    <span class="cc-solo-tabla small text-nowrap">tara @linea.TaraTexto</span>
+                                }
                             </td>
                             @* Creado: en celular solo la hora, o fecha y hora en ambar si la linea se cargo otro dia que el registro. *@
                             <td class="cc-l-hora tc-hora @(horaLinea.OtroDia ? "cc-l-hora-otro-dia" : "") @(horaLinea.Texto == "" ? "cc-vacio" : "")">

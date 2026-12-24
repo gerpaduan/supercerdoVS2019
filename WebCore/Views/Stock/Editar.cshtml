@@ -516,11 +516,22 @@
                                     <strong id="totalKg">@Model.TotalKg.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)</strong>
                                 </div>
                                 <hr class="stock-resumen-hr" />
-                                <div class="d-flex flex-wrap align-items-center justify-content-between small text-muted stock-resumen-pie">
-                                    <span class="mr-2">Acción: <strong id="stockAccionActual">@Model.TipoCompra</strong></span>
-                                    <span class="d-flex align-items-center mt-2 mt-md-0">
-                                        <label class="mb-0 mr-2 text-nowrap">Usuario</label>
-                                        <input type="text" class="form-control form-control-sm" style="max-width: 160px;" value="@Model.UsuarioNombre" readonly />
+                                <div class="d-flex justify-content-between small text-muted stock-resumen-pie">
+                                    <span class="stock-resumen-dato">
+                                        <span>Acción</span>
+                                        <span class="stock-accion-etiqueta">
+                                            <i class="fas @(esPesaje ? "fa-balance-scale" : "fa-tag")" id="stockAccionIcono" aria-hidden="true"></i><strong id="stockAccionActual">@Model.TipoCompra</strong>
+                                        </span>
+                                    </span>
+                                    <span class="stock-resumen-dato">
+                                        <span>Usuario</span>
+                                        <span class="stock-usuario">
+                                            @if (!string.IsNullOrWhiteSpace(Model.UsuarioNombre))
+                                            {
+                                                <span class="stock-usuario-inicial" aria-hidden="true">@Model.UsuarioNombre.Trim().Substring(0, 1).ToUpperInvariant()</span>
+                                            }
+                                            <span>@Model.UsuarioNombre</span>
+                                        </span>
                                     </span>
                                 </div>
                             </div>
@@ -532,7 +543,7 @@
                             <div class="card-body">
                                 <div class="form-group mb-0">
                                     <label for="Observaciones">Observaciones</label>
-                                    @Html.TextAreaFor(m => m.Observaciones, 2, 1, new { @class = "form-control js-auto-resize", id = "Observaciones", style = "min-height: calc(1.5em * 2 + 1rem); overflow:hidden; resize:vertical;" })
+                                    @Html.TextAreaFor(m => m.Observaciones, 2, 1, new { @class = "form-control js-auto-resize", id = "Observaciones" })
                                 </div>
                             </div>
                         </div>
@@ -750,6 +761,21 @@
                     </table>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+@* Detalle de un pesaje vinculado: lo abre su etiqueta "#N" (stock.js, abrirPesajeVinculado) con el mismo parcial del listado (Stock/Detalle). *@
+<div class="modal fade modal-stock-compact" id="modalPesajeVinculadoStock" tabindex="-1" role="dialog" aria-labelledby="tituloModalPesajeVinculadoStock" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-secondary text-white">
+                <h5 class="modal-title" id="tituloModalPesajeVinculadoStock">Pesaje vinculado <span class="js-pesaje-vinculado-id"></span></h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body"></div>
         </div>
     </div>
 </div>
@@ -1044,11 +1070,7 @@
             flex-direction: column; align-items: center; font-size: .68rem; line-height: 1.15; color: var(--ui-text-muted, #6c757d);
         }
         .stock-page .stock-summary-card .card-body > .d-flex.justify-content-between:not(.stock-resumen-pie) strong { font-size: .95rem; color: var(--ui-text, #1f2937); }
-        .stock-page .stock-summary-card .stock-resumen-pie { grid-column: 1 / -1; flex-wrap: wrap !important; gap: .2rem .4rem; }
-        .stock-page .stock-summary-card .stock-resumen-pie > span { margin-top: 0 !important; min-width: 0; }
-        .stock-page .stock-summary-card .stock-resumen-pie > span:first-child { white-space: nowrap; font-size: .72rem; }
-        .stock-page .stock-summary-card .stock-resumen-pie label { font-size: .72rem; }
-        .stock-page .stock-summary-card .stock-resumen-pie input { min-height: 0; height: 1.8rem; font-size: .78rem; }
+        .stock-page .stock-summary-card .stock-resumen-pie { grid-column: 1 / -1; font-size: .72rem; }
     }
 
     /* Celular: selector de orden de las lineas. Con .stock-search-toolbar para ganarle al min-height: 2.75rem de ui-refresh.css
@@ -1324,6 +1346,7 @@
     <link rel="stylesheet" href="@Url.Content("~/Content/css/stock-editar-compacto.css")" asp-append-version="true" />
     <link rel="stylesheet" href="@Url.Content("~/Content/css/pantalla-trabajo.css")" asp-append-version="true" />
     <link rel="stylesheet" href="@Url.Content("~/Content/css/pt-entrada.css")" asp-append-version="true" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/stock-editar-resaltado.css")" asp-append-version="true" />
     <script src="@Url.Content("~/Scripts/app/sin-foco-botones.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/pantalla-trabajo.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/pantalla-completa.js")" asp-append-version="true"></script>
@@ -1391,6 +1414,7 @@
                 pesajeUnificadoEnCierre: @(pesajeUnificadoEnCierre ? "true" : "false"),
                 balanzaUrl: "http://localhost:5100/peso",
                 proveedorDefaultId: @Model.IdProveedor,
+                proveedorIndefinidoId: @(ViewBag.IdProveedorIndefinido ?? 0),
                 proveedorDefaultNombre: "@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.ProveedorNombre ?? ""))",
                 proveedorDefaultCuit: "@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.ProveedorCuit ?? ""))",
                 borradorGenerico: {
@@ -1416,6 +1440,7 @@
                     ultimasComprasPesaje: "@Url.Action("UltimasComprasPesaje", "Stock")",
                     ultimosPesajesVinculables: "@Url.Action("UltimasComprasPesaje", "Stock")",
                     detalleCompraPesaje: "@Url.Action("DetalleCompraPesaje", "Stock")",
+                    detalle: "@Url.Action("Detalle", "Stock")",
                     verPorcentajesPesaje: "@Url.Action("VerPorcentajesPesaje", "Stock")",
                     generarAjustePesaje: "@Url.Action("GenerarAjustePesaje", "Stock")",
                     productosNoCargadosCierre: "@Url.Action("ProductosNoCargadosCierre", "Stock")",
@@ -1440,6 +1465,10 @@
                 onStateChanged: function (readOnly, $form) {
                     if (window.StockUI && typeof window.StockUI.syncPrimaryAction === "function") {
                         window.StockUI.syncPrimaryAction($form);
+                    }
+                    // El alto de Observaciones es distinto en modo ver y al modificar.
+                    if (window.StockUI && typeof window.StockUI.autoResizeObservaciones === "function") {
+                        window.StockUI.autoResizeObservaciones($form);
                     }
                 }
             });

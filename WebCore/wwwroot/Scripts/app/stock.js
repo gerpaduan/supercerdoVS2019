@@ -257,11 +257,33 @@
     }
 
 
+    // Alto de Observaciones segun los renglones que ocupa el texto en pantalla (cuenta los que bajan solos por el ancho).
+    // Al cargar o modificar crece con el texto. En modo ver: texto + 1 renglon, con tope de 5; si el texto pasa de 5, scrollea adentro.
+    // Va con !important porque la hoja de escritorio fija altos con !important. Los minimos estan en stock-editar-resaltado.css.
+    var OBSERVACIONES_MAX_RENGLONES_VER = 5;
     function autoResizeObservaciones($form) {
-        var $observaciones = $form.find('#Observaciones');
-        if (!$observaciones.length) return;
-        $observaciones.css('height', 'auto');
-        $observaciones.css('height', $observaciones[0].scrollHeight + 'px');
+        var campo = $form.find('#Observaciones')[0];
+        if (!campo || !campo.offsetWidth) return; // oculto: no se puede medir
+
+        var estilo = window.getComputedStyle(campo);
+        var altoRenglon = parseFloat(estilo.lineHeight) || (parseFloat(estilo.fontSize) * 1.5);
+        var relleno = parseFloat(estilo.paddingTop) + parseFloat(estilo.paddingBottom);
+        var bordes = parseFloat(estilo.borderTopWidth) + parseFloat(estilo.borderBottomWidth);
+
+        // Se achica a cero para que scrollHeight mida solo el texto.
+        campo.style.setProperty('min-height', '0', 'important');
+        campo.style.setProperty('height', '0', 'important');
+        var renglonesTexto = campo.value ? Math.max(1, Math.round((campo.scrollHeight - relleno) / altoRenglon)) : 0;
+        campo.style.removeProperty('min-height');
+
+        var modoVer = $form.hasClass('edit-readonly-active');
+        var renglones = Math.max(1, renglonesTexto);
+        if (modoVer && renglonesTexto > 0) {
+            renglones = Math.min(renglonesTexto + 1, OBSERVACIONES_MAX_RENGLONES_VER);
+        }
+
+        campo.style.setProperty('height', Math.ceil(renglones * altoRenglon + relleno + bordes) + 'px', 'important');
+        campo.style.setProperty('overflow-y', modoVer && renglonesTexto > OBSERVACIONES_MAX_RENGLONES_VER ? 'auto' : 'hidden', 'important');
     }
 
     function showWarning($form, text) {
@@ -434,6 +456,15 @@
         $form.find('#IdProveedor').val(persona && persona.id ? persona.id : 0);
         $form.find('#razonSocial').val(persona && persona.razon ? persona.razon : '');
         $form.find('#lblProveedorCuit').text(persona && persona.cuit ? ('CUIT: ' + persona.cuit) : 'Sin proveedor seleccionado');
+        syncProveedorIndefinido($form);
+    }
+
+    // Proveedor sin elegir (vacio o el "Indefinido" de los parametros): el campo se pinta en ambar. Es solo visual, no valida nada.
+    function syncProveedorIndefinido($form) {
+        var state = getState($form);
+        var idProveedor = parseInt($form.find('#IdProveedor').val(), 10) || 0;
+        var idIndefinido = parseInt(state && state.config && state.config.proveedorIndefinidoId, 10) || 0;
+        $form.find('#bloquePesajeStock').toggleClass('stock-proveedor-indefinido', idProveedor <= 0 || idProveedor === idIndefinido);
     }
 
     function clearCompraVinculadaPesaje($form) {
@@ -648,6 +679,7 @@
 
         $form.find('#TipoCompraVisual').val(tipoCompra);
         $form.find('#stockAccionActual').text(tipoCompra);
+        $form.find('#stockAccionIcono').toggleClass('fa-balance-scale', esPesaje).toggleClass('fa-tag', !esPesaje);
         // «Solo productos» solo existe en Pesaje: al cambiar a otra accion se apaga.
         if (!esPesaje) {
             $form.find('#GuardarSinPesaje').prop('checked', false);
@@ -833,6 +865,76 @@
         $container.html(html);
     }
 
+    // Etiqueta "#N" de un pesaje vinculado (tabla de lineas y cartel de arriba): al pasar el mouse muestra un resumen y al tocarla abre su
+    // detalle. data-edit-readonly-ignore: tambien funciona en modo ver.
+    function htmlPesajeVinculado(idPesaje) {
+        var id = escapeHtml(idPesaje);
+        return '<button type="button" class="stock-pesaje-link js-ver-pesaje-vinculado" data-id-pesaje="' + id + '" data-edit-readonly-ignore="true" data-sin-foco'
+            + ' aria-label="Ver el pesaje vinculado #' + id + '"><i class="fas fa-link" aria-hidden="true"></i>#' + id + '</button>';
+    }
+
+    function ocultarResumenPesajeVinculado() {
+        $('#stockPesajeResumen').remove();
+    }
+
+    // Resumen flotante junto a la etiqueta: numero, fecha, proveedor, cantidad de lineas y kilos. Los datos se piden una vez por pesaje
+    // (cache de cargarDetalleCompraPesaje). Si el mouse ya se fue cuando llega la respuesta, no se dibuja nada.
+    function mostrarResumenPesajeVinculado($form, boton) {
+        var MARGEN_PX = 8;
+        var idPesaje = parseInt($(boton).data('id-pesaje'), 10) || 0;
+        ocultarResumenPesajeVinculado();
+        if (idPesaje <= 0) return;
+
+        var $resumen = $('<div class="stock-pesaje-resumen" id="stockPesajeResumen" role="tooltip"></div>').appendTo(document.body);
+
+        function pintar(contenidoHtml) {
+            if (!$.contains(document.documentElement, $resumen[0])) return;
+            $resumen.html('<strong>Pesaje #' + escapeHtml(idPesaje) + '</strong><br>' + contenidoHtml);
+            // Debajo de la etiqueta; si no entra, arriba. Nunca se sale por los costados.
+            var caja = boton.getBoundingClientRect();
+            var alto = $resumen.outerHeight();
+            var ancho = $resumen.outerWidth();
+            var arriba = caja.bottom + 4 + alto > window.innerHeight ? caja.top - alto - 4 : caja.bottom + 4;
+            $resumen.css({
+                top: Math.max(MARGEN_PX, arriba) + 'px',
+                left: Math.max(MARGEN_PX, Math.min(caja.left, window.innerWidth - ancho - MARGEN_PX)) + 'px'
+            });
+        }
+
+        pintar('<span class="text-muted">Cargando...</span>');
+        cargarDetalleCompraPesaje($form, idPesaje, function (item) {
+            var cantidadLineas = (item.lineas || []).length;
+            pintar(escapeHtml(item.fechaCompra || '-') + (item.proveedor ? ' &middot; ' + escapeHtml(item.proveedor) : '')
+                + '<br>' + cantidadLineas + (cantidadLineas === 1 ? ' l&iacute;nea' : ' l&iacute;neas') + ' &middot; ' + formatNumber(item.totalKg, 3) + ' kg'
+                + '<br><span class="text-muted">Clic para ver el detalle</span>');
+        }, function (mensaje) {
+            pintar('<span class="text-danger">' + escapeHtml(mensaje) + '</span>');
+        });
+    }
+
+    // Ventana con el detalle completo del pesaje: reutiliza Stock/Detalle, el mismo que se despliega en el listado de Stock.
+    function abrirPesajeVinculado($form, idPesaje) {
+        var state = getState($form);
+        var url = state && state.config.urls && state.config.urls.detalle;
+        idPesaje = parseInt(idPesaje, 10) || 0;
+        ocultarResumenPesajeVinculado();
+        if (!url || idPesaje <= 0) return;
+
+        var $modal = $('#modalPesajeVinculadoStock');
+        var $cuerpo = $modal.find('.modal-body');
+        $modal.data('idPesaje', idPesaje);
+        $modal.find('.js-pesaje-vinculado-id').text('#' + idPesaje);
+        $cuerpo.html('<div class="text-muted">Cargando detalle...</div>');
+        $modal.modal('show');
+
+        // Si mientras carga se abrio otro pesaje, la respuesta vieja se descarta.
+        $.ajax({ url: url, method: 'GET', cache: false, data: { idCompra: idPesaje } }).done(function (html) {
+            if ($modal.data('idPesaje') === idPesaje) $cuerpo.html(html);
+        }).fail(function () {
+            if ($modal.data('idPesaje') === idPesaje) $cuerpo.html('<div class="text-danger">No se pudo cargar el detalle del pesaje.</div>');
+        });
+    }
+
     function renderPesajesVinculadosInfo($form) {
         var $info = $form.find('#stockPesajesVinculadosInfo');
         var items = getPesajesVinculados($form);
@@ -845,7 +947,7 @@
         var html = esModoCierre($form) ? 'Pesajes unificados en este cierre: ' : 'Pesajes vinculados en esta edici&oacute;n: ';
         $.each(items, function (index, item) {
             if (index > 0) html += ' | ';
-            html += '<strong>#' + escapeHtml(item.id) + '</strong>';
+            html += htmlPesajeVinculado(item.id);
             if (item.texto) {
                 html += ' <span class="text-muted">(' + escapeHtml(item.texto) + ')</span>';
             }
@@ -979,6 +1081,19 @@
         return { texto: fecha + ' ' + hora, otroDia: true };
     }
 
+    // Columna Creado de la tabla: "dd/MM HH:mm", con el año (dos digitos) solo si no es el del registro. La fecha completa va de tooltip.
+    // Si el texto no se puede leer se devuelve tal cual.
+    function formatearCreadoCorto($form, creadoTexto) {
+        var creado = parseCreadoTexto(creadoTexto);
+        if (!creado) return creadoTexto || '-';
+
+        function dos(n) { return (n < 10 ? '0' : '') + n; }
+        var anioRegistro = parseInt(String($form.find('#FechaCompra').val() || '').slice(0, 4), 10) || new Date().getFullYear();
+        var anio = creado.getFullYear();
+        return dos(creado.getDate()) + '/' + dos(creado.getMonth() + 1) + (anio !== anioRegistro ? '/' + String(anio).slice(-2) : '')
+            + ' ' + dos(creado.getHours()) + ':' + dos(creado.getMinutes());
+    }
+
     function renderLineas($form) {
         var state = getState($form);
         var $tbody = $form.find('#tablaLineasStock tbody');
@@ -986,6 +1101,7 @@
         // Destello de alta: se toma y se vacia de entrada, asi no se arrastra al proximo repintado aunque este termine antes (tabla vacia / sin resultados).
         var filasNuevas = state.filasNuevas;
         state.filasNuevas = [];
+        ocultarResumenPesajeVinculado(); // la etiqueta que lo mostraba se vuelve a dibujar
 
         // El detalle se vuelve a dibujar completo en cada cambio para mantener sincronizados grilla, totales e inputs hidden.
         if (!$tbody.length) return;
@@ -1010,16 +1126,16 @@
 
         $.each(visibles, function (_, item) {
             var linea = item.linea;
-            var vinculoHtml = linea.idPesajeVinculado > 0
-                ? '<span class="badge badge-info mb-1">Pesaje vinculado #' + escapeHtml(linea.idPesajeVinculado) + '</span><br>'
-                : '';
+            // Etiquetas de la linea, al lado del nombre del producto (antes iban en Creado y pisaban la columna Accion).
+            var etiquetas = (linea.noContado ? '<span class="badge badge-warning">No contado</span>' : '')
+                + (linea.idPesajeVinculado > 0 ? htmlPesajeVinculado(linea.idPesajeVinculado) : '');
 
             // Clases cc-*: en el celular la tabla es una lista (tabla-cards-lista-edicion, wwwroot/Content/css/tabla-cards.css);
             // cc-solo-card / cc-solo-tabla eligen que version de cada dato se ve en cada vista. En desktop no cambia nada.
-            var etiquetasCelular = (linea.noContado ? ' <span class="badge badge-warning">No contado</span>' : '')
-                + (linea.idPesajeVinculado > 0 ? ' <span class="badge badge-info">Pesaje #' + escapeHtml(linea.idPesajeVinculado) + '</span>' : '');
             var hora = formatearHoraLinea($form, linea.creadoTexto);
             var textoBalanza = linea.balanza ? 'Pesado en balanza' : 'Sin balanza';
+            if (linea.taraAdvertida) textoBalanza += ', agregado pese al aviso de tara';
+            var taraHtml = window.CarnisysTaraCarga ? window.CarnisysTaraCarga.htmlLinea(linea.taraGramos) : '';
 
             // Corregir una linea (linea-editor.js). Las lineas de un pesaje vinculado o "No contado" no se corrigen desde aca: cambiar sus
             // kilos descuadraria el pesaje del que vienen. El lapiz sale apagado con la explicacion; en modo vista lo oculta el CSS.
@@ -1037,13 +1153,16 @@
                 // Codigo (2026-11-13): columna propia tambien en escritorio (antes solo en la tarjeta del celular, y en escritorio iba debajo del nombre).
                 // "Cód. " solo en la tarjeta del celular; en la tabla va el numero solo.
                 + '<td class="cc-l-cod"><span class="cc-solo-card">Cód. </span>' + escapeHtml(linea.codigo || '') + '</td>'
-                + '<td class="cc-l-prod"><strong>' + escapeHtml(linea.producto || '') + '</strong>'
-                + '<span class="cc-solo-card">' + etiquetasCelular + '</span></td>'
-                + '<td class="text-right cc-l-kg">' + formatNumber(linea.cantKgs, 3) + (window.CarnisysTaraCarga ? window.CarnisysTaraCarga.htmlLinea(linea.taraGramos) : '') + '</td>'
-                + '<td class="text-center cc-l-bal cc-l-ultimo"><span class="cc-solo-tabla' + (linea.taraAdvertida ? ' tara-advertida' : '') + '">' + (linea.balanza ? '*' : '') + '</span>'
+                + '<td class="cc-l-prod"><div class="stock-prod"><strong>' + escapeHtml(linea.producto || '') + '</strong>'
+                + (etiquetas ? ' <span>' + etiquetas + '</span>' : '') + '</div></td>'
+                // Tara: en la tabla va en la columna Bal; en la tarjeta del celular sigue junto a los kilos.
+                + '<td class="text-right cc-l-kg">' + formatNumber(linea.cantKgs, 3) + (taraHtml ? '<span class="cc-solo-card">' + taraHtml + '</span>' : '') + '</td>'
+                + '<td class="text-center cc-l-bal cc-l-ultimo"><span class="cc-solo-tabla">'
+                + (linea.balanza ? '<span class="stock-bal' + (linea.taraAdvertida ? ' tara-advertida' : '') + '" title="' + textoBalanza + '"><i class="fas fa-balance-scale" role="img" aria-label="' + textoBalanza + '"></i>' + taraHtml + '</span>' : '')
+                + '</span>'
                 + '<i class="cc-solo-card fas fa-balance-scale ' + (linea.taraAdvertida ? 'tara-advertida' : (linea.balanza ? 'text-primary' : 'cc-ico-off')) + '" role="img" aria-label="' + textoBalanza + '" title="' + textoBalanza + '"></i></td>'
                 + '<td class="cc-l-hora' + (hora.otroDia ? ' cc-l-hora-otro-dia' : '') + (hora.texto === '' ? ' cc-vacio' : '') + '">'
-                + '<span class="cc-solo-tabla">' + (linea.noContado ? '<span class="badge badge-warning mb-1">No contado</span><br>' : '') + vinculoHtml + escapeHtml(linea.creadoTexto || '-') + '</span>'
+                + '<span class="cc-solo-tabla" title="' + escapeHtml(linea.creadoTexto || '') + '">' + escapeHtml(formatearCreadoCorto($form, linea.creadoTexto)) + '</span>'
                 + '<span class="cc-solo-card" title="' + (hora.otroDia ? 'Cargada otro día que el registro' : 'Hora de carga') + '"><i class="far fa-clock"></i>' + escapeHtml(hora.texto) + '</span></td>'
                 + '<td class="text-center cc-l-acc linea-col-acciones">' + botonLapiz + '<button type="button" class="btn btn-sm btn-outline-danger" data-action="remove-line" data-index="' + item.indiceOriginal + '" title="Quitar línea" aria-label="Quitar línea"><i class="fas fa-trash"></i></button></td>'
                 + '</tr>';
@@ -3255,6 +3374,24 @@
             autoResizeObservaciones($form);
         });
 
+        // El alto depende del ancho del campo y de la letra ya cargada: se vuelve a medir cuando cambian.
+        $(window).off('resize.stockObservaciones').on('resize.stockObservaciones', function () { autoResizeObservaciones($form); });
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function () { autoResizeObservaciones($form); });
+        }
+
+        // Pesaje vinculado: resumen con el mouse o el foco del teclado (en pantallas tactiles no: ahi se abre directo la ventana) y detalle al tocar.
+        $form.on('mouseenter.stock focusin.stock', '.js-ver-pesaje-vinculado', function () {
+            if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
+            mostrarResumenPesajeVinculado($form, this);
+        });
+        $form.on('mouseleave.stock focusout.stock', '.js-ver-pesaje-vinculado', ocultarResumenPesajeVinculado);
+        $form.on('click.stock', '.js-ver-pesaje-vinculado', function () {
+            abrirPesajeVinculado($form, $(this).data('id-pesaje'));
+        });
+        // Al desplazar la tabla la etiqueta se mueve y el resumen quedaria suelto (scroll no burbujea: se escucha en captura).
+        document.addEventListener('scroll', ocultarResumenPesajeVinculado, true);
+
         $form.on('click.stock', '#btnBuscarProducto', function () {
             loadProductsModal($form, '');
             window.ModalRequestLoading && window.ModalRequestLoading.show('Cargando solicitud...');
@@ -3919,6 +4056,7 @@
             renderLineas($form);
             bindEvents($form);
             syncTipoCompraUi($form);
+            syncProveedorIndefinido($form);
 
             renderBalanzaStatus($form, null);
             syncBalanzaStatusVisibility($form);
@@ -3950,4 +4088,5 @@
     };
 
     window.StockUI.syncPrimaryAction = syncPrimaryAction;
+    window.StockUI.autoResizeObservaciones = autoResizeObservaciones;
 })(window, window.jQuery);

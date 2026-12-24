@@ -5,7 +5,7 @@ rol: usuario
 modulo: Stock
 orden: 2
 permiso: Stock.AddOrEditStock para guardar (PENDIENTE: en WebCore el chequeo de abrir la pantalla está omitido, ver TODO en StockController)
-revisada: 2026-12-22
+revisada: 2026-12-24
 alias: Stock.Nuevo
 ---
 ## Para qué sirve
@@ -22,6 +22,14 @@ Un **Pesaje** normal pide **Proveedor, Cant.Medias y Kgs.Medias** (sirven para c
 - **En la lista de Stock** estos pesajes muestran *Solo productos* en vez del proveedor y los ceros.
 - Al cambiar la acción a otra distinta de Pesaje, el interruptor se apaga. El borrador también lo recuerda.
 - PENDIENTE: el detalle desplegado de la lista de Stock sigue mostrando el botón **Ver Porc(%)** en estos pesajes; al tocarlo avisa que el pesaje no tiene medias.
+
+## Qué se resalta y cómo ver un pesaje vinculado (desde 2026-12-24)
+- **Proveedor, Cant.Medias y Kgs.Medias** van en recuadro celeste con el número más grande. Si el proveedor quedó en «Indefinido», el recuadro es **ámbar**.
+- En **Resumen**, la **Acción** es una etiqueta azul y el **Usuario** lleva su inicial en un círculo.
+- **Creado** muestra día, mes y hora; el año aparece solo si es distinto al del registro. Al pasar el mouse se lee la fecha completa.
+- **Líneas de un pesaje vinculado:** llevan la etiqueta **#número** a la derecha del producto (las no contadas de un cierre, **No contado**).
+- **Pasá el mouse por la etiqueta** para ver un resumen: fecha, proveedor, cantidad de líneas y kilos.
+- **Hacé clic** (o tocala en el celular) para abrir el detalle: datos del pesaje y cada línea con sus kilos, si se pesó en balanza, la tara y la fecha y hora completas. Se cierra con **Escape** o la **X**. El número del cartel **Pesajes vinculados en esta edición** abre lo mismo.
 
 ## Vincular y desvincular pesajes
 Aplica cuando el tipo del movimiento es **Pesaje**. El botón **Vincular pesajes** abre una lista de pesajes de la misma sucursal (por defecto, de los últimos 7 días; se puede cambiar con *Fecha desde / Fecha hasta* y el buscador de proveedor).
@@ -108,7 +116,7 @@ Con la balanza activa, la pantalla reconoce la tara igual que el [POS](ayuda:pan
 - **Siempre visible con la balanza conectada (desde 2026-12-11):** la etiqueta aparece aunque el ícono de balanza esté apagado o no haya producto elegido, y es la misma tara que ven el POS y las otras pantallas de la PC. Una tara que la pantalla no vio poner aparece al levantar la bolsa (el visor la marca en negativo).
 - **«No hay tara» (desde 2026-12-11):** si la balanza ya no tiene tara y la pantalla la sigue mostrando, tocá la etiqueta «Tara X kg» (tiene una ×) o el botón **No hay tara** de la advertencia: la tara queda en 0.
 - **Error de la balanza al tarar (desde 2026-12-12):** si la balanza da un error (código **E3**) justo al aplicar la tara, la etiqueta dice «Tara ≥ 3,850 kg»: la tara es de al menos ese valor (al pasar el mouse se lee el detalle). Levantá la bolsa y se corrige sola.
-- **Tara de cada línea:** junto a los kilos se ve «tara 1,040» y queda guardada. Si la registraste pese a la advertencia, la balanza de esa línea se ve en **ámbar** hasta que guardes (después no se distingue). Si corregís los kilos a mano, la tara de la línea se quita.
+- **Tara de cada línea:** se ve «tara 1,040» junto al ícono de balanza, en la columna **Bal** (en el celular, junto a los kilos), y queda guardada. Ícono solo: se pesó sin tara. Celda vacía: se cargó a mano. Si la registraste pese a la advertencia, la balanza de esa línea se ve en **ámbar** hasta que guardes (después no se distingue). Si corregís los kilos a mano, la tara de la línea se quita.
 - Los kilos escritos a mano no advierten ni guardan tara. Estas advertencias no van a Actividades.
 
 ## Datos del registro
@@ -150,7 +158,7 @@ Pensado para ver **20 líneas o más sin bajar con la rueda**: la tabla ocupa to
 - **Cursor al abrir (2026-11-13):** al abrir un registro **nuevo** el cursor queda en el campo **Código** del producto. Si el registro ya existe (o la pantalla está en modo ver) no se mueve. El sistema insiste unos segundos porque otras partes de la pantalla (borradores, avisos) le sacaban el foco al cargar; deja de insistir apenas tocás algo.
 - **Sucursal y Fecha en negrita (2026-11-13):** igual que en Elaborados y Movimientos.
 - **Fila resaltada, # y orden:** al pasar el mouse por una fila se pinta de azul tenue. La tabla tiene una columna **#** (número de carga, no cambia al ordenar), **Código** (columna propia que **reserva 14 caracteres**; si el código es más largo sigue en el renglón de abajo), **Producto** (pegado a Cantidad), **Cantidad**, **Bal**, **Creado** y **Acción**. **Todos los encabezados ordenan con un clic** (menos Acción; otro clic invierte el sentido y la flecha ↑/↓ marca la columna): **#**, **Código**, **Producto**, **Cantidad**, **Bal** y **Creado**; arranca por **#** ascendente. (Antes el código iba debajo del nombre y se ordenaba desde un link dentro del encabezado «Producto · Código».) **Ver acumulados** también tiene **#** (orden de primera carga del producto) y se ordena por **Código**, **Producto**, **Cantidad** o **Veces**. En el modal, la columna **Veces** (la última) dice en cuántos ítems de la tabla está cargado ese producto: **×1** en gris es lo normal; **×2 o más** va en ámbar con ⚠ (posible carga duplicada). Tocando la fila (o con Enter) se despliegan las cargas una por una, con su **Ítem #** de la tabla principal, y al pie el total, que coincide con la fila. Arriba hay un resumen («N productos distintos en M ítems · ⚠ X repetidos») y el tilde **Solo repetidos** deja únicamente los repetidos. Al abrir el modal todo arranca cerrado y sin filtro.
-- **Resumen, Observaciones y Datos del registro** quedan a la derecha; **Observaciones** es una línea y se agranda al tocarla.
+- **Resumen, Observaciones y Datos del registro** quedan a la derecha; **Observaciones** crece con el texto mientras escribís; al mirar un registro guardado muestra el texto más un renglón, hasta 5 (con más texto aparece la barra para desplazarse).
 - **PENDIENTE (no medido en el navegador):** la altura con la caja de **Pesaje vinculado** de un **Ajuste** ya guardado y el modo oscuro.
 
 ## Abrir en una ventana independiente (computadora)

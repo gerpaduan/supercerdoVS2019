@@ -1,0 +1,330 @@
+/* Stock/Editar: datos importantes resaltados y tabla de lineas sin columnas pisadas (2026-12-24, maqueta aprobada por el usuario).
+   Se carga DESPUES de stock-editar-compacto.css, pantalla-trabajo.css y pt-entrada.css (ver el final de Views/Stock/Editar.cshtml) y solo ahi:
+   Movimientos y Elaborados no cambian. No mueve ningun componente. Decision: docs/DECISIONS.md (2026-12-24, "Stock: resaltado"). */
+
+:root {
+    --stk-acento: #1d4ed8;
+    --stk-acento-fondo: #eaf2ff;
+    --stk-acento-borde: #7fb0f5;
+    --stk-falta: #92400e;
+    --stk-falta-fondo: #fff7e6;
+    --stk-falta-borde: #f0b849;
+    --stk-avatar: #1e40af;
+    --stk-observacion: #000;
+}
+
+html.dark-mode {
+    --stk-acento: #a9ccff;
+    --stk-acento-fondo: #1a3054;
+    --stk-acento-borde: #4a7fc9;
+    --stk-falta: #ffd58a;
+    --stk-falta-fondo: #3d2f12;
+    --stk-falta-borde: #a87a24;
+    --stk-avatar: #2b5fc4;
+    --stk-observacion: #fff;
+}
+
+/* ---- 1. Proveedor, Cant.Medias y Kgs.Medias ----
+   Los !important le ganan al fondo gris de los campos de solo lectura (Proveedor siempre es readonly y en modo ver lo son los tres). */
+body.app-shell .stock-page #bloquePesajeStock :is(#razonSocial, #CantMedias, #KgsMedias) {
+    background-color: var(--stk-acento-fondo) !important;
+    border-color: var(--stk-acento-borde) !important;
+    color: var(--ui-text, #1f2937) !important;
+    font-weight: 700;
+}
+
+body.app-shell .stock-page #bloquePesajeStock #razonSocial {
+    font-size: 1rem;
+    text-overflow: ellipsis;
+}
+
+body.app-shell .stock-page #bloquePesajeStock :is(#CantMedias, #KgsMedias) {
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+/* Proveedor sin elegir ("Indefinido"): ambar. La clase la pone stock.js (syncProveedorIndefinido). */
+body.app-shell .stock-page #bloquePesajeStock.stock-proveedor-indefinido #razonSocial {
+    background-color: var(--stk-falta-fondo) !important;
+    border-color: var(--stk-falta-borde) !important;
+    color: var(--stk-falta) !important;
+}
+
+@media (min-width: 1200px) {
+    body.app-shell .pantalla-trabajo.pt-pesaje-linea #bloquePesajeStock label:is([for="CantMedias"], [for="KgsMedias"]) {
+        color: var(--stk-acento);
+    }
+
+    /* El nombre del proveedor va mas grande y con su rotulo adentro: usa el lugar libre del renglon para no cortarse. */
+    body.app-shell .pantalla-trabajo.pt-pesaje-linea #bloquePesajeStock > :first-child {
+        flex-basis: 39rem;
+    }
+
+    /* Nombre "PROVEEDOR" adentro del campo, igual que el de las medias (pantalla-trabajo.css, seccion 7). */
+    body.app-shell .pantalla-trabajo.pt-pesaje-linea #bloquePesajeStock > :first-child > .form-group {
+        position: relative;
+    }
+
+    body.app-shell .pantalla-trabajo.pt-pesaje-linea #bloquePesajeStock label[for="razonSocial"] {
+        position: absolute;
+        left: .55rem;
+        top: 50%;
+        transform: translateY(-50%);
+        width: auto;
+        height: auto;
+        margin: 0;
+        clip: auto;
+        overflow: visible;
+        z-index: 6;
+        pointer-events: none;
+        font-size: .65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--stk-acento);
+    }
+
+    body.app-shell .pantalla-trabajo.pt-pesaje-linea #bloquePesajeStock.stock-proveedor-indefinido label[for="razonSocial"] {
+        color: var(--stk-falta);
+    }
+
+    body.app-shell .pantalla-trabajo.pt-pesaje-linea #bloquePesajeStock #razonSocial {
+        padding-left: 5.2rem;
+    }
+}
+
+/* ---- 2. Resumen: Accion en etiqueta y Usuario con su inicial ----
+   El selector largo le gana a la regla general del modo oscuro que hace heredar el gris a todo lo que esta dentro de .bg-light. */
+body.app-shell .stock-page .stock-resumen-pie {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: .35rem;
+}
+
+.stock-page .stock-resumen-dato {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    min-width: 0;
+}
+
+body.app-shell .stock-page .stock-resumen-pie .stock-accion-etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .15rem .7rem;
+    border: 1px solid var(--stk-acento-borde);
+    border-radius: 1rem;
+    background: var(--stk-acento-fondo);
+    color: var(--stk-acento);
+    font-size: .85rem;
+    font-weight: 700;
+}
+
+body.app-shell .stock-page .stock-resumen-pie .stock-usuario {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    min-width: 0;
+    color: var(--ui-text, #1f2937);
+    font-size: .95rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+body.app-shell .stock-page .stock-resumen-pie .stock-usuario-inicial {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--stk-avatar);
+    color: #fff;
+    font-size: .78rem;
+}
+
+/* ---- 3. Observaciones ----
+   El alto lo calcula stock.js (autoResizeObservaciones): al cargar crece con el texto; en modo ver, texto + 1 renglon con tope de 5. */
+body.app-shell .stock-page .stock-card-observaciones #Observaciones {
+    min-height: 3.6rem !important;
+    color: var(--stk-observacion);
+    font-weight: 600;
+    resize: none !important;
+    transition: none;
+}
+
+@media (min-width: 1200px) {
+    body.app-shell .stock-page .stock-card-observaciones #Observaciones {
+        min-height: 2rem !important;
+    }
+
+    body.app-shell .stock-page form:not(.edit-readonly-active) .stock-card-observaciones #Observaciones:focus {
+        min-height: 4.6rem !important;
+    }
+}
+
+body.app-shell .stock-page form.edit-readonly-active .stock-card-observaciones #Observaciones {
+    min-height: 0 !important;
+}
+
+/* ---- 4. Tabla de lineas (vista de tabla, >= 768 px) ---- */
+@media (min-width: 768px) {
+    /* text-right es de Bootstrap 4 y aca (Bootstrap 5) no existe: los kilos quedaban a la izquierda y el titulo a la derecha. */
+    body.app-shell .stock-page #tablaLineasStock tbody td.cc-l-kg {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .stock-page #tablaLineasStock .stock-bal {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        white-space: nowrap;
+    }
+
+    .stock-page #tablaLineasStock .stock-bal > i {
+        color: var(--stk-acento);
+    }
+
+    .stock-page #tablaLineasStock .stock-bal .tara-linea {
+        margin-left: 0;
+        font-size: .75rem;
+        color: var(--ui-text, #1f2937);
+    }
+
+    .stock-page #tablaLineasStock .stock-bal.tara-advertida :is(i, .tara-linea) {
+        color: #d97706;
+    }
+
+    body.app-shell .stock-page #tablaLineasStock tbody td.cc-l-hora {
+        font-size: .75rem;
+        color: var(--ui-text-muted, #6c757d);
+        white-space: nowrap;
+    }
+
+    /* Nombre a la izquierda y etiquetas (pesaje vinculado / No contado) a la derecha de la misma celda; si no entran, bajan de renglon. */
+    .stock-page #tablaLineasStock .stock-prod {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0 .4rem;
+    }
+
+    body.app-shell .stock-page #tablaLineasStock .stock-prod .badge {
+        margin: 0 !important;
+        font-size: .68rem;
+    }
+}
+
+/* El resaltado de la columna ordenada y el del mouse eran semitransparentes: con el encabezado fijo se leian las filas de atras.
+   Mismo tono, pero sobre un fondo solido (!important: la regla general de encabezados ordenables tambien lo usa). */
+body.app-shell .stock-page.stock-page #tablaLineasStock thead th[data-sort-key]:hover {
+    background: linear-gradient(rgba(127, 127, 127, .12), rgba(127, 127, 127, .12)), var(--ui-surface-alt, #f3f4f6) !important;
+}
+
+body.app-shell .stock-page.stock-page #tablaLineasStock thead th.stock-sort-active {
+    background: linear-gradient(rgba(13, 110, 253, .12), rgba(13, 110, 253, .12)), var(--ui-surface-alt, #f3f4f6) !important;
+}
+
+/* Anchos: cada columna tiene el que necesita su contenido y Producto toma lo que sobra. Antes sobraba para Creado, que con el Codigo ancho
+   no llegaba a mostrar la fecha y pisaba Accion. En la ventana angosta (pt-entrada.css) Creado esta oculta y mandan sus propios anchos. */
+@media (min-width: 1200px) {
+    html:not(.ventana-angosta) body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th.pt-th-prod { width: auto !important; }
+    html:not(.ventana-angosta) body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th:nth-child(5) { width: 6.6rem !important; }
+    html:not(.ventana-angosta) body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th.pt-th-resto { width: 6.4rem !important; }
+    html:not(.ventana-angosta) body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th:last-child { width: 5.4rem !important; }
+}
+
+/* Ventana angosta: la tara baja al renglon de abajo del icono para no quitarle ancho a Producto. */
+html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th:nth-child(5) { width: 4.6rem !important; }
+html.ventana-angosta .stock-page #tablaLineasStock .stock-bal { flex-wrap: wrap; justify-content: center; gap: 0 .3rem; }
+
+/* ---- 5. Pesaje vinculado: etiqueta, resumen al pasar el mouse y ventana de detalle ---- */
+.stock-page .stock-pesaje-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .05rem .5rem;
+    border: 1px solid var(--stk-acento-borde);
+    border-radius: 1rem;
+    background: var(--stk-acento-fondo);
+    color: var(--stk-acento);
+    font-size: .72rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.stock-page .stock-pesaje-link:hover,
+.stock-page .stock-pesaje-link:focus-visible {
+    border-color: var(--stk-acento);
+    outline: 1px solid var(--stk-acento);
+}
+
+/* Cuelga de <body> (stock.js) para que no lo recorte el scroll de la tabla. */
+.stock-pesaje-resumen {
+    position: fixed;
+    z-index: 1040;
+    max-width: 20rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--ui-border, #d5d9e0);
+    border-radius: .5rem;
+    background: var(--ui-surface, #fff);
+    color: var(--ui-text, #1f2937);
+    box-shadow: 0 .4rem 1.2rem rgba(0, 0, 0, .18);
+    font-size: .8rem;
+    line-height: 1.45;
+    pointer-events: none;
+}
+
+.stock-pesaje-resumen .text-muted {
+    font-size: .74rem;
+}
+
+/* "Ver Porc(%)" del detalle compartido solo funciona en el listado de Stock: aca no se muestra. */
+#modalPesajeVinculadoStock .btn-ver-porcentaje-pesaje-index {
+    display: none;
+}
+
+#modalPesajeVinculadoStock .det-lineas {
+    display: block;
+}
+
+#modalPesajeVinculadoStock .det-lineas > table {
+    width: 100%;
+}
+
+/* Linea cargada a mano: la celda de balanza va vacia, igual que en la tabla de lineas (en el listado se ve el icono apagado). */
+#modalPesajeVinculadoStock .det-lineas .cc-ico-off {
+    display: none;
+}
+
+/* Celular: el detalle compartido oculta los datos del encabezado (en el listado ya estan en la tarjeta) y muestra solo la hora de cada
+   linea. En esta ventana no hay tarjeta arriba: se ven los datos y la fecha completa. */
+@media (max-width: 767.98px) {
+    #modalPesajeVinculadoStock .det-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .3rem .8rem;
+        margin-bottom: .6rem;
+        font-size: .78rem;
+    }
+
+    #modalPesajeVinculadoStock .det-chip i {
+        margin-right: .3rem;
+        color: var(--ui-text-muted, #6c757d);
+    }
+
+    #modalPesajeVinculadoStock table.tabla-cards .cc-l-hora .cc-solo-tabla {
+        display: inline !important;
+    }
+
+    #modalPesajeVinculadoStock table.tabla-cards .cc-l-hora .cc-solo-card {
+        display: none !important;
+    }
+}

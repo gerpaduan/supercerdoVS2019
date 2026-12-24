@@ -2130,6 +2130,7 @@ namespace WebCore.Controllers
                     Signo = ObtenerSignoStock(compra.TipoCompra),
                     Observacion = corte.Balanza ? "Peso balanza" : "-",
                     Balanza = corte.Balanza,
+                    TaraTexto = corte.Balanza && corte.TaraKg > 0 ? corte.TaraKg.Value.ToString("N3") : "",
                     CreadoTexto = FormatearFechaHora(corte.Creado),
                     CantidadKg = Convert.ToDecimal(corte.CantKgs)
                 })
@@ -2185,6 +2186,7 @@ namespace WebCore.Controllers
                 FechaCompra = compra.FechaCompra,
                 TipoCompra = compra.TipoCompra ?? "",
                 Cantidad = lineas.Sum(x => Convert.ToSingle(x.CantidadKg)),
+                Proveedor = compra.Proveedor != null ? compra.Proveedor.RazonSocial ?? "" : "",
                 Sucursal = compra.Sucursal != null ? compra.Sucursal.SucursalNombre : "",
                 Observaciones = compra.Observaciones ?? "",
                 Estado = compra.Estado ?? "",
@@ -2541,6 +2543,8 @@ namespace WebCore.Controllers
             ViewBag.Sucursales = _oSucursalN.findAll();
             ViewBag.UrlBuscarPersonaModal = Url.Action("Buscar", "Personas");
             ViewBag.UrlPersonaListar = Url.Action("Listar", "Personas");
+            // La pantalla pinta el proveedor en ambar mientras sea el "Indefinido".
+            ViewBag.IdProveedorIndefinido = _param.GetInt(Entidades.ParamKeys.IdIndefinido, 0);
 
             // TODO(claude): _usuarioActual.EsUsuarioProduccion es siempre false (stub admin, ver
             // constructor de la clase) -- ObtenerUsuariosActivosEmpresaParaCombo() (helper de

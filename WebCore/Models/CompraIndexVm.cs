@@ -60,6 +60,8 @@ namespace WebCore.Models
         public string Signo { get; set; } = "";
         public string Observacion { get; set; } = "";
         public bool Balanza { get; set; }
+        // Tara de la balanza en kg ("1,040"); vacio = sin tara. Hoy solo la completa el detalle de Stock.
+        public string TaraTexto { get; set; } = "";
         public string CreadoTexto { get; set; } = "";
         public decimal CantidadKg { get; set; }
     }
