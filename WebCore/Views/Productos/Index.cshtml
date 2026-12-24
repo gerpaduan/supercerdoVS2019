@@ -15,6 +15,9 @@
     var sucursalIdSeleccionada = (ViewBag.SucursalId != null) ? (int)ViewBag.SucursalId : 0;
     bool puedeEditarProducto = ViewBag.PuedeEditarProducto != null && (bool)ViewBag.PuedeEditarProducto;
     bool puedeModificarPreciosProducto = ViewBag.PuedeModificarPreciosProducto != null && (bool)ViewBag.PuedeModificarPreciosProducto;
+    // Edicion en planilla: con SQL Server no existe; sin el permiso la opcion se muestra bloqueada.
+    bool hayPlanilla = ViewBag.HayPlanilla != null && (bool)ViewBag.HayPlanilla;
+    bool puedeEditarEnPlanilla = ViewBag.PuedeEditarEnPlanilla != null && (bool)ViewBag.PuedeEditarEnPlanilla;
     bool puedeEliminarProducto = ViewBag.PuedeEliminarProducto != null && (bool)ViewBag.PuedeEliminarProducto;
     // Modo "Precios por selección": misma grilla con columna de tildes que Etiquetas, pero el lote de
     // precios opera solo sobre los productos tildados. Sin permiso de modificar precios, ?modo=precios
@@ -43,104 +46,139 @@
         : "";
 }
 
-@* .productos-angosto: barra de botones, buscador y contador compactos en el escritorio angosto (< 1200 px con mouse),
+@* .productos-angosto: barra compacta en el escritorio angosto (< 1200 px con mouse),
    ver el bloque "Escritorio ANGOSTO" del <style> de esta vista. *@
 <div class="container-fluid productos-wrap productos-angosto">
 
     <!-- =========================
-         TOOLBAR (acciones globales)
+         BARRA: buscador, filtros y acciones. A la vista lo de todos los dias; el resto en los menus Precios y Mas
+         (docs/DECISIONS.md 2026-12-24 (h)). Los atajos Alt + letra andan con el menu cerrado.
          ========================= -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2 productos-toolbar">
-        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
-            <div class="d-flex flex-wrap gap-2">
+    <div class="prod-barra mb-2">
+        @if (modoSeleccion)
+        {
+            <a id="lnkVolver"
+               data-hotkey="v"
+               class="btn btn-outline-secondary"
+               href="@Url.Action("Index", "Productos")"
+               title="Atajo: Alt + V">
+                <i class="fas fa-arrow-left mr-1"></i> <span class="atajo-letra">V</span>olver
+            </a>
+        }
 
-                <a id="lnkNuevoCorte"
-                   data-hotkey="n"
-                   class="btn btn-primary"
-                   href="@Url.Action("AddOrEdit", "Productos")"
-                   title="Atajo: Alt + N (o Alt + +)">
-                    <i class="fas fa-plus mr-1"></i> <span class="atajo-letra">N</span>uevo
-                </a>
-
-                <a id="lnkTipos"
-                   data-hotkey="t"
-                   class="btn btn-outline-secondary"
-                   href="@Url.Action("Tipos", "Productos")"
-                   title="Atajo: Alt + T">
-                    <i class="fas fa-tags mr-1"></i> <span class="atajo-letra">T</span>ipos
-                </a>
-
-                <a id="lnkMarcas"
-                   data-hotkey="m"
-                   class="btn btn-outline-secondary"
-                   href="@Url.Action("Marcas", "Productos")"
-                   title="Atajo: Alt + M">
-                    <i class="fas fa-industry mr-1"></i> <span class="atajo-letra">M</span>arcas
-                </a>
-
-                <a id="lnkEtiquetas"
-                   data-hotkey="e"
-                   class="btn btn-outline-secondary @(puedeGenerarEtiquetas ? "" : "disabled")"
-                   href="@(puedeGenerarEtiquetas ? Url.Action("Index", "Productos", new { modo = "etiquetas" }) : "#")"
-                   title="Atajo: Alt + E"
-                   @(puedeGenerarEtiquetas ? "" : "aria-disabled=true tabindex=-1")>
-                    <i class="fas fa-barcode mr-1"></i> <span class="atajo-letra">E</span>tiquetas (PDF)
-                </a>
-
-                @* Cambio de precios solo de los productos que se tildan en la grilla (mismo patrón que Etiquetas).
-                   Mismo permiso que "Modificar precio". El link se deshabilita sin permiso. *@
-                <a id="lnkPrecios"
-                   data-hotkey="p"
-                   class="btn btn-outline-warning @(puedeModificarPreciosProducto ? "" : "disabled")"
-                   href="@(puedeModificarPreciosProducto ? Url.Action("Index", "Productos", new { modo = "precios" }) : "#")"
-                   title="Elegí tildando en la grilla qué productos cambiar de precio. Atajo: Alt + P"
-                   @(puedeModificarPreciosProducto ? "" : "aria-disabled=true tabindex=-1")>
-                    <i class="fas fa-dollar-sign mr-1"></i> <span class="atajo-letra">P</span>recios por selección
-                </a>
-
-                <button type="button"
-                        id="btnCatalogoGlobal"
-                        class="btn btn-outline-info"
-                        onclick="abrirCatalogoGlobal()"
-                        @(puedeEditarProducto ? "" : "disabled")>
-                    <i class="fas fa-globe-americas mr-1"></i> Ver catálogo global
+        <div class="input-group prod-buscar">
+            <input type="text" id="buscador" class="form-control" placeholder="Buscar por código o nombre..." aria-label="Buscar por código o nombre" autocomplete="off">
+            <div class="input-group-append">
+                @* Lupa: recarga la tabla desde el servidor (productos nuevos o cambiados) conservando filtros y texto buscado. *@
+                <button type="button" id="btnRecargarProductos" class="btn btn-outline-secondary"
+                        title="Recargar la tabla (aplica los filtros si los hay)" aria-label="Recargar la tabla">
+                    <i class="fas fa-search"></i>
                 </button>
-
-                @* Recargo/descuento por forma de pago (antes en Parametros). Mismo permiso que "Modificar precio". *@
-                <button type="button"
-                        id="btnAjusteFormaPago"
-                        class="btn btn-outline-success"
-                        onclick="abrirModalAjusteFormaPago()"
-                        title="Recargo o descuento sobre el precio de lista según cómo pague el cliente"
-                        @(puedeModificarPreciosProducto ? "" : "disabled")>
-                    <i class="fas fa-percent mr-1"></i> Ajuste por forma de pago
-                </button>
-
-                @if (modoSeleccion)
-                {
-                    <a id="lnkVolver"
-                       data-hotkey="v"
-                       class="btn btn-outline-dark"
-                       href="@Url.Action("Index", "Productos")"
-                       title="Atajo: Alt + V">
-                        <i class="fas fa-arrow-left mr-1"></i> <span class="atajo-letra">V</span>olver
-                    </a>
-                }
             </div>
         </div>
 
-        <div class="d-flex flex-wrap align-items-center gap-3">
+        <button type="button" id="btnFiltrosAvanzados" class="btn btn-outline-secondary"
+                aria-expanded="false" aria-controls="panelFiltrosAvanzados">
+            <i class="fas fa-filter mr-1"></i> Filtros
+        </button>
 
-            <div class="custom-control custom-switch">
-                <input type="checkbox" class="custom-control-input" id="switchVistaCompleta">
-                <label class="custom-control-label" for="switchVistaCompleta">Vista completa</label>
+        <div class="prod-acciones">
+            <a id="lnkNuevoCorte"
+               data-hotkey="n"
+               class="btn btn-primary"
+               href="@Url.Action("AddOrEdit", "Productos")"
+               title="Atajo: Alt + N (o Alt + +)">
+                <i class="fas fa-plus mr-1"></i> <span class="atajo-letra">N</span>uevo
+            </a>
+
+            <a id="lnkEtiquetas"
+               data-hotkey="e"
+               class="btn btn-outline-secondary @(puedeGenerarEtiquetas ? "" : "disabled")"
+               href="@(puedeGenerarEtiquetas ? Url.Action("Index", "Productos", new { modo = "etiquetas" }) : "#")"
+               title="Etiquetas en PDF. Atajo: Alt + E"
+               @(puedeGenerarEtiquetas ? "" : "aria-disabled=true tabindex=-1")>
+                <i class="fas fa-barcode mr-1"></i> <span class="atajo-letra">E</span>tiquetas
+            </a>
+
+            <div class="dropdown">
+                <button type="button" id="btnMenuPrecios" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-dollar-sign mr-1"></i> Precios
+                </button>
+                <div class="dropdown-menu dropdown-menu-end shadow prod-menu" aria-labelledby="btnMenuPrecios">
+                    @* Cambio de precios solo de los productos que se tildan en la grilla (mismo patrón que Etiquetas).
+                       Mismo permiso que "Modificar precio". El link se deshabilita sin permiso. *@
+                    <a id="lnkPrecios"
+                       data-hotkey="p"
+                       class="dropdown-item @(puedeModificarPreciosProducto ? "" : "disabled")"
+                       href="@(puedeModificarPreciosProducto ? Url.Action("Index", "Productos", new { modo = "precios" }) : "#")"
+                       title="Atajo: Alt + P"
+                       @(puedeModificarPreciosProducto ? "" : "aria-disabled=true tabindex=-1")>
+                        <i class="fas fa-check-square fa-fw"></i>
+                        <span><span class="atajo-letra">P</span>recios por selección<small>Tildás productos y les cambiás el precio</small></span>
+                    </a>
+
+                    @* Recargo/descuento por forma de pago (antes en Parametros). Mismo permiso que "Modificar precio". *@
+                    <button type="button"
+                            id="btnAjusteFormaPago"
+                            class="dropdown-item"
+                            onclick="abrirModalAjusteFormaPago()"
+                            @(puedeModificarPreciosProducto ? "" : "disabled")>
+                        <i class="fas fa-percent fa-fw"></i>
+                        <span>Ajuste por forma de pago<small>Recargo o descuento según cómo paga el cliente</small></span>
+                    </button>
+                </div>
             </div>
 
-            <div class="custom-control custom-switch">
-                <input type="checkbox" class="custom-control-input" id="switchFiltrosAvanzados">
-                <label class="custom-control-label" for="switchFiltrosAvanzados">Filtros avanzados</label>
-            </div>
+            <div class="dropdown">
+                <button type="button" id="btnMenuMas" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-ellipsis-h mr-1"></i> Más
+                </button>
+                <div class="dropdown-menu dropdown-menu-end shadow prod-menu" aria-labelledby="btnMenuMas">
+                    <a id="lnkTipos"
+                       data-hotkey="t"
+                       class="dropdown-item"
+                       href="@Url.Action("Tipos", "Productos")"
+                       title="Atajo: Alt + T">
+                        <i class="fas fa-tags fa-fw"></i> <span><span class="atajo-letra">T</span>ipos</span>
+                    </a>
 
+                    <a id="lnkMarcas"
+                       data-hotkey="m"
+                       class="dropdown-item"
+                       href="@Url.Action("Marcas", "Productos")"
+                       title="Atajo: Alt + M">
+                        <i class="fas fa-industry fa-fw"></i> <span><span class="atajo-letra">M</span>arcas</span>
+                    </a>
+
+                    <button type="button"
+                            id="btnCatalogoGlobal"
+                            class="dropdown-item"
+                            onclick="abrirCatalogoGlobal()"
+                            @(puedeEditarProducto ? "" : "disabled")>
+                        <i class="fas fa-globe-americas fa-fw"></i> <span>Catálogo global</span>
+                    </button>
+
+                    @if (hayPlanilla)
+                    {
+                        <div class="dropdown-divider"></div>
+                        <h6 class="dropdown-header">Uso poco frecuente</h6>
+                        @if (puedeEditarEnPlanilla)
+                        {
+                            <a id="lnkPlanilla" class="dropdown-item" href="@Url.Action("Planilla", "Productos")">
+                                <i class="fas fa-table fa-fw"></i>
+                                <span>Edición en planilla<small>Códigos, nombres, precios y más, todo junto</small></span>
+                            </a>
+                        }
+                        else
+                        {
+                            <button type="button" id="lnkPlanilla" class="dropdown-item prod-bloqueada" disabled>
+                                <i class="fas fa-lock fa-fw"></i>
+                                <span>Edición en planilla<small>Requiere permiso</small></span>
+                            </button>
+                        }
+                    }
+                </div>
+            </div>
         </div>
     </div>
 
@@ -167,27 +205,6 @@
             </small>
         </div>
     </form>*@
-
-    <!-- =========================
-         BUSCADOR + contador
-         ========================= -->
-    <div class="row mb-2 productos-buscador-fila">
-        <div class="col-lg-6 col-md-8">
-            <div class="input-group">
-                <input type="text" id="buscador" class="form-control" placeholder="Buscar por código o nombre...">
-                <div class="input-group-append">
-                    @* Lupa: recarga la tabla desde el servidor (productos nuevos o cambiados) conservando filtros y texto buscado. *@
-                    <button type="button" id="btnRecargarProductos" class="btn btn-outline-secondary"
-                            title="Recargar la tabla (aplica los filtros si los hay)" aria-label="Recargar la tabla">
-                        <i class="fas fa-search"></i>
-                    </button>
-                </div>
-            </div>
-            <div class="mt-2">
-                <span id="contadorProductos" class="text-secondary font-weight-bold"></span>
-            </div>
-        </div>
-    </div>
 
     <!-- =========================
          FILTROS AVANZADOS (cliente)
@@ -309,6 +326,14 @@
 
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="prod-sub mb-2">
+        <span id="contadorProductos" class="text-secondary font-weight-bold"></span>
+        <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input" id="switchVistaCompleta">
+            <label class="custom-control-label" for="switchVistaCompleta">Vista completa</label>
         </div>
     </div>
 
@@ -1774,7 +1799,7 @@
     // ============================
     // FILTROS AVANZADOS (toggle + filtro cliente)
     // ============================
-    const switchFiltros = document.getElementById("switchFiltrosAvanzados");
+    const btnFiltros = document.getElementById("btnFiltrosAvanzados");
     const panelFiltros = document.getElementById("panelFiltrosAvanzados");
     const mensajeFiltrosPendientes = document.getElementById("mensajeFiltrosPendientes");
     const filtroTipo = document.getElementById("fTipo");
@@ -1819,18 +1844,18 @@
 
     function toggleFiltrosAvanzados(show) {
         panelFiltros.classList.toggle("d-none", !show);
+        btnFiltros.classList.toggle("active", show);
+        btnFiltros.setAttribute("aria-expanded", String(show));
         localStorage.setItem("filtrosAvanzadosProductos", show ? "1" : "0");
     }
 
     (function initFiltros() {
         const saved = localStorage.getItem("filtrosAvanzadosProductos");
-        const show = saved === "1";
-        switchFiltros.checked = show;
-        toggleFiltrosAvanzados(show);
+        toggleFiltrosAvanzados(saved === "1");
     })();
 
-    switchFiltros.addEventListener("change", function () {
-        toggleFiltrosAvanzados(this.checked);
+    btnFiltros.addEventListener("click", function () {
+        toggleFiltrosAvanzados(panelFiltros.classList.contains("d-none"));
     });
 
     function aplicarFiltrosCliente() {
@@ -3460,8 +3485,9 @@
 
                     // Si no existe o está oculto/deshabilitado, salir
                     if (!btn) return;
-                    if (btn.disabled) return;
-                    if (btn.offsetParent === null) return; // oculto (display:none)
+                    if (btn.disabled || btn.classList.contains("disabled")) return;
+                    // Las opciones de los menus Precios y Mas andan con el menu cerrado: ahi se mira el menu, no la opcion.
+                    if ((btn.closest(".dropdown") || btn).offsetParent === null) return; // oculto (display:none)
 
                     // Evitar comportamiento por defecto y ejecutar click
                     e.preventDefault();
@@ -3535,12 +3561,104 @@
         padding: .24rem .5rem;
     }
 
-    .productos-wrap .d-flex.flex-wrap.align-items-center.justify-content-between.mb-3.gap-2 {
-        margin-bottom: .85rem !important;
-    }
-
     .productos-wrap .btn {
         font-size: .82rem;
+    }
+
+    /* ===== Barra: buscador, Filtros y acciones ===== */
+    .prod-barra,
+    .prod-sub,
+    .productos-wrap #panelFiltrosAvanzados {
+        max-width: 1200px;
+    }
+
+    .prod-barra {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .4rem;
+        align-items: center;
+    }
+
+    body.app-shell .productos-wrap .prod-barra .form-control,
+    body.app-shell .productos-wrap .prod-barra .btn {
+        height: 2.1rem;
+        min-height: 2.1rem;
+        font-size: .82rem;
+        padding: .2rem .6rem;
+        white-space: nowrap;
+    }
+
+    /* Centra el texto por alto de linea: los enlaces con aspecto de boton no lo hacen solos cuando la altura es fija. */
+    body.app-shell .productos-wrap .prod-barra .btn {
+        padding-block: 0;
+        line-height: calc(2.1rem - 2px);
+    }
+
+    .prod-buscar {
+        flex: 1 1 220px;
+        width: auto;
+        min-width: 0;
+        max-width: 420px;
+    }
+
+    .prod-acciones {
+        display: inline-flex;
+        gap: .4rem;
+        margin-left: auto;
+    }
+
+    .prod-sub {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .3rem 1.2rem;
+        align-items: center;
+    }
+
+    .prod-menu {
+        min-width: 285px;
+        max-width: calc(100vw - 1.5rem);
+        padding: .35rem 0;
+    }
+
+    .prod-menu .dropdown-item {
+        display: flex;
+        gap: .6rem;
+        align-items: flex-start;
+        white-space: normal;
+        font-size: .84rem;
+        padding: .42rem .8rem;
+    }
+
+    .prod-menu .dropdown-item i {
+        margin-top: .18rem;
+        color: #6b7385;
+    }
+
+    .prod-menu .dropdown-item small {
+        display: block;
+        color: #6b7385;
+        line-height: 1.25;
+    }
+
+    .prod-menu .dropdown-header {
+        margin: 0;
+        padding: .2rem .8rem;
+        font-size: .74rem;
+    }
+
+    /* Sin permiso: se ve bloqueada, con el motivo legible. */
+    .prod-menu .prod-bloqueada:disabled {
+        opacity: 1;
+        color: #6b7385;
+        cursor: not-allowed;
+        pointer-events: auto;
+        background: transparent;
+    }
+
+    html.dark-mode .prod-menu .dropdown-item i,
+    html.dark-mode .prod-menu .dropdown-item small,
+    html.dark-mode .prod-menu .prod-bloqueada:disabled {
+        color: #94a3b8;
     }
 
     /* ===== Detalle del producto (panel desplegable de cada fila) =====
@@ -3746,6 +3864,12 @@
             margin-left: 0;
         }
 
+        /* La barra no pasa del ancho de la tabla. */
+        .prod-barra,
+        .productos-wrap #panelFiltrosAvanzados {
+            max-width: 840px;
+        }
+
         .productos-wrap .form-control,
         .productos-wrap .input-group-text,
         .productos-wrap .btn:not(.btn-sm) {
@@ -3776,68 +3900,41 @@
 
     /* ---- Escritorio ANGOSTO (< 1200 px con mouse; pedido 2026-12-07, docs/DECISIONS.md "Compacto en escritorio angosto:
        Compras, Ventas, Facturas, Formulas, Productos y Pedidos"). Mismo rango que _FiltrosCompactosStyles: celular y tablet no
-       entran (hover/pointer) y >= 1200 px no cambia. Con el menu lateral abierto los botones de la barra partian en dos renglones
-       de 2.75 rem: aca van mas chicos para entrar en uno (si no entran, bajan igual que antes), el buscador de 1.95 rem y el
-       contador "Mostrando N de M" a su derecha. Selectores con "body.app-shell" + .productos-angosto para ganarle a ui-refresh.css. ---- */
+       entran (hover/pointer) y >= 1200 px no cambia. Selectores con "body.app-shell" + .productos-angosto para ganarle a ui-refresh.css. ---- */
     @@media (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
-        body.app-shell .productos-wrap.productos-angosto .productos-toolbar {
-            margin-bottom: .5rem !important;
-            gap: .35rem .3rem;
-            justify-content: flex-start !important;
-        }
-
-        /* Los contenedores de los botones se disuelven: botones e interruptores comparten el flujo de la barra, asi lo que
-           no entra en el primer renglon (con el menu lateral, "Ajuste por forma de pago") queda junto a los interruptores
-           y no en un tercer renglon. */
-        body.app-shell .productos-wrap.productos-angosto .productos-toolbar > .d-flex:first-child,
-        body.app-shell .productos-wrap.productos-angosto .productos-toolbar > .d-flex:first-child > .d-flex {
-            display: contents !important;
-        }
-
-        body.app-shell .productos-wrap.productos-angosto .productos-toolbar > .d-flex:last-child {
-            margin-left: auto;
-            column-gap: .75rem;
-        }
-
-        body.app-shell .productos-wrap.productos-angosto .productos-toolbar .btn {
-            min-height: 1.95rem;
-            font-size: .78rem;
-            line-height: 1.2;
-            padding: .3rem .5rem;
-            white-space: nowrap;
-        }
-
-        body.app-shell .productos-wrap.productos-angosto .productos-toolbar .custom-control-label {
-            font-size: .84rem;
-            white-space: nowrap;
-        }
-
-        body.app-shell .productos-wrap.productos-angosto .productos-buscador-fila > [class*="col-"] {
-            flex: 0 0 100%;
-            max-width: 100%;
-            display: flex;
-            align-items: center;
-            gap: .75rem;
-        }
-
-        body.app-shell .productos-wrap.productos-angosto .productos-buscador-fila .input-group {
-            flex: 0 1 26rem;
-            width: auto;
-        }
-
-        body.app-shell .productos-wrap.productos-angosto .productos-buscador-fila .input-group > .form-control,
-        body.app-shell .productos-wrap.productos-angosto .productos-buscador-fila .input-group .btn {
+        body.app-shell .productos-wrap.productos-angosto .prod-barra .form-control,
+        body.app-shell .productos-wrap.productos-angosto .prod-barra .btn {
             height: 1.95rem;
             min-height: 1.95rem;
-            font-size: .84rem;
+            font-size: .78rem;
             padding: .15rem .5rem;
-            line-height: 1.2;
         }
 
-        body.app-shell .productos-wrap.productos-angosto .productos-buscador-fila .input-group + .mt-2 {
-            margin-top: 0 !important;
-            font-size: .84rem;
-            white-space: nowrap;
+        body.app-shell .productos-wrap.productos-angosto .prod-barra .btn {
+            padding-block: 0;
+            line-height: calc(1.95rem - 2px);
+        }
+    }
+
+    /* Celular: buscador y Filtros en un renglon, las acciones repartidas en el siguiente. */
+    @@media (max-width: 767.98px) {
+        .prod-buscar {
+            flex: 1 1 0;
+            max-width: none;
+        }
+
+        .prod-acciones {
+            margin-left: 0;
+            width: 100%;
+        }
+
+        .prod-acciones > * {
+            flex: 1 1 auto;
+        }
+
+        body.app-shell .productos-wrap .prod-acciones .btn {
+            width: 100%;
+            padding-inline: .35rem;
         }
     }
 
@@ -3901,6 +3998,10 @@
 
         .productos-wrap .btn {
             margin-bottom: 4px;
+        }
+
+        .productos-wrap .prod-barra .btn {
+            margin-bottom: 0;
         }
     }
 

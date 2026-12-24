@@ -1,0 +1,70 @@
+/* Edicion de productos en planilla (Views/Productos/Planilla.cshtml). Letra compacta; los colores salen de las variables --ui-* para
+   que ande igual en modo oscuro. */
+
+/* Sin esto la hoja (mas ancha que la pantalla) estira la pagina y se corta el boton Guardar. */
+body.app-shell #content-wrapper { min-width: 0; overflow: clip; }
+
+.planilla-productos { --fila-alterna: #e9f0f8; font-size: .86rem; }
+html.dark-mode .planilla-productos { --fila-alterna: #26364a; }
+.planilla-productos [hidden] { display: none !important; }
+
+.plan-barra { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+body.app-shell .plan-barra .form-control, body.app-shell .plan-barra .btn { height: 2.1rem; min-height: 2.1rem; font-size: .82rem; padding: .2rem .6rem; white-space: nowrap; }
+/* Centra por alto de linea: Volver es un enlace y no centra solo con la altura fija. */
+body.app-shell .plan-barra .btn { padding-block: 0; line-height: calc(2.1rem - 2px); }
+.plan-barra .plan-buscar { flex: 1 1 220px; width: auto; min-width: 0; max-width: 420px; }
+.plan-barra .plan-tipo { width: auto; flex: 0 0 auto; max-width: 14rem; }
+.plan-barra .custom-control-label { font-size: .8rem; }
+.plan-acciones { display: inline-flex; gap: .4rem; margin-left: auto; }
+.plan-sub { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; align-items: center; min-height: 1.5rem; font-size: .8rem; }
+
+.plan-menu { position: relative; }
+#planColumnas { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: 235px; padding: .6rem .8rem; border-radius: .5rem; background: var(--ui-surface, #fff); border: 1px solid var(--ui-border, #d9deea); }
+#planColumnas label { display: flex; gap: .45rem; padding: .14rem 0; margin: 0; font-size: .82rem; }
+
+/* El desplazamiento al enfocar una celda deja libres la cabecera y las dos columnas fijas. */
+.plan-marco { height: calc(100vh - 235px); min-height: 320px; overflow: auto; scroll-padding: 2.2rem 0 0 345px; border: 1px solid var(--ui-border, #d9deea); border-radius: .6rem; background: var(--ui-surface, #fff); margin-bottom: .5rem; }
+.plan-marco table { border-collapse: separate; border-spacing: 0; font-size: .81rem; width: max-content; }
+.plan-marco th, .plan-marco td { border-right: 1px solid var(--ui-border, #d9deea); border-bottom: 1px solid var(--ui-border, #d9deea); padding: 0; white-space: nowrap; background: var(--ui-surface, #fff); color: inherit; }
+.plan-marco th { position: sticky; top: 0; z-index: 2; padding: .42rem .5rem; font-size: .69rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.plan-marco .fija { position: sticky; left: 0; z-index: 1; }
+.plan-marco .fija2 { position: sticky; left: 112px; z-index: 1; }
+.plan-marco th.fija, .plan-marco th.fija2 { z-index: 3; }
+
+.plan-marco td input[type=text], .plan-marco td select { width: 0; min-width: 100%; height: 1.85rem; border: 0; background: transparent; font: inherit; color: inherit; padding: 0 .5rem; border-radius: 0; box-shadow: none; }
+.plan-marco td select option { color: #212529; background: #fff; }
+.plan-marco td input:focus, .plan-marco td select:focus { outline: 2px solid #0d6efd; outline-offset: -2px; }
+.plan-marco td.num input { text-align: right; font-variant-numeric: tabular-nums; }
+.plan-marco td.tilde { text-align: center; }
+.plan-marco td input[type=checkbox] { width: 1rem; height: 1rem; vertical-align: middle; accent-color: #0d6efd; }
+.plan-marco td.lectura { color: #6b7385; padding: 0 .5rem; }
+html.dark-mode .plan-marco td.lectura { color: #94a3b8; }
+
+/* Filas intercaladas: cuenta solo las visibles, asi se mantiene al filtrar. Lo cambiado y los errores conservan su color. */
+.plan-marco tbody tr:nth-child(even of :not([hidden])) td:not(.cambio):not(.mal) { background: var(--fila-alterna); }
+.plan-marco td.cambio { background: #fff3cd; box-shadow: inset 3px 0 #d99a00; color: #3d3200; }
+.plan-marco td.mal { background: #fbe0e2; box-shadow: inset 0 0 0 2px #c9302c; color: #5b1218; }
+.plan-marco td.cambio input, .plan-marco td.cambio select { color: #3d3200 !important; background: transparent !important; }
+.plan-marco td.mal input, .plan-marco td.mal select { color: #5b1218 !important; background: transparent !important; }
+.plan-marco .deshacer { border: 0; background: none; color: #0d6efd; padding: .2rem .5rem; visibility: hidden; }
+.plan-marco .tocada .deshacer { visibility: visible; }
+
+#planErrores { max-height: 120px; overflow: auto; font-size: .82rem; }
+#planErrores button { display: block; border: 0; background: none; color: inherit; text-decoration: underline; padding: .1rem 0; text-align: left; }
+
+#planDialogo { border: 0; border-radius: .7rem; padding: 0; width: min(720px, 94vw); background: var(--ui-surface, #fff); color: inherit; font-size: .86rem; }
+#planDialogo::backdrop { background: #0008; }
+#planDialogo h5 { margin: 0; padding: .8rem 1rem; font-size: 1rem; }
+#planDialogo .cuerpo { max-height: 55vh; overflow: auto; border-block: 1px solid var(--ui-border, #d9deea); }
+#planDialogo p { margin: .8rem 1rem; }
+#planDialogo table { width: 100%; }
+#planDialogo td, #planDialogo th { padding: .35rem 1rem; border-bottom: 1px solid var(--ui-border, #e9ecef); }
+#planDialogo .antes { color: #6b7385; text-decoration: line-through; }
+#planDialogo .pie { display: flex; justify-content: flex-end; gap: .5rem; padding: .7rem 1rem; }
+
+@media (max-width: 767.98px) {
+    .plan-barra .plan-buscar { flex: 1 1 60%; max-width: none; }
+    .plan-acciones { margin-left: 0; }
+    .plan-marco { height: calc(100vh - 330px); scroll-padding-left: 115px; }
+    .plan-marco .fija2 { position: static; }
+}

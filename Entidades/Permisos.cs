@@ -82,6 +82,8 @@ namespace Entidades
             public const string AddOrEditTipoProducto = "formAddOrEditTipoProducto";
             public const string AddOrEditCostoCobro = "formAddOrEditCostoCobro";
             public const string VerCortes = "formCortes";
+            // Edicion de todos los productos en una sola hoja (2026-12-24 (h)): solo Postgres.
+            public const string EditarEnPlanilla = "formProductosPlanilla";
             public const string VerTiposProducto = "formTiposProducto";
             public const string VerAddOrEditCostoCobro = "formAddOrEditCostoCobro";
         }

@@ -1,5 +1,13 @@
 # Bitacora de cambios
 
+## 2026-12-24 - Productos: edición en planilla y barra reorganizada
+
+- **Cambio:** Productos → Más → **Edición en planilla** muestra todos los productos en una hoja y guarda los cambios juntos, después de controlarlos. Tiene permiso propio. La barra de Productos agrupa las opciones en **Precios** y **Más**. Detalle: `docs/DECISIONS.md` (2026-12-24 (h)).
+- **Base:** correr `20261224d-Alter_permiso_productos_planilla.sql` (`DatosPostgres/DB-Migrations/`) **antes** de publicar. Ya corrida en la base local.
+- **Verificado:** tests, y las pantallas reales contra la base local (empresa demo, datos restaurados) con un usuario simulado: permiso, códigos repetidos, intercambio de códigos, dos guardados simultáneos, choque con otra persona, celular y modo oscuro. **Pendiente:** recorrido con login real y publicarlo.
+
+---
+
 ## 2026-12-24 - Dos personas editando el mismo producto, compra o stock
 
 - **Cambio:** si otro guardó el mismo registro mientras lo tenías abierto, tu guardado se rechaza y avisa quién y cuándo, en vez de pisarlo. En Pedidos se cerró el caso de dos guardados en el mismo instante. Solo Postgres, sin migración. Detalle: `docs/DECISIONS.md` (2026-12-24 (e)).

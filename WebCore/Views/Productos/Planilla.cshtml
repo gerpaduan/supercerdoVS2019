@@ -1,0 +1,42 @@
+@* Edicion de productos en planilla: todos los productos en una hoja. La arma productos-planilla.js con los datos de #datosPlanilla.
+   Letra compacta como el resto de las pantallas (Content/css/productos-planilla.css). Ver docs/DECISIONS.md (2026-12-24 (h)). *@
+@model WebCore.Models.ProductosPlanillaVm
+@{
+    ViewBag.Title = "Edición en planilla";
+}
+<link rel="stylesheet" href="~/Content/css/productos-planilla.css" asp-append-version="true" />
+
+<div id="planillaProductos" class="container-fluid planilla-productos"
+     data-url-guardar="@Url.Action("GuardarPlanilla", "Productos")" data-url-volver="@Url.Action("Index", "Productos")">
+    @Html.AntiForgeryToken()
+    <div class="plan-barra mb-2">
+        <a class="btn btn-outline-secondary" id="planVolver" href="@Url.Action("Index", "Productos")"><i class="fas fa-arrow-left mr-1"></i> Volver</a>
+        <input id="planBuscar" class="form-control plan-buscar" placeholder="Buscar por código o nombre..." aria-label="Buscar por código o nombre" autocomplete="off">
+        <select id="planTipo" class="form-control plan-tipo" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option></select>
+        <span class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input" id="planSoloCambios">
+            <label class="custom-control-label" for="planSoloCambios">Solo los que cambié</label>
+        </span>
+        <span class="plan-acciones">
+            <span class="plan-menu">
+                <button type="button" class="btn btn-outline-secondary" id="planBtnColumnas" aria-expanded="false" aria-controls="planColumnas"><i class="fas fa-columns mr-1"></i> Columnas</button>
+                <span id="planColumnas" class="shadow" hidden></span>
+            </span>
+            <button type="button" class="btn btn-outline-secondary" id="planDescartar" disabled>Descartar</button>
+            <button type="button" class="btn btn-success" id="planGuardar" disabled><i class="fas fa-save mr-1"></i> <span id="planGuardarTexto">Guardar</span></button>
+        </span>
+    </div>
+    <div class="plan-sub mb-2">
+        <span id="planContador" class="text-secondary font-weight-bold"></span>
+        <span id="planAyuda" role="status" class="text-danger"></span>
+    </div>
+    <div id="planErrores" class="alert alert-danger py-2 px-3 mb-2" role="alert" hidden></div>
+    <div class="plan-marco shadow"><table><thead id="planCabecera"></thead><tbody id="planFilas"></tbody></table></div>
+    <dialog id="planDialogo" class="shadow" aria-labelledby="planDialogoTitulo"><h5 id="planDialogoTitulo"></h5><div class="cuerpo"></div><div class="pie"></div></dialog>
+</div>
+@* Json.Serialize escapa < > y &: un nombre de producto no puede cerrar la etiqueta. *@
+<script type="application/json" id="datosPlanilla">@Json.Serialize(Model)</script>
+
+@section Scripts {
+    <script src="~/Scripts/app/productos-planilla.js" asp-append-version="true"></script>
+}

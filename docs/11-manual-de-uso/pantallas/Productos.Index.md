@@ -4,17 +4,24 @@ titulo: Productos
 rol: usuario
 modulo: Productos
 orden: 1
-permiso: Producto.ModificarPrecios para cambiar precios (el botón $ de cada fila y "Precios por selección" quedan deshabilitados sin él); Producto.NuevoCorte para crear, editar y eliminar; Etiqueta.Etiquetas para Etiquetas (PDF)
-revisada: 2026-12-07
+permiso: Producto.ModificarPrecios para cambiar precios (el botón $ de cada fila y "Precios por selección" quedan deshabilitados sin él); Producto.NuevoCorte para crear, editar y eliminar; Etiqueta.Etiquetas para Etiquetas (PDF); Producto.EditarEnPlanilla para la edición en planilla
+revisada: 2026-12-24
 ---
 
 ## Para qué sirve
 Listado de los **productos** de la empresa, con su código, nombre, stock y precio. Desde acá se crean, editan y eliminan productos, se imprimen etiquetas y se cambian precios.
 
+## La barra de arriba (desde el 2026-12-24)
+- A la vista: el buscador, **Filtros**, **Nuevo** (Alt + N) y **Etiquetas** (Alt + E).
+- **Precios**: *Precios por selección* (Alt + P) y *Ajuste por forma de pago*.
+- **Más**: *Tipos* (Alt + T), *Marcas* (Alt + M), *Catálogo global* y, en *Uso poco frecuente*, [Edición en planilla](ayuda:pantalla/Productos.Planilla). Sin el permiso, esa opción se ve gris, con candado y el texto *Requiere permiso*.
+- Los atajos andan con el menú cerrado.
+- **Vista completa** está arriba de la tabla, al lado del contador.
+
 ## Buscar y filtrar
 - **Buscador**: filtra al escribir por código o por nombre, combinado con los filtros avanzados. La **lupa** recarga la tabla desde el servidor (trae productos nuevos o cambiados) conservando los filtros aplicados y el texto buscado; ya no hace falta F5.
-- **Filtros avanzados** (interruptor de arriba a la derecha): tipo, marca y rango de código se aplican al instante; proveedor, fechas y *Familia de producto* necesitan **Aplicar** (recargan la pantalla). **Enter** en cualquier campo del panel equivale a **Aplicar**.
-- **Actualizado en período** (Filtros avanzados): *Desde* y *Hasta* tienen fecha y hora. Si elegís la fecha y no la hora, la hora queda en **00:00:00** (se completa sola). Un *Hasta* con hora 00:00:00 incluye todo ese día. Toma la fecha de última modificación del producto —que ahora también se actualiza al **cambiar el precio**— o, si nunca se modificó, la de creación.
+- **Filtros** (botón al lado del buscador, abre y cierra el panel): tipo, marca y rango de código se aplican al instante; proveedor, fechas y *Familia de producto* necesitan **Aplicar** (recargan la pantalla). **Enter** en cualquier campo del panel equivale a **Aplicar**.
+- **Actualizado en período** (en Filtros): *Desde* y *Hasta* tienen fecha y hora. Si elegís la fecha y no la hora, la hora queda en **00:00:00** (se completa sola). Un *Hasta* con hora 00:00:00 incluye todo ese día. Toma la fecha de última modificación del producto —que ahora también se actualiza al **cambiar el precio**— o, si nunca se modificó, la de creación.
 - **Detalles de un producto** (botón **Detalles** de cada fila): arriba muestra **etiquetas de estado** (Habilitado / No habilitado en rojo, Pesable o Por unidad, En cierre de stock o Fuera de cierre de stock) y debajo tarjetas con los datos: *Clasificación* (tipo, marca, alícuota IVA), *Stock* (punto stock y promedio; si el punto de stock es **distinto según la sucursal** se muestra uno por sucursal con la etiqueta «distinto por sucursal», y si es igual en todas, una sola cifra) y, solo si el producto tiene corte maestro o es una presentación, *Origen* (corte maestro y %, % hueso; o presentación y unidades).
 - **Última modificación**: al desplegar **Detalles** de un producto, abajo se ve en chico «Últ. modificación: fecha y hora por usuario». Sin fecha («-») = nunca se modificó; sin usuario = lo modificó un proceso sin usuario (por ejemplo, el precio actualizado al cargar una compra) o fue anterior a este registro.
 - **Familia de producto** (dentro de Filtros avanzados): sirve para ver un producto junto con los que dependen de él o de los que él depende. Escribí el código o el nombre y elegí el producto de la lista (tiene que quedar el texto «código - nombre»), y tildá:
@@ -31,7 +38,7 @@ El botón amarillo **$** de cada fila abre *Modificar precio*: se escribe el nue
 ## Precios por selección (elegir qué productos cambiar)
 Sirve para cambiar el precio **solo de los productos que vos elijas**, sin tener que filtrar hasta que queden justo esos.
 
-1. Apretá **Precios por selección** (barra de arriba, atajo **Alt + P**). Si el botón está apagado, tu usuario no tiene permiso para modificar precios.
+1. Apretá **Precios → Precios por selección** (atajo **Alt + P**). Si la opción está apagada, tu usuario no tiene permiso para modificar precios.
 2. La grilla muestra una columna **✓**. Tildá los productos con el casillero o con **doble clic** sobre la fila. El buscador y los filtros siguen funcionando para achicar la lista; **Tildar todos** tilda solo los que se están viendo y **Destildar todos** los suelta. El contador dice cuántos tildados hay.
 3. Elegí cómo cambiar el precio de los tildados:
    - **Aplicar % a los tildados**: escribís el porcentaje (`+10` o `-5`) y **Verificar cambios**. Se abre la lista con **precio anterior** y **precio nuevo** de cada producto tildado: podés corregir un precio a mano o quitar una fila con el tacho. Si está bien, **Guardar**.
@@ -47,7 +54,7 @@ Cosas a tener en cuenta:
 ## Etiquetas
 Requiere el permiso **Etiquetas de productos**: sin él el botón queda deshabilitado (y el servidor tampoco genera el PDF).
 
-**Etiquetas (PDF)** (Alt + E) funciona igual: tildás los productos, elegís el tamaño (chica, mediana o grande) y **Generar etiquetas** descarga un PDF con una etiqueta por producto. Cada etiqueta lleva el nombre arriba, el precio grande en formato argentino (por ejemplo 9.900 con los centavos chicos), el código de barras con su número, la unidad (precio por kg o por unidad) y la fecha de emisión al pie; no lleva logo. Al generar el PDF ya no aparece el aviso del navegador de abandonar el sitio.
+**Etiquetas** (Alt + E) funciona igual: tildás los productos, elegís el tamaño (chica, mediana o grande) y **Generar etiquetas** descarga un PDF con una etiqueta por producto. Cada etiqueta lleva el nombre arriba, el precio grande en formato argentino (por ejemplo 9.900 con los centavos chicos), el código de barras con su número, la unidad (precio por kg o por unidad) y la fecha de emisión al pie; no lleva logo. Al generar el PDF ya no aparece el aviso del navegador de abandonar el sitio.
 
 ## Catálogo global: importar sin precio
 En el catálogo global, al tildar un producto aparece su casillero de **Precio**, que normalmente hay que completar para poder **Importar seleccionados**. Si tildás **Cargar faltantes sin precio con precio 0** (arriba de la lista), los tildados que no tengan precio se importan con **precio 0** (el estado de la fila pasa a "Precio 0"). Los que sí tienen precio escrito conservan ese precio. Con el tilde apagado se sigue exigiendo el precio.
@@ -59,6 +66,4 @@ PENDIENTE: documentar la columna de stock por sucursal, la vista completa, las a
 La cámara del catálogo global exige **dos lecturas iguales seguidas**, separadas al menos **0,5 s** (antes la segunda tardaba 2 s). Ahí sigue aceptando solo **EAN-8 y EAN-13** (no UPC-A de 12 dígitos). Detalle y consejos: concepto «Leer códigos de barra con la cámara del celular» (`conceptos/lectura-codigo-barra-camara.md`).
 
 ## En una ventana angosta con mouse (desde el 2026-12-07)
-- Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, los botones de arriba (**Nuevo**, **Tipos**, **Marcas**, **Etiquetas (PDF)**, **Precios por selección**, **Ver catálogo global** y **Ajuste por forma de pago**) son más chicos: con el menú lateral abierto ocupan un renglón y medio, y **Vista completa** y **Filtros avanzados** quedan a la derecha del segundo.
-- El buscador es más bajo y el contador *Mostrando N de M productos* va a su derecha.
-- Lo que hay arriba de la tabla pasa de unos 223 a unos 125 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
+Con menos de 1200 píxeles de ancho y mouse, la barra de arriba es un poco más baja. En el celular, el buscador y **Filtros** van en un renglón y los demás botones en el siguiente.

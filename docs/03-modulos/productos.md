@@ -69,3 +69,11 @@ En `Productos/Index` > Filtros avanzados: elige un producto y muestra el product
 ## Edición simultánea (2026-12-24, solo Postgres)
 
 `Productos/AddOrEdit` manda la versión con la que se abrió (`CorteUpsertVM.VersionEdicion`) y `CortePg.addOrEditCorte` la exige en el `UPDATE`. Si cambió, tira `ConflictoEdicionException`, no escribe `actualizacioncorte` y la pantalla se vuelve a mostrar con lo cargado. Porqués y límites: `docs/DECISIONS.md` (2026-12-24 (e)).
+
+## Edición en planilla (2026-12-24, solo Postgres)
+
+- **Entrada:** `Productos/Planilla` (GET) y `Productos/GuardarPlanilla` (POST, `cambiosJson`) en `ProductosController.Planilla.cs`; vista `Planilla.cshtml`, `Scripts/app/productos-planilla.js`, `Content/css/productos-planilla.css`.
+- **Permiso:** `Permisos.Producto.EditarEnPlanilla` (idform 9006), exigido al entrar y al guardar.
+- **Reglas:** `Negocio/ProductosPlanilla.cs` (`SeEdita`, `Validar`). La pantalla las repite para avisar antes; valen las del servidor.
+- **Guardado:** `IProductosPlanillaRepository` / `ProductosPlanillaPg`: una transacción, todo o nada. Traba por empresa (`pg_advisory_xact_lock`), bloqueo de los productos, control de versión, validación con los datos del momento, `UPDATE` solo de lo cambiado (NULL = no se toca), `actualizacioncorte` y puntos de stock si entra al cierre.
+- **Tests:** `WebCore.Tests/ProductosPlanillaTests.cs` y `WebCore.Tests/js/productos-planilla.test.js`. Porqués y límites: `docs/DECISIONS.md` (2026-12-24 (h)).

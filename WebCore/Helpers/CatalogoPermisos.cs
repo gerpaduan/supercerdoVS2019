@@ -95,6 +95,7 @@ namespace WebCore.Helpers
         public const int CuentasReservadas = 9003;
         public const int PuntosExpendio = 9004;
         public const int ControlStockDiferencia = 9005;
+        public const int ProductosPlanilla = 9006;
     }
 
     public static class CatalogoPermisos
@@ -179,6 +180,15 @@ namespace WebCore.Helpers
                 Tipo = TipoPermiso.SoloVer,
                 TextoVer = "Ver cuánto tendría que haber y lo que falta o sobra, mientras se carga un control de stock y en el listado.",
                 Aviso = "Sin este permiso se puede cargar el control igual, sin ver la diferencia. Para cargarlo hace falta Stock en «Ver y modificar»."
+            });
+
+            // Edicion en planilla (2026-12-24 (h)): cambia muchos productos de una vez, por eso no va incluida en Productos.
+            lista.Insert(lista.FindIndex(d => d.IdForm == IdFormPermiso.Productos) + 1, new DefinicionPermiso
+            {
+                IdForm = IdFormPermiso.ProductosPlanilla, Modulo = ModuloProductos, Titulo = "Edición de productos en planilla",
+                Tipo = TipoPermiso.SoloVer,
+                TextoVer = "Cambiar códigos, nombres, precios y demás datos de todos los productos en una sola hoja.",
+                Aviso = "Incluye cambiar precios, aunque no tenga Productos en «Ver y modificar». Se abre desde Productos → Más."
             });
 
             var cuentas = De(IdFormPermiso.CuentasCorrientes);

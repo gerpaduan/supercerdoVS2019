@@ -1,3 +1,15 @@
+## 2026-12-24 (h) - Productos: edición en planilla y barra reorganizada
+
+- **Pedido (usuario):** editar todos los productos en una sola hoja, libremente, y controlar al guardar (códigos sin repetir ni menores a 1). Punto y coma son los dos coma decimal. No se muestran fecha de alta, nivel, última modificación ni empresa.
+- **Permiso propio** (idform 9006), no incluido en *Productos*: un error cambia muchos productos juntos. Los administradores siempre; al resto se lo da un administrador. Incluye cambiar precios. Sin él, la opción se ve bloqueada con «Requiere permiso» (el usuario prefirió mostrarla antes que ocultarla).
+- **Todo o nada:** guardar una parte dejaría códigos a medio reordenar. Por eso se validan todos juntos contra la base ya bloqueada, lo que permite intercambiar códigos.
+- **Los códigos repetidos se comparan contra todos los productos**, también no habilitados y el genérico del POS. Los internos (0, negativos y genérico) no se muestran: otras pantallas los buscan por su código.
+- **Solo se escribe lo cambiado:** hay precios guardados con más de 2 decimales; reescribirlos por editar otra columna los redondearía.
+- **Barra de Productos:** a la vista lo diario; Precios y Más agrupan el resto. Los atajos Alt andan con el menú cerrado. Reemplaza la barra de la entrada «Compacto en escritorio angosto» para esta pantalla.
+- **Descartado:** índice único de código en la base (cambio de esquema no pedido).
+- **Límites aceptados:** la traba es entre planillas; un alta desde la ficha en el mismo instante todavía podría repetir un código. La hoja no guarda borradores. Se arman todas las filas (probado con 57 productos; el máximo conocido es 259).
+- **Solo Postgres.** Migración `20261224d-Alter_permiso_productos_planilla.sql`, antes de publicar.
+
 ## 2026-12-24 (g) - El borrador de una compra o un stock ya guardado abre ese registro
 
 - **Problema:** cargado desde una pantalla nueva, el borrador de una modificación quedaba como registro nuevo y al guardar duplicaba la compra.

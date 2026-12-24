@@ -50,7 +50,7 @@ using WebCore.Models;
 
 namespace WebCore.Controllers
 {
-    public class ProductosController : Controller
+    public partial class ProductosController : Controller
     {
         private const int CatalogoGlobalTamanoPagina = 50;
 
@@ -220,6 +220,10 @@ namespace WebCore.Controllers
             ViewBag.PuedeEliminarProducto = puedeEditarProductoIndex;
             // "Etiquetas (PDF)": permiso propio formEtiquetas (2026-11-10). El servidor lo vuelve a validar en GenerarEtiquetasPdf.
             ViewBag.PuedeGenerarEtiquetas = _oUsuarioN.tienePermiso(usuarioIndex, Entidades.Permisos.Etiqueta.Etiquetas, DateTime.Today, -1);
+
+            // Edicion en planilla: sin el permiso la opcion se muestra bloqueada; con SQL Server no existe.
+            ViewBag.HayPlanilla = WebCore.Infrastructure.NegocioFactory.UsarPostgres;
+            ViewBag.PuedeEditarEnPlanilla = PuedeEditarEnPlanilla();
 
             return View(productos);
         }
