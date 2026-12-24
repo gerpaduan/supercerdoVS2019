@@ -30,6 +30,11 @@ namespace Negocio
             return string.Equals(tipoCompra, Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.PesajeCortes), StringComparison.OrdinalIgnoreCase);
         }
 
+        public static bool EsControl(string tipoCompra)
+        {
+            return string.Equals(tipoCompra, Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.ControlStock), StringComparison.OrdinalIgnoreCase);
+        }
+
         public static bool EsAjuste(string tipoCompra)
         {
             return string.Equals(tipoCompra, Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.AjusteStock), StringComparison.OrdinalIgnoreCase);

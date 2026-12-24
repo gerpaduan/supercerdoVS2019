@@ -24,6 +24,8 @@ namespace Negocio
         public const string AccionAlta = "Alta";
         public const string AccionModificacion = "Modificacion";
         public const string AccionAnulacion = "Anulacion";
+        // No guarda nada: habilita ver lo que falta o sobra en un control de stock (2026-12-24 (c)). Solo Stock y solo Postgres.
+        public const string AccionVerDiferencia = "VerDiferencia";
 
         private const char SeparadorEntradas = ';';
         private const char SeparadorCampos = ',';
@@ -33,7 +35,7 @@ namespace Negocio
             modulo == ModuloElaborados || modulo == ModuloStock || modulo == ModuloMovimientos || modulo == ModuloCompras;
 
         public static bool EsAccionValida(string accion) =>
-            accion == AccionAlta || accion == AccionModificacion || accion == AccionAnulacion;
+            accion == AccionAlta || accion == AccionModificacion || accion == AccionAnulacion || accion == AccionVerDiferencia;
 
         public sealed class Autorizacion
         {

@@ -48,6 +48,16 @@ namespace NegocioTests
             Assert.Null(Buscar(estado, fecha: Fecha.AddDays(-1)));
         }
 
+        // Ver la diferencia de un control de stock no habilita a modificarlo, ni al revés.
+        [Fact]
+        public void VerDiferencia_EsUnaAccionAparte()
+        {
+            var estado = AutorizacionesRegistro.Registrar("", AutorizacionesRegistro.ModuloStock, AutorizacionesRegistro.AccionVerDiferencia, 77, 3, Fecha, 5, 9, Ahora, Duracion);
+            Assert.NotNull(Buscar(estado, AutorizacionesRegistro.ModuloStock, AutorizacionesRegistro.AccionVerDiferencia));
+            Assert.Null(Buscar(estado, AutorizacionesRegistro.ModuloStock));
+            Assert.Null(Buscar(estado, AutorizacionesRegistro.ModuloStock, AutorizacionesRegistro.AccionVerDiferencia, idRegistro: 78));
+        }
+
         [Fact]
         public void Consumida_NoValeParaUnSegundoGuardado()
         {

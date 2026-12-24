@@ -129,6 +129,15 @@ namespace WebCore.Infrastructure
             return new Negocio.AnalisisFaltante(corteN, corteRepo, corteRepo);
         }
 
+        // Control de stock provisorio y su ajuste (2026-12-24 (c), ver docs/DECISIONS.md). Solo Postgres.
+        public static Negocio.ControlStock CrearControlStock(IEmpresaContext empresa, IParametrosContext param = null)
+        {
+            if (!UsarPostgres)
+                throw new InvalidOperationException("El control de stock provisorio solo está disponible con DataEngine=Postgres.");
+
+            return new Negocio.ControlStock(CrearCorte(empresa, param), new DatosPostgres.ControlStockPg(PgConnString, empresa.IdEmpresa));
+        }
+
         // Pedidos de compra armados desde Existencia por sucursales (2026-10-19, ver docs/DECISIONS.md). Solo Postgres: las tablas
         // pedido/pedidolinea/pedidoevento (migracion 20261019) no existen en SQL Server; los controllers lo tratan como "no disponible".
         public static Negocio.Pedido CrearPedido(IEmpresaContext empresa)

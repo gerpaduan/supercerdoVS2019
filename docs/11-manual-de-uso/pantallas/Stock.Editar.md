@@ -23,6 +23,30 @@ Un **Pesaje** normal pide **Proveedor, Cant.Medias y Kgs.Medias** (sirven para c
 - Al cambiar la acción a otra distinta de Pesaje, el interruptor se apaga. El borrador también lo recuerda.
 - PENDIENTE: el detalle desplegado de la lista de Stock sigue mostrando el botón **Ver Porc(%)** en estos pesajes; al tocarlo avisa que el pesaje no tiene medias.
 
+## Control de stock: pesar y comparar sin tocar el stock (desde 2026-12-24; solo bases Postgres)
+Sirve para controlar **algunos productos** entre dos cierres. Guardar un control **no cambia el stock**.
+1. En la lista de Stock tocá **Control** y revisá **Sucursal** y **Fecha**: la fecha es el momento del pesaje.
+2. Cargá los productos con lo que pesaste. Si de uno no queda nada, cargá **0**.
+3. Al lado de cada uno aparece **Tendría que haber** (el último cierre más lo que entró y salió hasta la fecha) y la **Diferencia**: *Falta*, *Sobra* o *Coincide*. En **Resumen** están los totales.
+4. Tocá **Guardar control**.
+
+- Si pesás un producto en varias veces, las cargas se suman y la diferencia sale en la última.
+- **Un control es de un solo día.** Para otro día, hacé otro control.
+- **Tendría que haber** y **Diferencia** los ven los administradores y quien tenga el permiso **Control de stock: ver diferencia en vivo** (ficha del usuario, *Stock y producción*). Sin ese permiso se pesa y se guarda igual, sin ver nada de eso.
+- **Ver diferencia (habilitar con otro usuario):** si no tenés el permiso, arriba aparece el botón **Ver diferencia**. Lo toca un usuario que sí lo tenga, se elige en la lista y pone **su clave**. Sirve al cargar y al abrir un control guardado. Vale solo para ese control, hasta que se guarda, se toca **Ocultar** o se sale de la pantalla; sin uso, vence a los 15 minutos. Queda registrado quién lo habilitó.
+- *La sucursal no tiene un cierre de stock anterior…*: no hay contra qué comparar hasta que haya un Cierre.
+- *No lleva stock en esta sucursal*: ese producto no se compara, porque en **Productos** no tiene marcado que entra en el cierre de stock (igual que en Stock retroactivo).
+
+### Generar el ajuste (solo administrador)
+1. En el control, tocá **Generar ajuste**. Si está sin guardar, primero se guarda.
+2. Aparecen los productos con diferencia. Con el **tacho** dejás uno sin ajustar (queda tachado y se puede **Volver a incluir**); con el **lápiz** cambiás la cantidad: negativa si falta, positiva si sobra.
+3. Las **Observaciones** se escriben solas con el resumen. Si las editás, no se pisan; **Volver a armar el resumen** las rehace.
+4. Tocá **Confirmar ajuste**. Recién ahí cambia el stock, con la **fecha del control**.
+
+- En el ajuste, cada producto muestra lo **Calculado**, lo **Ajustado** y la **Constancia**: *Calculado por el sistema*, o *Modificado a mano* con quién y cuándo.
+- Cada control genera **un solo ajuste**. Para corregir el control, primero hay que eliminar ese ajuste.
+- Si mientras tanto cambió el stock, el sistema no ajusta y pide volver a abrir la ventana.
+
 ## Qué se resalta y cómo ver un pesaje vinculado (desde 2026-12-24)
 - **Proveedor, Cant.Medias y Kgs.Medias** van en recuadro celeste con el número más grande. Si el proveedor quedó en «Indefinido», el recuadro es **ámbar**.
 - En **Resumen**, la **Acción** es una etiqueta azul y el **Usuario** lleva su inicial en un círculo.

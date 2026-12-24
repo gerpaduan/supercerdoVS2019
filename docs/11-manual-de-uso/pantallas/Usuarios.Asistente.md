@@ -6,7 +6,7 @@ modulo: Usuarios
 orden: 2
 alias: Usuarios.GuardarAsistente
 permiso: Usuario.NuevoUsuario (editar)
-revisada: 2026-12-23
+revisada: 2026-12-24
 ---
 ## Para qué sirve
 Crear un usuario y **modificar** uno existente (datos, ingreso y seguridad, y permisos) en una sola pantalla, con los permisos agrupados por módulo y explicados en llano. Se llega desde [Usuarios](ayuda:pantalla/Usuarios.Index): tocando la fila de un usuario (o **Modificar** / **Permisos** en el menú ⋯ de la fila) para uno existente, o **Nuevo usuario** para un alta. La grilla completa anterior sigue disponible como **Vista avanzada de permisos** ([Permisos del usuario](ayuda:pantalla/Usuarios.Permisos)). La dirección vieja *Usuarios/Editar* redirige acá.
@@ -73,6 +73,7 @@ Si un usuario tiene una combinación que el asistente no sabe representar (por e
 - **Ventas** (menú Ventas) y los permisos de la sección **POS** están separados desde el 2026-12-22: ninguno habilita nada del otro lado.
   - **Ventas → Ver:** el historial desde el menú. **Ver y modificar:** además modificar **cualquier** venta desde ahí (también de cajas ya cerradas, con la confirmación de siempre), usar los puntos de expendio de todos los sectores y administrar los sectores.
   - **POS - Cuentas corrientes de clientes:** *Ve hasta* limita los movimientos que se ven con F2 (30 días por defecto). Aunque *Modifica hasta* tenga más días, desde el POS nunca se ingresa ni se modifica un pago anterior a la apertura de la caja, y uno ya guardado tiene que ser de hoy.
+- **Control de stock: ver diferencia en vivo** (sección Stock y producción): ver lo que falta o sobra al cargar un [control de stock](ayuda:pantalla/Stock.Editar). Sin este permiso se puede cargar igual, sin ver la diferencia.
 - **Puntos de expendio** (sección POS): registrar expendios y ver los [Expendios generados](ayuda:pantalla/PuntosExpendio.ExpendiosGenerados) **solo de los sectores marcados**. Al activarlo aparecen **todos marcados**; así, los sectores que se creen después quedan incluidos. Si desmarcás alguno, los nuevos hay que marcarlos a mano. Sin ningún sector marcado no puede usarlos. La casilla **«Puede cambiar precios»** (desde el 2026-12-23) deja bonificar **solo ahí**, sin dar acceso al POS; sin ella tiene que autorizar otro usuario.
 - **Cuentas corrientes** (módulo Finanzas) es el **único** permiso del menú para cuentas corrientes, **pagos, cobros y cheques**. **Ver:** muestra hasta los días de *Ve hasta*. **Ver y modificar:** además carga, modifica y elimina con fecha hasta los días de *Modifica hasta* (se propone *Solo hoy*), y *Qué registros* limita a lo suyo o a todos. Los permisos *Pagos y cobros* y *Cheques* ya no habilitan nada y no se muestran.
 - **Ver cuentas corrientes reservadas** es un permiso aparte: ver completas las cuentas reservadas y poder marcar a una persona como reservada. Sin él, una cuenta reservada se ve con el saldo oculto y solo lo que cargó el propio usuario desde que abrió su caja (sus propias ventas, de cualquier caja). Ver [Cuenta corriente de una persona](ayuda:pantalla/Finanzas.CtaCtePersona).

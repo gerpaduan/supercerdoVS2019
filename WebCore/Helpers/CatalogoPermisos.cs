@@ -94,6 +94,7 @@ namespace WebCore.Helpers
         public const int Liquidaciones = 9002;
         public const int CuentasReservadas = 9003;
         public const int PuntosExpendio = 9004;
+        public const int ControlStockDiferencia = 9005;
     }
 
     public static class CatalogoPermisos
@@ -169,6 +170,15 @@ namespace WebCore.Helpers
                 TextoVer = "Registrar puntos de expendio y ver los expendios generados, solo de los sectores marcados.",
                 Aviso = "No da acceso al POS, al historial de ventas ni a modificar ventas. Quien tiene Ventas en «Ver y modificar» ya usa todos los sectores. "
                     + "Para cambiar precios también sirve «POS - Bonificar precios», pero ese además da acceso al POS."
+            });
+
+            // Control de stock (2026-12-24 (c)): quien pesa no debe ver la diferencia, salvo que se le otorgue.
+            lista.Insert(lista.FindIndex(d => d.IdForm == IdFormPermiso.Stocks) + 1, new DefinicionPermiso
+            {
+                IdForm = IdFormPermiso.ControlStockDiferencia, Modulo = ModuloStock, Titulo = "Control de stock: ver diferencia en vivo",
+                Tipo = TipoPermiso.SoloVer,
+                TextoVer = "Ver cuánto tendría que haber y lo que falta o sobra, mientras se carga un control de stock y en el listado.",
+                Aviso = "Sin este permiso se puede cargar el control igual, sin ver la diferencia. Para cargarlo hace falta Stock en «Ver y modificar»."
             });
 
             var cuentas = De(IdFormPermiso.CuentasCorrientes);

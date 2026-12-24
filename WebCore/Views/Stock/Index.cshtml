@@ -12,6 +12,7 @@
     DateTime fechaDesde = ViewBag.FechaDesde != null ? (DateTime)ViewBag.FechaDesde : DateTime.Today.AddDays(-7);
     DateTime fechaHasta = ViewBag.FechaHasta != null ? (DateTime)ViewBag.FechaHasta : DateTime.Today;
     float totalKg = ViewBag.TotalKg != null ? (float)ViewBag.TotalKg : 0f;
+    bool controlDisponible = WebCore.Infrastructure.NegocioFactory.UsarPostgres;
     string stockDraftKeyToClear = TempData["StockDraftKeyToClear"] as string ?? "";
 }
 
@@ -54,6 +55,14 @@
                     <i class="fas fa-weight-hanging"></i>
                     <span>Pesaje</span>
                 </a>
+                @* Control de stock provisorio (docs/DECISIONS.md 2026-12-24 (c)). Solo Postgres. *@
+                @if (controlDisponible)
+                {
+                <a class="btn btn-secondary stock-action-btn stock-btn-control" href="@Url.Action("Nuevo", "Stock", new { tipoCompra = "Control Stock" })" title="Pesar productos y compararlos con el stock desde el último cierre, sin cambiar el stock">
+                    <i class="fas fa-clipboard-check"></i>
+                    <span>Control</span>
+                </a>
+                }
                 <a class="btn btn-warning stock-action-btn" href="@Url.Action("Nuevo", "Stock", new { tipoCompra = "Ajuste Stock" })">
                     <i class="fas fa-sliders-h"></i>
                     <span>Ajuste</span>
@@ -90,6 +99,10 @@
                                 <option value="Egreso Stock" selected="@(tipoCompra == "Egreso Stock" ? "selected" : null)">Egreso</option>
                                 <option value="Cierre Stock" selected="@(tipoCompra == "Cierre Stock" ? "selected" : null)">Cierre</option>
                                 <option value="Pesaje Cortes" selected="@(tipoCompra == "Pesaje Cortes" ? "selected" : null)">Pesaje</option>
+                                @if (controlDisponible)
+                                {
+                                    <option value="Control Stock" selected="@(tipoCompra == "Control Stock" ? "selected" : null)">Control de stock</option>
+                                }
                                 <option value="Ajuste Stock" selected="@(tipoCompra == "Ajuste Stock" ? "selected" : null)">Ajuste</option>
                             </select>
                         </div>
@@ -433,7 +446,7 @@
         }
 
         .stock-acciones-grid {
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(@(controlDisponible ? 6 : 5), minmax(0, 1fr));
         }
 
         .stock-filtros-row-sucursal,

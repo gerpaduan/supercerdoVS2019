@@ -54,7 +54,8 @@ namespace WebCore.Controllers
             Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.EgresoStock),
             Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.CierreStock),
             Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.PesajeCortes),
-            Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.AjusteStock)
+            Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.AjusteStock),
+            Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.ControlStock)
         };
 
         private readonly WebCore.Services.IUsuarioSesionService _sesion;
@@ -414,6 +415,12 @@ namespace WebCore.Controllers
                     else if (autorizacion.PuedeAutorizarse) ViewBag.AutorizacionEdicion = autorizacion.Rechazo;
                     model.PuedeHabilitarEdicion = puedeModificar || autorizacion.PuedeAutorizarse;
                 }
+                // Con el ajuste ya generado, cambiar el control dejaría un ajuste calculado sobre otros kilos.
+                if (model.IdAjusteControl > 0)
+                {
+                    model.PuedeHabilitarEdicion = false;
+                    ViewBag.AutorizacionEdicion = null;
+                }
                 ViewBag.LeyendaAutorizacion = WebCore.Helpers.PermisoRegistroHelper.Leyenda(
                     _empresa, Negocio.AutorizacionesRegistro.ModuloStock, id);
             }
@@ -535,6 +542,7 @@ namespace WebCore.Controllers
             // Alta desde el POS autorizada por otro usuario (2026-11-18): vale solo para un registro nuevo y para ese tipo de carga.
             bool altaAutorizadaPos = model.IdCompra <= 0 && AltaAutorizadaDesdePos(posInstanceId, tipoOperacion);
             string error = ValidarModelo(model, user, altaAutorizadaPos);
+            if (string.IsNullOrWhiteSpace(error)) error = ValidarControl(model, compraActual);
             if (!string.IsNullOrWhiteSpace(error))
             {
                 ModelState.AddModelError("", error);
@@ -659,6 +667,14 @@ namespace WebCore.Controllers
 
             try
             {
+                // Ajuste que salió de un control: las líneas se vuelven a grabar, así que se les devuelve la constancia.
+                if (compra.IdCompra > 0 && EsAjuste(tipoOperacion))
+                {
+                    var anteriores = _oCompraN.convertCortesPorCompraToList(compra.IdCompra) ?? new List<Entidades.CortePorCompra>();
+                    if (anteriores.Any(l => l.CantCalculada != null))
+                        Negocio.ControlStock.ConservarConstancia(anteriores, lineas, usuarioCreador, DateTime.Now);
+                }
+
                 int idCompraGuardada = _oCompraN.AddOrEditCompra(compra, compra.TipoCompra, null, lineas, false, null);
                 // La clave y la autorizacion valen para un solo guardado.
                 WebCore.Helpers.PermisoRegistroHelper.Confirmar(HttpContext.Session, _empresa,
@@ -666,6 +682,14 @@ namespace WebCore.Controllers
                 SincronizarPesajesVinculados(compra, model.PesajesVinculadosIds, usuarioCreador);
                 TempData["StockDraftKeyToClear"] = model.DraftKey ?? "";
                 MarcarBorradorGenericoFinalizado(model.BorradorGenericoClientId, idCompraGuardada);
+                if (EsControl(tipoOperacion))
+                {
+                    // La vista habilitada por otro usuario valía para esta carga: el próximo control la vuelve a pedir.
+                    WebCore.Helpers.PermisoRegistroHelper.Revocar(HttpContext.Session, Negocio.AutorizacionesRegistro.ModuloStock, model.IdCompra);
+                    ActualizarResumenControl(compra, lineas);
+                    if (model.AbrirAjuste && user.Admin)
+                        return RedirectToAction("Editar", new { id = idCompraGuardada, ajustar = true });
+                }
                 TempData["StockSuccessMessage"] = model.IdCompra > 0
                     ? "El movimiento de stock se guardó correctamente."
                     : "El movimiento de stock se registró correctamente.";
@@ -685,6 +709,43 @@ namespace WebCore.Controllers
                 CargarDatosRelacionadosEnModelo(model, compraActual);
                 RecalcularTotales(model);
                 return View("~/Views/Stock/Editar.cshtml", model);
+            }
+        }
+
+        // Reglas propias de un control de stock. "" si está bien.
+        private string ValidarControl(StockEditVm model, Entidades.Compra compraActual)
+        {
+            // Se mira el tipo guardado y no solo el del formulario: con la acción cambiada también dejaría colgado el ajuste.
+            if (compraActual != null && EsControl(compraActual.TipoCompra))
+            {
+                int idAjuste = _oCompraN.getIdAjusteDelPesaje(compraActual.IdCompra);
+                if (idAjuste > 0)
+                    return "Este control ya tiene generado el ajuste #" + idAjuste + ". Para modificarlo, elimine primero ese ajuste.";
+            }
+
+            if (!EsControl(model.TipoCompra)) return "";
+
+            if (!WebCore.Infrastructure.NegocioFactory.UsarPostgres)
+                return "El control de stock no está disponible en este sistema.";
+            if (model.Lineas.Any(l => l.CantKgs < 0))
+                return "En un control de stock las cantidades no pueden ser negativas.";
+            if (Negocio.ControlStock.MezclaDias(model.Lineas.Select(l => ParseFechaHoraStockLinea(l.CreadoTexto) ?? DateTime.Now)))
+                return "Un control es de un solo día y este tiene productos cargados en días distintos: lo vendido en el medio aparecería como faltante. Haga un control por día.";
+
+            return "";
+        }
+
+        // Falta y sobra del control para el listado. El control ya quedó guardado: si esta cuenta falla solo se pierden esas
+        // etiquetas (se recalculan al volver a guardar), así que se registra y se sigue.
+        private void ActualizarResumenControl(Entidades.Compra control, List<Entidades.CortePorCompra> lineas)
+        {
+            try
+            {
+                WebCore.Infrastructure.NegocioFactory.CrearControlStock(_empresa, _param).ActualizarResumen(control, lineas);
+            }
+            catch (Exception ex)
+            {
+                _log.LogError(ex, "Control de stock {IdControl}: se guardó, pero no se pudo calcular su resultado.", control.IdCompra);
             }
         }
 
@@ -1913,6 +1974,11 @@ namespace WebCore.Controllers
                 StringComparison.OrdinalIgnoreCase);
         }
 
+        private static bool EsControl(string tipoCompra)
+        {
+            return Negocio.EliminacionRegistro.EsControl(tipoCompra);
+        }
+
         private static bool EsEgreso(string tipoCompra)
         {
             return string.Equals(tipoCompra,
@@ -1948,6 +2014,8 @@ namespace WebCore.Controllers
                 return "=";
             if (string.Equals(tipoCompra, Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.PesajeCortes), StringComparison.OrdinalIgnoreCase))
                 return "P";
+            if (EsControl(tipoCompra))
+                return "C";
 
             return "-";
         }
@@ -2037,7 +2105,37 @@ namespace WebCore.Controllers
                 detalles[idCompra] = ConstruirDetalleIndexLiviano(row, filasPorIdCompra, ajustesPorPesaje, pesajesHijosPorDestino, cierresFueraDePagina);
             }
 
+            CompletarControles(detalles);
+
             return detalles;
+        }
+
+        // Controles de stock del listado: su resultado y su ajuste; y en los ajustes, si salieron de un control. Una sola consulta.
+        private void CompletarControles(Dictionary<int, CompraIndexDetalleVm> detalles)
+        {
+            if (!WebCore.Infrastructure.NegocioFactory.UsarPostgres) return;
+
+            var ids = detalles.Values.Where(d => d.EsControl).Select(d => d.IdCompra)
+                .Concat(detalles.Values.Where(d => d.EsAjuste && d.IdPesajeRelacionado > 0).Select(d => d.IdPesajeRelacionado.Value))
+                .Distinct().ToList();
+            var controles = WebCore.Infrastructure.NegocioFactory.CrearControlStock(_empresa, _param).Resumenes(ids).ToDictionary(r => r.IdControl);
+
+            bool veDiferencia = ControlStockController.Disponible(_oUsuarioN, _usuarioActual);
+            foreach (var detalle in detalles.Values)
+            {
+                Entidades.ControlStockResumenVm resumen;
+                if (detalle.EsAjuste)
+                    detalle.OrigenEsControl = controles.ContainsKey(detalle.IdPesajeRelacionado ?? 0);
+                else if (detalle.EsControl && controles.TryGetValue(detalle.IdCompra, out resumen))
+                {
+                    detalle.IdAjusteRelacionado = resumen.IdAjuste;
+                    if (veDiferencia)
+                    {
+                        detalle.ControlFalta = resumen.Falta;
+                        detalle.ControlSobra = resumen.Sobra;
+                    }
+                }
+            }
         }
 
         private CompraIndexDetalleVm ConstruirDetalleIndexLiviano(DataRow row, Dictionary<int, DataRow> filasPorIdCompra, Dictionary<int, int> ajustesPorPesaje, Dictionary<int, List<int>> pesajesHijosPorDestino, HashSet<int> cierresFueraDePagina = null)
@@ -2099,6 +2197,7 @@ namespace WebCore.Controllers
                 EsPesaje = esPesaje,
                 EsAjuste = esAjuste,
                 EsCierre = esCierre,
+                EsControl = EsControl(tipoCompra),
                 CompraVinculadaEsPesaje = compraVinculadaEsPesaje,
                 CompraVinculadaEsCierre = compraVinculadaEsCierre,
                 PesajesHijosVinculadosIds = pesajesHijos ?? new List<int>(),
@@ -2132,9 +2231,18 @@ namespace WebCore.Controllers
                     Balanza = corte.Balanza,
                     TaraTexto = corte.Balanza && corte.TaraKg > 0 ? corte.TaraKg.Value.ToString("N3") : "",
                     CreadoTexto = FormatearFechaHora(corte.Creado),
-                    CantidadKg = Convert.ToDecimal(corte.CantKgs)
+                    CantidadKg = Convert.ToDecimal(corte.CantKgs),
+                    CalculadoTexto = corte.CantCalculada != null ? corte.CantCalculada.Value.ToString("N3") : "",
+                    ConstanciaTexto = TextoConstancia(corte),
+                    ModificadoAMano = corte.ModificadoFecha != null
                 })
                 .ToList();
+
+            if (EsControl(compra.TipoCompra))
+            {
+                int ajusteDelControl = _oCompraN.getIdAjusteDelPesaje(compra.IdCompra);
+                if (ajusteDelControl > 0) idAjusteRelacionado = ajusteDelControl;
+            }
 
             bool compraVinculadaEsPesaje = false;
             bool compraVinculadaEsCierre = false;
@@ -2210,6 +2318,8 @@ namespace WebCore.Controllers
                 EsPesaje = esPesaje,
                 EsAjuste = esAjuste,
                 EsCierre = esCierre,
+                EsControl = EsControl(compra.TipoCompra),
+                OrigenEsControl = esAjuste && pesajeRelacionado != null && EsControl(pesajeRelacionado.TipoCompra),
                 CompraVinculadaEsPesaje = compraVinculadaEsPesaje,
                 CompraVinculadaEsCierre = compraVinculadaEsCierre,
                 PesajesHijosVinculadosIds = pesajesHijos,
@@ -2219,6 +2329,17 @@ namespace WebCore.Controllers
                 FechaActualizacion = compra.Actualizado,
                 Lineas = lineas
             };
+        }
+
+        // Constancia de una línea de ajuste que salió de un control; "" en cualquier otra línea.
+        private static string TextoConstancia(Entidades.CortePorCompra linea)
+        {
+            if (linea.ModificadoFecha == null)
+                return linea.CantCalculada != null ? "Calculado por el sistema" : "";
+
+            return (linea.CantCalculada != null ? "Modificado a mano" : "Agregado a mano")
+                + " · " + (string.IsNullOrWhiteSpace(linea.ModificadoPorNombre) ? "usuario " + linea.IdModificadoPor : linea.ModificadoPorNombre)
+                + ", " + FormatearFechaHora(linea.ModificadoFecha);
         }
 
         private static string LeerString(DataRow row, params string[] columnas)
@@ -2381,6 +2502,8 @@ namespace WebCore.Controllers
 
             CargarCompraVinculadaEnPesajeEdicion(model, compra);
             CargarPesajeAjustadoEnEdicion(model, compra);
+            if (EsControl(compra.TipoCompra))
+                model.IdAjusteControl = _oCompraN.getIdAjusteDelPesaje(compra.IdCompra);
 
             // Precarga los pesajes ya vinculados a este (si es un Pesaje "destino") -- sin esto,
             // SincronizarPesajesVinculados() los desvincula en silencio al guardar cualquier cambio
@@ -2430,7 +2553,9 @@ namespace WebCore.Controllers
                     Pesable = corte.Corte != null && corte.Corte.Pesable,
                     IdPesajeVinculado = null,
                     PesajeVinculadoTexto = "",
-                    NoContado = corte.NoContado
+                    NoContado = corte.NoContado,
+                    CantCalculada = corte.CantCalculada,
+                    ConstanciaTexto = TextoConstancia(corte)
                 });
             }
 
@@ -2467,6 +2592,7 @@ namespace WebCore.Controllers
             model.CantMediasPesajeAjustado = pesaje.CantMedias;
             model.KgsPesajeAjustado = pesaje.KgsMedias;
             model.EstadoPesajeAjustado = "";
+            model.EsAjusteDeControl = EsControl(pesaje.TipoCompra);
         }
 
         private void CargarCompraVinculadaEnPesajeEdicion(StockEditVm model, Entidades.Compra compra)
@@ -2543,6 +2669,14 @@ namespace WebCore.Controllers
             ViewBag.Sucursales = _oSucursalN.findAll();
             ViewBag.UrlBuscarPersonaModal = Url.Action("Buscar", "Personas");
             ViewBag.UrlPersonaListar = Url.Action("Listar", "Personas");
+            // Control de stock: ver lo que falta o sobra, por permiso propio o porque otro usuario lo habilitó para este registro.
+            if (WebCore.Infrastructure.NegocioFactory.UsarPostgres && _usuarioActual != null)
+            {
+                var vista = ControlStockController.EvaluarVista(HttpContext.Session, _oUsuarioN, _usuarioActual, model.IdCompra);
+                ViewBag.PuedeVerificarStock = vista.Permitido;
+                ViewBag.VistaHabilitadaPor = vista.Autorizante?.Nombre;
+                ViewBag.AutorizacionVista = vista.Rechazo;
+            }
             // La pantalla pinta el proveedor en ambar mientras sea el "Indefinido".
             ViewBag.IdProveedorIndefinido = _param.GetInt(Entidades.ParamKeys.IdIndefinido, 0);
 
@@ -2640,7 +2774,8 @@ namespace WebCore.Controllers
                 if (!linea.IdCorte.HasValue || linea.IdCorte.Value <= 0)
                     return "La línea " + index + " no tiene un producto válido.";
 
-                if (!EsCierre(model.TipoCompra) && linea.CantKgs == 0)
+                // En un cierre o un control, cero es un dato: se contó y no había.
+                if (!EsCierre(model.TipoCompra) && !EsControl(model.TipoCompra) && linea.CantKgs == 0)
                     return "La línea " + index + " tiene una cantidad inválida.";
             }
 

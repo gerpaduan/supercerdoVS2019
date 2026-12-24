@@ -1,0 +1,46 @@
+@* Ventana «Generar ajuste» de un control de stock (Stock/Editar, solo administradores): qué productos ajustar y con cuánto.
+   La maneja wwwroot/Scripts/app/control-stock.js; estilos en Content/css/stock-control.css. docs/DECISIONS.md (2026-12-24 (c)). *@
+<div class="modal fade modal-stock-compact" id="modalControlStock" tabindex="-1" role="dialog" aria-labelledby="tituloModalControlStock" aria-hidden="true" data-backdrop="static" data-keyboard="false">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-secondary text-white">
+                <h5 class="modal-title" id="tituloModalControlStock">Generar ajuste del control <span id="controlStockNumero"></span></h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="stock-control-base" id="controlStockPeriodo"></div>
+                <div class="alert alert-danger py-2 px-3 mb-2 d-none" id="controlStockError" role="alert"></div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0" id="tablaControlStock">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Código</th>
+                                <th>Producto</th>
+                                <th class="text-right">Tendría que haber</th>
+                                <th class="text-right">Pesado</th>
+                                <th>Diferencia</th>
+                                <th class="text-right">Ajuste</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 mb-1">
+                    <label for="controlStockObs" class="mb-0">Observaciones <span class="text-muted font-weight-normal" id="controlStockObsEstado"></span></label>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnRearmarResumenControl">Volver a armar el resumen</button>
+                </div>
+                <textarea class="form-control" id="controlStockObs" rows="5"></textarea>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <span class="text-muted" id="controlStockCuenta"></span>
+                <span>
+                    <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success" id="btnConfirmarAjusteControl" disabled>Confirmar ajuste</button>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>

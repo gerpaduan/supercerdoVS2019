@@ -419,6 +419,15 @@ namespace Negocio
             corte.Balanza = row["balanza"] != DBNull.Value ? Convert.ToBoolean(row["balanza"]) : false;
             corte.NoContado = row.Table.Columns.Contains("noContado") && row["noContado"] != DBNull.Value && Convert.ToBoolean(row["noContado"]);
             corte.TaraKg = row.Table.Columns.Contains("taraKg") && row["taraKg"] != DBNull.Value ? Convert.ToDecimal(row["taraKg"]) : (decimal?)null;
+            // Constancia de los ajustes que salen de un control de stock (solo Postgres trae estas columnas).
+            if (row.Table.Columns.Contains("cantCalculada"))
+            {
+                corte.CantCalculada = row["cantCalculada"] != DBNull.Value ? Convert.ToDecimal(row["cantCalculada"]) : (decimal?)null;
+                corte.IdModificadoPor = row["modificadoPor"] != DBNull.Value ? Convert.ToInt32(row["modificadoPor"]) : (int?)null;
+                corte.ModificadoFecha = row["modificadoFecha"] != DBNull.Value ? Convert.ToDateTime(row["modificadoFecha"]) : (DateTime?)null;
+                var modificadoPor = listaUsuario.FirstOrDefault(u => u.Id == corte.IdModificadoPor);
+                corte.ModificadoPorNombre = modificadoPor != null ? modificadoPor.Nombre : "";
+            }
             corte.Creado = row["creado"] != DBNull.Value ? (DateTime?)(row["creado"]) : oCompra.Creado;
             int idUser = row["creadoPor"] != null ? Convert.ToInt32(row["creadoPor"].ToString()) : 0;
             foreach (Entidades.Usuario  user in listaUsuario)
@@ -619,7 +628,7 @@ namespace Negocio
             if (vinculados.Count > 0)
                 bloqueos.Add("Tiene pesajes vinculados (" + EliminacionRegistro.ListarIds(vinculados) + "). Desvinculalos o eliminalos primero.");
 
-            if (EliminacionRegistro.EsPesaje(compra.TipoCompra))
+            if (EliminacionRegistro.EsPesaje(compra.TipoCompra) || EliminacionRegistro.EsControl(compra.TipoCompra))
             {
                 int idAjuste = oCompraD.getIdAjusteDelPesaje(compra.IdCompra);
                 if (idAjuste > 0)

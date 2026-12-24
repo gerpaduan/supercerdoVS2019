@@ -37,6 +37,12 @@ else
     bool fueModificado = !string.IsNullOrWhiteSpace(Model.UsuarioActualizacion) || fechaActualizacion != "";
     bool hayLineas = Model.Lineas != null && Model.Lineas.Count > 0;
     decimal totalKg = 0m;
+    // Ajuste que salió de un control de stock: suma las columnas Calculado y Constancia.
+    bool conConstancia = false;
+    if (hayLineas)
+    {
+        foreach (var l in Model.Lineas) { conConstancia = conConstancia || !string.IsNullOrEmpty(l.ConstanciaTexto); }
+    }
     if (hayLineas)
     {
         foreach (var l in Model.Lineas) { totalKg += l.CantidadKg; }
@@ -98,7 +104,7 @@ else
     @* Cajas vinculadas: compra / pesaje padre, pesaje asociado (ajuste), ajuste relacionado y pesajes hijos. *@
     @if ((Model.EsPesaje && Model.IdCompraVinculada.HasValue && Model.IdCompraVinculada.Value > 0)
         || (Model.EsAjuste && Model.IdPesajeRelacionado.HasValue && Model.IdPesajeRelacionado.Value > 0)
-        || (Model.EsPesaje && Model.IdAjusteRelacionado.HasValue)
+        || ((Model.EsPesaje || Model.EsControl) && Model.IdAjusteRelacionado.HasValue)
         || ((Model.EsPesaje || Model.EsCierre) && Model.PesajesHijosVinculadosIds != null && Model.PesajesHijosVinculadosIds.Count > 0))
     {
         <div class="det-vinc">
@@ -125,21 +131,24 @@ else
             @if (Model.EsAjuste && Model.IdPesajeRelacionado.HasValue && Model.IdPesajeRelacionado.Value > 0)
             {
                 <div class="det-caja">
-                    <div class="t">Pesaje asociado #@Model.IdPesajeRelacionado.Value</div>
+                    <div class="t">@(Model.OrigenEsControl ? "Sale del control #" : "Pesaje asociado #")@Model.IdPesajeRelacionado.Value</div>
                     @if (!string.IsNullOrWhiteSpace(Model.EstadoPesajeRelacionado))
                     {
                         <div class="r">@Model.EstadoPesajeRelacionado</div>
                     }
                     else
                     {
-                        <div class="r">@StockRelacionadoResumen(Model.ProveedorPesajeRelacionado, Model.CantMediasPesajeRelacionado, Model.KgsPesajeRelacionado)</div>
+                        @if (!Model.OrigenEsControl)
+                        {
+                            <div class="r">@StockRelacionadoResumen(Model.ProveedorPesajeRelacionado, Model.CantMediasPesajeRelacionado, Model.KgsPesajeRelacionado)</div>
+                        }
                         <div class="f text-muted">@(Model.FechaPesajeRelacionado.HasValue ? Model.FechaPesajeRelacionado.Value.ToString("dd/MM/yyyy HH:mm") : "")</div>
                     }
                 </div>
             }
 
             @* El ajuste relacionado ya se ve como etiqueta "Aj. #" en la tarjeta de celular: la caja es solo de desktop. *@
-            @if (Model.EsPesaje && Model.IdAjusteRelacionado.HasValue)
+            @if ((Model.EsPesaje || Model.EsControl) && Model.IdAjusteRelacionado.HasValue)
             {
                 <div class="det-caja caja-ok det-solo-desk">
                     <div class="t">Ajuste relacionado</div>
@@ -170,6 +179,11 @@ else
                     <th class="tc-cod">Cód.</th>
                     <th class="tc-prod">Producto</th>
                     <th class="text-right tc-kg">Cantidad / kg</th>
+                    @if (conConstancia)
+                    {
+                        <th class="text-right tc-kg">Calculado</th>
+                        <th>Constancia</th>
+                    }
                     <th class="text-center tc-ico">Balanza</th>
                     <th class="tc-hora">Cargada</th>
                 </tr>
@@ -191,6 +205,11 @@ else
                             <td class="cc-l-prod tc-prod">@linea.Producto</td>
                             @* Tara: en celular va junto a los kilos (la columna del icono es angosta); en desktop, junto al icono de balanza. *@
                             <td class="text-right cc-l-kg tc-kg">@linea.CantidadKgTexto@if (!string.IsNullOrEmpty(linea.TaraTexto)) {<span class="cc-solo-card small text-muted"> tara @linea.TaraTexto</span>}</td>
+                            @if (conConstancia)
+                            {
+                                <td class="text-right cc-solo-tabla tc-kg">@(linea.CalculadoTexto == "" ? "-" : linea.CalculadoTexto)</td>
+                                <td class="stock-det-constancia">@if (linea.ModificadoAMano) {<i class="fas fa-pen mr-1" aria-hidden="true"></i>}@linea.ConstanciaTexto@if (linea.ModificadoAMano && linea.CalculadoTexto != "") {<span class="cc-solo-card"> (calculado @linea.CalculadoTexto)</span>}</td>
+                            }
                             @* Balanza: en celular un icono (azul = pesado en balanza, gris tenue = no); en desktop tambien icono. *@
                             <td class="text-center cc-l-bal cc-l-ultimo tc-ico">
                                 <i class="fas fa-balance-scale @(linea.Balanza ? "text-primary" : "cc-ico-off")" role="img"
@@ -217,7 +236,7 @@ else
                     <tr>
                         <td colspan="2">Total · @Model.Lineas.Count línea@(Model.Lineas.Count == 1 ? "" : "s")</td>
                         <td class="tc-kg">@totalKg.ToString("N3")</td>
-                        <td colspan="2"></td>
+                        <td colspan="@(conConstancia ? 4 : 2)"></td>
                     </tr>
                 </tfoot>
             }

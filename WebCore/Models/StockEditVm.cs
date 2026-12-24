@@ -83,6 +83,15 @@ namespace WebCore.Models
 
         public string EstadoPesajeAjustado { get; set; } = "";
 
+        // Control de stock (docs/DECISIONS.md 2026-12-24 (c)). Ajuste ya generado por este control (0 = ninguno).
+        public int IdAjusteControl { get; set; }
+
+        // Este ajuste salió de un control de stock: IdPesajeAjustado apunta al control y las líneas llevan constancia.
+        public bool EsAjusteDeControl { get; set; }
+
+        // La pantalla pidió «Generar ajuste»: después de guardar el control se vuelve a abrir con esa ventana.
+        public bool AbrirAjuste { get; set; }
+
         public List<StockLineaVm> Lineas { get; set; }
 
         public List<int> PesajesVinculadosIds { get; set; }
@@ -136,5 +145,10 @@ namespace WebCore.Models
         public string PesajeVinculadoTexto { get; set; } = "";
 
         public bool NoContado { get; set; }
+
+        // Solo para mostrar en un ajuste que salió de un control: lo que calculó el sistema y quién lo cambió. No se leen del
+        // formulario al guardar (Negocio.ControlStock.ConservarConstancia).
+        public decimal? CantCalculada { get; set; }
+        public string ConstanciaTexto { get; set; } = "";
     }
 }

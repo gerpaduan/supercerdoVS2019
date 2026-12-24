@@ -45,6 +45,12 @@ namespace WebCore.Models
         public bool EsCierre { get; set; }
         public bool CompraVinculadaEsCierre { get; set; }
         public List<int> PesajesHijosVinculadosIds { get; set; } = new List<int>();
+        // Control de stock (2026-12-24 (c)): la fila es un control / es un ajuste que salió de un control. Falta y Sobra quedan
+        // en null si no hay con qué comparar o si el usuario no tiene el permiso de ver la diferencia.
+        public bool EsControl { get; set; }
+        public bool OrigenEsControl { get; set; }
+        public decimal? ControlFalta { get; set; }
+        public decimal? ControlSobra { get; set; }
         public string UsuarioCreacion { get; set; } = "";
         public DateTime? FechaCreacion { get; set; }
         public string UsuarioActualizacion { get; set; } = "";
@@ -64,5 +70,9 @@ namespace WebCore.Models
         public string TaraTexto { get; set; } = "";
         public string CreadoTexto { get; set; } = "";
         public decimal CantidadKg { get; set; }
+        // Ajuste que salió de un control: lo calculado y su constancia (vacíos en el resto).
+        public string CalculadoTexto { get; set; } = "";
+        public string ConstanciaTexto { get; set; } = "";
+        public bool ModificadoAMano { get; set; }
     }
 }

@@ -20,6 +20,14 @@
     bool esAjuste = string.Equals(Model.TipoCompra, Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.AjusteStock), StringComparison.OrdinalIgnoreCase);
     bool esEgreso = string.Equals(Model.TipoCompra, Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.EgresoStock), StringComparison.OrdinalIgnoreCase);
     bool permiteNegativo = esAjuste || esEgreso;
+    // Control de stock (docs/DECISIONS.md 2026-12-24 (c)). Solo Postgres. El ajuste lo genera un administrador, una sola vez por control.
+    bool controlDisponible = WebCore.Infrastructure.NegocioFactory.UsarPostgres;
+    bool esControl = Negocio.EliminacionRegistro.EsControl(Model.TipoCompra);
+    bool puedeGenerarAjuste = controlDisponible && Sesion.UsuarioActual.Admin && Model.IdAjusteControl <= 0;
+    // Al guardar desde «Generar ajuste» se vuelve acá con ?ajustar=true para abrir esa ventana.
+    // Ese camino no pasa por el listado, que es quien borra el borrador local ya guardado: se borra acá (ver scripts).
+    string borradorYaGuardado = esControl && Model.IdCompra > 0 ? TempData["StockDraftKeyToClear"] as string ?? "" : "";
+    bool abrirAjusteAlEntrar = esControl && Model.IdCompra > 0 && puedeGenerarAjuste && Context.Request.Query["ajustar"] == "true";
     bool tieneCompraVinculadaPesaje = esPesaje && Model.IdPesajeAjustado.HasValue && Model.IdPesajeAjustado.Value > 0;
     bool compraVinculadaEsPesaje = Model.CompraVinculadaEsPesaje;
     // Unificar pesajes en un Cierre Stock (2026-11-26): el cierre muestra el boton "Unificar pesajes"; un pesaje ya unificado
@@ -117,6 +125,7 @@
                 @Html.HiddenFor(m => m.BorradorGenericoClientId)
                 @* Lo pone en true stock.js al confirmar el aviso «medias/kilos en cero» (ver ConfirmaMediasEnCero en StockEditVm). *@
                 @Html.HiddenFor(m => m.ConfirmaMediasEnCero)
+                @Html.HiddenFor(m => m.AbrirAjuste)
                 <div id="lineasHiddenContainer"></div>
                 <div id="pesajesVinculadosHiddenContainer"></div>
 
@@ -163,6 +172,10 @@
                                     <option value="Cierre Stock" selected="@(string.Equals(Model.TipoCompra, "Cierre Stock", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Cierre</option>
                                     <option value="Ajuste Stock" selected="@(string.Equals(Model.TipoCompra, "Ajuste Stock", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Ajuste</option>
                                     <option value="Pesaje Cortes" selected="@(string.Equals(Model.TipoCompra, "Pesaje Cortes", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Pesaje</option>
+                                    @if (controlDisponible)
+                                    {
+                                        <option value="Control Stock" selected="@(esControl ? "selected" : null)">Control de stock</option>
+                                    }
                                 </select>
                                 <div class="input-group-append">
                                     <button type="button" class="btn btn-outline-secondary stock-action-button" id="btnHabilitarTipoCompra" title="Habilitar cambio de acción">
@@ -300,11 +313,21 @@
                         {
                             <div class="stock-pesaje-ajustado-box">
                                 <div class="small text-uppercase font-weight-bold mb-2">
+                                    @if (Model.EsAjusteDeControl)
+                                    {
+                                        <text>Sale del control <a href="@Url.Action("Editar", "Stock", new { id = Model.IdPesajeAjustado })" data-edit-readonly-ignore="true">#@Model.IdPesajeAjustado</a> <span class="text-muted font-weight-normal">@Model.FechaPesajeAjustado?.ToString("dd/MM/yyyy HH:mm")</span></text>
+                                    }
+                                    else
+                                    {
                                     @(Model.IdPesajeAjustado.HasValue && Model.IdPesajeAjustado.Value > 0
                                         ? "Pesaje vinculado #" + Model.IdPesajeAjustado.Value
                                         : "Pesaje vinculado")
+                                    }
                                 </div>
-                                @if (!string.IsNullOrWhiteSpace(Model.EstadoPesajeAjustado))
+                                @if (Model.EsAjusteDeControl)
+                                {
+                                }
+                                else if (!string.IsNullOrWhiteSpace(Model.EstadoPesajeAjustado))
                                 {
                                     <div class="font-weight-bold">@Model.EstadoPesajeAjustado</div>
                                 }
@@ -333,6 +356,9 @@
                         }
                     </div>
                 </div>
+
+                @* Contra qué se compara un control de stock y avisos de la comparación (control-stock.js). *@
+                <div class="stock-control-base d-none" id="stockControlBase" role="status"></div>
 
                 <hr class="stock-hr" />
 
@@ -492,8 +518,12 @@
                                            (menos Accion). Antes el codigo iba debajo del nombre y se ordenaba desde un link dentro de "Producto · Codigo". *@
                                         <th class="pt-th-cod" style="width:110px;" data-sort-key="codigo">Código</th>
                                         <th class="stock-th-producto pt-th-prod" data-sort-key="producto">Producto</th>
+                                        <th class="text-right stock-th-constancia d-none">Calculado</th>
                                         <th class="text-right pt-th-num" style="width:120px;" data-sort-key="cantidad">Cantidad</th>
                                         <th class="text-center" style="width:70px;" data-sort-key="balanza">Bal</th>
+                                        <th class="text-right stock-th-control stock-th-teorico d-none">Tendría que haber</th>
+                                        <th class="stock-th-control stock-th-diferencia d-none">Diferencia</th>
+                                        <th class="stock-th-constancia stock-th-quien d-none">Constancia</th>
                                         <th class="pt-th-resto" style="width:160px;" data-sort-key="creado">Creado</th>
                                         <th style="width:70px;">Acción</th>
                                     </tr>
@@ -515,6 +545,8 @@
                                     <span>Total cantidad</span>
                                     <strong id="totalKg">@Model.TotalKg.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)</strong>
                                 </div>
+                                @* Resultado de un control de stock (control-stock.js). *@
+                                <div class="stock-control-resumen d-none" id="stockControlResumen"></div>
                                 <hr class="stock-resumen-hr" />
                                 <div class="d-flex justify-content-between small text-muted stock-resumen-pie">
                                     <span class="stock-resumen-dato">
@@ -582,8 +614,20 @@
                         <partial name="_EliminarRegistro" model="vmEliminarStock" />
                     }
                     <button type="submit" class="btn btn-success mr-2 mb-2 @(Model.EsEdicion ? "d-none" : "")" id="btnGuardarStock" data-sin-foco tabindex="-1">
-                        <i class="fas fa-save mr-1"></i> Guardar stock
+                        <i class="fas fa-save mr-1"></i> <span id="txtGuardarStock">@(esControl ? "Guardar control" : "Guardar stock")</span>
                     </button>
+                    @if (puedeGenerarAjuste)
+                    {
+                        <button type="button" class="btn btn-warning mr-2 mb-2 @(esControl ? "" : "d-none")" id="btnGenerarAjusteControl" data-edit-readonly-ignore="true" data-sin-foco tabindex="-1">
+                            <i class="fas fa-sliders-h mr-1"></i> Generar ajuste
+                        </button>
+                    }
+                    else if (Model.IdAjusteControl > 0)
+                    {
+                        <a class="btn btn-warning mr-2 mb-2" href="@Url.Action("Editar", "Stock", new { id = Model.IdAjusteControl })" data-sin-foco tabindex="-1">
+                            <i class="fas fa-sliders-h mr-1"></i> Ver ajuste #@Model.IdAjusteControl
+                        </a>
+                    }
                     <a href="@Url.Action("Index", "Stock")" class="btn btn-outline-secondary mb-2" data-sin-foco tabindex="-1">
                         Cancelar
                     </a>
@@ -779,6 +823,11 @@
         </div>
     </div>
 </div>
+
+@if (puedeGenerarAjuste)
+{
+    @Html.Partial("~/Views/Stock/_ModalControlStock.cshtml")
+}
 
 <div class="modal fade modal-stock-compact" id="modalAcumuladosStock" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable modal-acumulados-stock-compact" role="document">
@@ -1340,7 +1389,13 @@
     <script src="@Url.Content("~/Scripts/app/acumulados-detalle.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/linea-editor.js")" asp-append-version="true"></script>
     @Html.Partial("_TaraCarga")
+    @if (borradorYaGuardado != "")
+    {
+        <script>try { window.localStorage.removeItem("@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(borradorYaGuardado))"); } catch (err) { console.warn('No se pudo borrar el borrador ya guardado', err); }</script>
+    }
+    <script src="@Url.Content("~/Scripts/app/control-stock.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/stock.js")" asp-append-version="true"></script>
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/stock-control.css")" asp-append-version="true" />
     <link rel="stylesheet" href="@Url.Content("~/Content/css/numeric-keypad.css")" />
     <link rel="stylesheet" href="@Url.Content("~/Content/css/linea-editor.css")" asp-append-version="true" />
     <link rel="stylesheet" href="@Url.Content("~/Content/css/stock-editar-compacto.css")" asp-append-version="true" />
@@ -1410,6 +1465,18 @@
                 permiteCantidadNegativa: @(permiteNegativo ? "true" : "false"),
                 esEgreso: @(esEgreso ? "true" : "false"),
                 esPesaje: @(esPesaje ? "true" : "false"),
+                // Control de stock provisorio y su ajuste (control-stock.js).
+                control: {
+                    puedeComparar: @(ViewBag.PuedeVerificarStock == true ? "true" : "false"),
+                    // Otro usuario puede habilitar la vista con su clave: quién la habilitó, o lo que hace falta para pedirla.
+                    autorizadoPor: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)ViewBag.VistaHabilitadaPor)),
+                    autorizacion: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((object)ViewBag.AutorizacionVista)),
+                    esAjusteDeControl: @(Model.EsAjusteDeControl ? "true" : "false"),
+                    abrirAjuste: @(abrirAjusteAlEntrar ? "true" : "false"),
+                    urlVerificar: "@Url.Action("Verificar", "ControlStock")",
+                    urlDiferencias: "@Url.Action("Diferencias", "ControlStock")",
+                    urlGenerarAjuste: "@Url.Action("GenerarAjuste", "ControlStock")"
+                },
                 // Pesaje ya unificado en un Cierre Stock: su vinculo no impide «Solo productos» (ver StockController.ValidarModelo).
                 pesajeUnificadoEnCierre: @(pesajeUnificadoEnCierre ? "true" : "false"),
                 balanzaUrl: "http://localhost:5100/peso",

@@ -5,10 +5,10 @@ rol: usuario
 modulo: Stock
 orden: 4
 permiso: PENDIENTE (no verificado contra el código en esta revisión)
-revisada: 2026-12-22
+revisada: 2026-12-24
 ---
 ## Para qué sirve
-Ver los **movimientos de stock con sus líneas** (producto y cantidad de cada ingreso, egreso, cierre, pesaje o ajuste), por sucursal y fechas. Se llega desde [Stock](ayuda:pantalla/Stock.Index) con **Ver lineas**, que lleva los filtros ya aplicados.
+Ver los **movimientos de stock con sus líneas** (producto y cantidad de cada ingreso, egreso, cierre, pesaje, control de stock o ajuste), por sucursal y fechas. Se llega desde [Stock](ayuda:pantalla/Stock.Index) con **Ver lineas**, que lleva los filtros ya aplicados.
 
 ## Filtros
 - En la **computadora** (pantalla de 1200 px o más) los filtros van en **una sola fila**: **Fecha desde**, **Fecha hasta** (con hora y segundos), **Sucursal**, **Producto**, **Tipo de operación** y **Buscar**. Debajo, en una barra, van los **cuatro totales**, el texto de estado, **Ver detalles**, **Ver solo líneas** y **Volver al índice**. En una **ventana angosta con mouse** también se compactan (ver *En una ventana angosta con mouse*, más abajo); en el celular y la tablet se ven apilados, como antes.

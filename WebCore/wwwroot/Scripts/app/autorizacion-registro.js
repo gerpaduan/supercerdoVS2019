@@ -139,12 +139,19 @@
         navigator.sendBeacon(config().urlRevocar, datos);
     }
 
+    // La pantalla se volvio a abrir con algo ya autorizado (ej. el servidor marco un error al guardar): al salir se revoca igual.
+    function yaAutorizado(modulo, idRegistro) {
+        porRevocar = { modulo: modulo, idRegistro: idRegistro || 0 };
+    }
+
     if (window.addEventListener) window.addEventListener('pagehide', revocar);
 
     window.AutorizacionRegistro = {
         resolver: resolver,
         antesDeModificar: antesDeModificar,
         enviando: enviando,
+        yaAutorizado: yaAutorizado,
+        revocar: revocar,
         ofreceAutorizacion: ofreceAutorizacion,
         enCurso: function () { return enCurso; }
     };

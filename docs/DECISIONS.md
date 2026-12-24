@@ -1,3 +1,15 @@
+## 2026-12-24 (c) - Control de stock provisorio y ajuste con constancia
+
+- **Pedido (usuario), sobre mockup aprobado:** en una sola ventana cargar lo pesado, compararlo con el stock desde el último cierre y ajustar solo los productos elegidos, sin tocar el stock real. Descartado: usar un Cierre Stock (rompe el stock real) o un Pesaje más un reporte aparte (dos pantallas).
+- **Tipo propio `Control Stock` en `compras`.** Las consultas de stock enumeran los tipos que cuentan, así que un control no mueve nada. Descartado: marcarlo como un Pesaje (no se podría filtrar y se mezclaría con vincular / unificar).
+- **Stock teórico:** el mismo cálculo de Stock Retroactivo (`CierreStockWeb`, columna DIF), desde el último cierre anterior a la fecha del control.
+- **Permiso propio «Control de stock: ver diferencia en vivo»** (idform 9005, pedido del usuario): quien pesa y ve lo que falta o sobra puede acomodar la carga. Sin él se pesa y se guarda, sin columnas ni etiquetas; nadie lo recibe solo y el administrador lo tiene siempre. **Botón «Ver diferencia»:** otro usuario con el permiso la habilita con su usuario y clave, al cargar o al abrir un control guardado. Vale para ese control, hasta guardar, ocultar o salir (vence a los 15 minutos sin uso). Reutiliza la autorización de registros del 2026-12-12 (límite de intentos, auditoría y Actividades) con la acción `VerDiferencia`. Descartado: usar el permiso del reporte Stock Retroactivo (quien ve el reporte vería la diferencia mientras carga). Límite: Existencia por sucursales sigue abierta a todos los usuarios.
+- **Ajuste:** solo administrador, uno por control, con la fecha del control. El servidor recalcula y rechaza si las diferencias cambiaron. Con ajuste generado, el control no se modifica ni se elimina hasta eliminar el ajuste.
+- **Constancia por línea** (`corteporcompra.cantcalculada / modificadopor / modificadofecha`) y no solo en Observaciones, que se pueden borrar. Editar después el ajuste la conserva; quitar una línea quita también su constancia (queda en la auditoría de la compra).
+- **Un control por día:** se rechazan cargas de días distintos separadas por más de 6 h (tolerancia para un control que cruza la medianoche).
+- **Falta / Sobra del listado** se guardan al guardar el control (`compras.controlfalta / controlsobra / controlcierre`): recalcularlos por fila haría lento el listado. Límite aceptado: si después se carga un movimiento con fecha anterior, la etiqueta queda vieja hasta volver a guardar; la ventana del ajuste siempre recalcula.
+- **Solo Postgres.** Migraciones `20261224-Alter_control_stock.sql` y `20261224b-Alter_permiso_control_stock.sql`, antes de publicar.
+
 ## 2026-12-24 (b) - Stock: resaltado de datos, tabla sin columnas pisadas y ventana del pesaje vinculado
 
 - **Pedido (usuario), sobre mockup:** que resalten proveedor, medias, kilos, acción, usuario y observaciones, estilo «suave». **En pantalla grande no cambia el orden ni el lugar de ningún componente.** Solo Stock: Movimientos y Elaborados no cambian.

@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-24 - Control de stock provisorio
+
+- **Cambio:** acción nueva **Control de stock**: se carga lo pesado, se compara en la misma pantalla con el stock desde el último cierre y un administrador genera el ajuste eligiendo productos, con constancia de lo cambiado a mano. Permiso nuevo para ver la diferencia mientras se carga; otro usuario puede habilitarla con su clave. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-24 c).
+- **Base:** correr `20261224-Alter_control_stock.sql` y `20261224b-Alter_permiso_control_stock.sql` (`DatosPostgres/DB-Migrations/`) **antes** de publicar. **Pendiente:** recorrido con login y publicarlo.
+
+---
+
 ## 2026-12-24 - Stock: datos resaltados, tara en Bal y ventana del pesaje vinculado
 
 - **Cambio:** en Nuevo/Modificar Stock resaltan proveedor, medias, kilos, acción, usuario y observaciones; la etiqueta del pesaje vinculado muestra un resumen y abre su detalle. El detalle del listado suma fecha, proveedor y tara. **Corregido:** Creado pisaba Acción y el encabezado fijo dejaba ver las filas de atrás. Detalle: `docs/DECISIONS.md` (2026-12-24 b).

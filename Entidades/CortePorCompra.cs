@@ -111,5 +111,12 @@ namespace Entidades
         public bool NoContado { get; set; }
         // Tara de balanza con que se peso la linea (docs/DECISIONS.md "Taras de balanza"); null = sin tara o no pesada.
         public decimal? TaraKg { get; set; }
+
+        // Constancia de un ajuste generado desde un control de stock (docs/DECISIONS.md 2026-12-24 (c)): cantidad que calculó el
+        // sistema (null = la línea no salió de un control) y, si se cambió a mano, quién y cuándo. Solo Postgres.
+        public decimal? CantCalculada { get; set; }
+        public int? IdModificadoPor { get; set; }
+        public string ModificadoPorNombre { get; set; }
+        public DateTime? ModificadoFecha { get; set; }
     }
 }

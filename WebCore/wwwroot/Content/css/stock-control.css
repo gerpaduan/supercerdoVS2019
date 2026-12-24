@@ -1,0 +1,146 @@
+/* Control de stock provisorio (Stock/Editar): columnas de la comparación, franja, resumen, constancia del ajuste y ventana
+   «Generar ajuste». Lo usan Views/Stock/Editar.cshtml, _ModalControlStock.cshtml y Scripts/app/control-stock.js. */
+
+.stock-control-chip {
+    display: inline-block;
+    padding: 0 .5rem;
+    border-radius: 1rem;
+    font-size: .76rem;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.stock-control-chip.es-falta { color: #b42318; background: #fdecea; }
+.stock-control-chip.es-sobra { color: #7a4f06; background: #fff4d6; }
+.stock-control-chip.es-ok { color: #18613a; background: #e5f7ec; }
+.stock-control-chip.es-a-mano { color: #6d28d9; background: #f1eafd; white-space: normal; }
+html.dark-mode .stock-control-chip.es-falta { color: #ffb4ab; background: #5c1d18; }
+html.dark-mode .stock-control-chip.es-sobra { color: #ffd98a; background: #4f3a0c; }
+html.dark-mode .stock-control-chip.es-ok { color: #a5e8bf; background: #17452b; }
+html.dark-mode .stock-control-chip.es-a-mano { color: #d6c2ff; background: #3f2570; }
+
+.stock-control-nota { font-size: .74rem; font-weight: 400; color: #6c757d; }
+html.dark-mode .stock-control-nota { color: #adb5bd; }
+
+.stock-control-base {
+    margin-bottom: .4rem;
+    padding: .35rem .65rem;
+    border: 1px solid #7fb0f5;
+    border-radius: .4rem;
+    background: #eaf2ff;
+    color: #1f2937;
+    font-size: .82rem;
+}
+.stock-control-base:empty { display: none; }
+.stock-control-base.es-aviso { border-color: #e0a800; background: #fff4d6; }
+html.dark-mode .stock-control-base { border-color: #378add; background: #14304f; color: #e6eefb; }
+html.dark-mode .stock-control-base.es-aviso { border-color: #b98900; background: #4f3a0c; color: #ffe9b8; }
+
+/* Vista habilitada por otro usuario y botón para pedirla. */
+.stock-control-base .btn { padding: .05rem .5rem; font-size: .78rem; margin-left: .35rem; }
+.stock-control-habilitada { display: inline-block; margin-left: .5rem; font-weight: 600; }
+
+/* Resumen del panel derecho. */
+.stock-control-resumen > div { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .08rem 0; }
+
+/* Celdas de la comparación. Mientras se recalcula, lo anterior queda atenuado. */
+#tablaLineasStock td.stock-td-teorico { text-align: right; font-variant-numeric: tabular-nums; }
+#tablaLineasStock td.stock-td-teorico.es-texto { text-align: left; font-size: .76rem; color: #6c757d; }
+html.dark-mode #tablaLineasStock td.stock-td-teorico.es-texto { color: #adb5bd; }
+/* «pesado en total…» va debajo de la diferencia: al lado se pisaba con la columna Creado. */
+#tablaLineasStock td.stock-td-diferencia .stock-control-nota { display: block; white-space: normal; line-height: 1.2; }
+#tablaLineasStock td.stock-td-diferencia[hidden] { display: none !important; }
+#tablaLineasStock.stock-control-calculando :is(td.stock-td-teorico, td.stock-td-diferencia) { opacity: .5; }
+#tablaLineasStock td.stock-td-calculado { font-variant-numeric: tabular-nums; }
+#tablaLineasStock td.stock-td-constancia { font-size: .78rem; color: #6c757d; white-space: normal !important; line-height: 1.25; }
+#tablaLineasStock td.stock-td-constancia.es-a-mano { color: #6d28d9; font-weight: 600; }
+html.dark-mode #tablaLineasStock td.stock-td-constancia { color: #adb5bd; }
+html.dark-mode #tablaLineasStock td.stock-td-constancia.es-a-mano { color: #d6c2ff; }
+
+/* Constancia en «Detalles» del listado; en celular ocupa un renglón propio de la tarjeta. */
+td.stock-det-constancia { font-size: .78rem !important; color: #6c757d !important; }
+td.stock-det-constancia:has(.fa-pen) { color: #6d28d9 !important; font-weight: 600; }
+td.stock-det-constancia .fa-pen { color: inherit !important; }
+html.dark-mode td.stock-det-constancia { color: #adb5bd !important; }
+html.dark-mode td.stock-det-constancia:has(.fa-pen) { color: #d6c2ff !important; }
+
+/* Ventana «Generar ajuste». */
+#modalControlStock .modal-body,
+#modalControlStock .modal-footer { font-size: .85rem; }
+#modalControlStock .modal-header .modal-title { color: #fff; }
+#tablaControlStock td { vertical-align: middle; font-variant-numeric: tabular-nums; }
+#tablaControlStock .ca-acc { white-space: nowrap; }
+#tablaControlStock .ca-acc .btn + .btn { margin-left: .25rem; }
+#tablaControlStock tr.es-fuera > td { color: #8a939c; }
+#tablaControlStock tr.es-fuera > :is(.ca-cod, .ca-prod, .ca-teo, .ca-pes) { text-decoration: line-through; }
+.ca-editor-caja { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.ca-editor-caja label { margin: 0; }
+.ca-editor-caja input { width: 8rem; }
+#controlStockObs { font-size: .85rem; }
+
+@media (min-width: 768px) {
+    #modalControlStock #tablaControlStock :is(th.text-right, td.text-right) { text-align: right !important; }
+    /* El ajuste de un control no se pesa: balanza y hora de carga dejan lugar a la constancia. */
+    #tablaLineasStock.stock-modo-constancia :is(th[data-sort-key="balanza"], th[data-sort-key="creado"], td.cc-l-bal, td.cc-l-hora) { display: none; }
+}
+
+@media (min-width: 992px) {
+    /* Anchos fijos: al sacar un producto los botones no se corren de lugar. */
+    #tablaControlStock { table-layout: fixed; }
+    #tablaControlStock th:is(:nth-child(1), :nth-child(4)) { width: 5.5rem; }
+    #tablaControlStock th:nth-child(3) { width: 9rem; }
+    #tablaControlStock th:nth-child(5) { width: 8.5rem; }
+    #tablaControlStock th:nth-child(6) { width: 7rem; }
+    #tablaControlStock th:nth-child(7) { width: 8.5rem; }
+
+    /* Anchos con las dos columnas de más (mismas reglas que pantalla-trabajo.css: van con !important porque aquellas también). */
+    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th.pt-th-prod { width: auto !important; }
+    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th.pt-th-num { width: 5.2rem !important; }
+    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th[data-sort-key="balanza"] { width: 3.2rem !important; }
+    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th.stock-th-teorico { width: 6rem !important; white-space: normal !important; line-height: 1.1; }
+    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th.stock-th-diferencia { width: 9rem !important; }
+    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th.pt-th-resto { width: 6.2rem !important; }
+    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th:last-child { width: 5.2rem !important; }
+
+    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-constancia thead th.pt-th-prod { width: auto !important; }
+    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-constancia thead th:is(.stock-th-constancia, .pt-th-num) { width: 6rem !important; }
+    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-constancia thead th.stock-th-quien { width: 18rem !important; }
+    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-constancia thead th:last-child { width: 5.2rem !important; }
+
+    /* Ventana angosta: pt-entrada.css oculta la 6.ª columna (Creado); acá la 6.ª es «Tendría que haber» y Creado es otra. */
+    html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] #tablaLineasStock.stock-modo-control :is(thead th.stock-th-teorico, tbody td.stock-td-teorico) { display: table-cell; }
+    html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] #tablaLineasStock.stock-modo-control :is(thead th.pt-th-resto, tbody td.cc-l-hora) { display: none; }
+}
+
+@media (max-width: 767.98px) {
+    #formStock .stock-control-resumen { grid-column: 1 / -1; flex: 0 0 100%; width: 100%; font-size: .85rem; }
+    /* Grilla en tarjetas: la comparación (o la constancia) ocupa un tercer renglón. */
+    table.tabla-cards.tabla-cards-lista#tablaLineasStock > tbody > tr > td.stock-td-teorico { grid-area: 3 / 1 / 4 / 3; font-size: .76rem; text-align: left !important; }
+    table.tabla-cards.tabla-cards-lista#tablaLineasStock > tbody > tr > td.stock-td-teorico.es-texto { grid-area: 3 / 1 / 4 / 7; }
+    table.tabla-cards.tabla-cards-lista#tablaLineasStock > tbody > tr > td.stock-td-teorico:not(.es-texto) > div::before { content: "Tendría que haber "; color: #6c757d; }
+    table.tabla-cards.tabla-cards-lista#tablaLineasStock > tbody > tr > td.stock-td-diferencia { grid-area: 3 / 3 / 4 / 7; text-align: right !important; }
+    table.tabla-cards.tabla-cards-lista#tablaLineasStock > tbody > tr > td.stock-td-calculado { grid-area: 4 / 1 / 5 / 7; font-size: .76rem; text-align: left !important; }
+    table.tabla-cards.tabla-cards-lista#tablaLineasStock > tbody > tr > td.stock-td-calculado::before { content: "Calculado "; color: #6c757d; }
+    table.tabla-cards.tabla-cards-lista#tablaLineasStock > tbody > tr > td.stock-td-constancia { grid-area: 3 / 1 / 4 / 7; }
+
+    table.tabla-cards.tabla-cards-lista > tbody > tr > td.stock-det-constancia { grid-area: 3 / 1 / 4 / 6; }
+
+    /* Ventana «Generar ajuste» en tarjetas. */
+    #tablaControlStock, #tablaControlStock tbody { display: block; border: 0; }
+    #tablaControlStock thead { display: none; }
+    #tablaControlStock tbody tr { display: grid; grid-template-columns: 1fr auto; gap: .2rem .6rem; margin-bottom: .5rem; padding: .5rem .6rem; border: 1px solid var(--ui-border, #d7dce3); border-radius: .5rem; }
+    #tablaControlStock tbody td { display: block; padding: 0; border: 0; text-align: left !important; }
+    #tablaControlStock tbody td[colspan] { grid-column: 1 / -1; }
+    #tablaControlStock .ca-cod { display: none; }
+    #tablaControlStock .ca-prod { grid-area: 1 / 1; }
+    #tablaControlStock .ca-aju { grid-area: 1 / 2; text-align: right !important; }
+    #tablaControlStock .ca-teo { grid-area: 2 / 1; }
+    #tablaControlStock .ca-pes { grid-area: 2 / 2; text-align: right !important; }
+    #tablaControlStock :is(.ca-teo, .ca-pes) { font-size: .78rem; }
+    #tablaControlStock :is(.ca-teo, .ca-pes)::before { content: attr(data-label) " "; color: #6c757d; }
+    #tablaControlStock .ca-dif { grid-area: 3 / 1; align-self: center; }
+    #tablaControlStock .ca-acc { grid-area: 3 / 2; }
+    #tablaControlStock .ca-acc .btn { min-width: 2.4rem; min-height: 2.2rem; }
+    #modalControlStock .modal-footer > span:last-child { display: flex; gap: .4rem; width: 100%; }
+    #modalControlStock .modal-footer > span:last-child .btn { flex: 1; }
+}

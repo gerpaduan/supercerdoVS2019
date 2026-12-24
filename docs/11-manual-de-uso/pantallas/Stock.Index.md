@@ -13,7 +13,7 @@ Ver los **movimientos de stock** de un período (ingresos, egresos, cierres, pes
 ## Filtros
 - En la **computadora** todos los filtros van en **una sola fila**, con las fechas primero: **Desde**, **Hasta**, **Sucursal**, **Acción** y **Buscar**. Así queda más lugar para la lista.
 - **Desde / Hasta**: al cambiarlas aparece el aviso; tocá **Buscar** para recargar. En la computadora el aviso es el texto *Cambiaste las fechas: tocá Buscar para actualizar.* de la barra de abajo y el botón **Buscar** se pone **amarillo**; en el celular sigue siendo la alerta amarilla.
-- **Sucursal** y **Acción** (Todas, Ingreso, Egreso, Cierre, Pesaje, Ajuste): al cambiarlas, la pantalla se recarga sola.
+- **Sucursal** y **Acción** (Todas, Ingreso, Egreso, Cierre, Pesaje, Control de stock, Ajuste): al cambiarlas, la pantalla se recarga sola.
 
 ## Últimos cargados (desde 2026-12-22; solo bases Postgres)
 - **Por fecha** es el listado de siempre. **Últimos cargados** busca entre los últimos 500 registros de stock según **cuándo se cargaron**, del más nuevo al más viejo, tengan la fecha que tengan. Sirve para encontrar un registro que guardaste con la fecha equivocada y no aparece en el período.
@@ -23,6 +23,7 @@ Ver los **movimientos de stock** de un período (ingresos, egresos, cierres, pes
 
 ## Botones
 - **Ingreso**, **Egreso**, **Cierre**, **Pesaje** y **Ajuste**: abren la carga de un movimiento de ese tipo (ver [Cargar o modificar un movimiento de stock](ayuda:pantalla/Stock.Editar)).
+- **Control** (solo bases Postgres): compara lo pesado con el stock sin modificarlo (ver [Control de stock](ayuda:pantalla/Stock.Editar)).
 - **Ver lineas** (lleva los filtros ya aplicados) y **Ver eliminados** (solo para quien puede verlos; lleva a [Registros eliminados](ayuda:pantalla/RegistrosEliminados.Index) de stock).
 - En la computadora, los siete botones van en la **barra de abajo de los filtros**, junto al **Total Kg**, el texto de estado (*Resultados actualizados.*) y **Ver detalles**. Si la ventana no alcanza, la barra baja a un segundo renglón y el texto de estado inactivo se oculta.
 
@@ -39,8 +40,9 @@ Ver los **movimientos de stock** de un período (ingresos, egresos, cierres, pes
 - Debajo, las líneas con *Cód.* (15 caracteres), *Producto* (25), *Cantidad / kg* (8), el icono de **balanza** y la hora de carga; al pie, el **Total** de los kilos de las líneas.
 
 ## Cómo reconocer cada movimiento (desde el 2026-11-14)
-- **Franja de color e ícono por acción**: cada fila lleva una franja a la izquierda y un ícono delante del título. **Azul** con balanza = *Pesaje Cortes*, **verde** con deslizadores = *Ajuste Stock*, **violeta** con candado = *Cierre Stock*, **ámbar** con flecha entrando = *Ingreso Stock*, **rojo** con flecha saliendo = *Egreso Stock*. En el celular la franja va en el borde izquierdo de la tarjeta.
+- **Franja de color e ícono por acción**: cada fila lleva una franja a la izquierda y un ícono delante del título. **Azul** con balanza = *Pesaje Cortes*, **verde** con deslizadores = *Ajuste Stock*, **violeta** con candado = *Cierre Stock*, **ámbar** con flecha entrando = *Ingreso Stock*, **rojo** con flecha saliendo = *Egreso Stock*, **gris** con planilla = *Control de stock*. En el celular la franja va en el borde izquierdo de la tarjeta.
 - **Vínculos con otros registros**: debajo del título, tras un ícono de eslabón, aparecen chips con el **color del registro al que apuntan**: azul = pesaje (*Pesaje #…*, *Pesaje padre #…*, *N pesajes vinculados* con borde punteado), verde = ajuste (*Ajuste #…*), teal con carrito = compra (*Compra #…*) y violeta con candado = cierre (*Unificado en Cierre #…*, en el pesaje de un sector unificado en un cierre). Un cierre con pesajes unificados muestra *N pesajes unificados* (ver [Unificar pesajes](ayuda:pantalla/Stock.Editar)). Al apoyar el mouse sobre un chip se resaltan esta fila y la vinculada, si está en la página.
+- **Un control de stock** muestra *Falta …* y *Sobra …* (solo administradores y quien tenga el permiso *Control de stock: ver diferencia en vivo*), y *Ajustado en #…* o *Sin ajustar*. Son los valores de cuando se guardó. Su ajuste muestra *Control #…*.
 - **Clic en un chip**: *Pesaje*, *Pesaje padre*, *Unificado en Cierre* y *Ajuste* saltan a la fila vinculada y la destacan un momento si está en la página; si no está, abren ese registro (con Ctrl o el botón del medio, en otra pestaña). *Compra #…* abre la compra. *N pesajes vinculados* / *unificados* despliega los **Detalles** de la fila, donde se listan.
 
 ## En una ventana angosta con mouse (desde el 2026-11-13)

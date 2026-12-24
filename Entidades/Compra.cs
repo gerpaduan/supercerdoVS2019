@@ -21,6 +21,8 @@ namespace Entidades
             CierreStock = 3,
             PesajeCortes = 4,
             AjusteStock = 5,
+            // Control de stock provisorio: solo Postgres y no cuenta para el stock.
+            ControlStock = 7,
         }
 
         public enum estadoAjusteStock
@@ -116,6 +118,9 @@ namespace Entidades
                 case Compra.tipoCompraEnum.AjusteStock:
                     tipoCompraToString = "Ajuste Stock";
                     break;
+                case Compra.tipoCompraEnum.ControlStock:
+                    tipoCompraToString = "Control Stock";
+                    break;
             }
             return tipoCompraToString;
         }
@@ -145,6 +150,9 @@ namespace Entidades
                     break;
                 case "Ajuste Stock":
                     tipoCompraToEnum = Compra.tipoCompraEnum.AjusteStock;
+                    break;
+                case "Control Stock":
+                    tipoCompraToEnum = Compra.tipoCompraEnum.ControlStock;
                     break;
             }
             return tipoCompraToEnum;

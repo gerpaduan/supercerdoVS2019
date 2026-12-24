@@ -102,6 +102,8 @@ namespace Entidades
         {
             public const string VerStock = "formStock";
             public const string AddOrEditStock = "formAddOrEditStock";
+            // Ver lo que falta o sobra en un control de stock (2026-12-24 (c)): solo Postgres.
+            public const string VerDiferenciaControl = "formControlStockDiferencia";
         }
 
         public static class Usuario

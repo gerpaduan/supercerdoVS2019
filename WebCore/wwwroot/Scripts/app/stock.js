@@ -448,7 +448,10 @@
             pesable: linea.Pesable === true || linea.pesable === true,
             noContado: linea.NoContado === true || linea.noContado === true,
             idPesajeVinculado: linea.IdPesajeVinculado || linea.idPesajeVinculado || 0,
-            pesajeVinculadoTexto: linea.PesajeVinculadoTexto || linea.pesajeVinculadoTexto || ''
+            pesajeVinculadoTexto: linea.PesajeVinculadoTexto || linea.pesajeVinculadoTexto || '',
+            // Ajuste que salió de un control de stock (control-stock.js): solo se muestran.
+            cantCalculada: linea.CantCalculada !== undefined ? linea.CantCalculada : (linea.cantCalculada !== undefined ? linea.cantCalculada : null),
+            constanciaTexto: linea.ConstanciaTexto || linea.constanciaTexto || ''
         };
     }
 
@@ -585,6 +588,7 @@
         switch (String(tipoCompra || '').toLowerCase()) {
             case 'egreso stock': return 'En Egreso las cantidades se guardan en negativo (se convierten solas).';
             case 'ajuste stock': return 'En Ajuste puede ingresar valores positivos o negativos.';
+            case 'control stock': return 'Guardar el control no cambia el stock. Si de un producto no queda nada, cargue 0.';
             default: return '';
         }
     }
@@ -667,19 +671,21 @@
         var esPesaje = String(tipoCompra).toLowerCase() === 'pesaje cortes';
         var esEgreso = String(tipoCompra).toLowerCase() === 'egreso stock';
         var permiteCantidadNegativa = esEgreso || String(tipoCompra).toLowerCase() === 'ajuste stock';
+        var esControl = String(tipoCompra).toLowerCase() === 'control stock';
 
         state.config.tipoCompra = tipoCompra;
         state.config.esPesaje = esPesaje;
         state.config.esEgreso = esEgreso;
         state.config.permiteCantidadNegativa = permiteCantidadNegativa;
+        state.config.esControl = esControl; // admite cero: se controlo y no habia
 
         // Habilita/deshabilita el signo "-" en el input (ver regla global .solo-decimal en
         // _LayoutBase.cshtml) cuando se cambia la Accion sin recargar la pagina.
         $form.find('#txtCantKgs').attr('data-permite-negativo', permiteCantidadNegativa ? 'true' : 'false');
 
         $form.find('#TipoCompraVisual').val(tipoCompra);
-        $form.find('#stockAccionActual').text(tipoCompra);
-        $form.find('#stockAccionIcono').toggleClass('fa-balance-scale', esPesaje).toggleClass('fa-tag', !esPesaje);
+        $form.find('#stockAccionActual').text(esControl ? 'Control de stock' : tipoCompra);
+        $form.find('#stockAccionIcono').toggleClass('fa-balance-scale', esPesaje).toggleClass('fa-clipboard-check', esControl).toggleClass('fa-tag', !esPesaje && !esControl);
         // «Solo productos» solo existe en Pesaje: al cambiar a otra accion se apaga.
         if (!esPesaje) {
             $form.find('#GuardarSinPesaje').prop('checked', false);
@@ -714,7 +720,9 @@
             $form.find('#KgsMedias').val('');
         }
 
-        recalculate($form);
+        // Un control y un ajuste que salio de un control tienen columnas propias: al cambiar de accion se redibuja la tabla.
+        if (window.ControlStock && window.ControlStock.cambioDeColumnas($form)) renderLineas($form);
+        else recalculate($form);
         scheduleDraft($form);
     }
 
@@ -758,6 +766,7 @@
 
         $form.find('#totalItems').text(state.lineas.length);
         $form.find('#totalKg').text(formatNumber(totalKg, 3));
+        if (window.ControlStock) window.ControlStock.sincronizar($form);
 
         // En «Solo productos» no hay Kgs.Medias: no se autocompleta con el total de las lineas.
         if (state.config.esPesaje && !esSoloProductos($form)) {
@@ -1102,12 +1111,15 @@
         var filasNuevas = state.filasNuevas;
         state.filasNuevas = [];
         ocultarResumenPesajeVinculado(); // la etiqueta que lo mostraba se vuelve a dibujar
+        // Celdas propias de un control de stock o de su ajuste (control-stock.js); vacias en el resto.
+        var columnas = window.ControlStock ? window.ControlStock.columnas($form) : { cantidad: 0, antesDeKilos: function () { return ''; }, despuesDeBalanza: function () { return ''; } };
+        var totalColumnas = 7 + columnas.cantidad;
 
         // El detalle se vuelve a dibujar completo en cada cambio para mantener sincronizados grilla, totales e inputs hidden.
         if (!$tbody.length) return;
 
         if (!state.lineas.length) {
-            $tbody.html('<tr class="js-empty-row"><td colspan="7" class="text-center text-muted">Todavía no hay líneas cargadas.</td></tr>');
+            $tbody.html('<tr class="js-empty-row"><td colspan="' + totalColumnas + '" class="text-center text-muted">Todavía no hay líneas cargadas.</td></tr>');
             recalculate($form);
             rebuildHiddenInputs($form);
             syncSortHeadersStock($form);
@@ -1117,7 +1129,7 @@
         var visibles = getLineasVisibles($form);
 
         if (!visibles.length) {
-            $tbody.html('<tr class="js-empty-row"><td colspan="7" class="text-center text-muted">Sin resultados para la búsqueda.</td></tr>');
+            $tbody.html('<tr class="js-empty-row"><td colspan="' + totalColumnas + '" class="text-center text-muted">Sin resultados para la búsqueda.</td></tr>');
             recalculate($form);
             rebuildHiddenInputs($form);
             syncSortHeadersStock($form);
@@ -1155,12 +1167,14 @@
                 + '<td class="cc-l-cod"><span class="cc-solo-card">Cód. </span>' + escapeHtml(linea.codigo || '') + '</td>'
                 + '<td class="cc-l-prod"><div class="stock-prod"><strong>' + escapeHtml(linea.producto || '') + '</strong>'
                 + (etiquetas ? ' <span>' + etiquetas + '</span>' : '') + '</div></td>'
+                + columnas.antesDeKilos(linea)
                 // Tara: en la tabla va en la columna Bal; en la tarjeta del celular sigue junto a los kilos.
                 + '<td class="text-right cc-l-kg">' + formatNumber(linea.cantKgs, 3) + (taraHtml ? '<span class="cc-solo-card">' + taraHtml + '</span>' : '') + '</td>'
                 + '<td class="text-center cc-l-bal cc-l-ultimo"><span class="cc-solo-tabla">'
                 + (linea.balanza ? '<span class="stock-bal' + (linea.taraAdvertida ? ' tara-advertida' : '') + '" title="' + textoBalanza + '"><i class="fas fa-balance-scale" role="img" aria-label="' + textoBalanza + '"></i>' + taraHtml + '</span>' : '')
                 + '</span>'
                 + '<i class="cc-solo-card fas fa-balance-scale ' + (linea.taraAdvertida ? 'tara-advertida' : (linea.balanza ? 'text-primary' : 'cc-ico-off')) + '" role="img" aria-label="' + textoBalanza + '" title="' + textoBalanza + '"></i></td>'
+                + columnas.despuesDeBalanza(linea)
                 + '<td class="cc-l-hora' + (hora.otroDia ? ' cc-l-hora-otro-dia' : '') + (hora.texto === '' ? ' cc-vacio' : '') + '">'
                 + '<span class="cc-solo-tabla" title="' + escapeHtml(linea.creadoTexto || '') + '">' + escapeHtml(formatearCreadoCorto($form, linea.creadoTexto)) + '</span>'
                 + '<span class="cc-solo-card" title="' + (hora.otroDia ? 'Cargada otro día que el registro' : 'Hora de carga') + '"><i class="far fa-clock"></i>' + escapeHtml(hora.texto) + '</span></td>'
@@ -1174,7 +1188,7 @@
                     campos: [{ id: 'edtLineaKg', label: state.config.esEgreso ? 'Kilos (egreso)' : 'Kilos', valor: state.editor.valor }],
                     error: state.editor.error,
                     avisos: textosAvisoEditor(state, linea),
-                    colspan: 7
+                    colspan: totalColumnas
                 });
             }
         });
@@ -3000,6 +3014,7 @@
             if (valor === 0) return { ok: false, error: 'Ingresá una cantidad distinta de cero.' };
             return { ok: true, valor: valor };
         }
+        if (state.config.esControl && valor === 0) return { ok: true, valor: 0 };
         if (valor <= 0) return { ok: false, error: 'Ingresá una cantidad mayor a cero.' };
         return { ok: true, valor: valor };
     }
@@ -3032,6 +3047,7 @@
             linea.balanza = false;
             linea.taraGramos = 0;       // kilos corregidos a mano: la tara de la pesada ya no corresponde
             linea.taraAdvertida = false;
+            linea.constanciaTexto = ''; // la vuelve a escribir el servidor al guardar
             state.filasCambiadas = [state.editor.index];
             capturarRespaldo('Stock', $form);
             scheduleDraft($form);
@@ -3095,7 +3111,7 @@
                 $form.find('#txtCantKgs').focus().select();
                 return null;
             }
-        } else {
+        } else if (!(state.config.esControl && cantidad === 0)) {
             if (cantidad <= 0) {
                 showWarning($form, 'Ingrese una cantidad mayor a cero.');
                 $form.find('#txtCantKgs').focus().select();
@@ -4049,6 +4065,7 @@
             state.lineas = $.isArray(config.initialLines) ? $.map(config.initialLines, function (linea) { return normalizeLinea(linea); }) : [];
             state.borradorGenerico = crearBorradorGenerico($form, config.borradorGenerico);
             setState($form, state);
+            state.redibujarLineas = function () { renderLineas($form); }; // control-stock.js, al habilitar u ocultar la diferencia
             // Taras de balanza (app/tara-carga.js): aviso, advertencia antes de agregar y tara de cada linea pesada.
             state.tara = window.CarnisysTaraCarga
                 ? window.CarnisysTaraCarga.create({ campo: '#txtCantKgs', carga: 'de la carga', onConfirmar: function () { addLinea($form); } })

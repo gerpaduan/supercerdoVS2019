@@ -2911,7 +2911,7 @@ namespace DatosPostgres
         // duplicar la parte mas delicada del calculo: si cambia la jerarquia, cambia en un solo lugar y la existencia y la
         // actividad ("Que pedir") siguen coincidiendo. Ambas requieren una tabla temporal `sucursales` y los parametros
         // @idEmpresa e @idCorte (0 = sin filtro).
-        private const string SqlPrepCorteEfectivoPorSucursal = @"
+        internal const string SqlPrepCorteEfectivoPorSucursal = @"
                 CREATE TEMP TABLE corteefectivoporsucursal ON COMMIT DROP AS (
                     -- Ver Datos/DB-Procedures/20260917-Alter_a_ExistenciaStockPorSucursales_
                     -- JerarquiaPorSucursal.sql (SQL Server, ya probado) para el razonamiento
@@ -2932,7 +2932,7 @@ namespace DatosPostgres
                     WHERE c.idempresa = @idEmpresa
                 )";
 
-        private const string SqlPrepMapaCorte = @"
+        internal const string SqlPrepMapaCorte = @"
                 CREATE TEMP TABLE mapacorte ON COMMIT DROP AS
                 WITH RECURSIVE
                 selfmap AS (

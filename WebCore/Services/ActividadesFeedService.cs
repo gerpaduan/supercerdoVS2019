@@ -263,7 +263,9 @@ namespace WebCore.Services
                         : $" (con fecha {((DateTime)row["fecharegistro"]):dd/MM/yyyy})";
 
                     bool guardado = row["fechaguardado"] != DBNull.Value;
-                    string texto = guardado
+                    string texto = accion == Negocio.AutorizacionesRegistro.AccionVerDiferencia
+                        ? $"{autorizador} le habilitó a {operador} ver la diferencia del control de stock" + (idRegistro > 0 ? $" #{idRegistro}" : " que estaba cargando")
+                        : guardado
                         ? $"{operador} {VerboAutorizado(accion, false)} {registro}{fechaRegistro} con autorización de {autorizador}"
                         : $"{autorizador} autorizó a {operador} a {VerboAutorizado(accion, true)} {registro}{fechaRegistro}, sin guardado registrado";
 

@@ -76,7 +76,8 @@ namespace DatosPostgres
             DbPg.NonQuery(_connectionString, _idEmpresa, @"
                 INSERT INTO auditoriaeliminacionlineas (idempresa, idauditoria, idcorte, codigo, producto, idsucursal, cantkg, cantunidad, preciokg, detalle)
                 SELECT @idEmpresa, @idAuditoria, cpc.idcorte, c.codigo, c.corte, cpc.idsucursal, cpc.cantkg, NULL, cpc.preciokg,
-                       NULLIF(CONCAT_WS(' | ', CASE WHEN cpc.balanza THEN 'Balanza' END, CASE WHEN cpc.nocontado THEN 'No contado' END), '')
+                       NULLIF(CONCAT_WS(' | ', CASE WHEN cpc.balanza THEN 'Balanza' END, CASE WHEN cpc.nocontado THEN 'No contado' END,
+                           CASE WHEN cpc.modificadofecha IS NOT NULL THEN 'Modificado a mano (calculado ' || cpc.cantcalculada::text || ')' END), '')
                 FROM corteporcompra cpc
                 LEFT JOIN corte c ON c.idcorte = cpc.idcorte
                 WHERE cpc.idcompra = @idCompra
@@ -263,6 +264,24 @@ namespace DatosPostgres
 
                     SELECT c.idcompra, c.idpesajeajustado, c.nroremito, c.fechacompra, c.idproveedor, p.razonsocial, c.tipocompra, c.idsucursal, s.sucursal,
                            SUM(cpc.cantkg) AS cantkg, SUM(cpc.preciokg * cpc.cantkg) AS totals, c.cantmedias, c.estado,
+                           c.observaciones, c.creado, cp.nombre AS creadopor, c.actualizado, ap.nombre AS actualizadopor
+                    FROM corteporcompra cpc
+                    INNER JOIN compras c ON cpc.idcompra = c.idcompra
+                    INNER JOIN sucursal s ON c.idsucursal = s.idsucursal
+                    LEFT JOIN personas p ON c.idproveedor = p.idpersona
+                    LEFT JOIN usuarios ap ON c.actualizadopor = ap.id
+                    LEFT JOIN usuarios cp ON c.creadopor = cp.id
+                    WHERE c.tipocompra ILIKE 'Control Stock'
+                      AND (@tipoCompra ILIKE '' OR @tipoCompra ILIKE 'Control Stock' OR @tipoCompra ILIKE 'Ver Todos')
+                      AND (@idSucursal <= 0 OR c.idsucursal = @idSucursal)
+                      AND c.fechacompra BETWEEN @fechaDesde AND @fechaHasta + interval '1 day'
+                    GROUP BY c.idcompra, c.idpesajeajustado, c.nroremito, c.fechacompra, c.idproveedor, p.razonsocial, c.tipocompra,
+                             c.idsucursal, s.sucursal, c.cantmedias, c.estado, c.observaciones, c.creado, cp.nombre, ap.nombre, c.actualizado
+
+                    UNION
+
+                    SELECT c.idcompra, c.idpesajeajustado, c.nroremito, c.fechacompra, c.idproveedor, p.razonsocial, c.tipocompra, c.idsucursal, s.sucursal,
+                           SUM(cpc.cantkg) AS cantkg, SUM(cpc.preciokg * cpc.cantkg) AS totals, c.cantmedias, c.estado,
                            (substring(p.razonsocial from 1 for 4) || ' | ' || (COALESCE(c.kgsmedias::text, '') || ' Kgs') || ' | ' ||
                             (COALESCE(c.cantmedias::text, '') || ' Medias') || chr(13) || chr(10) || COALESCE(c.observaciones, '')) AS observaciones,
                            c.creado, cp.nombre AS creadopor, c.actualizado, ap.nombre AS actualizadopor
@@ -433,7 +452,8 @@ namespace DatosPostgres
         {
             const string sql = @"
                 SELECT cpc.idcompra, cpc.idcorteporcompra, cpc.idcorte, co.codigo, co.corte, cpc.cantkg, cpc.preciokg,
-                       cpc.cantkg * cpc.preciokg AS totals, cpc.balanza, cpc.idsucursal, s.sucursal, cpc.creado, cpc.creadopor, cpc.nocontado, cpc.tarakg
+                       cpc.cantkg * cpc.preciokg AS totals, cpc.balanza, cpc.idsucursal, s.sucursal, cpc.creado, cpc.creadopor, cpc.nocontado, cpc.tarakg,
+                       cpc.cantcalculada, cpc.modificadopor, cpc.modificadofecha
                 FROM corteporcompra cpc
                 INNER JOIN corte co ON cpc.idcorte = co.idcorte
                 INNER JOIN sucursal s ON cpc.idsucursal = s.idsucursal
@@ -732,8 +752,10 @@ namespace DatosPostgres
         private void EjecutarAgregarCortePorCompra(CortePorCompra oCorteE, NpgsqlConnection con, NpgsqlTransaction tx)
         {
                     using (var cmdIns = new NpgsqlCommand(@"
-                        INSERT INTO corteporcompra (idcompra, idcorte, idsucursal, preciokg, cantkg, balanza, creado, creadopor, idempresa, nocontado, tarakg)
-                        VALUES (@idCompra, @idCorte, @idSucursal, @precioKg, @cantKg, @balanza, @creado, @creadoPor, @idEmpresa, @noContado, @taraKg);", con, tx))
+                        INSERT INTO corteporcompra (idcompra, idcorte, idsucursal, preciokg, cantkg, balanza, creado, creadopor, idempresa, nocontado, tarakg,
+                            cantcalculada, modificadopor, modificadofecha)
+                        VALUES (@idCompra, @idCorte, @idSucursal, @precioKg, @cantKg, @balanza, @creado, @creadoPor, @idEmpresa, @noContado, @taraKg,
+                            @cantCalculada, @modificadoPor, @modificadoFecha);", con, tx))
                     {
                         cmdIns.Parameters.AddWithValue("idCompra", oCorteE.Compra.IdCompra);
                         cmdIns.Parameters.AddWithValue("idCorte", oCorteE.Corte.idCorte);
@@ -746,6 +768,9 @@ namespace DatosPostgres
                         cmdIns.Parameters.AddWithValue("idEmpresa", _idEmpresa);
                         cmdIns.Parameters.AddWithValue("noContado", oCorteE.NoContado);
                         cmdIns.Parameters.AddWithValue("taraKg", oCorteE.TaraKg > 0m ? (object)oCorteE.TaraKg.Value : DBNull.Value);
+                        cmdIns.Parameters.AddWithValue("cantCalculada", (object)oCorteE.CantCalculada ?? DBNull.Value);
+                        cmdIns.Parameters.AddWithValue("modificadoPor", (object)oCorteE.IdModificadoPor ?? DBNull.Value);
+                        cmdIns.Parameters.AddWithValue("modificadoFecha", (object)oCorteE.ModificadoFecha ?? DBNull.Value);
                         cmdIns.ExecuteNonQuery();
                     }
 
@@ -820,7 +845,8 @@ namespace DatosPostgres
         {
             const string sql = @"
                 SELECT cpc.idcorteporcompra, cpc.idcorte, co.codigo, co.corte, cpc.cantkg, cpc.preciokg,
-                       cpc.cantkg * cpc.preciokg AS totals, cpc.balanza, cpc.idsucursal, s.sucursal, cpc.creado, cpc.creadopor, cpc.nocontado, cpc.tarakg
+                       cpc.cantkg * cpc.preciokg AS totals, cpc.balanza, cpc.idsucursal, s.sucursal, cpc.creado, cpc.creadopor, cpc.nocontado, cpc.tarakg,
+                       cpc.cantcalculada, cpc.modificadopor, cpc.modificadofecha
                 FROM corteporcompra cpc
                 INNER JOIN corte co ON cpc.idcorte = co.idcorte
                 INNER JOIN sucursal s ON cpc.idsucursal = s.idsucursal

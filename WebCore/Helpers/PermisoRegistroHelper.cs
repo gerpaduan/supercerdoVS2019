@@ -263,6 +263,9 @@ namespace WebCore.Helpers
 
         public static string AvisoAutorizante(PedidoPermisoRegistro pedido)
         {
+            if (pedido.Accion == Negocio.AutorizacionesRegistro.AccionVerDiferencia)
+                return "Un usuario con permiso puede habilitar que acá se vea lo que falta o sobra. Vale para este control, hasta salir de la pantalla.";
+
             string verbo = pedido.Accion == Negocio.AutorizacionesRegistro.AccionAlta ? "registrar"
                 : pedido.Accion == Negocio.AutorizacionesRegistro.AccionAnulacion ? "anular" : "modificar";
             string nombre = string.IsNullOrWhiteSpace(pedido.NombreOperador) ? "El usuario" : pedido.NombreOperador;

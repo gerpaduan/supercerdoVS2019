@@ -60,6 +60,10 @@
                             <option value="Egreso Stock" selected="@(Model.TipoCompra == "Egreso Stock" ? "selected" : null)">Egreso</option>
                             <option value="Cierre Stock" selected="@(Model.TipoCompra == "Cierre Stock" ? "selected" : null)">Cierre</option>
                             <option value="Pesaje Cortes" selected="@(Model.TipoCompra == "Pesaje Cortes" ? "selected" : null)">Pesaje</option>
+                            @if (WebCore.Infrastructure.NegocioFactory.UsarPostgres)
+                            {
+                                <option value="Control Stock" selected="@(Model.TipoCompra == "Control Stock" ? "selected" : null)">Control de stock</option>
+                            }
                             <option value="Ajuste Stock" selected="@(Model.TipoCompra == "Ajuste Stock" ? "selected" : null)">Ajuste</option>
                         </select>
                     </div>

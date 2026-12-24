@@ -139,12 +139,15 @@
                     bool esCierreFila = !string.IsNullOrWhiteSpace(tipoCompraFila) && tipoCompraFila.IndexOf("Cierre", StringComparison.OrdinalIgnoreCase) >= 0;
                     bool esIngresoFila = !string.IsNullOrWhiteSpace(tipoCompraFila) && tipoCompraFila.IndexOf("Ingreso", StringComparison.OrdinalIgnoreCase) >= 0;
                     bool esEgresoFila = !string.IsNullOrWhiteSpace(tipoCompraFila) && tipoCompraFila.IndexOf("Egreso", StringComparison.OrdinalIgnoreCase) >= 0;
-                    string tipoAccionClave = ((detalle != null && detalle.EsPesaje) || esPesajeFila) ? "pesaje"
+                    // «Control Stock» (docs/DECISIONS.md 2026-12-24 (c)): se mira primero porque no comparte palabra con los demás.
+                    bool esControlFila = Negocio.EliminacionRegistro.EsControl(tipoCompraFila);
+                    string tipoAccionClave = esControlFila ? "control" : ((detalle != null && detalle.EsPesaje) || esPesajeFila) ? "pesaje"
                         : (((detalle != null && detalle.EsAjuste) || esAjusteFila) ? "ajuste"
                         : (esCierreFila ? "cierre"
                         : (esIngresoFila ? "ingreso"
                         : (esEgresoFila ? "egreso" : ""))));
-                    string tipoAccionIcono = tipoAccionClave == "pesaje" ? "fa-weight-hanging"
+                    string tipoAccionIcono = tipoAccionClave == "control" ? "fa-clipboard-check"
+                        : tipoAccionClave == "pesaje" ? "fa-weight-hanging"
                         : (tipoAccionClave == "ajuste" ? "fa-sliders-h"
                         : (tipoAccionClave == "cierre" ? "fa-lock"
                         : (tipoAccionClave == "ingreso" ? "fa-sign-in-alt"
@@ -156,10 +159,38 @@
                         <td class="col-clave tc-fecha" data-label="Fecha">@(fechaCompra.HasValue ? fechaCompra.Value.ToString("dd/MM/yyyy HH:mm") : "-")@WebCore.Services.UltimosCargados.MarcaFecha(ViewBag.UltimosCargados as WebCore.Services.UltimosCargados, idCompra)</td>
                         <td class="col-clave tc-suc" data-label="Sucursal">@row["sucursal"]</td>
                         <td class="cc-titulo tc-prod">
-                            <div class="stock-accion-titulo cc-titulo-linea">@if (tipoAccionIcono != "") { <i class="fas @tipoAccionIcono stock-accion-icono" aria-hidden="true"></i> }@row["tipoCompra"]<span class="cc-solo-card cc-titulo-extra" title="Número de registro">#@idCompra</span></div>
+                            <div class="stock-accion-titulo cc-titulo-linea">@if (tipoAccionIcono != "") { <i class="fas @tipoAccionIcono stock-accion-icono" aria-hidden="true"></i> }@(esControlFila ? "Control de stock" : row["tipoCompra"])<span class="cc-solo-card cc-titulo-extra" title="Número de registro">#@idCompra</span></div>
                             @if (!string.IsNullOrWhiteSpace(resumenPesaje))
                             {
                                 <div class="stock-accion-resumen" title="@resumenPesaje">@resumenPesaje</div>
+                            }
+                            @if (detalle != null && detalle.EsControl)
+                            {
+                                // Resultado del control: falta y sobra solo si el usuario puede ver el stock teórico; después, si ya se ajustó.
+                                <div class="stock-vinculos">
+                                    @if (detalle.ControlFalta > 0)
+                                    {
+                                        <span class="stock-control-chip es-falta">Falta @detalle.ControlFalta.Value.ToString("N3")</span>
+                                    }
+                                    @if (detalle.ControlSobra > 0)
+                                    {
+                                        <span class="stock-control-chip es-sobra">Sobra @detalle.ControlSobra.Value.ToString("N3")</span>
+                                    }
+                                    @if (detalle.IdAjusteRelacionado > 0)
+                                    {
+                                        <a class="stock-chip stock-chip-ajuste" href="@Url.Action("Editar", "Stock", new { id = detalle.IdAjusteRelacionado.Value })"
+                                           data-stock-destino="@detalle.IdAjusteRelacionado.Value"
+                                           title="Ajuste generado por este control. Clic para ir a él."><i class="fas fa-sliders-h" aria-hidden="true"></i>Ajustado en #@detalle.IdAjusteRelacionado.Value</a>
+                                    }
+                                    else if (detalle.ControlFalta == 0 && detalle.ControlSobra == 0)
+                                    {
+                                        <span class="stock-control-chip es-ok">Coincide</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="stock-control-nota">Sin ajustar</span>
+                                    }
+                                </div>
                             }
                             @if (detalle != null)
                             {
@@ -210,6 +241,12 @@
                                             <a class="stock-chip stock-chip-ajuste" href="@Url.Action("Editar", "Stock", new { id = detalle.IdAjusteRelacionado.Value })"
                                                data-stock-destino="@detalle.IdAjusteRelacionado.Value"
                                                title="Ajuste generado por este pesaje. Clic para ir a él."><i class="fas fa-sliders-h" aria-hidden="true"></i>Ajuste #@detalle.IdAjusteRelacionado.Value</a>
+                                        }
+                                        else if (chipPesajeDeAjuste && detalle.OrigenEsControl)
+                                        {
+                                            <a class="stock-chip stock-chip-control" href="@Url.Action("Editar", "Stock", new { id = detalle.IdPesajeRelacionado.Value })"
+                                               data-stock-destino="@detalle.IdPesajeRelacionado.Value"
+                                               title="Control de stock que originó este ajuste. Clic para ir a él."><i class="fas fa-clipboard-check" aria-hidden="true"></i>Control #@detalle.IdPesajeRelacionado.Value</a>
                                         }
                                         else if (chipPesajeDeAjuste)
                                         {
@@ -282,6 +319,7 @@
 </div>
 @Html.Partial("~/Views/Shared/_ListadoTramo.cshtml", (WebCore.Helpers.TramoListadoVm)ViewBag.Tramo)
 
+<link rel="stylesheet" href="@Url.Content("~/Content/css/stock-control.css")" asp-append-version="true" />
 <style>
     .stock-detalle-body {
         font-size: 0.83rem;
@@ -325,11 +363,13 @@
     tr.stock-tipo-cierre { --stock-tipo-color: #7F77DD; }
     tr.stock-tipo-ingreso { --stock-tipo-color: #BA7517; }
     tr.stock-tipo-egreso { --stock-tipo-color: #E24B4A; }
+    tr.stock-tipo-control { --stock-tipo-color: #5F6B7A; }
     html.dark-mode tr.stock-tipo-pesaje { --stock-tipo-color: #85B7EB; }
     html.dark-mode tr.stock-tipo-ajuste { --stock-tipo-color: #97C459; }
     html.dark-mode tr.stock-tipo-cierre { --stock-tipo-color: #AFA9EC; }
     html.dark-mode tr.stock-tipo-ingreso { --stock-tipo-color: #EF9F27; }
     html.dark-mode tr.stock-tipo-egreso { --stock-tipo-color: #F09595; }
+    html.dark-mode tr.stock-tipo-control { --stock-tipo-color: #B4BEC9; }
 
     .stock-accion-icono {
         color: var(--stock-tipo-color, inherit);
@@ -397,6 +437,8 @@
     }
 
     .stock-chip-ajuste { --chip-bg: #EAF3DE; --chip-borde: #97C459; --chip-texto: #27500A; }
+    .stock-chip-control { --chip-bg: #EEF1F4; --chip-borde: #A9B4C0; --chip-texto: #37414D; }
+    html.dark-mode .stock-chip-control { --chip-bg: #333C46; --chip-borde: #6E7B89; --chip-texto: #DCE3EA; }
     .stock-chip-compra { --chip-bg: #E1F5EE; --chip-borde: #5DCAA5; --chip-texto: #085041; }
     .stock-chip-hijos { border-style: dashed; }
     /* Pesaje unificado en un Cierre Stock (2026-11-26): mismo violeta que la franja de los cierres. */

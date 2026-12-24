@@ -233,7 +233,7 @@ namespace WebCore.Tests
             foreach (int id in ids)
                 Assert.True(definidos.Contains(id), $"falta la definicion del idform {id}");
             // Con SQL Server falta solo "Puntos de expendio" (2026-12-22): ese permiso existe unicamente en Postgres.
-            Assert.Equal(new[] { IdFormPermiso.PuntosExpendio }, ids.Except(CatalogoPermisos.TodasDeMotor(false).Select(d => d.IdForm)));
+            Assert.Equal(new[] { IdFormPermiso.PuntosExpendio, IdFormPermiso.ControlStockDiferencia }.OrderBy(i => i), ids.Except(CatalogoPermisos.TodasDeMotor(false).Select(d => d.IdForm)).OrderBy(i => i));
         }
 
         [Fact]
