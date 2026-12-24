@@ -4,7 +4,7 @@
 
 - **Cambio:** Productos → Más → **Edición en planilla** muestra todos los productos en una hoja y guarda los cambios juntos, después de controlarlos. Tiene permiso propio. La barra de Productos agrupa las opciones en **Precios** y **Más**. Detalle: `docs/DECISIONS.md` (2026-12-24 (h)).
 - **Base:** correr `20261224d-Alter_permiso_productos_planilla.sql` (`DatosPostgres/DB-Migrations/`) **antes** de publicar. Ya corrida en la base local.
-- **Verificado:** tests, y las pantallas reales contra la base local (empresa demo, datos restaurados) con un usuario simulado: permiso, códigos repetidos, intercambio de códigos, dos guardados simultáneos, choque con otra persona, celular y modo oscuro. **Pendiente:** recorrido con login real y publicarlo.
+- **Verificado:** tests, y las pantallas reales contra la base local (empresa demo, datos restaurados) con un usuario simulado: permiso, códigos repetidos, intercambio de códigos, dos guardados simultáneos, choque con otra persona, celular y modo oscuro. Recorrido con login real en la empresa demo (empleado sin y con el permiso, y administrador): incluye dar el permiso desde el asistente, quitarlo con la hoja abierta y retomar el guardado después de volver a ingresar. **Pendiente:** publicarlo.
 
 ---
 
