@@ -1,5 +1,6 @@
 // Campana de notificaciones del admin + detalle/revision de advertencias (ventas en curso interrumpidas y
-// "productos pesados sin agregar"). Solo se carga para el admin y solo con Postgres (ver _Layout.cshtml y
+// "productos pesados sin agregar"). Solo se carga con Postgres, para el admin y para quien puede modificar
+// presupuestos (que solo recibe los presupuestos vencidos; aca se extienden o se dejan vencer). Ver _Layout.cshtml y
 // docs/DECISIONS.md "Ventas en curso: borrador en servidor y advertencias del POS").
 //
 // Depende de window.AdvertenciasAdminConfig (URLs) y de Bootstrap 5 (dropdown/modal). Usa delegacion de
@@ -43,52 +44,145 @@
     // Campana
     // ------------------------------------------------------------------------------------------
 
+    // Avisos visibles por grupo antes de "Ver mas". Los de "Para decidir" se muestran todos: son los que esperan respuesta.
+    var VISIBLES_POR_GRUPO = 3;
+    var gruposDesplegados = {};
+    var ultimoPintado = '';
+    var ultimosDatos = null;
+
+    // Crea un elemento con clase y texto (siempre textContent: ver cabecera).
+    function crear(etiqueta, clase, texto) {
+        var el = document.createElement(etiqueta);
+        if (clase) el.className = clase;
+        if (texto) el.textContent = texto;
+        return el;
+    }
+
+    function crearIcono(clase) {
+        // Solo un nombre de icono: el valor va a className.
+        var el = crear('i', 'fas ' + (/^fa-[a-z-]+$/.test(clase || '') ? clase : 'fa-bell'));
+        el.setAttribute('aria-hidden', 'true');
+        return el;
+    }
+
+    function crearAviso(n) {
+        var fila = crear('div', 'campana-aviso');
+        var enlace = crear('a', 'campana-aviso-enlace js-abrir-detalle-advertencia');
+        enlace.href = '#';
+        enlace.setAttribute('data-url', n.detalleUrl || '');
+        enlace.title = n.fecha || '';
+
+        var circulo = crear('span', 'campana-icono');
+        circulo.appendChild(crearIcono(n.icono));
+        enlace.appendChild(circulo);
+
+        var cuerpo = crear('span', 'campana-cuerpo');
+        var cabecera = crear('span', 'campana-aviso-cabecera');
+        cabecera.appendChild(crear('span', 'campana-aviso-titulo', n.titulo));
+        if (n.fechaCorta) cabecera.appendChild(crear('span', 'campana-aviso-fecha', n.fechaCorta));
+        cuerpo.appendChild(cabecera);
+        cuerpo.appendChild(crear('span', 'campana-aviso-mensaje', n.mensaje));
+        enlace.appendChild(cuerpo);
+        fila.appendChild(enlace);
+
+        // Los botones van fuera del enlace: un control dentro de otro no se puede usar con teclado.
+        if (n.esPresupuesto) {
+            var acciones = crear('div', 'campana-acciones');
+            var extender = crear('button', 'btn btn-sm btn-success js-abrir-detalle-advertencia', 'Extender');
+            extender.type = 'button';
+            extender.setAttribute('data-url', n.detalleUrl || '');
+            var dejar = crear('button', 'btn btn-sm btn-outline-secondary js-dejar-vencido', 'Dejar vencido');
+            dejar.type = 'button';
+            dejar.setAttribute('data-id', n.id);
+            dejar.setAttribute('data-titulo', n.titulo || '');
+            acciones.appendChild(extender);
+            acciones.appendChild(dejar);
+            fila.appendChild(acciones);
+        }
+        return fila;
+    }
+
+    function crearGrupo(g) {
+        var items = g.items || [];
+        var seccion = crear('section', 'campana-grupo campana-' + g.clave);
+        var titulo = crear('div', 'campana-grupo-titulo');
+        titulo.appendChild(crearIcono(g.icono));
+        titulo.appendChild(crear('span', '', g.titulo));
+        titulo.appendChild(crear('span', 'campana-grupo-total', String(g.total)));
+        seccion.appendChild(titulo);
+
+        var todos = g.clave === 'decidir' || gruposDesplegados[g.clave];
+        var visibles = todos ? items : items.slice(0, VISIBLES_POR_GRUPO);
+        visibles.forEach(function (n) { seccion.appendChild(crearAviso(n)); });
+
+        if (visibles.length < items.length) {
+            var mas = crear('button', 'campana-ver-mas js-campana-ver-mas', 'Ver ' + (g.total - visibles.length) + ' más');
+            mas.type = 'button';
+            mas.setAttribute('data-grupo', g.clave);
+            seccion.appendChild(mas);
+        } else if (g.total > items.length) {
+            seccion.appendChild(crear('div', 'campana-tope', 'Se muestran los ' + items.length + ' más recientes de ' + g.total + '.'));
+        }
+        return seccion;
+    }
+
     function pintarCampana(data) {
         var contador = document.getElementById('campanaContador');
         var lista = document.getElementById('campanaLista');
         if (!contador || !lista) return;
 
+        // Se consulta cada minuto: si no cambio nada no se redibuja, para no mover la lista ni quitar el foco.
+        var firma = JSON.stringify([data, gruposDesplegados]);
+        if (firma === ultimoPintado) return;
+        ultimoPintado = firma;
+        ultimosDatos = data;
+
         var pendientes = (data && data.pendientes) || 0;
         contador.textContent = pendientes > 99 ? '99+' : String(pendientes);
         contador.classList.toggle('d-none', pendientes === 0);
-
-        lista.textContent = '';
-        var items = (data && data.items) || [];
-        if (!items.length) {
-            var vacio = document.createElement('div');
-            vacio.className = 'px-3 py-2 text-muted small';
-            vacio.textContent = 'No hay notificaciones pendientes.';
-            lista.appendChild(vacio);
-            return;
+        var total = document.getElementById('campanaTotal');
+        if (total) {
+            total.textContent = contador.textContent + (pendientes === 1 ? ' pendiente' : ' pendientes');
+            total.classList.toggle('d-none', pendientes === 0);
         }
 
-        items.forEach(function (n) {
-            var a = document.createElement('a');
-            a.href = '#';
-            a.className = 'dropdown-item js-abrir-detalle-advertencia';
-            a.style.whiteSpace = 'normal';
-            a.setAttribute('data-url', n.detalleUrl || '');
+        var desplazamiento = lista.scrollTop;
+        lista.textContent = '';
+        var grupos = (data && data.grupos) || [];
+        if (!grupos.length) {
+            lista.appendChild(crear('div', 'px-3 py-2 text-muted small', 'No hay notificaciones pendientes.'));
+            return;
+        }
+        grupos.forEach(function (g) { lista.appendChild(crearGrupo(g)); });
+        lista.scrollTop = desplazamiento;
+    }
 
-            var titulo = document.createElement('div');
-            titulo.className = 'fw-bold small';
-            var icono = document.createElement('i');
-            icono.className = 'fas fa-triangle-exclamation mr-1 ' + (n.severidad === 'ADVERTENCIA' ? 'text-warning' : 'text-info');
-            titulo.appendChild(icono);
-            titulo.appendChild(document.createTextNode(n.titulo || ''));
+    // El desplegable no se cierra con los clics de adentro ("Ver mas"): se cierra a mano al abrir un detalle.
+    function cerrarCampana() {
+        var boton = document.getElementById('campanaNotificaciones');
+        var desplegable = boton && window.bootstrap.Dropdown.getInstance(boton);
+        if (desplegable) desplegable.hide();
+    }
 
-            var mensaje = document.createElement('div');
-            mensaje.className = 'small';
-            mensaje.textContent = n.mensaje || '';
-
-            var fecha = document.createElement('div');
-            fecha.className = 'text-muted';
-            fecha.style.fontSize = '.72rem';
-            fecha.textContent = n.fecha || '';
-
-            a.appendChild(titulo);
-            a.appendChild(mensaje);
-            a.appendChild(fecha);
-            lista.appendChild(a);
+    // "Dejar vencido" desde la lista: cierra el aviso para todos, por eso se confirma.
+    function dejarVencido(boton) {
+        var id = boton.getAttribute('data-id');
+        cerrarCampana();
+        window.Swal.fire({
+            icon: 'question',
+            title: '¿Dejar vencido?',
+            text: boton.getAttribute('data-titulo') + ': sus precios ya no se van a poder aplicar y el aviso se cierra para todos.',
+            showCancelButton: true,
+            confirmButtonText: 'Dejar vencido',
+            cancelButtonText: 'Cancelar'
+        }).then(function (r) {
+            if (!r.isConfirmed) return;
+            postFormulario(cfg.noExtenderUrl, { id: id }).then(function (resp) {
+                actualizarCampana();
+                if (!resp || !resp.ok) window.Swal.fire('No se pudo guardar', (resp && resp.msg) || 'Probá de nuevo.', 'error');
+            }).catch(function () {
+                window.Swal.fire('No se pudo guardar', 'Probá de nuevo.', 'error');
+            });
         });
     }
 
@@ -131,6 +225,61 @@
     }
 
     // ------------------------------------------------------------------------------------------
+    // Presupuesto vencido: elegir dias y extender, o dejarlo vencido
+    // ------------------------------------------------------------------------------------------
+
+    // Dias escritos si son un entero entre 1 y el maximo; 0 si no.
+    function diasExtension(panel) {
+        var texto = panel.querySelector('.js-dias-extension-valor').value.trim();
+        var dias = /^\d+$/.test(texto) ? parseInt(texto, 10) : 0;
+        return dias <= parseInt(panel.getAttribute('data-max'), 10) ? dias : 0;
+    }
+
+    // Muestra la fecha resultante (informativa: la que vale la calcula el servidor). Se suma en UTC para no correr un dia.
+    function pintarNuevaCaducidad(panel) {
+        var dias = diasExtension(panel);
+        var texto = 'Entre 1 y ' + panel.getAttribute('data-max') + ' días';
+        if (dias) {
+            var fecha = new Date(panel.getAttribute('data-hoy') + 'T00:00:00Z');
+            fecha.setUTCDate(fecha.getUTCDate() + dias);
+            texto = 'Válido hasta el ' + fecha.toISOString().slice(0, 10).split('-').reverse().join('/');
+        }
+        panel.querySelector('.js-nueva-caducidad').textContent = texto;
+    }
+
+    function decidirPresupuesto(boton) {
+        var panel = boton.closest('.js-presupuesto-vencido');
+        var error = panel.querySelector('.js-presupuesto-error');
+        var campos = { id: panel.getAttribute('data-id') };
+        error.textContent = '';
+
+        if (boton.hasAttribute('data-extender')) {
+            campos.dias = diasExtension(panel);
+            if (!campos.dias) {
+                error.textContent = 'Los días deben estar entre 1 y ' + panel.getAttribute('data-max') + '.';
+                return;
+            }
+        }
+
+        var botones = panel.querySelectorAll('.js-decidir-presupuesto');
+        function habilitar(si) { botones.forEach(function (b) { b.disabled = !si; }); }
+        habilitar(false);
+        postFormulario(boton.getAttribute('data-url'), campos).then(function (resp) {
+            actualizarCampana();
+            if (resp && resp.ok) { cerrarDetalle(); return; }
+            error.textContent = (resp && resp.msg) || 'No se pudo guardar.';
+            habilitar(true);
+        }).catch(function () {
+            error.textContent = 'No se pudo guardar. Probá de nuevo.';
+            habilitar(true);
+        });
+    }
+
+    document.addEventListener('input', function (e) {
+        if (e.target.matches('.js-dias-extension-valor')) pintarNuevaCaducidad(e.target.closest('.js-presupuesto-vencido'));
+    });
+
+    // ------------------------------------------------------------------------------------------
     // Eventos
     // ------------------------------------------------------------------------------------------
 
@@ -138,7 +287,35 @@
         var abrir = e.target.closest('.js-abrir-detalle-advertencia');
         if (abrir) {
             e.preventDefault();
+            cerrarCampana();
             abrirDetalle(abrir.getAttribute('data-url'));
+            return;
+        }
+
+        var verMas = e.target.closest('.js-campana-ver-mas');
+        if (verMas) {
+            gruposDesplegados[verMas.getAttribute('data-grupo')] = true;
+            pintarCampana(ultimosDatos);
+            return;
+        }
+
+        var dejar = e.target.closest('.js-dejar-vencido');
+        if (dejar) {
+            dejarVencido(dejar);
+            return;
+        }
+
+        var opcionDias = e.target.closest('.js-dias-extension');
+        if (opcionDias) {
+            var panelDias = opcionDias.closest('.js-presupuesto-vencido');
+            panelDias.querySelector('.js-dias-extension-valor').value = opcionDias.getAttribute('data-dias');
+            pintarNuevaCaducidad(panelDias);
+            return;
+        }
+
+        var decidir = e.target.closest('.js-decidir-presupuesto');
+        if (decidir) {
+            decidirPresupuesto(decidir);
             return;
         }
 

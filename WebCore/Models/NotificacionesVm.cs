@@ -64,5 +64,20 @@ namespace WebCore.Models
         public string Mensaje { get; set; } = "";
         public string Fecha { get; set; } = "";
         public string DetalleUrl { get; set; } = "";
+        // Icono (clase de Font Awesome 5) y fecha corta ("Ayer"); los calcula Helpers/CampanaNotificaciones.
+        public string Icono { get; set; } = "";
+        public string FechaCorta { get; set; } = "";
+        // true = lleva los botones "Extender" y "Dejar vencido".
+        public bool EsPresupuesto { get; set; }
+    }
+
+    // Grupo de avisos de la campana ("Para decidir", "Para controlar", "Quedó sin guardar"). Total puede superar a Items.
+    public class NotificacionGrupoVm
+    {
+        public string Clave { get; set; } = "";
+        public string Titulo { get; set; } = "";
+        public string Icono { get; set; } = "";
+        public int Total { get; set; }
+        public List<NotificacionItemVm> Items { get; set; } = new List<NotificacionItemVm>();
     }
 }

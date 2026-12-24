@@ -461,6 +461,15 @@ namespace WebCore.Infrastructure
             return new DatosPostgres.PresupuestoClientePg(PgConnString, empresa.IdEmpresa);
         }
 
+        // Avisos de presupuestos vencidos y su extension (2026-12-23, ver docs/DECISIONS.md). Solo Postgres: en SQL Server
+        // devuelve null (tampoco hay campana ni caducidad guardada).
+        public static Contratos.IPresupuestoVencidoRepository CrearPresupuestoVencidoRepository(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) return null;
+
+            return new DatosPostgres.PresupuestoVencidoPg(PgConnString, empresa.IdEmpresa);
+        }
+
         // Busqueda de expendios por cliente real para el filtro "Persona" del modal de expendios de
         // Ventas/POS (2026-10-04, ver docs/DECISIONS.md). Solo Postgres: en SQL Server devuelve null
         // y el filtro responde con un mensaje claro en vez de ignorarse en silencio.

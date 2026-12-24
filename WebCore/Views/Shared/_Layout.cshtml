@@ -61,6 +61,8 @@
 
     var usuarioActual = Sesion.UsuarioActual;
     bool esAdmin = usuarioActual.Admin;
+    // Quien puede modificar presupuestos tambien tiene campana, solo con los presupuestos vencidos (2026-12-23).
+    bool campanaPresupuestos = !esAdmin && WebCore.Helpers.PresupuestosVencidosAcceso.Puede(Sesion);
 
     // Menu de usuario + sucursal actual (2026-09-07, pedido explicito del usuario -- ver
     // docs/DECISIONS.md). Nombre de la sucursal actual ya viene resuelto fresco de BD en
@@ -956,19 +958,23 @@
                                con Postgres (SQL Server no tiene tabla de notificaciones todavia: etapa 2, ver
                                PosBorradorSettings.SoportaNotificaciones); la llena Scripts/app/advertencias-admin.js. Ver
                                docs/DECISIONS.md "Ventas en curso: borrador en servidor y advertencias del POS". *@
-                            @if (esAdmin && WebCore.Helpers.PosBorradorSettings.CampanaAdminHabilitada)
+                            @if (campanaPresupuestos || (esAdmin && WebCore.Helpers.PosBorradorSettings.CampanaAdminHabilitada))
                             {
                                 <li class="nav-item dropdown campana-dropdown no-arrow d-flex align-items-center">
                                     <a class="nav-link topbar-icon-btn position-relative" href="#" id="campanaNotificaciones" role="button"
-                                       data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Notificaciones" aria-label="Notificaciones">
+                                       data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="true" aria-expanded="false" title="Notificaciones" aria-label="Notificaciones">
                                         <i class="fas fa-bell"></i>
                                         <span id="campanaContador" class="badge bg-danger position-absolute d-none" style="top:0;right:-4px;font-size:.6rem;">0</span>
                                     </a>
-                                    <div class="dropdown-menu dropdown-menu-end shadow p-0" aria-labelledby="campanaNotificaciones" style="min-width:340px;max-width:420px;">
-                                        <h6 class="dropdown-header">Notificaciones pendientes</h6>
-                                        <div id="campanaLista" style="max-height:360px;overflow-y:auto;"><div class="px-3 py-2 text-muted small">Cargando...</div></div>
-                                        <div class="dropdown-divider m-0"></div>
-                                        <a class="dropdown-item text-center small" href="@Url.Action("Index", "Actividades")">Ver actividades</a>
+                                    @* Avisos agrupados (2026-12-24): los arma advertencias-admin.js; estilos .campana-* en custom.css. *@
+                                    <div class="dropdown-menu dropdown-menu-end shadow p-0 campana-panel" aria-labelledby="campanaNotificaciones">
+                                        <div class="campana-encabezado"><span>Notificaciones</span><span id="campanaTotal" class="campana-total d-none"></span></div>
+                                        <div id="campanaLista" class="campana-lista"><div class="px-3 py-2 text-muted small">Cargando...</div></div>
+                                        @if (esAdmin)
+                                        {
+                                            <div class="dropdown-divider m-0"></div>
+                                            <a class="dropdown-item text-center small" href="@Url.Action("Index", "Actividades")">Ver actividades</a>
+                                        }
                                     </div>
                                 </li>
                             }
@@ -1188,7 +1194,7 @@
     @* Clic derecho en el menu lateral: «Abrir ventana de la app» / «Instalar la app» / «Abrir en ventana independiente» (2026-11-20). *@
     <script src="~/Scripts/app/menu-ventana-independiente.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/menu-pie.js" asp-append-version="true"></script>
-    @if (esAdmin && (WebCore.Helpers.PosBorradorSettings.Habilitado || WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado))
+    @if (campanaPresupuestos || esAdmin && (WebCore.Helpers.PosBorradorSettings.Habilitado || WebCore.Helpers.BalanzaTaraSettings.RegistroHabilitado))
     {
         @* Modal global de detalle de advertencias (lo abre la campana y /Actividades) + token antiforgery
            para las acciones POST (revisar / marcar atendida). *@
@@ -1222,6 +1228,7 @@
             window.AdvertenciasAdminConfig = {
                 resumenUrl: '@Url.Action("Resumen", "Notificaciones")',
                 atenderUrl: '@Url.Action("Atender", "Notificaciones")',
+                noExtenderUrl: '@Url.Action("NoExtenderPresupuesto", "Notificaciones")',
                 revisarUrl: '@Url.Action("RevisarProductoSinAgregar", "Notificaciones")',
                 intervaloMs: 60000
             };

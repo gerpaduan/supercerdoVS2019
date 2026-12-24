@@ -1,6 +1,7 @@
 // Notificaciones/advertencias para el administrador (campana del topbar) y detalle de las ventas en
 // curso y de los "productos pesados sin agregar". Solo Postgres. Solo admin (mismo gate que
-// ActividadesController). Ver docs/DECISIONS.md "Ventas en curso: borrador en servidor y advertencias
+// ActividadesController), salvo los presupuestos vencidos: tambien para quien puede modificar presupuestos, que ve
+// unicamente esos avisos y solo los de su sucursal (2026-12-23). Ver docs/DECISIONS.md "Ventas en curso: borrador en servidor y advertencias
 // del POS".
 //
 // La deteccion de ventas interrumpidas es PEREZOSA: no hay proceso en segundo plano, se calcula cuando
@@ -15,9 +16,6 @@ namespace WebCore.Controllers
 {
     public class NotificacionesController : Controller
     {
-        // Cuantas notificaciones se listan en el desplegable de la campana.
-        private const int MaximoEnCampana = 10;
-
         // Ventana de contexto de patron (ultimos N dias) en el detalle de advertencias.
         private const int DiasContexto7 = 7;
         private const int DiasContexto30 = 30;
@@ -53,13 +51,8 @@ namespace WebCore.Controllers
                     new { idOperador, dia = dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) }) ?? "";
             }
 
-            if (n.Tipo == Entidades.Notificacion.TipoVentaSinConexionVendedor || n.Tipo == Entidades.Notificacion.TipoCajaSinConexionVendedor)
-                return Url.Action("DetalleVentaSinConexion", "Notificaciones", new { idNotificacion = n.Id }) ?? "";
-
-            if (n.Tipo == Entidades.Notificacion.TipoCertificadoArcaPorVencer)
-                // Titulares fiscales: el aviso de un titular no principal lleva su id en el RefId (idtitular * 1.000.000.000 + fecha).
-                return Url.Action("Index", "CertificadoArca", n.RefId >= WebCore.Services.CertificadoArcaEstadoService.FactorTitular
-                    ? new { idTitular = (int)(n.RefId / WebCore.Services.CertificadoArcaEstadoService.FactorTitular) } : null) ?? "";
+            if (n.Tipo == Entidades.Notificacion.TipoPresupuestoVencido)
+                return Url.Action("DetallePresupuestoVencido", "Notificaciones", new { idNotificacion = n.Id }) ?? "";
 
             if (n.Tipo != null && n.Tipo.StartsWith(Entidades.Notificacion.PrefijoBorradorGenericoDescartado, StringComparison.Ordinal))
             {
@@ -73,21 +66,110 @@ namespace WebCore.Controllers
                 return Url.Action("DetalleBorradorGenerico", "Notificaciones", new { id = (int)n.RefId, modulo, idNotificacion = n.Id }) ?? "";
             }
 
-            return Url.Action("DetalleBorrador", "Notificaciones", new { id = (int)n.RefId, idNotificacion = n.Id }) ?? "";
+            if (WebCore.Helpers.CampanaNotificaciones.EsDeVentaEnCurso(n.Tipo))
+                return Url.Action("DetalleBorrador", "Notificaciones", new { id = (int)n.RefId, idNotificacion = n.Id }) ?? "";
+
+            // El resto, incluido un tipo nuevo: su RefId NO es el de una venta en curso, asi que va al detalle simple.
+            return Url.Action("DetalleAviso", "Notificaciones", new { idNotificacion = n.Id }) ?? "";
         }
 
-        // Contador + ultimas notificaciones pendientes para la campana. Lo consulta el navegador del admin
-        // cada ~60 s mientras la pestana esta visible.
+        // Avisos agrupados por lo que piden (decidir, controlar, sin guardar).
+        private List<NotificacionGrupoVm> GruposCampana(IEnumerable<Entidades.Notificacion> pendientes) =>
+            WebCore.Helpers.CampanaNotificaciones.Agrupar(pendientes, DateTime.Now, DetalleUrl);
+
+        // ===== Presupuestos vencidos (2026-12-23, ver docs/DECISIONS.md) =====
+        // Tope al contar los avisos de quien no es admin (el globo muestra "99+").
+        private const int MaximoPresupuestosContados = 100;
+        private const string MensajePresupuestoYaResuelto = "Este aviso ya fue resuelto o el presupuesto cambió.";
+
+        private Contratos.IPresupuestoVencidoRepository CrearPresupuestosVencidos() =>
+            WebCore.Infrastructure.NegocioFactory.CrearPresupuestoVencidoRepository(_sesion.Empresa);
+
+        // El admin decide sobre todas las sucursales (null); el resto, solo la suya (igual que al modificar un expendio).
+        private int? SucursalPresupuestos => EsAdmin ? null : _sesion.UsuarioActual.IdSucursal;
+
+        // Deteccion perezosa, como las demas: se calcula cuando alguien consulta la campana.
+        private void SincronizarPresupuestosVencidos() => CrearPresupuestosVencidos().SincronizarAvisos(
+            DateTime.Today, Negocio.PresupuestosVencidos.DiasHaciaAtras, Negocio.SectorPuntoExpendio.DiasCaducidadPresupuestoPorDefecto);
+
+        [HttpGet]
+        public IActionResult DetallePresupuestoVencido(int idNotificacion)
+        {
+            if (!WebCore.Helpers.PresupuestosVencidosAcceso.Puede(_sesion)) return StatusCode(403);
+
+            var presupuesto = CrearPresupuestosVencidos().Obtener(idNotificacion, SucursalPresupuestos,
+                Negocio.SectorPuntoExpendio.DiasCaducidadPresupuestoPorDefecto);
+            return presupuesto == null
+                ? Content(MensajePresupuestoYaResuelto, "text/plain; charset=utf-8")
+                : PartialView("_DetallePresupuestoVencido", presupuesto);
+        }
+
+        // Extiende la validez "dias" desde hoy, con los mismos precios, y cierra el aviso.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult ExtenderPresupuesto(int id, int dias)
+        {
+            if (!WebCore.Helpers.PresupuestosVencidosAcceso.Puede(_sesion)) return StatusCode(403, new { ok = false });
+
+            DateTime? nueva = Negocio.PresupuestosVencidos.ResolverExtension(DateTime.Today, dias, out string error);
+            if (!nueva.HasValue) return Json(new { ok = false, msg = error });
+
+            return DecidirPresupuesto(id, () => CrearPresupuestosVencidos().Extender(id, SucursalPresupuestos, nueva.Value,
+                _sesion.UsuarioActual.Id, Negocio.SectorPuntoExpendio.DiasCaducidadPresupuestoPorDefecto));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult NoExtenderPresupuesto(int id)
+        {
+            if (!WebCore.Helpers.PresupuestosVencidosAcceso.Puede(_sesion)) return StatusCode(403, new { ok = false });
+
+            return DecidirPresupuesto(id, () => CrearPresupuestosVencidos().NoExtender(id, SucursalPresupuestos, _sesion.UsuarioActual.Id));
+        }
+
+        private IActionResult DecidirPresupuesto(int id, Func<bool> accion)
+        {
+            try
+            {
+                return accion() ? Json(new { ok = true }) : Json(new { ok = false, msg = MensajePresupuestoYaResuelto });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("No se pudo resolver el aviso de presupuesto vencido " + id + ": " + ex);
+                Response.StatusCode = 500;
+                return Json(new { ok = false, msg = "No se pudo guardar. Probá de nuevo." });
+            }
+        }
+
+        // Campana de quien no es admin: solo presupuestos vencidos de su sucursal.
+        private IActionResult ResumenPresupuestos()
+        {
+            try
+            {
+                SincronizarPresupuestosVencidos();
+                var pendientes = CrearPresupuestosVencidos().ListarPendientes(SucursalPresupuestos, MaximoPresupuestosContados);
+                return Json(new { ok = true, habilitado = true, pendientes = pendientes.Count, grupos = GruposCampana(pendientes) });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("No se pudieron leer los presupuestos vencidos: " + ex);
+                return StatusCode(500, new { ok = false });
+            }
+        }
+
+        // Contador + notificaciones pendientes, agrupadas, para la campana. Lo consulta el navegador cada ~60 s mientras la
+        // pestana esta visible.
         [HttpGet]
         public IActionResult Resumen()
         {
-            if (!EsAdmin) return StatusCode(403, new { ok = false });
+            if (!EsAdmin)
+                return WebCore.Helpers.PresupuestosVencidosAcceso.Puede(_sesion) ? ResumenPresupuestos() : StatusCode(403, new { ok = false });
             // La campana muestra notificaciones de ventas en curso (POS) y de borradores de Compras/
             // Stock/Movimientos/Embutidos, dos features con flags independientes que escriben en la
             // misma tabla: se abre si cualquiera de las dos esta habilitada Y el motor tiene tabla de
             // notificaciones (Postgres; en SQL Server es etapa 2).
             if (!WebCore.Helpers.PosBorradorSettings.CampanaAdminHabilitada)
-                return Json(new { ok = true, habilitado = false, pendientes = 0, items = Array.Empty<object>() });
+                return Json(new { ok = true, habilitado = false, pendientes = 0, grupos = Array.Empty<object>() });
 
             try
             {
@@ -103,21 +185,14 @@ namespace WebCore.Controllers
                 // CertificadoArcaEstadoService): mismo mecanismo perezoso que los borradores.
                 _certificadoArca.EvaluarAviso(_certificadoArca.EmpresaActual());
 
+                // Presupuestos vencidos: si falla se loguea y la campana sigue mostrando el resto.
+                try { SincronizarPresupuestosVencidos(); }
+                catch (Exception ex) { System.Diagnostics.Trace.TraceError("No se pudieron evaluar los presupuestos vencidos: " + ex); }
+
                 int pendientes = CrearNegocio().ResumenParaCampana(
-                    WebCore.Helpers.PosBorradorSettings.MinutosSinLatidoInterrumpida, MaximoEnCampana, out var ultimas);
+                    WebCore.Helpers.PosBorradorSettings.MinutosSinLatidoInterrumpida, WebCore.Helpers.CampanaNotificaciones.MaximoLeidos, out var ultimas);
 
-                var items = ultimas.Select(n => new NotificacionItemVm
-                {
-                    Id = n.Id,
-                    Tipo = n.Tipo,
-                    Severidad = n.Severidad,
-                    Titulo = n.Titulo,
-                    Mensaje = n.Mensaje,
-                    Fecha = (n.Actualizado ?? n.Creado).ToString("dd/MM/yyyy HH:mm:ss", CulturaAr),
-                    DetalleUrl = DetalleUrl(n)
-                }).ToList();
-
-                return Json(new { ok = true, habilitado = true, pendientes, items });
+                return Json(new { ok = true, habilitado = true, pendientes, grupos = GruposCampana(ultimas) });
             }
             catch (Exception ex)
             {
@@ -188,14 +263,14 @@ namespace WebCore.Controllers
         // Detalle (en el modal de la campana) del aviso de una venta o apertura de caja sin conexion cuyo vendedor ya no
         // esta habilitado: el mensaje ya trae todo; solo se puede marcar como atendido.
         [HttpGet]
-        public IActionResult DetalleVentaSinConexion(int idNotificacion)
+        public IActionResult DetalleAviso(int idNotificacion)
         {
             if (!EsAdmin) return StatusCode(403);
             if (!WebCore.Helpers.PosBorradorSettings.CampanaAdminHabilitada) return NotFound();
 
             var notificacion = CrearNegocio().ObtenerNotificacion(idNotificacion);
             if (notificacion == null) return NotFound();
-            return PartialView("~/Views/Notificaciones/_DetalleVentaSinConexion.cshtml", notificacion);
+            return PartialView("~/Views/Notificaciones/_DetalleAviso.cshtml", notificacion);
         }
 
         [HttpGet]

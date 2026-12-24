@@ -1,0 +1,33 @@
+@model Entidades.Notificacion
+@using System.Globalization
+
+@* Detalle simple de un aviso de la campana: su texto, un enlace a la pantalla del registro (si tiene) y "Marcar atendida".
+   Lo usan los avisos que no son de una venta o un formulario en curso: pagos y registros eliminados, pago con otra fecha,
+   certificado ARCA y ventas o cajas sin conexion. El boton lo maneja Scripts/app/advertencias-admin.js.
+   Ver docs/DECISIONS.md (2026-12-24). *@
+@{
+    var ar = new CultureInfo("es-AR");
+    var enlace = WebCore.Helpers.CampanaNotificaciones.Enlace(Model);
+}
+
+<h5 class="mb-1"><i class="fas @WebCore.Helpers.CampanaNotificaciones.Clasificar(Model.Tipo).Icono text-warning mr-1" aria-hidden="true"></i> @Model.Titulo</h5>
+<div class="small text-muted mb-2">@((Model.Actualizado ?? Model.Creado).ToString("dd/MM/yyyy HH:mm", ar))</div>
+<div class="alert alert-warning py-2">@Model.Mensaje</div>
+
+<div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+    @if (enlace != null)
+    {
+        @* En otra pestaña: la campana se abre desde cualquier pantalla y puede haber una carga sin guardar. *@
+        <a class="btn btn-outline-secondary" href="@Url.Action(enlace.Accion, enlace.Controlador, enlace.Valores)" target="_blank" rel="noopener" data-ignore-exit>@enlace.Texto</a>
+    }
+    @if (!Model.EstaAtendida)
+    {
+        <button type="button" class="btn btn-success js-atender-notificacion" data-id="@Model.Id">
+            <i class="fas fa-check-double mr-1"></i> Marcar atendida
+        </button>
+    }
+</div>
+@if (Model.EstaAtendida)
+{
+    <div class="small text-muted text-end mt-2">Atendida@(string.IsNullOrWhiteSpace(Model.NombreAtendidaPor) ? "" : " por " + Model.NombreAtendidaPor) el @Model.AtendidaEn!.Value.ToString("dd/MM/yyyy HH:mm", ar).</div>
+}

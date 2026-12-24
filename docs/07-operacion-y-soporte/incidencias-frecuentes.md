@@ -739,3 +739,7 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 
 - **Causa**: una prueba de $1 quedó abierta porque se salió de la pantalla antes de que terminara; solo esa pantalla la cerraba.
 - **Solución**: corregido antes de publicar la función. Pasados unos 3 minutos, el siguiente **Probar $1** o cobro en ese Point la cierra solo.
+
+## La campana abría una venta ajena o "No se pudo cargar el detalle" en avisos de pagos y registros eliminados (2026-12-24)
+- **Causa**: `NotificacionesController.DetalleUrl` mandaba todo tipo sin caso propio a `DetalleBorrador` con su `RefId`, que en esos avisos es el id del pago o de la auditoría, no el de una venta en curso. Sin detalle tampoco había botón para atenderlos.
+- **Fix**: solo los tipos de `CampanaNotificaciones.EsDeVentaEnCurso` abren `DetalleBorrador`; el resto va a `DetalleAviso`. **Regla**: el `RefId` depende del tipo; un tipo nuevo cae en el detalle simple hasta que tenga el suyo.

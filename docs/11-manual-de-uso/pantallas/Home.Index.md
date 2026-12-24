@@ -5,7 +5,7 @@ rol: usuario
 modulo: Inicio
 orden: 1
 permiso: PENDIENTE (no verificado contra el código en esta revisión; lo que sí se sabe: los datos comerciales los ven solo los administradores, el estado de la balanza lo ve cualquiera)
-revisada: 2026-11-20
+revisada: 2026-12-24
 ---
 ## Para qué sirve
 Pantalla de inicio: resumen del negocio en una sola pantalla (ventas, gráficos y últimos movimientos). Cada bloque se carga por separado, así que la pantalla aparece enseguida y los datos van llegando.
@@ -29,6 +29,14 @@ Lista de las **últimas 10** actividades del período (cambios de precio, ventas
 - Si la misma actividad se repite seguida, aparece **una sola vez** con un **×2**, **×3**, etc.
 - Cuando la actividad es de una venta, el número de venta (*#48213*) abre su detalle.
 - **Ver todas** (arriba a la derecha) abre la pantalla completa de Actividades, con filtros y el detalle de cada advertencia.
+
+## Campana de notificaciones (desde el 2026-12-24)
+Está en la barra de arriba de todo el sistema (no solo del Inicio). La ven los administradores; quien puede modificar presupuestos ve únicamente los presupuestos vencidos de su sucursal. Los avisos vienen en grupos, con el total de cada uno:
+- **Para decidir** (amarillo): presupuestos vencidos y certificado de ARCA por vencer. En los presupuestos, **Extender** abre el detalle para elegir los días y **Dejar vencido** cierra el aviso, previa confirmación.
+- **Para controlar** (rojo): pagos y registros eliminados, pagos con otra fecha, productos pesados sin agregar, cajas cerradas con una venta en curso, ventas o cajas sin conexión y ventas o formularios descartados.
+- **Quedó sin guardar** (azul): ventas y formularios que alguien dejó sin terminar.
+- Al tocar un aviso de pago eliminado o con otra fecha, registro eliminado o certificado de ARCA se ve el motivo, un botón para **abrir el registro** en otra pestaña y **Marcar atendida**, que lo saca de la campana para todos los administradores.
+- Los dos últimos grupos muestran 3 avisos; **Ver más** despliega el resto (hasta 20). Al pasar el mouse por un aviso se ve su fecha y hora exactas.
 
 ## Tablas
 Las tablas chicas del tablero (últimas ventas, elaborados, movimientos y finanzas) tienen los **encabezados** al mismo tamaño compacto que el resto del sistema.

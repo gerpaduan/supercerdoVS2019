@@ -1,5 +1,19 @@
 # Bitacora de cambios
 
+## 2026-12-24 - Campana de notificaciones agrupada, con íconos y botones
+
+- **Cambio:** los avisos se agrupan en Para decidir / Para controlar / Quedó sin guardar, con ícono y color; los presupuestos vencidos se extienden o se dejan vencer desde ahí. **Corregido:** los avisos de pagos y registros eliminados abrían una venta en curso ajena o un error, y no se podían marcar atendidos. Detalle: `docs/DECISIONS.md` (2026-12-24).
+- **Sin cambios de base ni de configuración.** Tests nuevos en verde; dibujo y botones probados en el navegador con avisos simulados. **Pendiente:** recorrido con login y datos reales, y publicarlo.
+
+---
+
+## 2026-12-23 - Presupuestos vencidos: aviso en la campana y extensión
+
+- **Cambio:** cuando termina la validez de un presupuesto, la campana avisa al administrador y a quien puede modificar presupuestos, y permite extenderlo por los días que elija. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-23 d).
+- **Sin cambios de base ni de configuración.** Tests nuevos en verde; probado con login en la `carnisys` local, empresa Demo Carnicería, como administrador y como empleado con y sin el sector PRESUPUESTO (datos de prueba borrados). **Pendiente:** publicarlo.
+
+---
+
 ## 2026-12-23 - Cuenta corriente de una persona: saldos corregidos, orden por columna y buscador
 
 - **Cambio:** saldo exacto con movimientos de la misma hora y con centavos, tarjeta «Ajustes ocultos», orden por Fecha / Operación / Comprobante / Detalle y buscador. Detalle: `docs/DECISIONS.md` (2026-12-23 b).

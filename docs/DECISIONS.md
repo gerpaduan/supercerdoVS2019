@@ -1,3 +1,22 @@
+## 2026-12-24 - Campana agrupada por lo que pide cada aviso
+
+- **Pedido (usuario):** que cada notificación resalte más, con ícono. Eligió sobre mockup la variante agrupada; descartada: lista por fecha solo con íconos.
+- **Grupos, en este orden:** *Para decidir* (amarillo: presupuesto vencido, certificado ARCA), *Para controlar* (rojo: pagos y registros eliminados, pago con otra fecha, producto pesado, caja cerrada con venta, sin conexión, ventas y borradores **descartados**) y *Quedó sin guardar* (azul: ventas y borradores interrumpidos). Un tipo desconocido va a *Para controlar* con el ícono de campana. Regla y textos cortos: `WebCore/Helpers/CampanaNotificaciones.cs`; un tipo nuevo se agrega ahí (hay un test que lo exige).
+- **Los textos guardados en `notificaciones` no cambian:** se acortan al mostrar, y si no se reconocen salen enteros.
+- **Presupuestos:** «Extender» abre el detalle para elegir los días; «Dejar vencido» pide confirmación (usa `NoExtenderPresupuesto`).
+- **Límites:** se leen los 200 pendientes más recientes y se mandan hasta 20 por grupo; el globo cuenta todos.
+- **Detalle de cada aviso:** solo venta interrumpida, venta descartada y caja cerrada con venta abren una venta en curso (`EsDeVentaEnCurso`). Pagos eliminados o con otra fecha, registros eliminados, certificado ARCA, sin conexión y cualquier tipo nuevo abren `DetalleAviso`: texto, enlace al registro en otra pestaña (`CampanaNotificaciones.Enlace`) y «Marcar atendida». Antes caían en el detalle de venta en curso usando el id del pago o de la auditoría (venta ajena o error, y sin forma de atenderlos), y el certificado cargaba la pantalla entera dentro del modal.
+- **Íconos:** el layout carga Font Awesome **5.15.3**; los nombres de la 6 (`fa-triangle-exclamation`) no se ven. Por eso el aviso anterior no mostraba ninguno.
+
+## 2026-12-23 (d) - Aviso de presupuesto vencido y extensión desde la campana
+
+- **Pedido (usuario):** al llegar la fecha de validez de un presupuesto, avisar al administrador o a quien puede modificar presupuestos, y preguntar si lo extiende y por cuánto. Solo Postgres.
+- **Dónde:** la campana y la tabla `notificaciones` que ya existían (tipo `PRESUPUESTO_VENCIDO`), **sin migración**. Detección al consultar la campana, sin proceso en segundo plano. Descartado: mail o tarea programada.
+- **Quién:** administrador (todas las sucursales); con *Ventas* (ver y modificar) o *Puntos de expendio* con el sector PRESUPUESTO, solo los de su sucursal. Para ellos la campana es nueva y muestra únicamente estos avisos. La cuenta de producción no: es compartida y no quedaría quién decidió.
+- **Cuándo:** desde el último día de validez (ese día todavía vale) y solo los vencidos en los últimos 30 días, para no traer todo el historial. No se avisan los ya vendidos ni los que tienen todos sus productos en otro presupuesto más reciente del cliente: extenderlos no tendría efecto.
+- **Extender:** 1 a 365 días contados **desde hoy**, con los mismos precios. El aviso guarda quién decidió y hasta cuándo; vale para todos, así que alcanza con que responda uno. Si vuelve a vencer, avisa de nuevo (la fecha es parte de `refid`). El sistema cierra solo los avisos que dejan de corresponder (sin `atendidapor`) y los reabre si vuelven a corresponder; lo que decidió una persona no se reabre.
+- **Límite conocido:** la pantalla de trabajo del punto de expendio no tiene campana; el aviso se ve en el resto del sistema.
+
 ## 2026-12-23 (b) - Cuenta corriente de una persona: saldos del extracto, orden por columna y buscador
 
 - **Saldos (`Negocio/ExtractoCtaCte.cs`):** el extracto se ordena por fecha e **id** antes de acumular, y se suma en `decimal`. Antes la base ordenaba solo por fecha (con empate en el último movimiento el «Saldo actual» podía ser uno intermedio) y se sumaba en `float` (perdía centavos en saldos grandes). En la base local había 10 personas con ese empate y 13 con saldo por encima del límite.
