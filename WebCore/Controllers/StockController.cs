@@ -621,6 +621,8 @@ namespace WebCore.Controllers
                 : (compraActual != null ? compraActual.IdPesajeAjustado : null);
             compra.CreadoPor = compraActual != null ? compraActual.CreadoPor : usuarioCreador;
             compra.ActualizadoPor = compraActual != null ? usuarioCreador : null;
+            // Edicion simultanea: solo se guarda si el registro sigue como estaba al abrir la pantalla.
+            compra.VersionEsperada = compraActual != null ? Entidades.VersionEdicion.DesdeTexto(model.VersionEdicion) : null;
 
             var lineas = new List<Entidades.CortePorCompra>();
             int index = 0;
@@ -702,7 +704,10 @@ namespace WebCore.Controllers
             }
             catch (Exception ex)
             {
-                ModelState.AddModelError("", "Error al guardar el movimiento de stock. " + ex.Message);
+                // Si otro lo modifico en el medio, el aviso va solo: no es un error del guardado.
+                ModelState.AddModelError("", ex is Contratos.ConflictoEdicionException
+                    ? ex.Message
+                    : "Error al guardar el movimiento de stock. " + ex.Message);
                 if (user.EsUsuarioProduccion)
                     model.UsuarioNombre = usuarioCreador.Nombre;
                 CargarViewBags(model, idUsuarioCreador);
@@ -2481,6 +2486,7 @@ namespace WebCore.Controllers
             var model = new StockEditVm
             {
                 IdCompra = compra.IdCompra,
+                VersionEdicion = Entidades.VersionEdicion.Texto(compra.Actualizado),
                 EsEdicion = true,
                 TipoCompra = compra.TipoCompra,
                 IdSucursal = compra.Sucursal != null ? compra.Sucursal.IdSucursal : (user != null ? user.IdSucursal : 0),

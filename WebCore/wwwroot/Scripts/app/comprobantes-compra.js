@@ -205,10 +205,21 @@ function iniciarComprobantesCompra(window, $) {
         datos = datos || {};
         datos.__RequestVerificationToken = token();
         return $.ajax({ url: url, type: 'POST', data: datos, dataType: 'json' })
-            .then(function (r) { return r; }, function (xhr) {
+            .then(function (r) { actualizarVersionFormulario(r); return r; }, function (xhr) {
                 var texto = xhr && xhr.status === 400 ? 'La sesión de la pantalla venció. Cerrá y volvé a abrir los comprobantes.' : 'No se pudo conectar con el servidor.';
                 return $.Deferred().resolve({ ok: false, mensaje: texto }).promise();
             });
+    }
+
+    // Compras/Editar: cargar un comprobante cambia la fecha de modificacion de la compra que esta abierta abajo. Se pasa el
+    // formulario a la version nueva solo si tenia la inmediata anterior; si otra persona la modifico antes, queda vieja y el
+    // servidor rechaza el guardado (ver ComprobantesOk en ComprasController.Comprobantes.cs).
+    function actualizarVersionFormulario(r) {
+        if (!r || !r.ok || !r.versionAntes || !r.versionDespues) return;
+        var $form = $('#formCompra');
+        if (parseInt($form.find('#IdCompra').val(), 10) !== idCompraActual) return;
+        var $version = $form.find('#VersionEdicion');
+        if ($version.val() === r.versionAntes) $version.val(r.versionDespues);
     }
 
     function conOcupado(fn) {

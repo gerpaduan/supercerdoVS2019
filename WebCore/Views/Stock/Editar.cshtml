@@ -27,7 +27,7 @@
     // Al guardar desde «Generar ajuste» se vuelve acá con ?ajustar=true para abrir esa ventana.
     // Ese camino no pasa por el listado, que es quien borra el borrador local ya guardado: se borra acá (ver scripts).
     string borradorYaGuardado = esControl && Model.IdCompra > 0 ? TempData["StockDraftKeyToClear"] as string ?? "" : "";
-    bool abrirAjusteAlEntrar = esControl && Model.IdCompra > 0 && puedeGenerarAjuste && Context.Request.Query["ajustar"] == "true";
+    bool abrirAjusteAlEntrar = esControl && Model.IdCompra > 0 && puedeGenerarAjuste && string.Equals(Context.Request.Query["ajustar"], "true", StringComparison.OrdinalIgnoreCase); // la redirección lo escribe «True»
     bool tieneCompraVinculadaPesaje = esPesaje && Model.IdPesajeAjustado.HasValue && Model.IdPesajeAjustado.Value > 0;
     bool compraVinculadaEsPesaje = Model.CompraVinculadaEsPesaje;
     // Unificar pesajes en un Cierre Stock (2026-11-26): el cierre muestra el boton "Unificar pesajes"; un pesaje ya unificado
@@ -118,6 +118,8 @@
                 @* Pestana del POS desde la que se abrio esta carga (2026-11-18): el servidor la usa para aceptar la autorizacion de otro usuario. Vacio fuera del POS. *@
                 <input type="hidden" name="posInstanceId" value="@(ViewBag.PosInstanceId as string ?? "")" />
                 @Html.HiddenFor(m => m.IdCompra)
+                @* autocomplete off: Firefox conserva los campos ocultos al recargar y la version quedaria vieja. *@
+                @Html.HiddenFor(m => m.VersionEdicion, new { autocomplete = "off" })
                 @Html.HiddenFor(m => m.TipoCompra)
                 @Html.HiddenFor(m => m.IdProveedor)
                 @Html.HiddenFor(m => m.IdPesajeAjustado)
@@ -1508,6 +1510,7 @@
                     ultimosPesajesVinculables: "@Url.Action("UltimasComprasPesaje", "Stock")",
                     detalleCompraPesaje: "@Url.Action("DetalleCompraPesaje", "Stock")",
                     detalle: "@Url.Action("Detalle", "Stock")",
+                    editar: "@Url.Action("Editar", "Stock", new { id = "" })",
                     verPorcentajesPesaje: "@Url.Action("VerPorcentajesPesaje", "Stock")",
                     generarAjustePesaje: "@Url.Action("GenerarAjustePesaje", "Stock")",
                     productosNoCargadosCierre: "@Url.Action("ProductosNoCargadosCierre", "Stock")",
@@ -1537,6 +1540,7 @@
                     if (window.StockUI && typeof window.StockUI.autoResizeObservaciones === "function") {
                         window.StockUI.autoResizeObservaciones($form);
                     }
+                    if (!readOnly) window.StockUI.recuperarBorradorPedido($form);
                 }
             });
 
@@ -1547,6 +1551,9 @@
                     saveButtonSelector: "#btnGuardarStock"
                 });
             }
+
+            // Borrador de este movimiento elegido en «Stock sin guardar» (va después de EditPageGuard: lo recuperado cuenta como cambio).
+            window.StockUI.iniciarBorradorPedido("#formStock");
 
             // Escanear codigo de barra: pisa #txtCodigoProducto y dispara el mismo
             // Enter que ya usa la busqueda manual (stock.js), asi reusa la logica

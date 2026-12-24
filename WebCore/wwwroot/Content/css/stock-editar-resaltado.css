@@ -234,13 +234,13 @@ body.app-shell .stock-page.stock-page #tablaLineasStock thead th.stock-sort-acti
    no llegaba a mostrar la fecha y pisaba Accion. En la ventana angosta (pt-entrada.css) Creado esta oculta y mandan sus propios anchos. */
 @media (min-width: 1200px) {
     html:not(.ventana-angosta) body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th.pt-th-prod { width: auto !important; }
-    html:not(.ventana-angosta) body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th:nth-child(5) { width: 6.6rem !important; }
+    html:not(.ventana-angosta) body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th[data-sort-key="balanza"] { width: 6.6rem !important; }
     html:not(.ventana-angosta) body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th.pt-th-resto { width: 6.4rem !important; }
     html:not(.ventana-angosta) body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th:last-child { width: 5.4rem !important; }
 }
 
 /* Ventana angosta: la tara baja al renglon de abajo del icono para no quitarle ancho a Producto. */
-html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th:nth-child(5) { width: 4.6rem !important; }
+html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap #tablaLineasStock thead th[data-sort-key="balanza"] { width: 4.6rem !important; }
 html.ventana-angosta .stock-page #tablaLineasStock .stock-bal { flex-wrap: wrap; justify-content: center; gap: 0 .3rem; }
 
 /* ---- 5. Pesaje vinculado: etiqueta, resumen al pasar el mouse y ventana de detalle ---- */

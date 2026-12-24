@@ -65,6 +65,9 @@ namespace Entidades
         public int? ActualizadoPorId { get; set; }
         public string ActualizadoPorNombre { get; set; }
 
+        // Version con la que se abrio la pantalla (ver VersionEdicion). Null = guardar sin comparar. Solo la usa Postgres.
+        public VersionEdicion VersionEsperada { get; set; }
+
 
         public int IdCorte
         {

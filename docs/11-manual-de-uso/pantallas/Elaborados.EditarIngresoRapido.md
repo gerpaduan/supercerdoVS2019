@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 3
 permiso: Elaborado.IngresoEmbutidoRapido (editar) / Elaborado.VerEmbutidos (solo ver un registro existente)
-revisada: 2026-12-22
+revisada: 2026-12-24
 ---
 ## Para qué sirve
 Registrar un elaborado (o desarmarlo) cargando **solo la cantidad final**: el sistema calcula los ingredientes con la fórmula del producto y los guarda. Se llega desde *Elaborados → Ingreso rápido* (o *Desarme de elaborado*) eligiendo un producto, o abriendo un registro existente desde el listado.
@@ -74,6 +74,8 @@ Pensado para una ventana independiente o una app instalada que no ocupa toda la 
 ## Salir de un registro existente
 Un registro existente se abre en **modo vista**. Mientras no se toque **Modificar**, se puede salir (Volver, Cancelar o cualquier enlace) sin ningún aviso, porque no hay nada que perder. Al tocar **Modificar**, el aviso de *salir sin guardar* solo aparece si después se cambió algo.
 
+Al tocar **Modificar**, el campo de cantidad trae la **cantidad guardada** (corregido el 2026-12-24: en los productos que no van por peso aparecía vacío). La **balanza arranca apagada**, así corregir la fecha u otro dato no cambia el peso guardado. Para volver a pesar, prendela con `*` o con el interruptor **Balanza**: el peso de la balanza reemplaza la cantidad. En modo vista `*` no hace nada. En una carga nueva la balanza arranca prendida, como siempre.
+
 ## Si ya tenés ingresos rápidos o desarmes abiertos en otras pestañas (2026-11-12)
 Al abrir un **ingreso rápido o desarme nuevo**, si en este navegador ya tenés otros abiertos, aparece un aviso con la **lista**: nombre del elaborado, si es nuevo o edición, y la cantidad cargada. Cada fila muestra **qué es** (nuevo o edición), **dónde está** (pestaña del navegador, ventana independiente, app instalada o **dentro del POS**, menú Cargas, a la vista o minimizada), **desde qué hora** (y hace cuánto) y **qué tiene cargado** (los primeros productos con su cantidad; el resto, «y N más»).
 - **Seguir con ese acá** (2026-11-21): si el otro nuevo tiene algo cargado y es del **mismo elaborado y del mismo modo** (ingreso o desarme), el aviso te deja traer lo cargado a esta pantalla y **la otra se cierra sola**: si estaba en un panel de la pantalla dividida se cierra el panel, si era una ventana independiente se cierra la ventana, y si era una pestaña del navegador (que el navegador no deja cerrar desde acá) vuelve al listado. Con varios abiertos, cada fila tiene su botón **Seguir con este acá**.
@@ -120,6 +122,7 @@ También se abre desde el botón **Cargas** del POS (un ingreso rápido nuevo, s
 - Si vuelve a pasar que el peso no se actualiza, ver `docs/07-operacion-y-soporte/incidencias-frecuentes.md` (2026-11-20). Detalle técnico: `docs/DECISIONS.md` (2026-11-20, «Balanza: lectura vigente»).
 - Verificado el 2026-11-20 en la pantalla real con un agente de balanza simulado (peso que cambia, lectura congelada, agente colgado, peso inestable). PENDIENTE: probarlo con una balanza real.
 
+- **Mirar no deja nada pendiente (2026-12-24):** abrir un registro guardado, o tocar **Modificar** y salir sin cambiar nada, no genera el aviso «Quedó sin guardar» de la campana. Si cambiaste algo y salís sin guardar, sí.
 - **Aviso «Salir sin guardar» (desde 2026-11-20):** el foco arranca en «No, quedarme» con borde marcado; Enter solo activa el botón con foco y las flechas pasan a «Sí, salir». Ver [aviso «Salir sin guardar»](ayuda:concepto/aviso-salir-sin-guardar).
 
 ## En el celular

@@ -132,14 +132,15 @@ namespace WebCore.Helpers
                 DetalleUrl = detalleUrl
             };
 
-            // Presupuesto: importa hace cuanto vencio, no cuando se genero el aviso. El refid trae numero y fecha de validez.
+            // Presupuesto: importa cuanto falta o hace cuanto vencio, no cuando se genero el aviso. El refid trae numero y fecha de validez.
             if (n.Tipo == Notificacion.TipoPresupuestoVencido)
             {
                 item.EsPresupuesto = true;
                 item.Titulo = TituloPresupuesto(n.Titulo);
                 if (Notificacion.TryDecodificarRefIdOperadorDia(n.RefId, out int idExpendio, out DateTime caducaEl))
                 {
-                    item.Mensaje = "N° " + idExpendio + ", " + Vencimiento(caducaEl, ahora) + " (" + caducaEl.ToString("dd/MM/yyyy", CulturaAr) + ")";
+                    item.Mensaje = "N° " + idExpendio + ", " + Vencimiento(caducaEl, ahora) + " (" + caducaEl.ToString("dd/MM/yyyy", CulturaAr) + ")"
+                        + (caducaEl.Date < ahora.Date ? ". Si no lo vas a extender, descartalo." : "");
                     item.FechaCorta = "";
                 }
                 return item;
@@ -167,11 +168,13 @@ namespace WebCore.Helpers
             return dias <= DiasFechaRelativa ? "Hace " + dias + " días" : fecha.ToString("dd/MM/yyyy", CulturaAr);
         }
 
-        // El ultimo dia de validez todavia vale: por eso "vence hoy".
+        // Se calcula al mostrar, asi cambia solo cada dia. El ultimo dia de validez todavia vale: por eso "vence hoy".
         public static string Vencimiento(DateTime caducaEl, DateTime ahora)
         {
             int dias = (ahora.Date - caducaEl.Date).Days;
-            return dias <= 0 ? "vence hoy" : dias == 1 ? "venció ayer" : "venció hace " + dias + " días";
+            if (dias < -1) return "faltan " + -dias + " días para que venza";
+            if (dias == -1) return "falta 1 día para que venza";
+            return dias == 0 ? "vence hoy" : dias == 1 ? "venció ayer" : "venció hace " + dias + " días";
         }
 
         private static string TituloPresupuesto(string titulo)

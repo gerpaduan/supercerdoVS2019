@@ -18,11 +18,12 @@ revisada: 2026-12-24
 - El precio de lista, el de una etiqueta de balanza con precio y el de un código genérico no piden permiso.
 - En sistemas con SQL Server sigue como antes (solo el aviso).
 
-## Presupuesto vencido: extenderlo (desde el 2026-12-23)
-- El día que termina la validez de un presupuesto (**Válido por (días)**), la **campana** de arriba avisa «Presupuesto de (cliente)» en el grupo **Para decidir**, con hace cuánto venció. Se ve en todo el sistema menos en esta pantalla de trabajo.
+## Presupuesto por vencer o vencido: extenderlo o descartar el aviso (desde el 2026-12-23)
+- Desde **3 días antes** de que termine la validez de un presupuesto (**Válido por (días)**), la **campana** de arriba avisa «Presupuesto de (cliente)» en el grupo **Para decidir**. Cada día muestra cuánto falta («faltan 3 días para que venza», «vence hoy») y después hace cuánto venció. Se ve en todo el sistema menos en esta pantalla de trabajo.
 - Lo reciben los **administradores** (todas las sucursales) y quienes tienen **Ventas → Ver y modificar** o **Puntos de expendio** con el sector **PRESUPUESTO** (los de su sucursal). La cuenta de producción no lo recibe.
-- Con **Extender** (o tocando el aviso) se elige **por cuántos días** (7, 15, 30, 90 o los que escribas, hasta 365), contados desde hoy, y **Extender**. Los precios no cambian. **Dejar vencido** en la campana (pide confirmación), o **No extender** dentro del detalle, lo deja vencido y cierra el aviso para todos.
-- No avisa si ya se vendió, si venció hace más de 30 días o si el cliente tiene otro presupuesto más nuevo con los mismos productos.
+- Con **Extender** (o tocando el aviso) se elige **por cuántos días** (7, 15, 30, 90 o los que escribas, hasta 365), contados desde hoy (o desde el vencimiento, si todavía vale), y **Extender**. Los precios no cambian y el aviso se cierra para todos.
+- **El aviso no se va solo:** si no lo vas a extender, tocá **Descartar** en la campana (pide confirmación) o **Descartar aviso** dentro del detalle. No te aparece más para ese presupuesto, aunque después se extienda, y no se puede deshacer. A los demás usuarios les sigue apareciendo.
+- No avisa si ya se vendió, si ya estaba vencido hace más de 7 días cuando se activó la función, o si el cliente tiene otro presupuesto más nuevo con los mismos productos.
 - En sistemas con SQL Server no está disponible.
 
 ## Para qué sirve

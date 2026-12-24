@@ -67,3 +67,9 @@ Ver `docs/DECISIONS.md` (2026-12-21 (g)).
 
 ## Autorización al guardar sin permiso (2026-12-12)
 `Compras/Guardar` rechaza con `requiereAutorizacion` (solo la pantalla completa ofrece autorizar). Endpoints: `AutorizacionRegistroController` (`ClaveOperador`, `Autorizar`, `Revocar`). Decisión: `WebCore/Helpers/PermisoRegistroHelper.cs`; regla de vigencia: `Negocio/AutorizacionesRegistro.cs`; auditoría: tabla `auditoriaautorizacionesregistro` (Postgres y SQL Server). Detalle en `docs/DECISIONS.md` (2026-12-12).
+
+## Edición simultánea (2026-12-24, solo Postgres)
+
+`Compras/Editar` manda la versión con la que se abrió (`CompraEditVm.VersionEdicion`) y `CompraPg.addOrEditCompra` la exige en el `UPDATE`, antes de borrar las líneas. Si cambió, tira `ConflictoEdicionException` y se deshace toda la transacción. Las acciones de comprobantes devuelven `versionAntes` y `versionDespues` (`ComprobantesOk`) para que el formulario abierto no quede viejo. Porqués y límites: `docs/DECISIONS.md` (2026-12-24 (e)).
+
+El borrador de una compra ya guardada se carga sobre esa compra, no como una nueva: `docs/DECISIONS.md` (2026-12-24 (g)).

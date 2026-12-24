@@ -48,7 +48,7 @@ namespace Entidades
         public const string TipoVentaSinConexionVendedor = "VENTA_SIN_CONEXION_VENDEDOR";
         public const string TipoCajaSinConexionVendedor = "CAJA_SIN_CONEXION_VENDEDOR";
 
-        // Presupuesto cuya validez termino (2026-12-23). RefId = idexpendio + fecha de caducidad, misma cuenta que
+        // Presupuesto por vencer o vencido (2026-12-23). RefId = idexpendio + fecha de caducidad, misma cuenta que
         // RefIdOperadorDia. Lo ven tambien los no admin que pueden modificar presupuestos. Ver Contratos.IPresupuestoVencidoRepository.
         public const string TipoPresupuestoVencido = "PRESUPUESTO_VENCIDO";
 

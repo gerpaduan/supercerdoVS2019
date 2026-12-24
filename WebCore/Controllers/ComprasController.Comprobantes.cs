@@ -155,7 +155,7 @@ namespace WebCore.Controllers
                 string error = ComprobanteN.Guardar(comprobante, IdUsuarioOperador(), out idComprobante);
                 if (error != null) return Json(new { ok = false, mensaje = error });
 
-                return Json(new { ok = true, mensaje = "Comprobante guardado.", idComprobante });
+                return ComprobantesOk(compra, "Comprobante guardado.", idComprobante);
             }
             catch (Exception ex)
             {
@@ -184,7 +184,7 @@ namespace WebCore.Controllers
                     return Json(new { ok = false, mensaje = "El comprobante no pertenece a esta compra." });
 
                 string error = ComprobanteN.Eliminar(idComprobante, IdUsuarioOperador(), motivo);
-                return error != null ? Json(new { ok = false, mensaje = error }) : Json(new { ok = true, mensaje = "Comprobante eliminado." });
+                return error != null ? Json(new { ok = false, mensaje = error }) : ComprobantesOk(compra, "Comprobante eliminado.");
             }
             catch (Exception ex)
             {
@@ -210,7 +210,7 @@ namespace WebCore.Controllers
                 string error = volverAPendiente
                     ? ComprobanteN.VolverAPendiente(idCompra, IdUsuarioOperador())
                     : ComprobanteN.MarcarSinFactura(idCompra, IdUsuarioOperador());
-                return error != null ? Json(new { ok = false, mensaje = error }) : Json(new { ok = true, mensaje = "Listo." });
+                return error != null ? Json(new { ok = false, mensaje = error }) : ComprobantesOk(compra, "Listo.");
             }
             catch (Exception ex)
             {
@@ -238,7 +238,7 @@ namespace WebCore.Controllers
                     IdUsuarioOperador(), confirmado, out requiereConfirmacion);
 
                 if (requiereConfirmacion) return Json(new { ok = false, requiereConfirmacion = true, mensaje = resultado });
-                return resultado != null ? Json(new { ok = false, mensaje = resultado }) : Json(new { ok = true, mensaje = "Titular actualizado." });
+                return resultado != null ? Json(new { ok = false, mensaje = resultado }) : ComprobantesOk(compra, "Titular actualizado.");
             }
             catch (Exception ex)
             {
@@ -248,6 +248,22 @@ namespace WebCore.Controllers
         }
 
         // ------------------------------------------------------------------ helpers
+
+        // Respuesta de una accion que salio bien. Estas acciones cambian la fecha de modificacion de la compra: si se hicieron desde
+        // Compras/Editar, el formulario de abajo quedaria "viejo" y chocaria consigo mismo al guardar. comprobantes-compra.js pasa el
+        // formulario a versionDespues solo si estaba en versionAntes: si otra persona la modifico antes, sigue viejo y se rechaza.
+        private JsonResult ComprobantesOk(Entidades.Compra compraAntes, string mensaje, int idComprobante = 0)
+        {
+            var compraDespues = _oCompraN.findById_convertToCompra(compraAntes.IdCompra);
+            return Json(new
+            {
+                ok = true,
+                mensaje,
+                idComprobante,
+                versionAntes = Entidades.VersionEdicion.Texto(compraAntes.Actualizado),
+                versionDespues = Entidades.VersionEdicion.Texto(compraDespues.Actualizado)
+            });
+        }
 
         // Importe con punto decimal y sin separador de miles (la pantalla lo normaliza antes de enviarlo). Vacio = cero.
         internal static bool TryParseImporte(string texto, out decimal valor)

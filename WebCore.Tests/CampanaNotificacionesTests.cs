@@ -91,8 +91,9 @@ namespace WebCore.Tests
             var item = Item(Aviso(Notificacion.TipoPresupuestoVencido, refId: 28L * 100000000L + 20261218L, titulo: "Vence el presupuesto de acosta"));
             Assert.True(item.EsPresupuesto);
             Assert.Equal("Presupuesto de acosta", item.Titulo);
-            Assert.Equal("N° 28, venció hace 6 días (18/12/2026)", item.Mensaje);
+            Assert.Equal("N° 28, venció hace 6 días (18/12/2026). Si no lo vas a extender, descartalo.", item.Mensaje);
             Assert.Equal("", item.FechaCorta);
+            Assert.Equal("N° 28, faltan 3 días para que venza (27/12/2026)", Item(Aviso(Notificacion.TipoPresupuestoVencido, refId: 28L * 100000000L + 20261227L)).Mensaje);
             Assert.Equal("Presupuesto sin nombre", Item(Aviso(Notificacion.TipoPresupuestoVencido, titulo: "Vence el presupuesto de un cliente sin nombre")).Titulo);
         }
 
@@ -121,6 +122,9 @@ namespace WebCore.Tests
             Assert.Equal(esperado, CampanaNotificaciones.FechaCorta(DateTime.Parse(fecha, System.Globalization.CultureInfo.InvariantCulture), Ahora));
 
         [Theory]
+        [InlineData("2026-12-27", "faltan 3 días para que venza")]
+        [InlineData("2026-12-26", "faltan 2 días para que venza")]
+        [InlineData("2026-12-25", "falta 1 día para que venza")]
         [InlineData("2026-12-24", "vence hoy")]
         [InlineData("2026-12-23", "venció ayer")]
         [InlineData("2026-12-07", "venció hace 17 días")]

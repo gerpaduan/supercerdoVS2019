@@ -103,6 +103,19 @@
         // El titulo de la ventana (la comparte con otros formularios del POS) lo fija esta vista: cargar o actualizar.
         $("#modalFinanzasPOSTitle").text('@tituloVentana');
 
+        // Un clic fuera de la ventana no la cierra (se perdia el conteo); si Esc y la X. #modalFinanzasPOS lo comparten
+        // otros formularios del POS que quedan como estaban: por eso no se cambia su configuracion, sino que se frena
+        // el mousedown sobre el fondo (el que usa Bootstrap 5 para cerrar) solo mientras adentro esta "Mi cierre".
+        // Se registra una sola vez aunque esta vista se cargue varias.
+        if (!window.miCierreFondoBloqueado) {
+            window.miCierreFondoBloqueado = true;
+            document.addEventListener("mousedown", function (e) {
+                if (e.target.id === "modalFinanzasPOS" && e.target.querySelector(".mi-cierre-caja")) {
+                    e.stopPropagation();
+                }
+            }, true);
+        }
+
         // Importe con el que se armo el conteo de billetes que hay en pantalla (null = no hay conteo). Al abrir, si
         // ya hay conteo guardado, es el importe guardado; despues lo fija el contador cada vez que se acepta.
         var importeDelConteo = ($.trim($("#miCierreConteoBilletes").val()) !== "") ? aNumero($("#miCierreImporte").val()) : null;

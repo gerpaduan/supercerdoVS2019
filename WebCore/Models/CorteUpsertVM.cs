@@ -12,6 +12,9 @@ namespace WebCore.Models
     {
         public int IdCorte { get; set; }
 
+        // Version del registro al abrir la pantalla (Entidades.VersionEdicion): si otro lo guardo en el medio, no se pisa.
+        public string? VersionEdicion { get; set; }
+
         [Required]
         public long Codigo { get; set; }
 

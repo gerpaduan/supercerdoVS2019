@@ -4,8 +4,8 @@ using NpgsqlTypes;
 
 namespace DatosPostgres
 {
-    // Avisos de presupuestos vencidos y su extension. Ver Contratos.IPresupuestoVencidoRepository y docs/DECISIONS.md
-    // (2026-12-23). El refid del aviso es idexpendio * 100.000.000 + yyyymmdd de la caducidad: si se extiende y vuelve a
+    // Avisos de presupuestos por vencer o vencidos, su extension y su descarte por usuario. Ver Contratos.IPresupuestoVencidoRepository y docs/DECISIONS.md
+    // (2026-12-23 y 2026-12-24 (d)). El refid del aviso es idexpendio * 100.000.000 + yyyymmdd de la caducidad: si se extiende y vuelve a
     // vencer, la fecha es otra y se crea un aviso nuevo.
     public class PresupuestoVencidoPg : Contratos.IPresupuestoVencidoRepository
     {
@@ -35,6 +35,11 @@ namespace DatosPostgres
                            AND btrim(COALESCE(e.identificacionexpendio, '')) <> ''
                            AND upper(unaccent(btrim(o.identificacionexpendio))) = upper(unaccent(btrim(e.identificacionexpendio)))))))";
 
+        // El usuario descarto el presupuesto del aviso "n" (por presupuesto y no por aviso: vale aunque se extienda).
+        private const string DescartadoPorUsuario = @"EXISTS (
+            SELECT 1 FROM presupuestoavisodescartado d
+            WHERE d.idempresa = n.idempresa AND d.idusuario = @idUsuario AND d.idexpendio = n.refid / 100000000)";
+
         private readonly string _connectionString;
         private readonly int _idEmpresa;
 
@@ -53,16 +58,20 @@ namespace DatosPostgres
         private static void ParametroSucursal(Npgsql.NpgsqlParameterCollection p, int? idSucursal) =>
             p.AddWithValue("idSucursal", NpgsqlDbType.Integer, idSucursal.HasValue ? (object)idSucursal.Value : DBNull.Value);
 
-        public void SincronizarAvisos(DateTime hoy, int diasHaciaAtras, int diasValidezPorDefecto)
+        public void SincronizarAvisos(DateTime hoy, int diasHaciaAtras, int diasDeAnticipacion, int diasValidezPorDefecto)
         {
             // 1) Cerrar los que ya no corresponden (sin persona en atendidapor: los cierra el sistema).
-            // 2) Crear los que faltan. El indice unico (idempresa, tipo, refid) evita duplicados entre pestañas.
+            // 2) Renovar una vez por dia los que siguen: la campana lee los mas recientes y no tienen que quedar tapados.
+            // 3) Crear los que faltan. El indice unico (idempresa, tipo, refid) evita duplicados entre pestañas.
             DbPg.NonQuery(_connectionString, _idEmpresa, @"
                 UPDATE notificaciones n SET atendidaen = now()
                 WHERE n.idempresa = @idEmpresa AND n.tipo = @tipo AND n.atendidaen IS NULL
                   AND NOT EXISTS (SELECT 1 FROM expendios e
                                   WHERE e.idempresa = @idEmpresa AND e.idexpendio = n.refid / 100000000
                                     AND " + RefId + " = n.refid AND " + Modificable + " AND " + ConProductosPropios + @");
+
+                UPDATE notificaciones SET actualizado = now()
+                WHERE idempresa = @idEmpresa AND tipo = @tipo AND atendidaen IS NULL AND COALESCE(actualizado, creado) < @hoy;
 
                 INSERT INTO notificaciones (idempresa, idsucursal, tipo, severidad, titulo, mensaje, refid, creado, actualizado)
                 SELECT e.idempresa, e.idsucursal, @tipo, 'ADVERTENCIA',
@@ -71,7 +80,7 @@ namespace DatosPostgres
                        " + RefId + @", now(), now()
                 FROM expendios e
                 WHERE e.idempresa = @idEmpresa AND " + Modificable + @"
-                  AND " + Caduca + @" BETWEEN @hoy - @diasAtras AND @hoy
+                  AND " + Caduca + @" BETWEEN @hoy - @diasAtras AND @hoy + @diasAntes
                   AND " + ConProductosPropios + @"
                 ON CONFLICT (idempresa, tipo, refid) DO UPDATE SET atendidaen = NULL, actualizado = now()
                 -- Reabre solo lo que cerro el sistema (paso 1) y vuelve a corresponder; lo que decidio una persona no.
@@ -82,18 +91,20 @@ namespace DatosPostgres
                     p.AddWithValue("sector", SectorPresupuesto);
                     p.AddWithValue("hoy", NpgsqlDbType.Date, hoy.Date);
                     p.AddWithValue("diasAtras", diasHaciaAtras);
+                    p.AddWithValue("diasAntes", diasDeAnticipacion);
                     p.AddWithValue("diasDefecto", diasValidezPorDefecto);
                 });
         }
 
-        public List<Entidades.Notificacion> ListarPendientes(int? idSucursal, int maximo)
+        public List<Entidades.Notificacion> ListarPendientes(int? idSucursal, int idUsuario, int maximo)
         {
             return DbPg.Reader(_connectionString, _idEmpresa, @"
-                SELECT id, severidad, titulo, mensaje, refid, creado, actualizado
-                FROM notificaciones
-                WHERE idempresa = @idEmpresa AND tipo = @tipo AND atendidaen IS NULL
-                  AND (@idSucursal IS NULL OR idsucursal = @idSucursal)
-                ORDER BY COALESCE(actualizado, creado) DESC, id DESC LIMIT @maximo;",
+                SELECT n.id, n.severidad, n.titulo, n.mensaje, n.refid, n.creado, n.actualizado
+                FROM notificaciones n
+                WHERE n.idempresa = @idEmpresa AND n.tipo = @tipo AND n.atendidaen IS NULL
+                  AND (@idSucursal IS NULL OR n.idsucursal = @idSucursal)
+                  AND NOT " + DescartadoPorUsuario + @"
+                ORDER BY COALESCE(n.actualizado, n.creado) DESC, n.id DESC LIMIT @maximo;",
                 dr => new Entidades.Notificacion
                 {
                     Id = dr.GetInt32(0),
@@ -109,8 +120,22 @@ namespace DatosPostgres
                 {
                     ParametrosComunes(p);
                     ParametroSucursal(p, idSucursal);
+                    p.AddWithValue("idUsuario", idUsuario);
                     p.AddWithValue("maximo", maximo);
                 });
+        }
+
+        public HashSet<int> IdsDescartados(int idUsuario)
+        {
+            return new HashSet<int>(DbPg.Reader(_connectionString, _idEmpresa, @"
+                SELECT n.id FROM notificaciones n
+                WHERE n.idempresa = @idEmpresa AND n.tipo = @tipo AND n.atendidaen IS NULL AND " + DescartadoPorUsuario + ";",
+                dr => dr.GetInt32(0),
+                p =>
+                {
+                    ParametrosComunes(p);
+                    p.AddWithValue("idUsuario", idUsuario);
+                }));
         }
 
         public Entidades.PresupuestoVencido Obtener(int idNotificacion, int? idSucursal, int diasValidezPorDefecto)
@@ -177,12 +202,15 @@ namespace DatosPostgres
             return filas > 0;
         }
 
-        public bool NoExtender(int idNotificacion, int? idSucursal, int idUsuario)
+        public bool Descartar(int idNotificacion, int? idSucursal, int idUsuario)
         {
             return DbPg.NonQuery(_connectionString, _idEmpresa, @"
-                UPDATE notificaciones SET atendidapor = @idUsuario, atendidaen = now(), mensaje = mensaje || ' No se extendió.'
+                INSERT INTO presupuestoavisodescartado (idempresa, idusuario, idexpendio)
+                SELECT idempresa, @idUsuario, (refid / 100000000)::int FROM notificaciones
                 WHERE idempresa = @idEmpresa AND tipo = @tipo AND id = @id AND atendidaen IS NULL
-                  AND (@idSucursal IS NULL OR idsucursal = @idSucursal);",
+                  AND (@idSucursal IS NULL OR idsucursal = @idSucursal)
+                -- Repetirlo (doble clic, otra pestaña) tambien es un descarte correcto.
+                ON CONFLICT (idempresa, idusuario, idexpendio) DO UPDATE SET creado = now();",
                 p =>
                 {
                     ParametrosComunes(p);

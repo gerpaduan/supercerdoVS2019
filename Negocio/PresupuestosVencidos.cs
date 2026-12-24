@@ -7,8 +7,12 @@ namespace Negocio
 {
     public static class PresupuestosVencidos
     {
-        // Solo se avisan los vencidos hace poco: sin este tope, el primer dia apareceria todo el historial.
-        public const int DiasHaciaAtras = 30;
+        // El aviso aparece estos dias antes de que termine la validez, y cada dia muestra cuanto falta.
+        public const int DiasDeAnticipacion = 3;
+
+        // Un presupuesto ya vencido solo genera aviso si vencio hace poco: sin este tope, el primer dia apareceria todo el
+        // historial. No cierra nada: un aviso ya creado sigue hasta que cada usuario lo descarta.
+        public const int DiasHaciaAtras = 7;
 
         // Lo que propone la pantalla al extender.
         public const int DiasExtensionPorDefecto = 30;
@@ -23,9 +27,13 @@ namespace Negocio
             return !quien.EsUsuarioProduccion && PermisoPuntosExpendio.Incluye(sectores, SectorPuntoExpendio.Presupuesto);
         }
 
-        // Nuevo ultimo dia de validez: se cuenta desde HOY (no desde el vencimiento), asi extender 7 dias siempre da 7 dias.
+        // Desde cuando se cuentan los dias de una extension: desde HOY si ya vencio y desde el vencimiento si todavia vale.
+        // Contar siempre desde hoy acortaria la validez al extender 1 dia un presupuesto al que le quedan 3.
+        public static DateTime BaseExtension(DateTime hoy, DateTime caducaEl) => caducaEl.Date > hoy.Date ? caducaEl.Date : hoy.Date;
+
+        // Nuevo ultimo dia de validez, contado desde BaseExtension.
         // Fuera de 1..DiasMaximosCaducidadPresupuesto devuelve null y `error`.
-        public static DateTime? ResolverExtension(DateTime hoy, int dias, out string error)
+        public static DateTime? ResolverExtension(DateTime hoy, DateTime caducaEl, int dias, out string error)
         {
             error = null;
             if (dias < 1 || dias > SectorPuntoExpendio.DiasMaximosCaducidadPresupuesto)
@@ -33,7 +41,7 @@ namespace Negocio
                 error = "Los días de extensión deben estar entre 1 y " + SectorPuntoExpendio.DiasMaximosCaducidadPresupuesto + ".";
                 return null;
             }
-            return hoy.Date.AddDays(dias);
+            return BaseExtension(hoy, caducaEl).AddDays(dias);
         }
     }
 }

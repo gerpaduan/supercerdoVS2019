@@ -131,7 +131,9 @@
             // Embutidos"): instancia de BorradorGenerico.crear() cuando esta habilitado (Postgres), o
             // null cuando no (SQL Server / feature apagado) -- ahi se sigue con localStorage/
             // CapturaRespaldo de siempre, sin cambios.
-            borradorGenerico: null
+            borradorGenerico: null,
+            // Si hay algo para resguardar (vigilarCambios, borrador-generico.js); null sin borrador en servidor.
+            vigia: null
         };
     }
 
@@ -807,6 +809,9 @@
     function buildDraft($form) {
         var state = getState($form);
         return {
+            // Registro y version sobre los que se armo (ver avisarBorradorDeVersionAnterior).
+            idCompra: $form.find('#IdCompra').val(),
+            versionEdicion: $form.find('#VersionEdicion').val(),
             tipoCompra: $form.find('#TipoCompra').val(),
             idSucursal: $form.find('#IdSucursal').val(),
             fechaCompra: $form.find('#FechaCompra').val(),
@@ -857,9 +862,41 @@
         window.CapturaRespaldo && window.CapturaRespaldo.capturar(etiqueta);
     }
 
+    // Borrador de un registro que otro guardo despues: recuperarlo y guardar reemplaza esos cambios, asi que se avisa y queda a la
+    // vista. Es la salida para no volver a cargar todo cuando el guardado se rechaza por edicion simultanea.
+    function avisarBorradorDeVersionAnterior($form, draft) {
+        $form.find('.aviso-version-anterior').remove();
+        var id = parseInt($form.find('#IdCompra').val(), 10) || 0;
+        if (id <= 0 || parseInt(draft.idCompra, 10) !== id || !draft.versionEdicion) return;
+        if (draft.versionEdicion === $form.find('#VersionEdicion').val()) return;
+        $('<div class="alert alert-warning py-2 aviso-version-anterior" role="alert"></div>')
+            .text('Este registro se modificó después de que se armó lo que recuperaste. Si guardás, reemplazás esos cambios. Para verlos, abrí el registro en otra pestaña.')
+            .prependTo($form);
+    }
+
+    // Lo que cuenta como trabajo sin guardar (vigilarCambios, borrador-generico.js).
+    function crearVigiaCambios($form) {
+        return window.BorradorGenerico.vigilarCambios({
+            registroGuardado: function () { return getState($form).config.esEdicion === true; },
+            enLectura: function () { return $form.hasClass('edit-readonly-active'); },
+            contenido: function () {
+                var contenido = buildDraft($form);
+                // Cargar un comprobante cambia la version de la compra (comprobantes-compra.js): no es trabajo sin guardar.
+                delete contenido.versionEdicion;
+                contenido.lineas = $.map(contenido.lineas || [], function (l) {
+                    return l ? [[l.tipoLinea, l.idCorte, l.cantKgs, l.precioKg, l.precioVenta, l.actualizarPrecioVenta, l.margen, l.descRecargo,
+                        l.ivaCompra, l.nroTropa, l.kgMedia, l.precioMedia]] : null;
+                });
+                return contenido;
+            }
+        });
+    }
+
     function applyDraft($form, draft) {
         var state = getState($form);
         if (!draft) return;
+        if (state.vigia) state.vigia.marcarRecuperado();
+        avisarBorradorDeVersionAnterior($form, draft);
 
         if (permiteMediaRes($form) && draft.tipoCompra && !(state.config.desdePos && state.config.esEdicion !== true)) {
             $form.find('#TipoCompra').val(draft.tipoCompra);
@@ -1854,6 +1891,8 @@
                 }
 
                 if (res.redirectUrl) {
+                    // Ya guardada: el latido no tiene que subir un borrador nuevo mientras se ve el cartel de abajo.
+                    if (state.borradorGenerico) state.borradorGenerico.soltar();
                     // Cartel breve antes de navegar: sin esto, el usuario solo ve un redirect
                     // instantaneo a Compras/Index y no hay confirmacion clara de que se guardo.
                     if (window.Swal) {
@@ -2435,6 +2474,12 @@
             obtenerIdOperador: function () { return cfgBorrador.idOperador || 0; },
             obtenerNombreOperador: function () { return cfgBorrador.nombreOperador || ''; },
             obtenerSnapshot: function () { return buildDraft($form); },
+            hayCambios: function () { return getState($form).vigia.hayCambios(); },
+            // Borrador de una compra ya guardada: se carga sobre esa compra. Embebida (POS, cuenta corriente) no se navega.
+            urlRegistro: function (id) {
+                var config = getState($form).config;
+                return config.desdePos || config.modoModal ? null : config.urls.editarLayout + '?id=' + id;
+            },
             obtenerCantLineas: function () { return (getState($form).lineas || []).filter(function (l) { return !!l; }).length; },
             obtenerResumen: function () {
                 var state = getState($form);
@@ -2466,6 +2511,7 @@
         state.lineas = $.isArray(config.initialLines) ? $.map(config.initialLines, function (linea) { return normalizeLinea(linea); }) : [];
         setState($form, state);
         state.borradorGenerico = crearBorradorGenerico($form, config.borradorGenerico);
+        state.vigia = state.borradorGenerico ? crearVigiaCambios($form) : null;
         syncTipoPanels($form);
         syncPriceHelpers($form, 'init');
         syncContinuousProductState($form);
@@ -2501,10 +2547,25 @@
             initLecturaVoz($form);
             initScanner($form);
             bindMensajeAltaProducto();
+            var vigia = getState($form).vigia;
+            if (vigia) vigia.fotografiar();
         }
     };
 
     window.ComprasUI.syncPrimaryAction = syncPrimaryAction;
+
+    // Borrador de una compra guardada que se eligio en «Compras sin guardar» (ver borrador-generico.js): iniciar al terminar de armar la
+    // pantalla, recuperar al habilitarse la edicion.
+    window.ComprasUI.iniciarBorradorPedido = function (formSelector) {
+        var $form = $(formSelector || '#formCompra');
+        var state = $form.length ? getState($form) : null;
+        if (state && state.borradorGenerico) state.borradorGenerico.iniciarPedido($form.find('#btnHabilitarEdicionCompra').get(0));
+    };
+    window.ComprasUI.recuperarBorradorPedido = function ($form) {
+        var state = getState($form);
+        // Diferido: edit-readonly.js marca el formulario como limpio al terminar de habilitarlo, y lo recuperado es trabajo sin guardar.
+        if (state && state.borradorGenerico) window.setTimeout(state.borradorGenerico.recuperarPedido, 0);
+    };
 
     // Pantalla dividida / ventana independiente (2026-11-21, docs/DECISIONS.md "Pantalla dividida: «Dividir pantalla» deja un panel vacío..."):
     // una compra NUEVA a medio cargar viaja a otro documento sin el cartel «Salir sin guardar». Reusa buildDraft/applyDraft (el mismo borrador de

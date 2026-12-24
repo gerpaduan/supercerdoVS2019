@@ -77,7 +77,7 @@ namespace WebCore.Controllers
         private List<NotificacionGrupoVm> GruposCampana(IEnumerable<Entidades.Notificacion> pendientes) =>
             WebCore.Helpers.CampanaNotificaciones.Agrupar(pendientes, DateTime.Now, DetalleUrl);
 
-        // ===== Presupuestos vencidos (2026-12-23, ver docs/DECISIONS.md) =====
+        // ===== Presupuestos por vencer o vencidos (2026-12-23 y 2026-12-24 (d), ver docs/DECISIONS.md) =====
         // Tope al contar los avisos de quien no es admin (el globo muestra "99+").
         private const int MaximoPresupuestosContados = 100;
         private const string MensajePresupuestoYaResuelto = "Este aviso ya fue resuelto o el presupuesto cambió.";
@@ -90,41 +90,49 @@ namespace WebCore.Controllers
 
         // Deteccion perezosa, como las demas: se calcula cuando alguien consulta la campana.
         private void SincronizarPresupuestosVencidos() => CrearPresupuestosVencidos().SincronizarAvisos(
-            DateTime.Today, Negocio.PresupuestosVencidos.DiasHaciaAtras, Negocio.SectorPuntoExpendio.DiasCaducidadPresupuestoPorDefecto);
+            DateTime.Today, Negocio.PresupuestosVencidos.DiasHaciaAtras, Negocio.PresupuestosVencidos.DiasDeAnticipacion,
+            Negocio.SectorPuntoExpendio.DiasCaducidadPresupuestoPorDefecto);
 
         [HttpGet]
         public IActionResult DetallePresupuestoVencido(int idNotificacion)
         {
             if (!WebCore.Helpers.PresupuestosVencidosAcceso.Puede(_sesion)) return StatusCode(403);
 
-            var presupuesto = CrearPresupuestosVencidos().Obtener(idNotificacion, SucursalPresupuestos,
-                Negocio.SectorPuntoExpendio.DiasCaducidadPresupuestoPorDefecto);
+            var presupuesto = ObtenerPresupuesto(idNotificacion);
             return presupuesto == null
                 ? Content(MensajePresupuestoYaResuelto, "text/plain; charset=utf-8")
                 : PartialView("_DetallePresupuestoVencido", presupuesto);
         }
 
-        // Extiende la validez "dias" desde hoy, con los mismos precios, y cierra el aviso.
+        private Entidades.PresupuestoVencido ObtenerPresupuesto(int idNotificacion) => CrearPresupuestosVencidos().Obtener(
+            idNotificacion, SucursalPresupuestos, Negocio.SectorPuntoExpendio.DiasCaducidadPresupuestoPorDefecto);
+
+        // Extiende la validez "dias" (desde hoy, o desde el vencimiento si todavia vale), con los mismos precios, y cierra el
+        // aviso para todos.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult ExtenderPresupuesto(int id, int dias)
         {
             if (!WebCore.Helpers.PresupuestosVencidosAcceso.Puede(_sesion)) return StatusCode(403, new { ok = false });
 
-            DateTime? nueva = Negocio.PresupuestosVencidos.ResolverExtension(DateTime.Today, dias, out string error);
+            var presupuesto = ObtenerPresupuesto(id);
+            if (presupuesto == null) return Json(new { ok = false, msg = MensajePresupuestoYaResuelto });
+
+            DateTime? nueva = Negocio.PresupuestosVencidos.ResolverExtension(DateTime.Today, presupuesto.CaducaEl, dias, out string error);
             if (!nueva.HasValue) return Json(new { ok = false, msg = error });
 
             return DecidirPresupuesto(id, () => CrearPresupuestosVencidos().Extender(id, SucursalPresupuestos, nueva.Value,
                 _sesion.UsuarioActual.Id, Negocio.SectorPuntoExpendio.DiasCaducidadPresupuestoPorDefecto));
         }
 
+        // Saca los avisos de ese presupuesto solo para quien lo descarta, para siempre.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult NoExtenderPresupuesto(int id)
+        public IActionResult DescartarPresupuesto(int id)
         {
             if (!WebCore.Helpers.PresupuestosVencidosAcceso.Puede(_sesion)) return StatusCode(403, new { ok = false });
 
-            return DecidirPresupuesto(id, () => CrearPresupuestosVencidos().NoExtender(id, SucursalPresupuestos, _sesion.UsuarioActual.Id));
+            return DecidirPresupuesto(id, () => CrearPresupuestosVencidos().Descartar(id, SucursalPresupuestos, _sesion.UsuarioActual.Id));
         }
 
         private IActionResult DecidirPresupuesto(int id, Func<bool> accion)
@@ -147,7 +155,7 @@ namespace WebCore.Controllers
             try
             {
                 SincronizarPresupuestosVencidos();
-                var pendientes = CrearPresupuestosVencidos().ListarPendientes(SucursalPresupuestos, MaximoPresupuestosContados);
+                var pendientes = CrearPresupuestosVencidos().ListarPendientes(SucursalPresupuestos, _sesion.UsuarioActual.Id, MaximoPresupuestosContados);
                 return Json(new { ok = true, habilitado = true, pendientes = pendientes.Count, grupos = GruposCampana(pendientes) });
             }
             catch (Exception ex)
@@ -191,6 +199,15 @@ namespace WebCore.Controllers
 
                 int pendientes = CrearNegocio().ResumenParaCampana(
                     WebCore.Helpers.PosBorradorSettings.MinutosSinLatidoInterrumpida, WebCore.Helpers.CampanaNotificaciones.MaximoLeidos, out var ultimas);
+
+                // Presupuestos que este administrador descarto: si falla se loguea y se muestran.
+                try
+                {
+                    var descartados = CrearPresupuestosVencidos().IdsDescartados(_sesion.UsuarioActual.Id);
+                    ultimas.RemoveAll(n => descartados.Contains(n.Id));
+                    pendientes -= descartados.Count;
+                }
+                catch (Exception ex) { System.Diagnostics.Trace.TraceError("No se pudieron leer los presupuestos descartados: " + ex); }
 
                 return Json(new { ok = true, habilitado = true, pendientes, grupos = GruposCampana(ultimas) });
             }

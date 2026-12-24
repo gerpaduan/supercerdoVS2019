@@ -327,7 +327,7 @@ namespace Negocio
             if (actual == null) return Resultado.Fallo("No se encontró el pedido.");
 
             if (solicitud != null && solicitud.Version.HasValue && solicitud.Version.Value != Version(actual))
-                return Resultado.Fallo("El pedido fue modificado por otra persona mientras lo editabas. Volvé a abrirlo para ver los cambios.");
+                return Resultado.Fallo(Entidades.Pedido.MensajeModificadoPorOtro);
 
             var existentes = new Dictionary<string, Entidades.PedidoLinea>();
             foreach (var linea in actual.Lineas) existentes[Clave(linea.IdCorte, linea.IdSucursal)] = linea;
@@ -344,7 +344,15 @@ namespace Negocio
 
             using (var uow = _repo.IniciarUnitOfWork())
             {
-                _repo.Actualizar(nuevo, uow);
+                // La comparacion de arriba no alcanza: entre esa lectura y este guardado puede entrar otro. El UPDATE la repite.
+                try
+                {
+                    _repo.Actualizar(nuevo, actual.Modificado, uow);
+                }
+                catch (Contratos.ConflictoEdicionException ex)
+                {
+                    return Resultado.Fallo(ex.Message);
+                }
                 _repo.AgregarEvento(new Entidades.PedidoEvento
                 {
                     IdPedido = actual.Id,

@@ -357,10 +357,11 @@ namespace DatosPostgres
                         porcentajehueso=@porcentajeHueso, desvioestandar=@desvioEstandar, promedio=@promedio,
                         puntostock=@puntoStock, idalicuotaiva=@idAlicuotaIva, alicuotaiva=@alicuotaIva,
                         pesable=@pesable, nivel=@nivel, idmarca=@idMarca, actualizado=now(), actualizadopor=@actualizadoPor
-                    WHERE idcorte=@idCorte;";
+                    WHERE idcorte=@idCorte";
 
-                DbPg.NonQuery(_connectionString, _idEmpresa, sqlUpdate, p =>
+                int filas = DbPg.NonQuery(_connectionString, _idEmpresa, sqlUpdate + VersionEdicionPg.Condicion(oCorteE.VersionEsperada) + ";", p =>
                 {
+                    VersionEdicionPg.AgregarParametro(p, oCorteE.VersionEsperada);
                     p.AddWithValue("idCorte", idCorte);
                     p.AddWithValue("codigo", oCorteE.codigo);
                     p.AddWithValue("corte", oCorteE.corte ?? "");
@@ -383,6 +384,10 @@ namespace DatosPostgres
                     p.AddWithValue("idMarca", idMarca > 0 ? (object)idMarca : DBNull.Value);
                     p.AddWithValue("actualizadoPor", oCorteE.ActualizadoPorId.HasValue ? (object)oCorteE.ActualizadoPorId.Value : DBNull.Value);
                 });
+
+                // Otro lo modifico despues de abrir la pantalla: se corta antes del historial.
+                if (filas == 0 && oCorteE.VersionEsperada != null)
+                    throw VersionEdicionPg.Conflicto(_connectionString, _idEmpresa, "corte", "idcorte", idCorte, "este producto");
 
                 // Historial write-only (nadie lo lee de vuelta) -- replica el insert real de la
                 // SP: creado queda NULL, actualizado = ahora. Ver docs/DECISIONS.md, Etapa 6.

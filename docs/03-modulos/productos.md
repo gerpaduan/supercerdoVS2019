@@ -65,3 +65,7 @@ En `Productos/Index` > Filtros avanzados: elige un producto y muestra el product
 
 ## Eliminar tipos y marcas (2026-10-22)
 `ProductosController`: `EliminarTipoProducto` / `EliminarMarca` (si hay productos responden `enUso`), `ReasignarTipoModal` / `ReasignarMarcaModal` (lista en `Views/Productos/_ReasignarProductosModal.cshtml`) y `GuardarReasignacionTipo` / `GuardarReasignacionMarca` (cambio en lote vía `ICorteRepository.reasignarTipoCortes` / `reasignarMarcaCortes`, transaccional). Detalle y riesgos en `docs/DECISIONS.md` (2026-10-22).
+
+## Edición simultánea (2026-12-24, solo Postgres)
+
+`Productos/AddOrEdit` manda la versión con la que se abrió (`CorteUpsertVM.VersionEdicion`) y `CortePg.addOrEditCorte` la exige en el `UPDATE`. Si cambió, tira `ConflictoEdicionException`, no escribe `actualizacioncorte` y la pantalla se vuelve a mostrar con lo cargado. Porqués y límites: `docs/DECISIONS.md` (2026-12-24 (e)).

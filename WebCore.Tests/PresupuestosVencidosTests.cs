@@ -32,12 +32,15 @@ namespace WebCore.Tests
         }
 
         [Theory]
-        [InlineData(1, "2026-12-24")]
-        [InlineData(30, "2027-01-22")]
-        [InlineData(365, "2027-12-23")]
-        public void Extension_CuentaDesdeHoy(int dias, string esperado)
+        [InlineData("2026-12-10", 1, "2026-12-24")]
+        [InlineData("2026-12-10", 30, "2027-01-22")]
+        [InlineData("2026-12-23", 365, "2027-12-23")]
+        [InlineData("2026-12-26", 1, "2026-12-27")] // todavia vale: los dias se suman, nunca lo acortan
+        [InlineData("2026-12-26", 7, "2027-01-02")]
+        public void Extension_CuentaDesdeHoy_ODesdeElVencimientoSiTodaviaVale(string caduca, int dias, string esperado)
         {
-            var nueva = PresupuestosVencidos.ResolverExtension(new DateTime(2026, 12, 23, 18, 30, 0), dias, out string error);
+            var caducaEl = DateTime.Parse(caduca, System.Globalization.CultureInfo.InvariantCulture);
+            var nueva = PresupuestosVencidos.ResolverExtension(new DateTime(2026, 12, 23, 18, 30, 0), caducaEl, dias, out string error);
             Assert.Null(error);
             Assert.Equal(DateTime.Parse(esperado, System.Globalization.CultureInfo.InvariantCulture), nueva);
         }
@@ -48,7 +51,7 @@ namespace WebCore.Tests
         [InlineData(366)]
         public void Extension_FueraDeRango_SeRechaza(int dias)
         {
-            Assert.Null(PresupuestosVencidos.ResolverExtension(new DateTime(2026, 12, 23), dias, out string error));
+            Assert.Null(PresupuestosVencidos.ResolverExtension(new DateTime(2026, 12, 23), new DateTime(2026, 12, 23), dias, out string error));
             Assert.NotNull(error);
         }
     }

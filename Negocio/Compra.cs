@@ -114,6 +114,11 @@ namespace Negocio
                         id = EjecutarAddOrEditCompra(oCompraE, tipoCompra, listaMediaRes, listaCortePorCompra, esEgresoCaja, oEgresoCajaE, unitOfWork);
                         unitOfWork.Completar();
                     }
+                    catch (Contratos.ConflictoEdicionException)
+                    {
+                        // Otro la modifico mientras se editaba: no es una falla, el aviso llega tal cual a la pantalla.
+                        throw;
+                    }
                     catch (Exception ex)
                     {
                         throw new Exception("Error en registrar la compra: \n" + ex.Message, ex);

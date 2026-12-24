@@ -234,6 +234,9 @@ namespace Entidades
             set { actualizado = value; }
         }
 
+        // Version con la que se abrio la pantalla (ver VersionEdicion). Null = guardar sin comparar. Solo la usa Postgres.
+        public VersionEdicion VersionEsperada { get; set; }
+
         public DateTime? Creado
         {
             get { return creado; }

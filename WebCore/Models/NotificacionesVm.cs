@@ -67,7 +67,7 @@ namespace WebCore.Models
         // Icono (clase de Font Awesome 5) y fecha corta ("Ayer"); los calcula Helpers/CampanaNotificaciones.
         public string Icono { get; set; } = "";
         public string FechaCorta { get; set; } = "";
-        // true = lleva los botones "Extender" y "Dejar vencido".
+        // true = lleva los botones "Extender" y "Descartar".
         public bool EsPresupuesto { get; set; }
     }
 

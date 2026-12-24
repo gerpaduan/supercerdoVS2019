@@ -521,10 +521,11 @@ namespace DatosPostgres
                 UPDATE compras SET nroremito=@nroRemito, fechacompra=@fechaCompra, idproveedor=@idProveedor, estado=@estado,
                     observaciones=@observaciones, tipocompra=@tipoCompra, cantmedias=@cantMedias, kgsmedias=@kgsMedias,
                     idpesajeajustado=@idPesajeAjustado, enctacte=@enCtaCte, idsucursal=@idSucursal, idtitular=@idTitular, actualizado=now(), actualizadopor=@actualizadoPor
-                WHERE idcompra=@idCompra;";
+                WHERE idcompra=@idCompra";
 
-            DbPg.NonQuery(_connectionString, _idEmpresa, sqlUpdate, p =>
+            int filas = DbPg.NonQuery(_connectionString, _idEmpresa, sqlUpdate + VersionEdicionPg.Condicion(oCompraE.VersionEsperada) + ";", p =>
             {
+                VersionEdicionPg.AgregarParametro(p, oCompraE.VersionEsperada);
                 p.AddWithValue("idCompra", oCompraE.IdCompra);
                 p.AddWithValue("nroRemito", oCompraE.NroRemito ?? "");
                 p.AddWithValue("fechaCompra", oCompraE.FechaCompra);
@@ -541,6 +542,11 @@ namespace DatosPostgres
                 p.AddWithValue("actualizadoPor", oCompraE.ActualizadoPor != null ? oCompraE.ActualizadoPor.Id : 0);
             }, unitOfWork);
 
+            // Otro lo modifico despues de abrir la pantalla: se corta antes de tocar las lineas (y se deshace la transaccion).
+            if (filas == 0 && oCompraE.VersionEsperada != null)
+                throw VersionEdicionPg.Conflicto(_connectionString, _idEmpresa, "compras", "idcompra", oCompraE.IdCompra,
+                    EsCompraReal(oCompraE.TipoCompra) ? "esta compra" : "este movimiento de stock", unitOfWork);
+
             // addOrEditCompra (edicion) real: limpia CortePorCompra/MediaRes para que el caller
             // vuelva a cargar las lineas -- mismo patron que addOrEditFormula de Corte.cs.
             DbPg.NonQuery(_connectionString, _idEmpresa, "DELETE FROM corteporcompra WHERE idcompra = @idCompra;",
@@ -549,6 +555,13 @@ namespace DatosPostgres
                 p => p.AddWithValue("idCompra", oCompraE.IdCompra), unitOfWork);
 
             return oCompraE.IdCompra;
+        }
+
+        // La tabla compras guarda tambien las operaciones de stock: solo cortes y media res son una compra.
+        private static bool EsCompraReal(string tipoCompra)
+        {
+            return tipoCompra == Compra.tipoCompraToString(Compra.tipoCompraEnum.Cortes)
+                || tipoCompra == Compra.tipoCompraToString(Compra.tipoCompraEnum.MediaRes);
         }
 
         public int agregarCompra(Compra oCompraE)

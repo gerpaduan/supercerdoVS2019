@@ -31,8 +31,8 @@ Lista de las **últimas 10** actividades del período (cambios de precio, ventas
 - **Ver todas** (arriba a la derecha) abre la pantalla completa de Actividades, con filtros y el detalle de cada advertencia.
 
 ## Campana de notificaciones (desde el 2026-12-24)
-Está en la barra de arriba de todo el sistema (no solo del Inicio). La ven los administradores; quien puede modificar presupuestos ve únicamente los presupuestos vencidos de su sucursal. Los avisos vienen en grupos, con el total de cada uno:
-- **Para decidir** (amarillo): presupuestos vencidos y certificado de ARCA por vencer. En los presupuestos, **Extender** abre el detalle para elegir los días y **Dejar vencido** cierra el aviso, previa confirmación.
+Está en la barra de arriba de todo el sistema (no solo del Inicio). La ven los administradores; quien puede modificar presupuestos ve únicamente los presupuestos por vencer o vencidos de su sucursal. Los avisos vienen en grupos, con el total de cada uno:
+- **Para decidir** (amarillo): presupuestos por vencer (desde 3 días antes) o vencidos, y certificado de ARCA por vencer. En los presupuestos, **Extender** abre el detalle para elegir los días y **Descartar** saca el aviso para siempre, solo para vos.
 - **Para controlar** (rojo): pagos y registros eliminados, pagos con otra fecha, productos pesados sin agregar, cajas cerradas con una venta en curso, ventas o cajas sin conexión y ventas o formularios descartados.
 - **Quedó sin guardar** (azul): ventas y formularios que alguien dejó sin terminar.
 - Al tocar un aviso de pago eliminado o con otra fecha, registro eliminado o certificado de ARCA se ve el motivo, un botón para **abrir el registro** en otra pestaña y **Marcar atendida**, que lo saca de la campana para todos los administradores.

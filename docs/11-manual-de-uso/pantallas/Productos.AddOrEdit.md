@@ -5,7 +5,7 @@ rol: usuario
 modulo: Productos
 orden: 3
 permiso: Producto.NuevoCorte para crear y guardar cambios (el servidor lo valida al guardar; sin él se vuelve al listado con un aviso)
-revisada: 2026-11-20
+revisada: 2026-12-24
 ---
 
 ## Para qué sirve
@@ -41,3 +41,6 @@ Verificado en pantalla (2026-11-10, base local, producto Carré): disposición e
 
 ## Leer el código con la cámara (2026-11-20)
 El botón de la cámara exige **dos lecturas iguales seguidas**, separadas al menos **0,5 s** (antes la segunda tardaba 2 s), y acepta **EAN-8, EAN-13 y UPC-A** (12 dígitos: un EAN-13 que empieza con 0). Al aceptar, la cámara se cierra sola. El recuadro de la cámara es más alto (120 px) y muestra el **centro** de la imagen, que es lo que se lee. Detalle y consejos: concepto «Leer códigos de barra con la cámara del celular» (`conceptos/lectura-codigo-barra-camara.md`).
+
+## Si otra persona guardó el producto mientras lo tenías abierto (desde 2026-12-24; solo bases Postgres)
+Al guardar aparece un aviso con **quién lo modificó y cuándo**, por ejemplo *«Juan modificó … el 24/12/2026 a las 10:32, mientras tenías abierta esta pantalla. No se guardó nada…»*. Lo que cargaste sigue en pantalla: abrí el producto en otra pestaña para ver los datos actuales y hacé tu cambio ahí. También avisa si en el medio alguien le cambió solo el precio.

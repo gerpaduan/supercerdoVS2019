@@ -1097,6 +1097,8 @@ namespace WebCore.Controllers
                 // Vendedor/UsuarioInicio en POS (ver docs/DECISIONS.md).
                 compra.CreadoPor = compraActual != null ? compraActual.CreadoPor : operador;
                 compra.ActualizadoPor = compraActual != null ? operador : null;
+                // Edicion simultanea: solo se guarda si la compra sigue como estaba al abrir la pantalla.
+                compra.VersionEsperada = compraActual != null ? Entidades.VersionEdicion.DesdeTexto(model.VersionEdicion) : null;
 
                 var lineasMediaRes = new List<Entidades.MediaRes>();
                 var lineasCortes = new List<Entidades.CortePorCompra>();
@@ -1253,6 +1255,11 @@ namespace WebCore.Controllers
                         : ""
                 });
             }
+            catch (Contratos.ConflictoEdicionException ex)
+            {
+                // Otro la modifico en el medio: el aviso va solo, no es un error del guardado.
+                return Fallo(ex.Message);
+            }
             catch (Exception ex)
             {
                 return Fallo("Error al guardar la compra. " + ex.Message);
@@ -1296,6 +1303,7 @@ namespace WebCore.Controllers
             var model = new CompraEditVm
             {
                 IdCompra = compra.IdCompra,
+                VersionEdicion = Entidades.VersionEdicion.Texto(compra.Actualizado),
                 Origen = origen,
                 DesdePos = desdePos,
                 EsEdicion = true,

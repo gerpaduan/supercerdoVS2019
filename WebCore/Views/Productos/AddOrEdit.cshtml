@@ -276,6 +276,8 @@
                 @Html.AntiForgeryToken()
 
                 @Html.HiddenFor(m => m.IdCorte)
+                @* autocomplete off: Firefox conserva los campos ocultos al recargar y la version quedaria vieja. *@
+                @Html.HiddenFor(m => m.VersionEdicion, new { autocomplete = "off" })
                 @Html.HiddenFor(m => m.IdMarca)
                 @Html.HiddenFor(m => m.IdCorteMaestro)
                 @Html.HiddenFor(m => m.Porcentaje)

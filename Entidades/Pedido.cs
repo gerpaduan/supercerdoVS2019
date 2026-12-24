@@ -9,6 +9,9 @@ namespace Entidades
     // ultima compra). Reglas y porques: docs/DECISIONS.md (2026-10-19, Pedidos) y Negocio/Pedido.cs.
     public class Pedido
     {
+        // Aviso cuando el pedido cambio mientras se editaba (lo usan la comparacion previa y la del UPDATE).
+        public const string MensajeModificadoPorOtro = "El pedido fue modificado por otra persona mientras lo editabas. Volvé a abrirlo para ver los cambios.";
+
         public int Id { get; set; }
         public int IdEmpresa { get; set; }
 

@@ -93,23 +93,28 @@ html.dark-mode td.stock-det-constancia:has(.fa-pen) { color: #d6c2ff !important;
     #tablaControlStock th:nth-child(6) { width: 7rem; }
     #tablaControlStock th:nth-child(7) { width: 8.5rem; }
 
-    /* Anchos con las dos columnas de más (mismas reglas que pantalla-trabajo.css: van con !important porque aquellas también). */
-    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th.pt-th-prod { width: auto !important; }
-    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th.pt-th-num { width: 5.2rem !important; }
-    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th[data-sort-key="balanza"] { width: 3.2rem !important; }
-    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th.stock-th-teorico { width: 6rem !important; white-space: normal !important; line-height: 1.1; }
-    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th.stock-th-diferencia { width: 9rem !important; }
-    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th.pt-th-resto { width: 6.2rem !important; }
-    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-control thead th:last-child { width: 5.2rem !important; }
+    /* Anchos con las columnas de más: Producto toma lo que sobra. El id va repetido para ganarles a los anchos generales de Stock
+       (pt-entrada.css, stock-editar-resaltado.css), que también llevan !important; si no, Producto queda en unos pocos píxeles. */
+    #tablaLineasStock#tablaLineasStock.stock-modo-control thead th.pt-th-prod { width: auto !important; }
+    #tablaLineasStock#tablaLineasStock.stock-modo-control thead th:is(.pt-th-cod, .pt-th-num) { width: 5.2rem !important; }
+    #tablaLineasStock#tablaLineasStock.stock-modo-control thead th[data-sort-key="balanza"] { width: 4.4rem !important; }
+    #tablaLineasStock#tablaLineasStock.stock-modo-control thead th.stock-th-teorico { width: 5.6rem !important; white-space: normal !important; line-height: 1.1; }
+    #tablaLineasStock#tablaLineasStock.stock-modo-control thead th.stock-th-diferencia { width: 7.6rem !important; }
+    #tablaLineasStock#tablaLineasStock.stock-modo-control thead th.pt-th-resto { width: 6.4rem !important; }
+    #tablaLineasStock#tablaLineasStock.stock-modo-control thead th:last-child { width: 5.2rem !important; }
+    /* La tara baja al renglón de abajo del ícono para no quitarle ancho a Producto. */
+    .stock-page #tablaLineasStock.stock-modo-control .stock-bal { flex-wrap: wrap; justify-content: center; gap: 0 .3rem; }
 
-    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-constancia thead th.pt-th-prod { width: auto !important; }
-    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-constancia thead th:is(.stock-th-constancia, .pt-th-num) { width: 6rem !important; }
-    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-constancia thead th.stock-th-quien { width: 18rem !important; }
-    body.app-shell .pantalla-trabajo .pt-tabla-wrap #tablaLineasStock.stock-modo-constancia thead th:last-child { width: 5.2rem !important; }
+    #tablaLineasStock#tablaLineasStock.stock-modo-constancia thead th.pt-th-prod { width: auto !important; }
+    #tablaLineasStock#tablaLineasStock.stock-modo-constancia thead th.pt-th-cod { width: 5.2rem !important; }
+    #tablaLineasStock#tablaLineasStock.stock-modo-constancia thead th:is(.stock-th-constancia, .pt-th-num) { width: 6rem !important; }
+    #tablaLineasStock#tablaLineasStock.stock-modo-constancia thead th.stock-th-quien { width: 15rem !important; }
+    #tablaLineasStock#tablaLineasStock.stock-modo-constancia thead th:last-child { width: 5.2rem !important; }
+}
 
-    /* Ventana angosta: pt-entrada.css oculta la 6.ª columna (Creado); acá la 6.ª es «Tendría que haber» y Creado es otra. */
-    html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] #tablaLineasStock.stock-modo-control :is(thead th.stock-th-teorico, tbody td.stock-td-teorico) { display: table-cell; }
-    html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] #tablaLineasStock.stock-modo-control :is(thead th.pt-th-resto, tbody td.cc-l-hora) { display: none; }
+/* Sin monitor ancho no entran todas las columnas del control: se deja afuera la hora de carga. */
+@media (min-width: 768px) and (max-width: 1699.98px) {
+    #tablaLineasStock.stock-modo-control :is(th[data-sort-key="creado"], td.cc-l-hora) { display: none; }
 }
 
 @media (max-width: 767.98px) {

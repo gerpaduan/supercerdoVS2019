@@ -38,7 +38,7 @@ Sirve para controlar **algunos productos** entre dos cierres. Guardar un control
 - *No lleva stock en esta sucursal*: ese producto no se compara, porque en **Productos** no tiene marcado que entra en el cierre de stock (igual que en Stock retroactivo).
 
 ### Generar el ajuste (solo administrador)
-1. En el control, tocá **Generar ajuste**. Si está sin guardar, primero se guarda.
+1. En el control, tocá **Generar ajuste**. Si está sin guardar, primero se guarda y la ventana se abre sola.
 2. Aparecen los productos con diferencia. Con el **tacho** dejás uno sin ajustar (queda tachado y se puede **Volver a incluir**); con el **lápiz** cambiás la cantidad: negativa si falta, positiva si sobra.
 3. Las **Observaciones** se escriben solas con el resumen. Si las editás, no se pisan; **Volver a armar el resumen** las rehace.
 4. Tocá **Confirmar ajuste**. Recién ahí cambia el stock, con la **fecha del control**.
@@ -50,7 +50,8 @@ Sirve para controlar **algunos productos** entre dos cierres. Guardar un control
 ## Qué se resalta y cómo ver un pesaje vinculado (desde 2026-12-24)
 - **Proveedor, Cant.Medias y Kgs.Medias** van en recuadro celeste con el número más grande. Si el proveedor quedó en «Indefinido», el recuadro es **ámbar**.
 - En **Resumen**, la **Acción** es una etiqueta azul y el **Usuario** lleva su inicial en un círculo.
-- **Creado** muestra día, mes y hora; el año aparece solo si es distinto al del registro. Al pasar el mouse se lee la fecha completa.
+- **Creado** muestra día, mes y hora; el año aparece solo si es distinto al del registro. Al pasar el mouse se lee la fecha completa. En un **Control de stock** esta columna solo se ve en monitores anchos.
+- **Mirar no deja nada pendiente:** abrir un registro guardado, o tocar **Modificar** y salir sin cambiar nada, no genera el aviso «Quedó sin guardar» de la campana. Si cambiaste algo y salís sin guardar, sí.
 - **Líneas de un pesaje vinculado:** llevan la etiqueta **#número** a la derecha del producto (las no contadas de un cierre, **No contado**).
 - **Pasá el mouse por la etiqueta** para ver un resumen: fecha, proveedor, cantidad de líneas y kilos.
 - **Hacé clic** (o tocala en el celular) para abrir el detalle: datos del pesaje y cada línea con sus kilos, si se pesó en balanza, la tara y la fecha y hora completas. Se cierra con **Escape** o la **X**. El número del cartel **Pesajes vinculados en esta edición** abre lo mismo.
@@ -263,3 +264,13 @@ Al **Guardar** sin permiso para la fecha, antes de enviar se pide tu clave y, si
 
 ## Generar el ajuste de un pesaje (desde 2026-12-21)
 Lo puede generar quien tiene permiso para **cargar stock**. Sin él aparece «No tenés permiso para generar el ajuste de stock».
+
+## Recuperar una modificación que quedó sin guardar (desde 2026-12-24; solo bases Postgres)
+En **Stock sin guardar**, tocá **Cargar**. Si lo que quedó era la modificación de un movimiento ya guardado, se abre **ese movimiento**, listo para modificar y con lo que habías cargado. Al guardar se actualiza el mismo; no se crea otro.
+
+- Un cartel amarillo avisa si alguien lo modificó después: guardar reemplaza esos cambios.
+- Si no tenés permiso para modificarlo, se pide la autorización de siempre. Si cancelás, lo que quedó sin guardar sigue en la lista.
+- Con otra carga a medio hacer en pantalla, primero hay que guardarla o cancelarla.
+
+## Si otra persona guardó el movimiento mientras lo tenías abierto (desde 2026-12-24; solo bases Postgres)
+Al guardar aparece un aviso con **quién lo modificó y cuándo**, por ejemplo *«Juan modificó … el 24/12/2026 a las 10:32, mientras tenías abierta esta pantalla. No se guardó nada…»*. Lo que cargaste sigue en pantalla: abrí el registro en otra pestaña para ver los datos actuales y volvé a cargar lo tuyo ahí.

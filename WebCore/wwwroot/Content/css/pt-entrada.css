@@ -175,7 +175,8 @@ body.app-shell .pantalla-trabajo:is([data-pt="stock"], [data-pt="elab"]) .pt-bal
 @media (min-width: 1200px) {
     body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap thead th:first-child { width: 2.5rem !important; }
     body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap thead th.pt-th-num { width: 6.2rem !important; }
-    body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap thead th:nth-child(5) { width: 3.5rem !important; }
+    /* Bal y Creado se eligen por nombre y no por posicion: el encabezado tiene columnas ocultas (control de stock) que corren la numeracion. */
+    body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap thead th[data-sort-key="balanza"] { width: 3.5rem !important; }
     /* Accion: lapiz + tacho (2026-11-19, linea-editor.css); antes 3.5rem con solo el tacho. */
     body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap thead th:last-child { width: 5rem !important; }
 }
@@ -275,7 +276,7 @@ html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] .stock-hi
 }
 
 /* Tabla: sin la columna Creado (la hora de carga queda en el tooltip del #) y anchos justos; Producto toma lo que sobra. */
-html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] #tablaLineasStock :is(thead th:nth-child(6), tbody td:nth-child(6)) {
+html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] #tablaLineasStock :is(thead th[data-sort-key="creado"], tbody td.cc-l-hora) {
     display: none;
 }
 
@@ -301,7 +302,7 @@ html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla
 html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap thead th.pt-th-cod { width: 4.9rem !important; }
 html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap thead th.pt-th-prod { width: auto !important; }
 html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap thead th.pt-th-num { width: 4.6rem !important; }
-html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap thead th:nth-child(5) { width: 2.6rem !important; }
+html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap thead th[data-sort-key="balanza"] { width: 2.6rem !important; }
 html.ventana-angosta body.app-shell .pantalla-trabajo[data-pt="stock"] .pt-tabla-wrap thead th:last-child { width: 5rem !important; }
 
 html.ventana-angosta body.app-shell .pantalla-trabajo:is([data-pt="stock"], [data-pt="elab"]) .pt-tabla-wrap tbody .btn-sm {

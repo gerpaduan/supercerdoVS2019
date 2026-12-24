@@ -372,6 +372,23 @@ namespace NegocioTests
         }
 
         [Fact]
+        public void Modificar_SiOtroGuardaEntreLaLecturaYElGuardado_SeRechazaSinConfirmar()
+        {
+            var (repo, negocio, id) = PedidoGuardado();
+            int eventosAntes = repo.Eventos.Count;
+            repo.AntesDeActualizar = guardado => guardado.Modificado = Ahora.AddMinutes(30);
+
+            var solicitud = Solicitud(Linea(10, 1, 30m), Linea(11, 2, 4m));
+            solicitud.Version = Pedido.Version(repo.Pedidos.Single());
+            var resultado = negocio.Modificar(id, solicitud, Catalogo(), Sucursales(), Usuario(), null, Ahora.AddHours(1));
+
+            Assert.False(resultado.Ok);
+            Assert.Contains("otra persona", resultado.Error);
+            Assert.False(repo.UltimaTransaccion.CompletarLlamado);
+            Assert.Equal(eventosAntes, repo.Eventos.Count);
+        }
+
+        [Fact]
         public void Modificar_ConLaVersionVigente_SeAcepta()
         {
             var (repo, negocio, id) = PedidoGuardado();

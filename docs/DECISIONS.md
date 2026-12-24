@@ -1,3 +1,36 @@
+## 2026-12-24 (g) - El borrador de una compra o un stock ya guardado abre ese registro
+
+- **Problema:** cargado desde una pantalla nueva, el borrador de una modificación quedaba como registro nuevo y al guardar duplicaba la compra.
+- **Qué se decidió (usuario):** en Compras y Stock, **Cargar** abre el registro original, toca **Modificar** y recién ahí recupera el borrador. Si algo se cancela o no hay permiso, el borrador sigue en la lista. Si el registro cambió después, sale el aviso amarillo de (e).
+- **Cómo:** gancho opcional `urlRegistro` de `borrador-generico.js`; el pedido viaja en la URL (`borrador`, `borradorSucursal`) y se borra al usarlo. Se pasa por **Modificar** para no saltear permisos, autorizaciones ni el aviso de otra pestaña.
+- **Compra dentro del POS o de la cuenta corriente:** no navega (cerraría lo que hay detrás); pide cargarlo desde la pantalla completa.
+- **Fuera de alcance:** Movimientos y Elaborados siguen cargando el borrador en la pantalla abierta.
+
+## 2026-12-24 (f) - Ingreso rápido guardado: balanza apagada
+
+- **Qué se decidió (usuario):** un ingreso rápido o desarme ya guardado se abre con su cantidad y la balanza apagada. Se prende con `*` o el interruptor, solo después de **Modificar**. Las cargas nuevas siguen arrancando con la balanza prendida.
+- **Por qué:** prendida, el peso del momento reemplazaba la cantidad guardada; corregir solo la fecha y guardar cambiaba los kilos sin querer.
+- **Borrador recuperado sobre un registro guardado:** también queda con la balanza apagada; vale la cantidad recuperada.
+
+## 2026-12-24 (e) - Dos personas editando el mismo registro: la segunda no pisa a la primera
+
+- **Pedido (usuario):** productos, compras y stock, más el hueco de Pedidos; solo Postgres; personas queda afuera. Antes ganaba el último que guardaba, sin aviso.
+- **Qué se hizo (control optimista):** la pantalla guarda en un campo oculto la fecha `actualizado` con la que se abrió (`Entidades.VersionEdicion`) y el `UPDATE` exige que siga siendo la misma. Si no, no se graba nada (tampoco las líneas) y se avisa quién y cuándo (`Contratos.ConflictoEdicionException`). Sin migración.
+- **La comparación va dentro del `UPDATE`**, no en una lectura previa: Pedidos comparaba antes y dos guardados simultáneos podían pasar los dos. Ahora también la repite en el `UPDATE`.
+- **Descartado:** bloquear el registro al abrirlo (queda trabado si alguien deja la pantalla abierta) y combinar los cambios de las dos personas (en compras y stock las líneas se regraban enteras).
+- **Comprobantes de una compra:** cargarlos cambia `actualizado`. La respuesta trae la versión de antes y la de después, y el formulario abierto avanza solo si estaba en la de antes: así nadie choca consigo mismo.
+- **Trabajo hecho sobre una versión anterior:** si se trae a una pantalla con la versión nueva (hoy, «Traer la modificación a esta pestaña» en Stock), un aviso fijo dice que guardar reemplaza los cambios del otro. También al cargar un borrador del servidor (ver (g)).
+- **Límites aceptados:** sin versión (pantalla abierta desde antes de publicar) se guarda como antes. Renombrar un tipo de producto no cambia `actualizado`. No controlan versión: cambio rápido de precio (toca un solo campo), alta de fórmulas en Elaborados, regenerar el ajuste de un pesaje, Movimientos, Elaborados y Personas.
+
+## 2026-12-24 (d) - Presupuestos: aviso 3 días antes y descarte por usuario
+
+- **Pedido (usuario):** avisar antes de que venza, con la cuenta día a día, seguir avisando ya vencido y que cada usuario lo descarte a mano, para siempre. Reemplaza de 2026-12-23 (d) el «Cuándo» y el «alcanza con que responda uno», y el «Dejar vencido» de la campana agrupada.
+- **Anticipación: 3 días** (`PresupuestosVencidos.DiasDeAnticipacion`): alcanza para llamar al cliente sin llenar la campana. El texto («faltan 3 días para que venza», «vence hoy», «venció hace 5 días») se calcula al mostrar.
+- **No se va solo:** sigue hasta que el usuario lo descarta. Sale para todos si se extiende, se vende, se borra o lo reemplaza otro presupuesto más nuevo. Descartado por el usuario: que se cierre a los 7 días. Los 7 días (`DiasHaciaAtras`, antes 30) solo limitan qué presupuestos **ya vencidos** generan aviso, para no traer el historial la primera vez.
+- **Descarte por usuario y por presupuesto** (tabla nueva `presupuestoavisodescartado`): no vuelve aunque se extienda y venza otra vez; a los demás les sigue apareciendo. No hay pantalla para deshacerlo.
+- **Extender un presupuesto que todavía vale** cuenta desde su vencimiento, no desde hoy: si no, extender 1 día uno al que le quedan 3 lo acortaba.
+- **Solo Postgres.** Migración `20261224c-Create_presupuestoavisodescartado.sql`, antes de publicar.
+
 ## 2026-12-24 (c) - Control de stock provisorio y ajuste con constancia
 
 - **Pedido (usuario), sobre mockup aprobado:** en una sola ventana cargar lo pesado, compararlo con el stock desde el último cierre y ajustar solo los productos elegidos, sin tocar el stock real. Descartado: usar un Cierre Stock (rompe el stock real) o un Pesaje más un reporte aparte (dos pantallas).

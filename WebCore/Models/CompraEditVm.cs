@@ -7,6 +7,9 @@ namespace WebCore.Models
     {
         public int IdCompra { get; set; }
 
+        // Version del registro al abrir la pantalla (Entidades.VersionEdicion): si otro lo guardo en el medio, no se pisa.
+        public string? VersionEdicion { get; set; }
+
         // Generado fresco en cada GET de Editar.cshtml (nunca reutilizado entre cargas de
         // pagina). ComprasController.Guardar lo usa como clave de deduplicacion -- cualquier
         // reintento de ESTE mismo formulario queda bloqueado sin importar cuanto tiempo pase

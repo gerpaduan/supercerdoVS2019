@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 0
 permiso: al menos uno de los cuatro permisos "POS - …"; para modificar una venta desde el menú Ventas alcanza Ventas en "Ver y modificar" (ver "Permisos del POS")
-revisada: 2026-12-23
+revisada: 2026-12-24
 ---
 ## Para qué sirve
 Registrar ventas en el mostrador. **Esta ayuda cubre solo lo que se agregó el 2026-10-19: el saldo de cuenta corriente del cliente y su opción en el ticket, y la opción de no imprimir el nombre de la empresa en el ticket no fiscal; y, desde el 2026-10-20, qué muestra **Mis ventas** (F6); y, desde el 2026-10-21, cobrar el saldo del cliente junto con la venta («El cliente paga ahora»). y, desde el 2026-10-29, el filtro «Persona» del modal Expendios; y, desde el 2026-11-02, el tema gris del POS; y, desde el 2026-11-03, el aviso «Tu sesión se cerró» del POS bloqueado; y, desde el 2026-11-09, la ventana «Venta completada», los atajos, la ventana «Línea de venta» (cantidad, eliminar, bonificar) y los videos tutoriales; y, desde el 2026-11-10, el aviso «Peso inestable» debajo de Cantidad; y, desde el 2026-11-11, qué pasa si te cierran la caja con el POS abierto, el tema gris más oscuro y el botón de brillo de pantalla; y, desde el 2026-11-13, el botón de tamaño de letra del carrito; y, desde el 2026-11-26, vender sin conexión; y, desde el 2026-12-03, la fecha al modificar una venta; y, desde el 2026-12-07, el aviso de tara de la balanza.** El resto del POS (formas de pago, apertura de caja, borradores) está pendiente de documentar.
@@ -140,7 +140,7 @@ Muestra los movimientos de caja del vendedor (egresos, pagos electrónicos y cue
 
 ### Mi cierre de caja (conteo del cajero)
 Verificado en el código y grabado el 2026-11-10 (`Cajas/_MiCierreCaja.cshtml`):
-- **Mi cierre** (en Mis actividades) abre «Mi cierre de caja»: **Efectivo contado en caja**, a mano o con el **contador de billetes** (botón del billete), que deja el detalle en **Conteo de billetes**; después **Guardar mi cierre**.
+- **Mi cierre** (en Mis actividades) abre «Mi cierre de caja»: **Efectivo contado en caja**, a mano o con el **contador de billetes** (botón del billete), que deja el detalle en **Conteo de billetes**; después **Guardar mi cierre**. Un clic fuera de la ventana no la cierra; para salir sin guardar usá la **X** o **Esc**.
 - Al guardar: «Se guardó correctamente el conteo de tu cierre de caja.» y el comprobante: **1** cerrar sin imprimir, **2** ticket (58 u 80 mm), **3** PDF, **4** mail.
 - **No cierra la caja ni es un egreso**: no saca plata de la caja. El encargado lo ve al cerrar la caja (Cajas → Cajas abiertas).
 - Mientras la caja siga abierta se puede corregir: el botón pasa a **Actualizar mi cierre** y la ventana avisa «Modo actualizar» con el importe y la fecha anteriores. Si se cambia el importe a mano y no coincide con el conteo de billetes, avisa que el conteo se borra y pide un segundo clic.

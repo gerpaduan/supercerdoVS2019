@@ -1,6 +1,6 @@
 // Campana de notificaciones del admin + detalle/revision de advertencias (ventas en curso interrumpidas y
 // "productos pesados sin agregar"). Solo se carga con Postgres, para el admin y para quien puede modificar
-// presupuestos (que solo recibe los presupuestos vencidos; aca se extienden o se dejan vencer). Ver _Layout.cshtml y
+// presupuestos (que solo recibe los presupuestos por vencer o vencidos; aca se extienden o se descartan). Ver _Layout.cshtml y
 // docs/DECISIONS.md "Ventas en curso: borrador en servidor y advertencias del POS").
 //
 // Depende de window.AdvertenciasAdminConfig (URLs) y de Bootstrap 5 (dropdown/modal). Usa delegacion de
@@ -91,12 +91,12 @@
             var extender = crear('button', 'btn btn-sm btn-success js-abrir-detalle-advertencia', 'Extender');
             extender.type = 'button';
             extender.setAttribute('data-url', n.detalleUrl || '');
-            var dejar = crear('button', 'btn btn-sm btn-outline-secondary js-dejar-vencido', 'Dejar vencido');
-            dejar.type = 'button';
-            dejar.setAttribute('data-id', n.id);
-            dejar.setAttribute('data-titulo', n.titulo || '');
+            var descartar = crear('button', 'btn btn-sm btn-outline-secondary js-descartar-presupuesto', 'Descartar');
+            descartar.type = 'button';
+            descartar.setAttribute('data-id', n.id);
+            descartar.setAttribute('data-titulo', n.titulo || '');
             acciones.appendChild(extender);
-            acciones.appendChild(dejar);
+            acciones.appendChild(descartar);
             fila.appendChild(acciones);
         }
         return fila;
@@ -164,20 +164,20 @@
         if (desplegable) desplegable.hide();
     }
 
-    // "Dejar vencido" desde la lista: cierra el aviso para todos, por eso se confirma.
-    function dejarVencido(boton) {
+    // "Descartar" desde la lista: no se puede deshacer desde la pantalla, por eso se confirma.
+    function descartarPresupuesto(boton) {
         var id = boton.getAttribute('data-id');
         cerrarCampana();
         window.Swal.fire({
             icon: 'question',
-            title: '¿Dejar vencido?',
-            text: boton.getAttribute('data-titulo') + ': sus precios ya no se van a poder aplicar y el aviso se cierra para todos.',
+            title: '¿Descartar el aviso?',
+            text: boton.getAttribute('data-titulo') + ': no te va a aparecer más, aunque después se extienda. A los demás usuarios les sigue apareciendo.',
             showCancelButton: true,
-            confirmButtonText: 'Dejar vencido',
+            confirmButtonText: 'Descartar',
             cancelButtonText: 'Cancelar'
         }).then(function (r) {
             if (!r.isConfirmed) return;
-            postFormulario(cfg.noExtenderUrl, { id: id }).then(function (resp) {
+            postFormulario(cfg.descartarPresupuestoUrl, { id: id }).then(function (resp) {
                 actualizarCampana();
                 if (!resp || !resp.ok) window.Swal.fire('No se pudo guardar', (resp && resp.msg) || 'Probá de nuevo.', 'error');
             }).catch(function () {
@@ -225,7 +225,7 @@
     }
 
     // ------------------------------------------------------------------------------------------
-    // Presupuesto vencido: elegir dias y extender, o dejarlo vencido
+    // Presupuesto por vencer o vencido: elegir dias y extender, o descartar el aviso
     // ------------------------------------------------------------------------------------------
 
     // Dias escritos si son un entero entre 1 y el maximo; 0 si no.
@@ -240,7 +240,7 @@
         var dias = diasExtension(panel);
         var texto = 'Entre 1 y ' + panel.getAttribute('data-max') + ' días';
         if (dias) {
-            var fecha = new Date(panel.getAttribute('data-hoy') + 'T00:00:00Z');
+            var fecha = new Date(panel.getAttribute('data-desde') + 'T00:00:00Z');
             fecha.setUTCDate(fecha.getUTCDate() + dias);
             texto = 'Válido hasta el ' + fecha.toISOString().slice(0, 10).split('-').reverse().join('/');
         }
@@ -299,9 +299,9 @@
             return;
         }
 
-        var dejar = e.target.closest('.js-dejar-vencido');
-        if (dejar) {
-            dejarVencido(dejar);
+        var descartar = e.target.closest('.js-descartar-presupuesto');
+        if (descartar) {
+            descartarPresupuesto(descartar);
             return;
         }
 

@@ -175,6 +175,8 @@
             borradorGenerico: null
         };
         state.borradorGenerico = crearBorradorGenerico(config.borradorGenerico);
+        // Si hay algo para resguardar (vigilarCambios, borrador-generico.js); null sin borrador en servidor.
+        state.vigia = state.borradorGenerico ? crearVigiaCambios() : null;
 
         var $form = $('#formCargaElaborado');
         var $receta = $('#Receta');
@@ -315,6 +317,24 @@
             };
         }
 
+        // Lo que cuenta como trabajo sin guardar (vigilarCambios, borrador-generico.js). Quedan afuera el ingrediente a medio cargar (lo cambia
+        // la balanza) y lo que la pantalla calcula sola: los kilos de la formula y los costos que nadie toco a mano.
+        function crearVigiaCambios() {
+            function costosManuales(lista) {
+                return $.map(lista || [], function (l) { return l && l.CostoManual ? [[toInt(l.IdCorte), l.FuenteCosto, toFloat(l.PrecioCosto)]] : null; });
+            }
+            return window.BorradorGenerico.vigilarCambios({
+                registroGuardado: function () { return toInt($('#IdEmbutido').val()) > 0; },
+                enLectura: function () { return $form.hasClass('edit-readonly-active'); },
+                contenido: function () {
+                    var contenido = buildDraft();
+                    return [contenido.idSucursal, contenido.fechaEmbutido, contenido.observaciones, contenido.elaborado.id, contenido.elaborado.receta,
+                        $.map(state.lineas || [], function (l) { return l ? [[toInt(l.IdCorte), toFloat(l.CantKg), l.PesoBalanza === true, toInt(l.TaraGramos)]] : null; }),
+                        costosManuales(state.lineas), costosManuales(state.formula)];
+                }
+            });
+        }
+
         function saveDraft() {
             var key = getDraftKey();
             if (!key || !window.localStorage || state.guardando) return;
@@ -362,6 +382,7 @@
                 obtenerIdOperador: function () { return cfgBorrador.idOperador || 0; },
                 obtenerNombreOperador: function () { return cfgBorrador.nombreOperador || ''; },
                 obtenerSnapshot: buildDraft,
+                hayCambios: function () { return state.vigia.hayCambios(); },
                 obtenerCantLineas: function () { return (state.lineas || []).length; },
                 obtenerResumen: function () {
                     var elaborado = ($elaboradoNombre.val() || '').trim();
@@ -386,6 +407,7 @@
 
         function applyDraft(draft) {
             if (!draft) return;
+            if (state.vigia) state.vigia.marcarRecuperado();
 
             $('#IdSucursal').val(draft.idSucursal || $('#IdSucursal').val());
             $('#FechaEmbutido').val(draft.fechaEmbutido || $('#FechaEmbutido').val());
@@ -1887,6 +1909,7 @@
         syncBalanzaStatusVisibility();
         syncIngredienteReadonly();
         syncPrimaryAction();
+        if (state.vigia) state.vigia.fotografiar();
         if (state.borradorGenerico) {
             state.borradorGenerico.actualizarBadgeInicial();
         }
@@ -1984,6 +2007,7 @@
         // (documento-abierto.js). `habilitar` es la funcion de edit-readonly.js que pasa a edicion; si no se llama, queda en solo lectura.
         window.ElaboradosCarga.antesDeModificar = function (habilitar) {
             var idEmbutido = toInt($('#IdEmbutido').val());
+            if (state.vigia) state.vigia.fotografiar();
             if (!documento || idEmbutido <= 0) {
                 habilitar();
                 return;

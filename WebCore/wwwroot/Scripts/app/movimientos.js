@@ -223,9 +223,12 @@
             // Borrador en servidor (ver docs/DECISIONS.md "Borradores de Compras/Stock/Movimientos/
             // Embutidos"): se completa abajo (crearBorradorGenerico), null si esta deshabilitado
             // (ahi se sigue con localStorage/CapturaRespaldo de siempre).
-            borradorGenerico: null
+            borradorGenerico: null,
+            // Si hay algo para resguardar (vigilarCambios, borrador-generico.js); null sin borrador en servidor.
+            vigia: null
         };
         state.borradorGenerico = crearBorradorGenerico(config.borradorGenerico);
+        state.vigia = state.borradorGenerico ? crearVigiaCambios() : null;
 
         var $codigo = $('#txtCodigoProducto');
         var $productoId = $('#txtProductoId');
@@ -401,6 +404,23 @@
             }, 250);
         }
 
+        // Lo que cuenta como trabajo sin guardar (vigilarCambios, borrador-generico.js). Queda afuera la linea a medio cargar: la balanza
+        // la cambia sola.
+        function crearVigiaCambios() {
+            return window.BorradorGenerico.vigilarCambios({
+                registroGuardado: function () { return toInt($('#IdMovimiento').val()) > 0; },
+                enLectura: function () { return state.readOnly; },
+                contenido: function () {
+                    var contenido = buildDraft();
+                    delete contenido.currentLine;
+                    contenido.lineas = $.map(contenido.lineas || [], function (l) {
+                        return l ? [[toInt(l.IdCorte), toInt(l.CantUnidad), toFloat(l.CantKg), l.PesoBalanza === true, toInt(l.TaraGramos)]] : null;
+                    });
+                    return contenido;
+                }
+            });
+        }
+
         // Arma la instancia de borrador en servidor (ver borrador-generico.js) a partir del config
         // que inyecta la vista. null si esta deshabilitado.
         function crearBorradorGenerico(cfgBorrador) {
@@ -416,6 +436,7 @@
                 obtenerIdOperador: function () { return cfgBorrador.idOperador || 0; },
                 obtenerNombreOperador: function () { return cfgBorrador.nombreOperador || ''; },
                 obtenerSnapshot: buildDraft,
+                hayCambios: function () { return state.vigia.hayCambios(); },
                 obtenerCantLineas: function () { return (state.lines || []).length; },
                 obtenerResumen: function () {
                     var origen = $('#IdSucursalOrigen option:selected').text() || '';
@@ -670,6 +691,7 @@
 
         function applyDraft(draft) {
             if (!draft) return;
+            if (state.vigia) state.vigia.marcarRecuperado();
 
             $('#IdSucursalOrigen').val(draft.idSucursalOrigen || $('#IdSucursalOrigen').val());
             $('#IdSucursalDestino').val(draft.idSucursalDestino || $('#IdSucursalDestino').val());
@@ -2035,6 +2057,7 @@
 
                     if (state.borradorGenerico && state.borradorGenerico.estaHabilitado()) {
                         state.borradorGenerico.marcarFinalizado(resp.movimientoId);
+                        state.vigia.marcarGuardado();   // tras "Imprimir" se sigue en esta pantalla
                     } else {
                         clearDraft();
                     }
@@ -2101,6 +2124,7 @@
         var vieneDeTraspaso = /[?&]traspaso=/.test(window.location.search);
         var esNuevoActivo = !state.readOnly && toInt($('#IdMovimiento').val()) <= 0;
 
+        if (state.vigia) state.vigia.fotografiar();
         if (state.borradorGenerico) {
             state.borradorGenerico.actualizarBadgeInicial();
         }
@@ -2137,6 +2161,7 @@
         // (documento-abierto.js). `habilitar` es la funcion de edit-readonly.js que pasa a edicion; si no se llama, queda en solo lectura.
         window.MovimientosEdit.antesDeModificar = function (habilitar) {
             var idMovimiento = toInt($('#IdMovimiento').val());
+            if (state.vigia) state.vigia.fotografiar();
             if (!documento || idMovimiento <= 0) {
                 habilitar();
                 return;

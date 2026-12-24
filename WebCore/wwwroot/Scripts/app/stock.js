@@ -158,6 +158,8 @@
             // Embutidos"): instancia de BorradorGenerico.crear() cuando esta habilitado, o null
             // cuando no (ahi se sigue con localStorage/CapturaRespaldo de siempre).
             borradorGenerico: null,
+            // Si hay algo para resguardar (vigilarCambios); null sin borrador en servidor.
+            vigia: null,
             // Aviso de "ya abierto en otra pestaña" (documento-abierto.js): se arma en StockUI.init, null si el script no esta.
             documento: null
         };
@@ -2383,6 +2385,9 @@
     function buildDraft($form) {
         var state = getState($form);
         return {
+            // Registro y version sobre los que se armo (ver avisarBorradorDeVersionAnterior).
+            idCompra: $form.find('#IdCompra').val(),
+            versionEdicion: $form.find('#VersionEdicion').val(),
             idSucursal: $form.find('#IdSucursal').val(),
             fechaCompra: $form.find('#FechaCompra').val(),
             observaciones: $form.find('#Observaciones').val(),
@@ -2411,6 +2416,27 @@
             // lineas ya estarian quitadas pero el pesaje volveria a figurar vinculado.
             pesajesDesvinculados: $.map(state.pesajesDesvinculados || {}, function (_, id) { return parseInt(id, 10) || null; })
         };
+    }
+
+    // Lo que cuenta como trabajo sin guardar (vigilarCambios, borrador-generico.js). Queda afuera la linea a medio cargar: la balanza la
+    // cambia sola.
+    function contenidoCargado($form) {
+        var draft = buildDraft($form);
+        delete draft.currentLine;
+        delete draft.versionEdicion;   // la maneja la pantalla, no el usuario
+        draft.tipoCompra = $form.find('#TipoCompra').val() || '';
+        draft.lineas = $.map(draft.lineas || [], function (l) {
+            return l ? [[l.idCorte, l.cantKgs, l.balanza, l.taraGramos, l.noContado, l.idPesajeVinculado]] : null;
+        });
+        return draft;
+    }
+
+    function crearVigiaCambios($form) {
+        return window.BorradorGenerico.vigilarCambios({
+            registroGuardado: function () { return (parseInt($form.find('#IdCompra').val(), 10) || 0) > 0; },
+            enLectura: function () { return $form.hasClass('edit-readonly-active'); },
+            contenido: function () { return contenidoCargado($form); }
+        });
     }
 
     function saveDraft($form) {
@@ -2455,9 +2481,23 @@
         $form.closest('.stock-page').find('#stockDraftBanner').addClass('d-none');
     }
 
+    // Borrador de un registro que otro guardo despues: recuperarlo y guardar reemplaza esos cambios, asi que se avisa y queda a la
+    // vista. Es la salida para no volver a cargar todo cuando el guardado se rechaza por edicion simultanea.
+    function avisarBorradorDeVersionAnterior($form, draft) {
+        $form.find('.aviso-version-anterior').remove();
+        var id = parseInt($form.find('#IdCompra').val(), 10) || 0;
+        if (id <= 0 || parseInt(draft.idCompra, 10) !== id || !draft.versionEdicion) return;
+        if (draft.versionEdicion === $form.find('#VersionEdicion').val()) return;
+        $('<div class="alert alert-warning py-2 aviso-version-anterior" role="alert"></div>')
+            .text('Este registro se modificó después de que se armó lo que recuperaste. Si guardás, reemplazás esos cambios. Para verlos, abrí el registro en otra pestaña.')
+            .prependTo($form);
+    }
+
     function applyDraft($form, draft) {
         var state = getState($form);
         if (!draft) return;
+        avisarBorradorDeVersionAnterior($form, draft);
+        if (state.vigia) state.vigia.marcarRecuperado();
 
         if ($form.find('#IdSucursal').length) $form.find('#IdSucursal').val(draft.idSucursal || $form.find('#IdSucursal').val());
         if (draft.fechaCompra) $form.find('#FechaCompra').val(draft.fechaCompra);
@@ -3936,6 +3976,9 @@
             obtenerIdOperador: function () { return cfgBorrador.idOperador || 0; },
             obtenerNombreOperador: function () { return cfgBorrador.nombreOperador || ''; },
             obtenerSnapshot: function () { return buildDraft($form); },
+            hayCambios: function () { return getState($form).vigia.hayCambios(); },
+            // Borrador de un movimiento ya guardado: se carga sobre ese movimiento.
+            urlRegistro: function (id) { return getState($form).config.urls.editar + '?id=' + id; },
             obtenerCantLineas: function () { return (getState($form).lineas || []).filter(function (l) { return !!l; }).length; },
             obtenerResumen: function () {
                 var state = getState($form);
@@ -4043,11 +4086,25 @@
     }
 
     window.StockUI = window.StockUI || {
+        // Borrador de un movimiento guardado que se eligio en «Stock sin guardar» (ver borrador-generico.js): iniciar al terminar de armar
+        // la pantalla, recuperar al habilitarse la edicion.
+        iniciarBorradorPedido: function (formSelector) {
+            var $form = $(formSelector || '#formStock');
+            var state = $form.length ? getState($form) : null;
+            if (state && state.borradorGenerico) state.borradorGenerico.iniciarPedido($form.find('#btnHabilitarEdicionStock').get(0));
+        },
+        recuperarBorradorPedido: function ($form) {
+            var state = getState($form);
+            // Diferido: edit-readonly.js marca el formulario como limpio al terminar de habilitarlo, y lo recuperado es trabajo sin guardar.
+            if (state && state.borradorGenerico) window.setTimeout(state.borradorGenerico.recuperarPedido, 0);
+        },
+
         // "Modificar" de una compra ya guardada: antes de pasar a edicion se chequea que otra pestaña no la este modificando.
         // `habilitar` es la funcion de edit-readonly.js que pasa a edicion; si no se llama, queda en solo lectura.
         antesDeModificar: function ($form, habilitar) {
             var state = getState($form);
             var idCompra = parseInt($form.find('#IdCompra').val(), 10) || 0;
+            if (state && state.vigia) state.vigia.fotografiar();
             if (!state || !state.documento || idCompra <= 0) {
                 habilitar();
                 return;
@@ -4064,6 +4121,7 @@
             var state = buildState(config || {});
             state.lineas = $.isArray(config.initialLines) ? $.map(config.initialLines, function (linea) { return normalizeLinea(linea); }) : [];
             state.borradorGenerico = crearBorradorGenerico($form, config.borradorGenerico);
+            state.vigia = state.borradorGenerico ? crearVigiaCambios($form) : null;
             setState($form, state);
             state.redibujarLineas = function () { renderLineas($form); }; // control-stock.js, al habilitar u ocultar la diferencia
             // Taras de balanza (app/tara-carga.js): aviso, advertencia antes de agregar y tara de cada linea pesada.
@@ -4083,6 +4141,7 @@
             actualizarEstadoAjustePesaje($form, $.trim($('#stockEstadoAjusteTexto').text() || ''));
             syncPrimaryAction($form);
 
+            if (state.vigia) state.vigia.fotografiar();
             if (state.borradorGenerico) {
                 state.borradorGenerico.actualizarBadgeInicial();
             }

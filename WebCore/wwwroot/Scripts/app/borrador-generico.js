@@ -175,8 +175,15 @@
             return typeof cfg.finalizando === 'function' && cfg.finalizando() === true;
         }
 
+        // La pantalla puede avisar que todavia no hay nada propio para resguardar (cfg.hayCambios, opcional): mirar un registro ya
+        // guardado no tiene que dejar un borrador, que al salir se avisaria como "Quedo sin guardar". Con el borrador ya creado se
+        // sigue guardando siempre, aunque se vuelva a los valores originales.
+        function sinCambios() {
+            return !estado.creadoEnServidor && typeof cfg.hayCambios === 'function' && cfg.hayCambios() !== true;
+        }
+
         function enviarSnapshot() {
-            if (!habilitado || finalizando()) return;
+            if (!habilitado || finalizando() || sinCambios()) return;
             if (estado.enviando) { estado.reintentar = true; return; }
 
             var snap = snapshotActual();
@@ -228,7 +235,7 @@
 
         // Agenda el guardado del formulario actual (debounce). Se llama en cada cambio del carrito.
         function programarGuardado() {
-            if (!habilitado || finalizando()) return;
+            if (!habilitado || finalizando() || sinCambios()) return;
 
             var snap = snapshotActual();
             if (!snap) return;
@@ -459,14 +466,99 @@
             cargarLista();
         }
 
+        // ---- Borrador de un registro YA GUARDADO (cfg.urlRegistro, opcional: Compras y Stock) ----
+        // Cargarlo en una pantalla de alta lo convertia en un registro nuevo y guardarlo duplicaba la compra (docs/DECISIONS.md,
+        // 2026-12-24 (g)). Se abre el registro original con el pedido en la URL, se toca "Modificar" (con sus permisos y avisos de
+        // siempre) y recien ahi se recupera: si algo se cancela en el medio, el borrador sigue en la lista.
+        var PARAM_BORRADOR = 'borrador';
+        var PARAM_SUCURSAL = 'borradorSucursal';
+        // De la pantalla actual: ventana independiente, caja del POS que la abrió, persona elegida en la cuenta de producción y origen.
+        var PARAMS_QUE_SIGUEN = ['ventana', 'posInstanceId', 'idUsuarioCreador', 'origen'];
+
+        function perteneceARegistro(item) {
+            return typeof cfg.urlRegistro === 'function' && (parseInt(item.idRegistro, 10) || 0) > 0;
+        }
+
+        function abrirRegistro(item) {
+            var destino = cfg.urlRegistro(item.idRegistro);
+            if (!destino) {   // pantalla embebida (POS, cuenta corriente): navegar cerraria lo que hay detras
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Es de un registro ya guardado',
+                    text: 'Este borrador es una modificación del registro N° ' + item.idRegistro + '. Cargalo desde la pantalla completa.'
+                });
+                return;
+            }
+            var url = new URL(destino, window.location.origin);
+            var actuales = new URLSearchParams(window.location.search);
+            PARAMS_QUE_SIGUEN.forEach(function (nombre) {
+                if (actuales.get(nombre)) url.searchParams.set(nombre, actuales.get(nombre));
+            });
+            url.searchParams.set(PARAM_BORRADOR, item.id);
+            // La sucursal del borrador puede no ser la del registro (se la pudo cambiar) y el servidor lo busca por ella.
+            url.searchParams.set(PARAM_SUCURSAL, idSucursal());
+            window.location.href = url.pathname + url.search;
+        }
+
+        // Borrador pedido por la URL, o null. Solo en la pantalla de un registro guardado.
+        function pedidoEnUrl() {
+            if (!habilitado || typeof cfg.urlRegistro !== 'function' || !idRegistro()) return null;
+            var parametros = new URLSearchParams(window.location.search);
+            var id = parseInt(parametros.get(PARAM_BORRADOR), 10) || 0;
+            return id > 0 ? { id: id, idSucursal: parseInt(parametros.get(PARAM_SUCURSAL), 10) || idSucursal() } : null;
+        }
+
+        // Con la pantalla ya armada: si vino un pedido, toca "Modificar". La carga sigue en recuperarPedido.
+        function iniciarPedido(botonModificar) {
+            if (!pedidoEnUrl()) return;
+            if (!botonModificar || botonModificar.disabled) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'No se puede cargar el borrador',
+                    text: 'Este registro no se puede modificar. El borrador sigue en la lista de sin guardar.'
+                });
+                return;
+            }
+            botonModificar.click();
+        }
+
+        // Al habilitarse la edicion. Saca el pedido de la URL para que recargar la pagina no lo repita.
+        function recuperarPedido() {
+            var pedido = pedidoEnUrl();
+            if (!pedido) return;
+            var url = new URL(window.location.href);
+            url.searchParams.delete(PARAM_BORRADOR);
+            url.searchParams.delete(PARAM_SUCURSAL);
+            window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+
+            post(urls.listar, { modulo: modulo, idSucursal: pedido.idSucursal, idOperador: idOperador(), clientIdLocal: estado.clientId })
+                .then(function (resp) {
+                    var item = ((resp && resp.pendientes) || []).filter(function (p) { return p.id === pedido.id; })[0];
+                    if (!item || parseInt(item.idRegistro, 10) !== parseInt(idRegistro(), 10)) {
+                        Swal.fire({ icon: 'warning', title: 'No se pudo cargar', text: 'Ese borrador ya no está disponible.' });
+                        return;
+                    }
+                    item.idSucursal = pedido.idSucursal;
+                    item.enSuRegistro = true;
+                    cargar(item, null);
+                });
+        }
+
         // confirmadoEnUso: el operador ya confirmo cargar un borrador propio que figura "en uso".
         function cargar(item, supervisor, confirmadoEnUso) {
-            if (typeof cfg.hayFormularioCargado === 'function' && cfg.hayFormularioCargado()) {
+            // Mirar un registro sin cambiarlo no es trabajo que se pierda al ir a otro.
+            var soloMirando = perteneceARegistro(item) && typeof cfg.hayCambios === 'function' && cfg.hayCambios() !== true;
+            if (!item.enSuRegistro && !soloMirando && typeof cfg.hayFormularioCargado === 'function' && cfg.hayFormularioCargado()) {
                 Swal.fire({
                     icon: 'warning',
                     title: 'Hay un formulario en pantalla',
                     text: 'Guardá o cancelá el formulario actual antes de cargar otro borrador.'
                 });
+                return;
+            }
+
+            if (perteneceARegistro(item) && !item.enSuRegistro) {
+                abrirRegistro(item);
                 return;
             }
 
@@ -486,7 +578,7 @@
             post(urls.recuperar, {
                 modulo: modulo,
                 id: item.id,
-                idSucursal: idSucursal(),
+                idSucursal: item.idSucursal || idSucursal(),
                 idOperador: idOperador(),
                 supervisor: supervisor,
                 confirmarEnUso: confirmadoEnUso === true
@@ -585,9 +677,40 @@
             programarGuardado: programarGuardado,
             marcarFinalizado: marcarFinalizado,
             abrirModalBorradores: abrirModalBorradores,
+            iniciarPedido: iniciarPedido,
+            recuperarPedido: recuperarPedido,
             actualizarBadgeInicial: actualizarBadgeInicial
         };
     }
 
-    window.BorradorGenerico = { crear: crear };
+    // Decide si una pantalla tiene algo propio para resguardar (cfg.hayCambios de crear()). Una carga nueva y un trabajo recuperado o traido
+    // de otra pestaña, siempre; un registro ya guardado, recien cuando su contenido difiere del que tenia al abrirlo. La usan Compras, Stock,
+    // Movimientos y Elaborados. cfg:
+    //   registroGuardado() -> true si la pantalla edita un registro existente.
+    //   enLectura()        -> true mientras se lo esta viendo, antes de tocar "Modificar".
+    //   contenido()        -> objeto con lo que carga el usuario, SIN lo que la pantalla cambia sola (linea a medio cargar que mueve la
+    //                         balanza, costos y formulas recalculados).
+    function vigilarCambios(cfg) {
+        var inicial = null;   // null = la pantalla todavia se esta armando
+        var recuperado = false;
+
+        function foto() { return JSON.stringify(cfg.contenido()); }
+
+        return {
+            // Al terminar de armar la pantalla y al tocar "Modificar": lo que se acomodo solo hasta ahi no es un cambio del usuario.
+            fotografiar: function () { inicial = foto(); },
+            // Lo que hay en pantalla vino de un borrador o de otra pestaña: se resguarda aunque nadie lo toque.
+            marcarRecuperado: function () { recuperado = true; },
+            // El registro se guardo y la pantalla sigue abierta: lo que se ve ya no es trabajo pendiente.
+            marcarGuardado: function () { recuperado = false; inicial = foto(); },
+            hayCambios: function () {
+                if (recuperado || !cfg.registroGuardado()) return true;
+                if (inicial === null) return false;
+                if (cfg.enLectura()) { inicial = foto(); return false; }
+                return foto() !== inicial;
+            }
+        };
+    }
+
+    window.BorradorGenerico = { crear: crear, vigilarCambios: vigilarCambios };
 })(window, window.jQuery);

@@ -1,17 +1,19 @@
 @model Entidades.PresupuestoVencido
 @using System.Globalization
 
-@* Presupuesto vencido (2026-12-23): se decide si se extiende y por cuantos dias. Va en el modal global de la campana (que ya
+@* Presupuesto por vencer o vencido (2026-12-23): se decide si se extiende y por cuantos dias. Va en el modal global de la campana (que ya
    trae el tamaño de letra compacto); los botones los maneja Scripts/app/advertencias-admin.js. Ver docs/DECISIONS.md. *@
 @{
     var ar = new CultureInfo("es-AR");
     var hoy = DateTime.Today;
-    int diasVencido = (hoy - Model.CaducaEl.Date).Days;
-    string cuando = diasVencido <= 0 ? "Vence hoy" : diasVencido == 1 ? "Venció ayer" : "Venció hace " + diasVencido + " días";
+    string cuando = WebCore.Helpers.CampanaNotificaciones.Vencimiento(Model.CaducaEl, hoy);
+    cuando = char.ToUpper(cuando[0], ar) + cuando.Substring(1);
+    // Desde aca se cuentan los dias; lo usa tambien el script para mostrar la fecha resultante.
+    var desde = Negocio.PresupuestosVencidos.BaseExtension(hoy, Model.CaducaEl);
     string cliente = string.IsNullOrWhiteSpace(Model.Cliente) ? "un cliente sin nombre" : Model.Cliente;
 }
 
-<div class="js-presupuesto-vencido" data-id="@Model.IdNotificacion" data-hoy="@hoy.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+<div class="js-presupuesto-vencido" data-id="@Model.IdNotificacion" data-desde="@desde.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
      data-max="@Negocio.SectorPuntoExpendio.DiasMaximosCaducidadPresupuesto">
     <h5 class="mb-1"><i class="fas fa-file-invoice-dollar text-warning mr-1"></i> Presupuesto de @cliente</h5>
     <div class="alert alert-warning py-2">
@@ -24,7 +26,7 @@
         · <a href="@Url.Action("ImprimirPdf", "PuntosExpendio", new { id = Model.IdExpendio })" target="_blank" rel="noopener">Ver presupuesto</a>
     </div>
 
-    <h6>¿Querés extenderlo? ¿Por cuántos días, desde hoy?</h6>
+    <h6>¿Querés extenderlo? ¿Por cuántos días, @(desde > hoy ? "además de los que le quedan" : "desde hoy")?</h6>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
         @foreach (int dias in new[] { 7, 15, 30, 90 })
         {
@@ -33,13 +35,13 @@
         <input type="number" class="form-control form-control-sm js-dias-extension-valor" style="width:90px" min="1"
                max="@Negocio.SectorPuntoExpendio.DiasMaximosCaducidadPresupuesto" step="1" inputmode="numeric"
                value="@Negocio.PresupuestosVencidos.DiasExtensionPorDefecto" aria-label="Días de extensión" />
-        <span class="js-nueva-caducidad">Válido hasta el @hoy.AddDays(Negocio.PresupuestosVencidos.DiasExtensionPorDefecto).ToString("dd/MM/yyyy", ar)</span>
+        <span class="js-nueva-caducidad">Válido hasta el @desde.AddDays(Negocio.PresupuestosVencidos.DiasExtensionPorDefecto).ToString("dd/MM/yyyy", ar)</span>
     </div>
-    <div class="text-muted">Se mantienen los mismos precios.</div>
+    <div class="text-muted">Se mantienen los mismos precios. Si no te interesa, descartá el aviso: no te aparece más para este presupuesto, y a los demás usuarios les sigue apareciendo.</div>
     <div class="text-danger mt-2 js-presupuesto-error" role="alert"></div>
 
     <div class="d-flex justify-content-end gap-2 mt-3">
-        <button type="button" class="btn btn-outline-secondary js-decidir-presupuesto" data-url="@Url.Action("NoExtenderPresupuesto", "Notificaciones")">No extender</button>
+        <button type="button" class="btn btn-outline-secondary js-decidir-presupuesto" data-url="@Url.Action("DescartarPresupuesto", "Notificaciones")">Descartar aviso</button>
         <button type="button" class="btn btn-success js-decidir-presupuesto" data-extender="1" data-url="@Url.Action("ExtenderPresupuesto", "Notificaciones")">
             <i class="fas fa-calendar-plus mr-1"></i> Extender
         </button>

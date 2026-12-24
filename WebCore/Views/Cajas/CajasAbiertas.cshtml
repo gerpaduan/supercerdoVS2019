@@ -524,8 +524,10 @@
     </div>
 </div>
 
+@* Fondo estatico: un clic afuera no lo cierra (se perdia lo cargado); si Esc, Cancelar y la X.
+   Bootstrap 5 solo lee data-bs-backdrop (el data-backdrop de Bootstrap 4 no hace nada). *@
 <!-- Modal Cerrar Caja -->
-<div class="modal fade" id="modalCerrarCaja" tabindex="-1" role="dialog">
+<div class="modal fade" id="modalCerrarCaja" tabindex="-1" role="dialog" data-bs-backdrop="static" data-bs-keyboard="true">
     <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
         <div class="modal-content">
 

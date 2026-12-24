@@ -1,5 +1,33 @@
 # Bitacora de cambios
 
+## 2026-12-24 - Dos personas editando el mismo producto, compra o stock
+
+- **Cambio:** si otro guardó el mismo registro mientras lo tenías abierto, tu guardado se rechaza y avisa quién y cuándo, en vez de pisarlo. En Pedidos se cerró el caso de dos guardados en el mismo instante. Solo Postgres, sin migración. Detalle: `docs/DECISIONS.md` (2026-12-24 (e)).
+- **Verificado:** tests, y contra el Postgres local 40 pares de guardados simultáneos en cada caso (producto, stock y pedido): entró siempre uno solo. Recorrido con login en la empresa demo: productos, compras (con comprobante cargado en el medio), stock y pedidos rechazan el segundo guardado y conservan lo cargado. **Pendiente:** publicarlo.
+- **Corregido (error anterior):** el borrador de una compra o un stock ya guardado se cargaba como registro **nuevo** y guardarlo duplicaba. Ahora abre el original (`docs/DECISIONS.md`, 2026-12-24 (g)). Probado con login en las dos pantallas: guardar actualiza el mismo registro.
+- **Corregido (error anterior):** en `Compras/Editar` a pantalla completa, si el guardado automático (cada 20 s) caía durante el cartel «Compra guardada», quedaba un borrador sobrante de esa compra en «Compras sin guardar». Ahora se corta apenas la compra queda guardada, como ya hacía dentro del POS.
+
+---
+
+## 2026-12-24 - Presupuestos: aviso 3 días antes y descarte por usuario
+
+- **Cambio:** la campana avisa desde 3 días antes de que venza un presupuesto, con la cuenta de cada día, y sigue después de vencido hasta que cada usuario lo descarta. **Descartar** reemplaza a «Dejar vencido» y vale solo para quien lo toca. Extender uno que todavía vale suma días a los que le quedan. Detalle: `docs/DECISIONS.md` (2026-12-24 (d)).
+- **Base:** correr `20261224c-Create_presupuestoavisodescartado.sql` (`DatosPostgres/DB-Migrations/`) **antes** de publicar. Recorrido con login en la base local (administrador y empleado): aviso, extensión y descarte por usuario. **Pendiente:** publicarlo.
+
+---
+
+## 2026-12-24 - Stock: anchos de la tabla y ventana del ajuste (correcciones del recorrido con login)
+
+- **La tara pisaba la columna Creado, y en ventana angosta se ocultaba el título de Bal en vez del de Creado:** las columnas ocultas del control de stock corrieron las reglas `nth-child`. Bal y Creado ahora se eligen por `data-sort-key` (`pt-entrada.css`, `stock-editar-resaltado.css`).
+- **En un control, la columna Producto quedaba de pocos píxeles (visto a 1440 px):** sus anchos perdían contra los generales. Corregido en `stock-control.css`; por debajo de 1700 px no se muestra Creado en un control.
+- **Generar ajuste sin guardar guardaba, pero no abría la ventana:** la redirección escribe `ajustar=True` y la vista comparaba con `true`.
+- **La campana avisaba «Quedó sin guardar» por registros que solo se habían mirado (Stock, Compras, Movimientos y Elaborados):** al abrir uno ya guardado se creaba un borrador (al armar la pantalla y con el latido). Ahora se crea recién cuando algo cambia respecto de como se abrió; las cargas nuevas y lo recuperado se resguardan como siempre. La regla es una sola, `vigilarCambios` en `borrador-generico.js`; cada pantalla dice qué contenido cuenta. Test `borrador-sin-cambios.test.js`. Probado con los scripts reales y el servidor simulado, comparando con el código anterior; no con login.
+- **En Ingreso rápido, al abrir un registro guardado de un producto que no va por peso, Cantidad quedaba vacía:** al arrancar, la pantalla la borraba siempre (`verificarBalanzaInicial`, `elaborados-rapido.js`). Ahora se conserva. Probado igual que lo anterior.
+- **En Ingreso rápido, con la balanza conectada, el peso del momento reemplazaba la cantidad de un registro guardado:** los guardados se abren ahora con la balanza apagada y su cantidad; se prende con `*` o el interruptor, solo después de **Modificar**. Las cargas nuevas no cambian. Probado con una balanza simulada. Detalle: `docs/DECISIONS.md` (2026-12-24, «Ingreso rápido guardado: balanza apagada»).
+- **Pendiente:** los avisos falsos creados antes de publicar hay que descartarlos a mano. Probar Ingreso rápido con login y una balanza real.
+
+---
+
 ## 2026-12-24 - Control de stock provisorio
 
 - **Cambio:** acción nueva **Control de stock**: se carga lo pesado, se compara en la misma pantalla con el stock desde el último cierre y un administrador genera el ajuste eligiendo productos, con constancia de lo cambiado a mano. Permiso nuevo para ver la diferencia mientras se carga; otro usuario puede habilitarla con su clave. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-24 c).

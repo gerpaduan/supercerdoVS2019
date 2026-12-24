@@ -5,7 +5,7 @@ rol: admin
 modulo: Caja
 orden: 2
 permiso: Caja.CerrarCaja (cerrar cajas y ver el historial; sin el permiso se pide usuario y clave de quien lo tiene, valen 5 minutos) / Caja.CierresDeCaja (modificar un cierre ya hecho)
-revisada: 2026-12-07
+revisada: 2026-12-24
 ---
 ## Para qué sirve
 Ver las **cajas que están abiertas** (una por cajero), **cerrarlas** y consultar el **historial de cierres**. Quien cierra la caja es el encargado: confirma el efectivo que entrega el cajero y el sistema calcula la diferencia.
@@ -22,6 +22,7 @@ Ver las **cajas que están abiertas** (una por cajero), **cerrarlas** y consulta
    **Los dos campos tienen que tener un número** (si no se retiró nada, poné `0` en Importe Retirado). Si alguno está vacío o no es un número, **Cerrar Caja** no guarda: avisa cuál es y deja el cursor ahí. El servidor lo controla también.
 4. Con el botón de flechas junto a **Fecha Cierre** (**Actualizar importes**) se vuelven a traer ventas, egresos y la fecha hasta ahora.
 5. **Cerrar Caja** confirma. Si el cajero tiene ventas sin finalizar, el sistema avisa y hay que confirmar.
+   Para salir sin cerrar la caja: **Cancelar**, la **X** o la tecla **Esc**. Un clic fuera de la ventana no la cierra, así no se pierde lo cargado.
 
 ## Si no tenés el permiso de cerrar caja (autorización temporal)
 - Al tocar **Ventas**, **Actividad**, **Cerrar** o **Cambiar sucursal** se pide **usuario y clave** de alguien que sí tiene el permiso. La autorización **vale 5 minutos** desde que la clave es correcta (no se renueva sola con lo que hagas).

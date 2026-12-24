@@ -564,7 +564,19 @@ namespace WebCore.Controllers
             }
             else
             {
-                _oCorteN.addOrEditCorte(entity);
+                // Edicion simultanea: solo se guarda si el producto sigue como estaba al abrir la pantalla.
+                entity.VersionEsperada = esAltaNueva ? null : Entidades.VersionEdicion.DesdeTexto(vm.VersionEdicion);
+                try
+                {
+                    _oCorteN.addOrEditCorte(entity);
+                }
+                catch (Contratos.ConflictoEdicionException ex)
+                {
+                    // Se vuelve a mostrar el formulario con lo que cargo el usuario; la version vieja viaja otra vez.
+                    ModelState.AddModelError("", ex.Message);
+                    LoadCombos(vm);
+                    return View("AddOrEdit", vm);
+                }
             }
 
             int idProductoGuardado = entity.IdCorte;
@@ -898,6 +910,7 @@ namespace WebCore.Controllers
             var vm = new CorteUpsertVM();
 
             vm.IdCorte = e.IdCorte;
+            vm.VersionEdicion = Entidades.VersionEdicion.Texto(e.Actualizado);
             vm.Codigo = e.Codigo;
             vm.CorteDesc = e.CorteDesc;
             vm.PrecioKg = e.PrecioKg;

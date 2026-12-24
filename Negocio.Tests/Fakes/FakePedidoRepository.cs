@@ -31,9 +31,16 @@ namespace NegocioTests.Fakes
             return pedido.Id;
         }
 
-        public void Actualizar(Entidades.Pedido pedido, Contratos.IUnitOfWork unitOfWork)
+        // Simula a otra persona guardando justo despues de que Negocio leyo el pedido (null = nadie).
+        public Action<Entidades.Pedido> AntesDeActualizar;
+
+        public void Actualizar(Entidades.Pedido pedido, DateTime? modificadoLeido, Contratos.IUnitOfWork unitOfWork)
         {
             var guardado = Pedidos.First(p => p.Id == pedido.Id);
+            if (AntesDeActualizar != null) AntesDeActualizar(guardado);
+            // Igual que el WHERE del UPDATE real.
+            if (guardado.Modificado != modificadoLeido)
+                throw new Contratos.ConflictoEdicionException(Entidades.Pedido.MensajeModificadoPorOtro);
             guardado.Nota = pedido.Nota;
             guardado.TotalEstimado = pedido.TotalEstimado;
             guardado.LineasSinPrecio = pedido.LineasSinPrecio;

@@ -55,15 +55,16 @@ namespace DatosPostgres
             return pedido.Id;
         }
 
-        public void Actualizar(Entidades.Pedido pedido, Contratos.IUnitOfWork unitOfWork)
+        public void Actualizar(Entidades.Pedido pedido, DateTime? modificadoLeido, Contratos.IUnitOfWork unitOfWork)
         {
             if (pedido == null) throw new ArgumentNullException(nameof(pedido));
 
             int filas = DbPg.NonQuery(_connectionString, _idEmpresa, @"
                 UPDATE pedido
                 SET nota = @nota, totalestimado = @total, lineassinprecio = @sinPrecio, modificado = now(), modificadopor = @modificadoPor
-                WHERE idpedido = @id AND idempresa = @idEmpresa;", p =>
+                WHERE idpedido = @id AND idempresa = @idEmpresa AND modificado IS NOT DISTINCT FROM @modificadoLeido;", p =>
             {
+                p.Add(VersionEdicionPg.FechaHora("modificadoLeido", modificadoLeido));
                 p.Add(new NpgsqlParameter("nota", NpgsqlDbType.Text) { Value = (object)pedido.Nota ?? DBNull.Value });
                 p.AddWithValue("total", pedido.TotalEstimado);
                 p.AddWithValue("sinPrecio", pedido.LineasSinPrecio);
@@ -72,7 +73,8 @@ namespace DatosPostgres
                 p.AddWithValue("idEmpresa", _idEmpresa);
             }, unitOfWork);
 
-            if (filas != 1) throw new InvalidOperationException("No se encontró el pedido a modificar.");
+            // 0 filas: otra persona lo guardo entre la lectura y este UPDATE (los pedidos no se borran).
+            if (filas != 1) throw new Contratos.ConflictoEdicionException(Entidades.Pedido.MensajeModificadoPorOtro);
 
             DbPg.NonQuery(_connectionString, _idEmpresa,
                 "DELETE FROM pedidolinea WHERE idpedido = @id AND idempresa = @idEmpresa;",

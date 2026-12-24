@@ -75,6 +75,8 @@
                 }
                 @Html.HiddenFor(m => m.SubmissionToken)
                 @Html.HiddenFor(m => m.IdCompra)
+                @* autocomplete off: Firefox conserva los campos ocultos al recargar y la version quedaria vieja. *@
+                @Html.HiddenFor(m => m.VersionEdicion, new { autocomplete = "off" })
                 @Html.HiddenFor(m => m.Origen)
                 @Html.HiddenFor(m => m.DraftKey)
                 @Html.HiddenFor(m => m.EmpresaCuit)
@@ -953,7 +955,7 @@
                             personaGuardarCrear: "@Url.Action("GuardarPersonaModal", "Personas")",
                             buscarCortePorCodigo: "@Url.Action("BuscarCortePorCodigo", "Compras")",
                             altaProducto: "@Url.Action("AddOrEdit", "Productos")",
-                            editarLayout: "@Url.Action("Editar", "Compras")",
+                            editarLayout: "@Url.Action("Editar", "Compras", new { id = "" })",
                             nuevaLayout: "@Url.Action("NuevaCompra", "Compras", new { origen = "layout" })"
                         }
                     });
@@ -967,6 +969,7 @@
                             if (window.ComprasUI && typeof window.ComprasUI.syncPrimaryAction === "function") {
                                 window.ComprasUI.syncPrimaryAction($form);
                             }
+                            if (!readOnly) window.ComprasUI.recuperarBorradorPedido($form);
                         }
                     });
 
@@ -983,6 +986,9 @@
                     if (window.ComprasUI && typeof window.ComprasUI.registrarTraspaso === "function") {
                         window.ComprasUI.registrarTraspaso("#formCompra", @Sesion.UsuarioActual.Id);
                     }
+
+                    // Borrador de esta compra elegido en «Compras sin guardar» (va después de EditPageGuard: lo recuperado cuenta como cambio).
+                    window.ComprasUI.iniciarBorradorPedido("#formCompra");
                 })();
             </script>
         }

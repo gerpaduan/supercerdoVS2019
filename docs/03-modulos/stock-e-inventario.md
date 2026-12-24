@@ -177,3 +177,9 @@ Stock envía un formulario clásico: antes pregunta a `Stock/VerificarPermisoGua
 ## Últimos cargados y aviso de fecha (2026-12-22)
 
 `Stock/Index` y `Movimientos/Index`: `?recientes=true` lista por orden de carga: `WebCore/Services/UltimosCargados.cs` + `DatosPostgres/RegistrosRecientesPg.cs` (solo Postgres), que reutiliza la consulta del listado por fecha. Si se cambia el filtro de fecha de esa consulta hay que actualizar ahí. Ver `docs/DECISIONS.md` (2026-12-22 (g)).
+
+## Edición simultánea (2026-12-24, solo Postgres)
+
+`Stock/Editar` usa el mismo control que Compras (misma tabla y mismo `CompraPg.addOrEditCompra`), con `StockEditVm.VersionEdicion`. Porqués y límites: `docs/DECISIONS.md` (2026-12-24 (e)).
+
+El borrador de un movimiento ya guardado se carga sobre ese movimiento, no como uno nuevo: `docs/DECISIONS.md` (2026-12-24 (g)).

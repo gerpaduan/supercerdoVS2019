@@ -269,6 +269,8 @@
             mostrarCosteo: false
         };
         state.borradorGenerico = crearBorradorGenerico(config.borradorGenerico);
+        // Si hay algo para resguardar (vigilarCambios, borrador-generico.js); null sin borrador en servidor.
+        state.vigia = state.borradorGenerico ? crearVigiaCambios() : null;
 
         var $form = $('#formIngresoRapidoElaborado');
         var $cantidad = $('#CantidadRapida');
@@ -617,11 +619,20 @@
             if (!esPesable()) {
                 state.balanzaDesactivadaManual = true;
                 $balanza.prop('checked', false);
-                $cantidad.val('');
+                // Cantidad no se toca: en un registro guardado es el dato que se vino a ver o corregir (en uno nuevo ya viene vacia).
                 syncCantidadReadonly();
                 window.setTimeout(function () {
                     $cantidad.focus().select();
                 }, 30);
+                return;
+            }
+
+            // Registro guardado: arranca con la balanza apagada (2026-12-24). Prendida, el peso del momento reemplazaba la cantidad guardada
+            // y corregir otro dato la cambiaba sin querer. Se prende con * o el interruptor. La balanza se consulta igual, para la tara.
+            if (idEmbutidoActual() > 0) {
+                state.balanzaDesactivadaManual = true;
+                $balanza.prop('checked', false);
+                verificarBalanza();
                 return;
             }
 
@@ -702,12 +713,30 @@
             };
         }
 
+        // Lo que cuenta como trabajo sin guardar (vigilarCambios, borrador-generico.js). De la formula solo los costos tocados a mano: los
+        // kilos salen de la cantidad.
+        function crearVigiaCambios() {
+            return window.BorradorGenerico.vigilarCambios({
+                registroGuardado: function () { return idEmbutidoActual() > 0; },
+                enLectura: function () { return $form.hasClass('edit-readonly-active'); },
+                contenido: function () {
+                    var contenido = buildDraft();
+                    contenido.formula = $.map(state.formula || [], function (l) {
+                        return l && l.CostoManual ? [[l.IdCorte, l.FuenteCosto, toFloat(l.PrecioCosto)]] : null;
+                    });
+                    return contenido;
+                }
+            });
+        }
+
         function aplicarDraft(payload) {
             if (!payload) return;
+            if (state.vigia) state.vigia.marcarRecuperado();
             if (payload.idSucursal) $('#IdSucursalRapido').val(payload.idSucursal);
             if (payload.fechaEmbutido) $('#FechaEmbutidoRapido').val(payload.fechaEmbutido);
             $cantidad.val(payload.cantidad > 0 ? formatKg(payload.cantidad) : '');
-            $balanza.prop('checked', payload.pesoBalanza === true);
+            // En un registro guardado la balanza queda apagada (ver verificarBalanzaInicial): vale la cantidad recuperada.
+            $balanza.prop('checked', payload.pesoBalanza === true && idEmbutidoActual() <= 0);
             syncBalanzaStatusVisibility();
             syncCantidadReadonly();
             recalcularFormula();
@@ -728,6 +757,7 @@
                 obtenerIdOperador: function () { return cfgBorrador.idOperador || 0; },
                 obtenerNombreOperador: function () { return cfgBorrador.nombreOperador || ''; },
                 obtenerSnapshot: buildDraft,
+                hayCambios: function () { return state.vigia.hayCambios(); },
                 obtenerCantLineas: function () {
                     var parsed = parseDecimal($cantidad.val());
                     // Con formula secreta oculta no hay lineas en el cliente: cuenta como 1 para que el
@@ -992,6 +1022,8 @@
             }
 
             if (e.key === '*') {
+                // En modo vista no hay interruptor a la vista: prenderla cambiaria la cantidad guardada sin que se note.
+                if ($form.hasClass('edit-readonly-active')) return;
                 e.preventDefault();
                 $balanza.prop('checked', !$balanza.is(':checked')).trigger('change');
             }
@@ -1133,6 +1165,7 @@
         verificarBalanzaInicial();
         syncBalanzaStatusVisibility();
         syncCantidadReadonly();
+        if (state.vigia) state.vigia.fotografiar();
         if (state.borradorGenerico) {
             state.borradorGenerico.actualizarBadgeInicial();
         }
@@ -1200,6 +1233,7 @@
         // `habilitar` es la funcion de edit-readonly.js que pasa a edicion; si no se llama, queda en solo lectura.
         window.ElaboradosRapido.antesDeModificar = function (habilitar) {
             var idEmbutido = idEmbutidoActual();
+            if (state.vigia) state.vigia.fotografiar();
             if (!documento || idEmbutido <= 0) {
                 habilitar();
                 return;

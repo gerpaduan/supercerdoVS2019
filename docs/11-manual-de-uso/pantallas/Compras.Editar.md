@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 2
 permiso: Compra.NuevaCompra (alta) y Compra.ModificarCompra (modificar y eliminar); a los usuarios de producción les pide elegir el operador de Compras antes de entrar
-revisada: 2026-12-22
+revisada: 2026-12-24
 alias: Compras.NuevaCompra, Compras.ModificarCompra
 ---
 ## Para qué sirve
@@ -116,6 +116,7 @@ La **Nueva compra** del POS (**F5**) y **Modificar compra** se abren en su propi
 ## Leer el código con la cámara (2026-11-20)
 El botón de la cámara exige **dos lecturas iguales seguidas** y ahora acepta también **UPC-A** (12 dígitos: un EAN-13 que empieza con 0; antes decía «Código inválido»). La cámara queda abierta para el siguiente producto y tras cada lectura hay una pausa de 2 s. El recuadro es más alto (120 px) y muestra el **centro** de la imagen, que es lo que se lee. Detalle y consejos: concepto «Leer códigos de barra con la cámara del celular» (`conceptos/lectura-codigo-barra-camara.md`).
 
+- **Mirar no deja nada pendiente (2026-12-24):** abrir un registro guardado, o tocar **Modificar** y salir sin cambiar nada, no genera el aviso «Quedó sin guardar» de la campana. Si cambiaste algo y salís sin guardar, sí.
 - **Aviso «Salir sin guardar» (desde 2026-11-20):** el foco arranca en «No, quedarme» con borde marcado; Enter solo activa el botón con foco y las flechas pasan a «Sí, salir». Ver [aviso «Salir sin guardar»](ayuda:concepto/aviso-salir-sin-guardar).
 
 ## Aviso «Revisá la fecha» (desde 2026-12-21)
@@ -123,3 +124,16 @@ Si al guardar la fecha está a **un mes o más** de hoy, para atrás o para adel
 
 ## Si no tenés permiso para la fecha (desde 2026-12-12)
 En la pantalla completa, al **Guardar** sin permiso para la fecha se abre *«Autorizar con otro usuario»* sin perder lo cargado (el operador de Compras ya se identificó con su clave). Una compra guardada que no podés modificar pero sí consultar se abre en modo ver y el botón **Modificar** pide la autorización. No cubre la compra dentro del POS ni desde la cuenta corriente del proveedor. Ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario).
+
+## Si otra persona guardó la compra mientras lo tenías abierto (desde 2026-12-24; solo bases Postgres)
+Al guardar aparece un aviso con **quién lo modificó y cuándo**, por ejemplo *«Juan modificó … el 24/12/2026 a las 10:32, mientras tenías abierta esta pantalla. No se guardó nada…»*. Lo que cargaste sigue en pantalla: abrí el registro en otra pestaña para ver los datos actuales y volvé a cargar lo tuyo ahí.
+
+Cargar comprobantes o cambiar el titular desde esta misma pantalla no provoca el aviso.
+
+## Recuperar una modificación que quedó sin guardar (desde 2026-12-24; solo bases Postgres)
+En **Compras sin guardar**, tocá **Cargar**. Si lo que quedó era la modificación de una compra ya guardada, se abre **esa compra**, lista para modificar y con lo que habías cargado. Al guardar se actualiza la misma compra; no se crea otra.
+
+- Un cartel amarillo avisa si alguien la modificó después: guardar reemplaza esos cambios.
+- Si no tenés permiso para modificarla, se pide la autorización de siempre. Si cancelás, lo que quedó sin guardar sigue en la lista.
+- Con otra carga a medio hacer en pantalla, primero hay que guardarla o cancelarla.
+- Desde el POS o la cuenta corriente del proveedor no se abre: hay que hacerlo desde la pantalla completa de Compras.
