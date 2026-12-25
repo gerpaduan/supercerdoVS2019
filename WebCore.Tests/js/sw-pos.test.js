@@ -46,6 +46,59 @@ test('con la app detras de una ruta base (PathBase) respeta la base', () => {
     assert.equal(esEntradaApp('/Otra/Home', '/CarniSysWeb/'), false);
 });
 
+// Dispara el evento fetch del service worker con una navegacion y devuelve el texto de la respuesta (o null si el worker
+// no la toma). La red falla siempre; la cache devuelve 'PAGINA-OFFLINE'.
+async function navegar(base, ruta, extraConsulta) {
+    const codigo = fs.readFileSync(path.join(__dirname, '..', '..', 'WebCore', 'wwwroot', 'sw-pos.js'), 'utf8');
+    const escuchas = {};
+    const self = {
+        location: { href: 'https://carnisys.test' + base + 'sw-pos.js?v=prueba', origin: 'https://carnisys.test' },
+        addEventListener: (nombre, fn) => { escuchas[nombre] = fn; }
+    };
+    const contexto = vm.createContext({
+        self, URL, Response, console, setTimeout, clearTimeout,
+        fetch: () => Promise.reject(new Error('sin red')),
+        caches: { match: () => Promise.resolve(new Response('PAGINA-OFFLINE')) }
+    });
+    vm.runInContext(codigo, contexto);
+    let respuesta = null;
+    const url = 'https://carnisys.test' + ruta + (extraConsulta || '');
+    escuchas.fetch({ request: { method: 'GET', mode: 'navigate', url }, respondWith: (p) => { respuesta = p; } });
+    return respuesta ? (await respuesta).text() : null;
+}
+
+test('sin red: abrir el POS va directo al POS sin conexion (como antes)', async () => {
+    assert.equal(await navegar('/', '/Ventas/POS'), 'PAGINA-OFFLINE');
+    assert.equal(await navegar('/', '/Ventas/POS', '?ventana=1'), 'PAGINA-OFFLINE');
+});
+
+test('sin red: abrir Inicio o Login muestra la pantalla de espera, no el POS sin conexion', async () => {
+    for (const ruta of ['/', '/Home/Index', '/Login']) {
+        const html = await navegar('/', ruta);
+        assert.ok(html.includes('Esperando que vuelva la conexión'), ruta);
+        assert.ok(html.includes('href="/Ventas/POS?modo=offline"'), ruta);
+        assert.ok(html.includes('id="reintentar"'), ruta);
+        assert.ok(!html.includes('PAGINA-OFFLINE'), ruta);
+    }
+});
+
+test('sin red: otras pantallas (Stock, Compras) no las toma el service worker', async () => {
+    assert.equal(await navegar('/', '/Stock/Index'), null);
+    assert.equal(await navegar('/', '/Compras'), null);
+});
+
+test('pantalla de espera: respeta la ruta base, carga los scripts de diagnostico y su codigo es JS valido', async () => {
+    const html = await navegar('/CarniSysWeb/', '/CarniSysWeb/Home/Index');
+    assert.ok(html.includes('src="/CarniSysWeb/Scripts/app/pos-offline-db.js"'));
+    assert.ok(html.includes('src="/CarniSysWeb/Scripts/app/pos-offline-red.js"'));
+    assert.ok(html.includes('href="/CarniSysWeb/Ventas/POS?modo=offline"'));
+    const { ARCHIVOS } = cargarSw('/CarniSysWeb/');
+    assert.ok(ARCHIVOS.indexOf('/CarniSysWeb/Scripts/app/pos-offline-db.js') >= 0);
+    assert.ok(ARCHIVOS.indexOf('/CarniSysWeb/Scripts/app/pos-offline-red.js') >= 0);
+    const inline = html.split('<script>')[1].split('</script>')[0];
+    assert.doesNotThrow(() => new vm.Script(inline));
+});
+
 test('el carrito esta entre los archivos que se guardan para trabajar sin conexion', () => {
     const { ARCHIVOS } = cargarSw('/');
     assert.ok(ARCHIVOS.indexOf('/Scripts/app/pos-offline-carrito.js') >= 0);

@@ -8,10 +8,12 @@
  * Que hace:
  *  - Al instalarse guarda en una cache versionada (?v= del registro) la pagina estatica pos-offline.html y sus archivos.
  *  - Entrada al POS (navegacion a <base>/Ventas/POS...): RED PRIMERO. Si la red falla, se pasa del tiempo o el proxy
- *    responde 502/503/504, devuelve pos-offline.html desde la cache. Con ?modo=offline la devuelve directo.
+ *    responde 502/503/504, devuelve pos-offline.html desde la cache (quien abre el POS esta por vender: pedido del
+ *    usuario 2026-12-25, se queda como estaba). Con ?modo=offline la devuelve directo.
  *  - Entrada a la app (navegacion a <base>, <base>Home... o <base>Login...): red primero con el mismo criterio de corte;
- *    si falla, REDIRIGE al POS sin conexion (no sirve el HTML en esa URL: sus rutas relativas son las de Ventas/).
- *    Es lo que hace que la app CarniSys instalada abra el POS sin conexion cuando no hay internet.
+ *    si falla, muestra la PANTALLA DE ESPERA (2026-12-25: antes redirigia directo al POS sin conexion, y quien no estaba
+ *    vendiendo quedaba en una pantalla de venta por un microcorte). Reintenta sola, dice la causa probable y ofrece
+ *    "Vender sin conexión" (va a ?modo=offline). Es lo que permite que la app CarniSys instalada ofrezca vender sin conexion.
  *  - Archivos de la pagina offline: red primero, cache si falla.
  *  - Todo lo demas (pedidos del POS, imagenes, otras pantallas): no lo toca, va a la red como siempre.
  *  - Freno de emergencia (PosOffline:Habilitado=false): las pantallas lo desregistran (ver _PosOffline.cshtml).
@@ -90,9 +92,66 @@ function esEntradaApp(pathname, base) {
     return /^(home|login)(\/|$)/.test(p.substring(b.length));
 }
 
-// Redireccion al POS sin conexion (la pagina sin conexion ya sabe si la PC esta preparada o no).
-function irAlPosSinConexion() {
-    return Response.redirect(new URL(BASE + 'Ventas/POS?modo=offline', self.location.origin).href, 302);
+// Pantalla de espera (2026-12-25): cuando la red falla al ENTRAR (POS o app) no se manda al cajero directo al POS sin
+// conexion, porque un microcorte de unos segundos lo sacaba del POS normal sin necesidad. Se le muestra esta pantalla,
+// que reintenta sola cada pocos segundos y, apenas el servidor responde, recarga la misma direccion. Siempre ofrece
+// "Reintentar ahora" y "Vender sin conexión" (el cajero decide; despues de SEGUNDOS_AVISO_ESPERA lo destaca).
+// Es HTML en linea (sin archivo nuevo en la cache). El sondeo usa el archivo estatico pos-offline-ping.txt: es un pedido
+// que no es navegacion ni esta en ARCHIVOS, asi que este service worker no lo toca y va a la red de verdad.
+var SEGUNDOS_REINTENTO_ESPERA = 3;
+var SEGUNDOS_AVISO_ESPERA = 20;
+
+// Devuelve el HTML de la pantalla de espera (funcion pura: se prueba aparte en WebCore.Tests/js/sw-pos.test.js).
+function htmlEspera(base) {
+    // Diagnostico (2026-12-25): con pos-offline-red.js (esta en cache) se distingue "esta PC sin red", "sin internet" y
+    // "el servidor no responde" (el de internet requiere PosOffline:UrlChequeoInternet, guardada en la PC como
+    // configOffline). Si esos archivos no estan, queda el sondeo simple al archivo estatico.
+    var script = [
+        'var BASE=' + JSON.stringify(base) + ';window.PosOfflineBaseApp=BASE;',
+        'var PING=BASE+"pos-offline-ping.txt";',
+        'var CADA=' + (SEGUNDOS_REINTENTO_ESPERA * 1000) + ';',
+        'var AVISO=' + SEGUNDOS_AVISO_ESPERA + ';',
+        'var inicio=Date.now(),probando=false,causa="";',
+        'var estado=document.getElementById("estado"),ofl=document.getElementById("offline"),diag=document.getElementById("diagnostico");',
+        'function actualizar(){var s=Math.floor((Date.now()-inicio)/1000);',
+        ' estado.textContent=s>=AVISO?"Sigue sin conexión ("+s+" s). Podés seguir esperando o vender sin conexión.":"Esperando que vuelva la conexión ("+s+" s)…";',
+        ' diag.textContent=causa;',
+        ' if(s>=AVISO)ofl.className="principal";}',
+        'function conexionVolvio(){location.reload();}',
+        'function sondeoSimple(){var ctl=new AbortController();var t=setTimeout(function(){ctl.abort();},4000);',
+        ' return fetch(PING+"?t="+Date.now(),{cache:"no-store",signal:ctl.signal})',
+        '  .then(function(r){clearTimeout(t);return {online:r.ok&&[502,503,504].indexOf(r.status)<0,causa:null};})',
+        '  .catch(function(){clearTimeout(t);return {online:false,causa:null};});}',
+        'function chequear(){',
+        ' if(!window.PosOfflineRed||!window.PosOfflineDb)return sondeoSimple();',
+        ' return window.PosOfflineDb.leer("configOffline").catch(function(){return null;}).then(function(c){',
+        '  return window.PosOfflineRed.chequear({segundosTimeout:(c&&c.segundosTimeoutPing)||4,urlChequeoInternet:(c&&c.urlChequeoInternet)||""});});}',
+        'function probar(){if(probando)return;probando=true;',
+        ' chequear().then(function(r){probando=false;if(r.online){conexionVolvio();return;}',
+        '  causa=window.PosOfflineRed?window.PosOfflineRed.textoCausa(r.causa):"";actualizar();})',
+        ' .catch(function(){probando=false;});}',
+        'document.getElementById("reintentar").addEventListener("click",function(){inicio=Date.now();actualizar();probar();});',
+        'setInterval(probar,CADA);setInterval(actualizar,1000);actualizar();probar();'
+    ].join('\n');
+    return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Sin conexión</title>' +
+        '<style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f1f3f5;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}' +
+        '.caja{background:#fff;border:1px solid #dee2e6;border-radius:8px;padding:28px 32px;max-width:460px;text-align:center}' +
+        'h1{font-size:1.25rem;margin:0 0 8px}p{margin:0 0 18px;color:#495057}' +
+        'button,a{font:inherit;padding:8px 16px;border-radius:6px;border:1px solid #adb5bd;background:#fff;color:#212529;cursor:pointer;text-decoration:none;display:inline-block;margin:4px}' +
+        '.principal{background:#198754;border-color:#198754;color:#fff}</style></head><body><div class="caja">' +
+        '<h1>No se pudo conectar con el servidor</h1><p id="estado">Esperando que vuelva la conexión…</p>' +
+        '<p id="diagnostico" style="font-size:.9rem;font-weight:500"></p>' +
+        '<button id="reintentar" type="button">Reintentar ahora</button>' +
+        '<a id="offline" href="' + base + 'Ventas/POS?modo=offline">Vender sin conexión</a>' +
+        '</div><script src="' + base + 'Scripts/app/pos-offline-db.js"></script>' +
+        '<script src="' + base + 'Scripts/app/pos-offline-red.js"></script>' +
+        '<script>' + script + '</script></body></html>';
+}
+
+// Respuesta de la pantalla de espera (sin cache: tiene que reflejar siempre el estado real).
+function paginaEspera() {
+    return new Response(htmlEspera(BASE), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
 function conTimeout(promesa, ms) {
@@ -122,12 +181,13 @@ self.addEventListener('fetch', function (event) {
         return;
     }
 
-    // Entrada a la app sin internet: al POS sin conexion. Con el servidor sano pasa tal cual (sin cache, sin tocar nada).
+    // Entrada a la app sin internet: pantalla de espera (reintenta sola y ofrece ir al POS sin conexion). Con el servidor
+    // sano pasa tal cual (sin cache, sin tocar nada).
     if (req.mode === 'navigate' && esEntradaApp(url.pathname, BASE)) {
         event.respondWith(
             conTimeout(fetch(req), TIMEOUT_ENTRADA_APP_MS)
-                .then(function (resp) { return ESTADOS_PROXY_CAIDO.indexOf(resp.status) >= 0 ? irAlPosSinConexion() : resp; })
-                .catch(function () { return irAlPosSinConexion(); })
+                .then(function (resp) { return ESTADOS_PROXY_CAIDO.indexOf(resp.status) >= 0 ? paginaEspera() : resp; })
+                .catch(function () { return paginaEspera(); })
         );
         return;
     }

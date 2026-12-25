@@ -24,6 +24,8 @@
     if (!datos || !Db || !Red || !Sync) return;
 
     var SEGUNDOS_CHEQUEO_RED = 30;
+    // Mientras hay corte se mira mas seguido, para avisar y liberar el guardado apenas vuelve.
+    var SEGUNDOS_CHEQUEO_CORTE = 5;
     var MINUTOS_REFRESCO_DEFAULT = 10;
     // Cada cuanto se mira si ya toca volver a preparar la PC.
     var SEGUNDOS_REVISION = 60;
@@ -272,17 +274,82 @@
         });
     }
 
+    // ---------------------------------------------------------------- corte en cualquier pantalla (2026-12-25)
+    // Fuera del POS, si se corta la conexion NO se saca a nadie de la pantalla (se perderia lo que esta cargando): se muestra
+    // una banda con la causa probable y se bloquea el envio de formularios (el navegador iria a su pagina de error y los
+    // datos escritos se perderian) hasta que vuelva. Lo ya escrito queda en pantalla.
+    var enCorte = false;
+    var desdeCorte = 0;
+    var bandaCorte = null;
+    var temporizadorBanda = 0;
+
+    function crearBandaCorte() {
+        var b = document.createElement('div');
+        b.id = 'posOfflineCorteGeneral';
+        b.setAttribute('role', 'alert');
+        b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2000;padding:8px 14px;font-size:.9rem;color:#fff;' +
+            'background:#b02a37;display:flex;gap:12px;align-items:center;flex-wrap:wrap;';
+        document.body.appendChild(b);
+        return b;
+    }
+
+    function mostrarBandaGeneral(r) {
+        if (avisoCorte || !document.body) return; // en el POS manda su propio aviso
+        clearTimeout(temporizadorBanda);
+        if (!r.online) {
+            if (!bandaCorte) bandaCorte = crearBandaCorte();
+            bandaCorte.style.background = '#b02a37';
+            var desde = new Date(desdeCorte).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+            bandaCorte.textContent = '';
+            var t = document.createElement('strong');
+            t.textContent = 'SIN CONEXIÓN desde las ' + desde + '. ';
+            var c = document.createElement('span');
+            c.textContent = Red.textoCausa(r.causa) + ' Lo que cargaste sigue en pantalla: no la cierres ni la recargues y esperá a que vuelva antes de guardar. Se reintenta sola.';
+            bandaCorte.appendChild(t);
+            bandaCorte.appendChild(c);
+        } else if (bandaCorte) {
+            // Volvio: se avisa unos segundos y se saca.
+            bandaCorte.style.background = '#198754';
+            bandaCorte.textContent = 'Volvió la conexión. Ya podés guardar.';
+            var banda = bandaCorte;
+            temporizadorBanda = setTimeout(function () { banda.remove(); if (bandaCorte === banda) bandaCorte = null; }, 4000);
+        }
+    }
+
+    // Con el corte confirmado, un envio de formulario se frena y se avisa (sin perder lo escrito).
+    function frenarEnvioSinConexion(ev) {
+        if (!enCorte || avisoCorte) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        var texto = 'No hay conexión con el servidor: no se puede guardar ahora. Lo que cargaste sigue en pantalla; esperá a que vuelva la conexión y probá de nuevo.';
+        if (window.Swal) window.Swal.fire({ icon: 'warning', title: 'Sin conexión', text: texto });
+        else window.alert(texto);
+    }
+
     function chequearRed() {
         return Red.chequear({ segundosTimeout: config.segundosTimeoutPing, urlChequeoInternet: config.urlChequeoInternet }).then(function (r) {
+            var volvio = enCorte && r.online;
+            if (!r.online && !enCorte) desdeCorte = Date.now();
+            enCorte = !r.online;
             if (avisoCorte) {
                 avisoCorte.hidden = r.online;
                 var causa = avisoCorte.querySelector('[data-causa]');
                 if (causa) causa.textContent = Red.textoCausa(r.causa);
                 var boton = avisoCorte.querySelector('[data-ir-offline]');
                 if (boton) boton.hidden = !preparado;
+            } else {
+                mostrarBandaGeneral(r);
             }
+            if (volvio) ciclo();
             return r;
         });
+    }
+
+    // Chequeo de red: cada SEGUNDOS_CHEQUEO_RED con conexion; mientras esta cortada, cada SEGUNDOS_CHEQUEO_CORTE.
+    function programarChequeo() {
+        setTimeout(function () {
+            chequearRed().catch(function (e) { console.warn('POS sin conexión: falló el chequeo de red', e); }).then(programarChequeo);
+        }, (enCorte ? SEGUNDOS_CHEQUEO_CORTE : SEGUNDOS_CHEQUEO_RED) * 1000);
     }
 
     function iniciar() {
@@ -302,11 +369,10 @@
 
         aplicarConfig().then(ciclo);
         setInterval(ciclo, SEGUNDOS_REVISION * 1000);
-        // El aviso de corte es solo del POS.
-        if (avisoCorte) {
-            setInterval(chequearRed, SEGUNDOS_CHEQUEO_RED * 1000);
-            window.addEventListener('offline', chequearRed);
-        }
+        // El chequeo de red corre en toda pantalla con sesion: en el POS muestra su aviso; en el resto, la banda general.
+        programarChequeo();
+        window.addEventListener('offline', chequearRed);
+        document.addEventListener('submit', frenarEnvioSinConexion, true);
         window.addEventListener('online', function () { chequearRed().then(function (r) { if (r.online) ciclo(); }); });
     }
 

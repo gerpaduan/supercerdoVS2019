@@ -15,7 +15,9 @@
     var ESTADOS_PROXY_CAIDO = [502, 503, 504];
 
     // Ruta base de la app (con / final), sacada de la URL del POS: '/', o '/CarniSysWeb/' detras de un PathBase.
+    // La pantalla de espera del service worker (sw-pos.js) no esta bajo /Ventas/POS: fija la base en PosOfflineBaseApp.
     function base() {
+        if (root.PosOfflineBaseApp) return root.PosOfflineBaseApp;
         var ruta = root.location ? root.location.pathname : '/';
         var i = ruta.toLowerCase().indexOf('/ventas/pos');
         return i >= 0 ? ruta.substring(0, i + 1) : '/';

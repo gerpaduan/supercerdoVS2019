@@ -1,3 +1,10 @@
+## 2026-12-25 (g) - Corte de conexión: pantalla de espera fuera del POS, el POS sigue igual
+
+- **Decidido (pedido del usuario):** un microcorte no debe mandar a una pantalla de venta a quien no está vendiendo. En `WebCore/wwwroot/sw-pos.js`, la entrada a la app (Inicio/Login, p. ej. desde la app instalada) con la red caída ya no redirige a `Ventas/POS?modo=offline`: sirve una **pantalla de espera** en línea (`htmlEspera`) que reintenta cada 3 s, diagnostica la causa (`pos-offline-red.js`: PC sin red / sin internet / servidor) y ofrece «Reintentar ahora» y «Vender sin conexión» (destacado a los 20 s). Nunca pasa sola al POS sin conexión. Abrir `Ventas/POS` sin red **sigue yendo directo** al POS sin conexión, y en el POS la banda «Seguir vendiendo sin conexión» no cambia.
+- **Otras pantallas con sesión** (`pos-offline-online.js`): el chequeo de red corre en toda pantalla (cada 30 s; cada 5 s con corte). Con corte aparece una banda con la causa y se **frenan los envíos de formulario** (si no, el navegador va a su página de error y se pierde lo escrito). Límite conocido: los guardados por AJAX no se frenan, y un corte menor a 30 s puede pasar sin ser visto.
+- **Alternativa descartada:** pasar solo al POS sin conexión después de N segundos (el usuario no lo quiso: quien no vende no debe caer ahí).
+- **Riesgo aceptado:** un falso corte (el archivo `pos-offline-ping.txt` no responde pero el sistema sí) frena guardados hasta el próximo chequeo (5 s).
+
 ## 2026-12-25 (f) - Ventas > Facturas: «Hasta» respeta la fecha y la hora
 
 - **Pedido (usuario):** corregir solo el filtro de Facturas, en Postgres y SQL Server. Antes sumaba un día a *Hasta*, venido del sistema clásico.

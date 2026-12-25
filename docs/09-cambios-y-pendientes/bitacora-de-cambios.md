@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-25 - Corte de conexión: pantalla de espera fuera del POS
+
+- **Cambio:** al abrir Inicio/Login sin red ya no se va directo al POS sin conexión: pantalla que reintenta sola, dice si falla la PC, internet o el servidor, y ofrece «Vender sin conexión». En otras pantallas, banda de corte y guardado frenado (no se pierde lo escrito). El POS sigue igual. Detalle: `docs/DECISIONS.md` (2026-12-25 (g)). Sin migración ni claves nuevas.
+- **Verificado:** tests Node (61 del POS sin conexión, incluida la lógica del worker) y la pantalla de espera en el navegador (diagnóstico y recarga al volver). **Pendiente:** probar con el service worker real y un corte real (HTTPS), la banda y el frenado en una pantalla con login, y publicar.
+
+---
+
 ## 2026-12-25 - Facturas: «Hasta» ya no trae un día de más
 
 - **Cambio:** el listado y el total de Ventas › Facturas respetan la fecha y hora de *Hasta*. Detalle: `docs/DECISIONS.md` (2026-12-25 (f)). Sin migración.
