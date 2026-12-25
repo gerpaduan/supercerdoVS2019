@@ -5,39 +5,42 @@ rol: usuario
 modulo: Productos
 orden: 3
 permiso: Producto.NuevoCorte para crear y guardar cambios (el servidor lo valida al guardar; sin él se vuelve al listado con un aviso)
-revisada: 2026-12-24
+revisada: 2026-12-25
 ---
 
 ## Para qué sirve
 Crear un producto nuevo (**Nuevo** en Productos) o ver y modificar uno existente (el ojo de la fila). El mismo formulario sirve para las dos cosas.
 
 ## Ver y modificar un producto existente
-1. Al abrir un producto el formulario está en **solo lectura**: los datos se ven como ficha (texto oscuro, sin caja) y arriba aparece la etiqueta **Solo lectura**. Junto a ella se ven el **ID** y el **Nivel** del producto.
+1. Al abrir un producto el formulario está en **solo lectura**: los datos se ven como ficha (texto oscuro, sin caja) y debajo de **Datos** aparecen el **ID**, el **Nivel** y la etiqueta **Solo lectura**.
 2. **Modificar** (Alt + M) habilita los campos. Cambiá lo que haga falta y **Guardar cambios** (Alt + G).
 3. **Volver** (Alt + V) regresa al listado.
-4. **Carga continua** (interruptor arriba a la derecha): al guardar, abre el siguiente producto visible de la grilla (en edición) o deja el formulario en blanco para cargar otro (en alta). En edición con Carga continua aparece **Siguiente** (Alt + flecha derecha) para pasar al siguiente producto de la grilla.
+4. **Carga continua** (interruptor abajo, al lado del botón de guardar): al guardar, abre el siguiente producto visible de la grilla (en edición) o deja el formulario en blanco para cargar otro (en alta; el botón pasa a decir **Crear y cargar otro**). En edición con Carga continua aparece **Siguiente** (Alt + flecha derecha) para pasar al siguiente producto de la grilla.
 
-## Datos del producto
+## Datos
 - **Código** (hasta 15 dígitos; se avisa si ya existe o si el dígito verificador del EAN es incorrecto), **Nombre**, **Tipo** e **IVA** son obligatorios. **Precio Kg** es el precio de lista.
 - **Marca** es opcional: la lupa (F9) abre el buscador y la **X** la quita.
+- Lo que falta completar se marca al lado del nombre del campo (**Obligatorio**, **Elegí un tipo**) al salir del campo o al guardar.
+- Con **Enter** se pasa al campo siguiente: Código, Nombre, Precio, Tipo, IVA, Punto de stock, Promedio y los interruptores.
 
 ## Stock y estado
-- Interruptores **Pesable**, **Habilitado** y **En cierre stock**. Para que el producto salga como renglón en el reporte de Cierre de Stock hace falta **En cierre stock** *e* **Independiente** (el formulario avisa si falta Independiente).
+- Interruptores **Pesable**, **Habilitado** y **En cierre stock**. Para que el producto salga como renglón en el reporte de Cierre de Stock hace falta **En cierre stock** *e* **Independiente** (si falta Independiente, sale un aviso al lado de los botones de Modo).
 - **Promedio**: valor general del producto.
-- **Punto Stock** (solo en el alta): se carga como punto de stock inicial en **todas** las sucursales.
-- **Punto de stock por sucursal** (solo al editar): lista, en solo lectura, el valor real de cada sucursal. Se cambia desde **Productos**, con el botón del depósito de la fila.
+- **Punto de stock** (solo en el alta): se carga como punto de stock inicial en **todas** las sucursales.
 
 ## Producto maestro / Presentación
-- **Modo**: *Ninguno*, *Producto maestro* o *Presentación*. En los dos últimos se elige el producto maestro (lupa o F10) y se carga **%** y **Desperdicio** (maestro) o las **unidades** (presentación).
+- **Modo** (tres botones): *Ninguno*, *Producto maestro* o *Presentación*. En los dos últimos se elige el producto maestro (lupa o F10) y se carga **%** y **Desperdicio** (maestro) o las **unidades** (presentación).
 - **Independiente**: el producto lleva su propio renglón de stock, separado del maestro. El ícono de información explica el detalle.
 
-## Jerarquía por sucursal
-Solo aparece al editar un producto que depende de un producto maestro. Permite marcar una **excepción** para una sucursal (Independiente / En cierre de stock) sin afectar a las demás; cada fila tiene su propio **Guardar** y **Quitar excepción**.
+## Por sucursal
+Solo aparece al editar.
+- **Punto de stock**: el valor real de cada sucursal, en solo lectura. Se cambia desde **Productos**, con el botón del depósito de la fila.
+- Si el producto depende de un producto maestro, se puede marcar una **excepción** para una sucursal (Independiente / En cierre de stock) sin afectar a las demás. **Configuración** dice si la sucursal usa *La del producto* o tiene una *Excepción*. Cada fila tiene su propio **Guardar** y **Quitar excepción**; hay que tocar **Modificar** antes. Al quitar la excepción, los interruptores vuelven a los valores guardados del producto.
 
 ## Disposición de la pantalla
-En pantallas anchas (desde 1200 px) el formulario se muestra en dos columnas: *Datos del producto* y *Producto maestro* a la izquierda; *Stock y estado* y *Jerarquía por sucursal* a la derecha. En pantallas más chicas todo queda en una columna.
+Una sola ficha en franjas (*Datos*, *Stock y estado*, *Producto maestro / Presentación* y, al editar, *Por sucursal*) y los botones fijos abajo. En una computadora entra completa sin desplazarse, también dentro de Compras; con muchas sucursales la lista puede pasar de la pantalla. En el celular o en un panel angosto los campos quedan uno debajo del otro.
 
-Verificado en pantalla (2026-11-10, base local, producto Carré): disposición en dos columnas a 1536 px y en una a 1100 px, modo solo lectura y paso a edición con **Modificar**, y modo oscuro. PENDIENTE: no se verificó el uso dentro de Compras (formulario embebido), el guardado de cambios ni la carga continua.
+Verificado en pantalla (2026-12-25, base local): alta, edición con y sin producto maestro, y alta dentro de Compras; 1366 px y celular (390 px); claro y oscuro; avisos, código repetido y paso a edición con **Modificar**. Guardados reales probados el mismo día en la empresa demo (una sucursal): alta en los tres modos, alta desde Compras, edición, excepción por sucursal, carga continua en alta y edición, y edición simultánea.
 
 ## Leer el código con la cámara (2026-11-20)
 El botón de la cámara exige **dos lecturas iguales seguidas**, separadas al menos **0,5 s** (antes la segunda tardaba 2 s), y acepta **EAN-8, EAN-13 y UPC-A** (12 dígitos: un EAN-13 que empieza con 0). Al aceptar, la cámara se cierra sola. El recuadro de la cámara es más alto (120 px) y muestra el **centro** de la imagen, que es lo que se lee. Detalle y consejos: concepto «Leer códigos de barra con la cámara del celular» (`conceptos/lectura-codigo-barra-camara.md`).

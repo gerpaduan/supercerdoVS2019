@@ -1,5 +1,13 @@
 # Bitacora de cambios
 
+## 2026-12-25 - Alta y edición de productos más compacta
+
+- **Cambio:** la ficha de producto pasa a una sola tarjeta en franjas y entra sin desplazarse en 1366 × 650, también dentro de Compras. Detalle: `docs/DECISIONS.md` (2026-12-25).
+- **Verificado:** tests y pantallas reales contra la base local con un usuario simulado que no puede escribir (claro, oscuro y celular). Guardados reales con login en la empresa demo local (alta en los tres modos, desde Compras, edición, excepción por sucursal, carga continua, edición simultánea); datos de prueba borrados. **Pendiente:** publicarlo. Sin migración.
+- **Arreglo de paso:** al quitar una excepción por sucursal, los interruptores quedaban con el valor de la excepción hasta recargar; ahora vuelven a los del producto.
+
+---
+
 ## 2026-12-24 - Productos: edición en planilla y barra reorganizada
 
 - **Cambio:** Productos → Más → **Edición en planilla** muestra todos los productos en una hoja y guarda los cambios juntos, después de controlarlos. Tiene permiso propio. La barra de Productos agrupa las opciones en **Precios** y **Más**. Detalle: `docs/DECISIONS.md` (2026-12-24 (h)).

@@ -1,3 +1,12 @@
+## 2026-12-25 - Alta y edición de productos: una sola ficha en franjas
+
+- **Pedido (usuario):** más compacto y sin desplazarse en escritorio; aprobó una maqueta antes de programar. Alcance: alta, edición, modo oscuro y alta dentro de Compras.
+- **Qué se decidió:** una ficha con franjas (título a la izquierda, campos a la derecha) en lugar de tres tarjetas en dos columnas. Errores cortos en el renglón de la etiqueta, para que no empujen los campos. Carga continua junto a guardar. Punto de stock y jerarquía por sucursal en una sola tabla.
+- **Modo con botones:** el select `#ddlModo` sigue oculto y es el que guarda; los botones solo lo cambian. Descartado reemplazarlo: de él dependen validaciones, catálogo global y pantalla dividida.
+- **Se acomoda por el ancho de la ficha** (container query), no de la ventana: sirve con el menú abierto, en pantalla dividida y embebida.
+- **Teclado:** Marca quedó entre Nombre y Precio; Enter saltea «Quitar marca» (`data-saltear-enter`; con Tab se llega). Se sacó el salto IVA → Pesable, que ahora se comería Punto de stock.
+- **Sin cambios** de base, de permisos ni de los datos que se guardan. Reemplaza la disposición en dos columnas del 2026-11-10.
+
 ## 2026-12-24 (h) - Productos: edición en planilla y barra reorganizada
 
 - **Pedido (usuario):** editar todos los productos en una sola hoja, libremente, y controlar al guardar (códigos sin repetir ni menores a 1). Punto y coma son los dos coma decimal. No se muestran fecha de alta, nivel, última modificación ni empresa.

@@ -43,7 +43,7 @@
     .producto-edit-page .form-check-label {
         font-size: .8rem;
         font-weight: 600;
-        color: #495057;
+        color: var(--ui-text-soft, #495057);
         margin-bottom: .2rem;
     }
 
@@ -61,18 +61,6 @@
     .producto-edit-page .input-group > .btn,
     .producto-edit-page .input-group > .form-control {
         min-height: 2.3rem !important;
-    }
-
-    .producto-edit-card {
-        padding: .82rem 1rem !important;
-        border-radius: .75rem;
-    }
-
-    .producto-edit-section-title {
-        font-size: .82rem;
-        line-height: 1.05;
-        letter-spacing: .03em;
-        margin-bottom: .6rem !important;
     }
 
     html:not(.dark-mode) body .form-switch {
@@ -116,7 +104,6 @@
     }
 
     .producto-focus-switch:focus-within .form-check-label {
-        font-size: .82rem;
         font-weight: 700;
     }
 
@@ -134,30 +121,6 @@
         box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(78, 115, 223, 0.12);
     }
 
-    .atajos-acciones {
-        font-size: 0.74rem;
-        line-height: 1.35;
-    }
-
-    .producto-edit-page .row.g-3 {
-        row-gap: .55rem !important;
-    }
-
-    .producto-edit-page .form-check.form-switch {
-        margin-bottom: .4rem !important;
-    }
-
-    /* Interruptores de Stock y estado en una sola fila (el aviso de cierre de stock ocupa su propia linea) */
-    .producto-edit-page .producto-switches {
-        display: flex;
-        flex-wrap: wrap;
-        column-gap: 1.4rem;
-    }
-
-    .producto-edit-page .producto-switches > small {
-        flex: 0 0 100%;
-    }
-
     .producto-edit-page .btn-guardar-destacado,
     .producto-edit-page #btnHabilitarEdicionProducto,
     .producto-edit-page #btnVolverProducto,
@@ -165,16 +128,18 @@
         font-size: .84rem;
     }
 
-    /* Ancho del formulario: una sola columna acotada en pantallas chicas, dos columnas (7/5) desde 1200px. */
     .producto-edit-col {
-        max-width: 920px;
+        max-width: 1400px;
         margin-left: 0;
     }
 
-    @@media (min-width: 1200px) {
-        .producto-edit-col {
-            max-width: 1400px;
-        }
+    /* La flecha del desplegable: ui-refresh.css la borra al pintar el fondo de .form-control */
+    .producto-edit-page form:not(.edit-readonly-active) select.form-select {
+        padding-right: 2rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%236b7480' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: right .7rem center !important;
+        background-size: 12px 10px !important;
     }
 
     .producto-chip-lectura {
@@ -196,10 +161,6 @@
        Al tocar Modificar la clase desaparece y vuelven las cajas editables. */
     .producto-edit-page .edit-readonly-active .producto-chip-lectura {
         display: inline-block !important;
-    }
-
-    .producto-edit-page .edit-readonly-active .producto-edit-card {
-        background: var(--ui-surface, #fff) !important;
     }
 
     .producto-edit-page .edit-readonly-active .form-control.edit-readonly-field,
@@ -229,27 +190,290 @@
         display: none;
     }
 
-    .producto-puntos-stock {
+    /* ===== Ficha en franjas ===== */
+    .producto-ficha-marco {
+        container-type: inline-size; /* las medidas de abajo dependen del ancho de la ficha, no de la ventana */
+    }
+
+    .producto-ficha {
         background: var(--ui-surface, #fff);
-        border: 1px solid var(--ui-border, #e3e7ee);
-        border-radius: .5rem;
-        padding: .25rem .6rem;
+        border: 1px solid var(--ui-border, #d7dce3);
+        border-radius: .75rem;
     }
 
-    .producto-puntos-stock > div {
+    .producto-franja {
+        display: grid;
+        grid-template-columns: 8.4rem minmax(0, 1fr);
+        gap: .3rem 1.2rem;
+        padding: .7rem 1rem;
+    }
+
+    .producto-franja + .producto-franja {
+        border-top: 1px solid var(--ui-border, #d7dce3);
+    }
+
+    .producto-franja-titulo {
         display: flex;
-        justify-content: space-between;
-        padding: .16rem 0;
-        font-size: .8rem;
-        border-bottom: 1px dashed rgba(128, 138, 160, .25);
+        flex-direction: column;
+        align-items: flex-start;
+        gap: .35rem;
     }
 
-    .producto-puntos-stock > div:last-child { border-bottom: 0; }
-    .producto-puntos-stock span { color: #6b7385; }
+    .producto-edit-section-title {
+        margin: 0;
+        font-size: .86rem;
+        font-weight: 800;
+        line-height: 1.25;
+        color: var(--ui-text, #1f2937);
+    }
 
-    @@media (min-width: 992px) {
-        .producto-edit-card {
-            padding: .72rem .9rem !important;
+    .producto-grilla {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: .55rem 1rem;
+        align-items: start;
+    }
+
+    .pg-2 { grid-column: span 2; }
+    .pg-3 { grid-column: span 3; }
+    .pg-4 { grid-column: span 4; }
+    .pg-5 { grid-column: span 5; }
+    .pg-12 { grid-column: 1 / -1; }
+    .pg-resto { grid-column: auto / span 7; }
+
+    /* Renglon de la etiqueta: nombre del campo a la izquierda, error corto a la derecha */
+    .producto-etiqueta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem;
+        height: 1.3rem;
+        white-space: nowrap;
+    }
+
+    .producto-edit-page .producto-etiqueta .form-label {
+        margin: 0;
+    }
+
+    .producto-edit-page .producto-error {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-weight: 700;
+        color: #a33a22;
+    }
+
+    html.dark-mode .producto-edit-page .producto-error {
+        color: #ffab98;
+    }
+
+    /* Interruptores alineados con las cajas: bajan lo que ocupa la etiqueta de los campos vecinos */
+    .producto-switches {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 1.6rem;
+        padding: 1.3rem 0 0 .5rem;
+    }
+
+    .producto-switches .form-check,
+    .barra-acciones-inner .form-check {
+        display: flex;
+        align-items: center;
+        min-height: 2.15rem;
+        margin: 0;
+    }
+
+    .producto-edit-page .producto-switches .form-check-label,
+    .producto-edit-page .barra-acciones-inner .form-check-label {
+        margin: 0;
+        font-size: .84rem;
+        white-space: nowrap;
+    }
+
+    .producto-switches .form-check-input,
+    .barra-acciones-inner .form-check-input {
+        flex: none;
+        margin-top: 0 !important;
+        margin-right: .5rem;
+    }
+
+    .producto-par {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    /* Modo: tres botones sobre radios reales (flechas y lector de pantalla andan solos) */
+    .producto-modo-fila {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .4rem 1rem;
+    }
+
+    .producto-modo {
+        display: inline-flex;
+        border: 1px solid var(--ui-border-strong, #c8d0d9);
+        border-radius: .55rem;
+        overflow: hidden;
+    }
+
+    .producto-modo label {
+        position: relative;
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .producto-modo label + label {
+        border-left: 1px solid var(--ui-border-strong, #c8d0d9);
+    }
+
+    .producto-modo input {
+        position: absolute;
+        opacity: 0;
+    }
+
+    .producto-modo span {
+        display: flex;
+        align-items: center;
+        height: 2.05rem;
+        padding: 0 .9rem;
+        font-size: .84rem;
+        font-weight: 600;
+        color: var(--ui-text, #1f2937);
+        background: var(--ui-input-bg, #fff);
+    }
+
+    .producto-modo input:checked + span {
+        background: #2d5b8f;
+        color: #fff;
+    }
+
+    .producto-modo input:focus-visible + span {
+        box-shadow: inset 0 0 0 .2rem #9db8f5;
+    }
+
+    .producto-modo input:disabled + span {
+        cursor: default;
+    }
+
+    .producto-edit-page .producto-aviso {
+        padding: .35rem .7rem;
+        border: 1px solid var(--ui-alert-warning-border, #f6dd9a);
+        border-radius: .55rem;
+        background: var(--ui-alert-warning-bg, #fff8e8);
+        color: var(--ui-alert-warning-text, #8a5a08);
+        font-size: .78rem;
+        font-weight: 600;
+    }
+
+    /* Por sucursal */
+    .producto-sucursales {
+        width: 100%;
+        font-size: .84rem;
+    }
+
+    .producto-sucursales th,
+    .producto-sucursales td {
+        height: 2.3rem;
+        padding: 0 .75rem 0 0;
+        font-weight: 600;
+        color: var(--ui-text, #1f2937);
+        border-bottom: 1px solid var(--ui-border, #d7dce3);
+        vertical-align: middle;
+    }
+
+    .producto-sucursales thead th {
+        height: 1.5rem;
+        font-size: .8rem;
+        color: var(--ui-text-soft, #5f6772);
+    }
+
+    .producto-sucursales tbody tr:last-child > * {
+        border-bottom: 0;
+    }
+
+    .producto-sucursales .form-check {
+        min-height: 0;
+        margin: 0 !important;
+    }
+
+    .producto-sucursales-acciones {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .producto-puntos-stock {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .3rem 1.8rem;
+        font-size: .84rem;
+        color: var(--ui-text, #1f2937);
+    }
+
+    .producto-puntos-stock span {
+        color: var(--ui-text-soft, #5f6772);
+    }
+
+    /* Ficha angosta (celular, panel de pantalla dividida): titulo arriba y campos de a uno o dos por renglon */
+    @@container (max-width: 760px) {
+        .producto-franja {
+            grid-template-columns: minmax(0, 1fr);
+            padding: .7rem .8rem;
+        }
+
+        .producto-grilla {
+            grid-auto-flow: dense;
+        }
+
+        .pg-2, .pg-3, .pg-4 { grid-column: span 6; }
+        .pg-5, .pg-resto, .pg-ancho { grid-column: 1 / -1; }
+
+        .producto-switches {
+            padding: 0;
+        }
+
+        /* La tabla pasa a un bloque por sucursal, con el titulo de cada dato al lado */
+        .producto-sucursales thead {
+            display: none;
+        }
+
+        .producto-sucursales,
+        .producto-sucursales tbody {
+            display: block;
+        }
+
+        .producto-sucursales tbody tr {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .4rem 1.1rem;
+            padding: .5rem 0;
+        }
+
+        .producto-sucursales tbody tr + tr {
+            border-top: 1px solid var(--ui-border, #d7dce3);
+        }
+
+        .producto-sucursales tbody th,
+        .producto-sucursales tbody td {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            height: auto;
+            padding: 0;
+            border: 0;
+        }
+
+        .producto-sucursales tbody th {
+            flex: 0 0 100%;
+            font-weight: 800;
+        }
+
+        .producto-sucursales tbody td[data-titulo]::before {
+            content: attr(data-titulo);
+            font-weight: 600;
+            color: var(--ui-text-soft, #5f6772);
         }
     }
 
@@ -309,39 +533,29 @@
                      data-recargar="@(!esEdicion && productoGuardadoContinuo ? "1" : "0")">
                 </div>
 
-                @* Dos columnas en pantallas anchas (>=1200px): izquierda Datos + Maestro, derecha Stock + Jerarquia.
-                   En pantallas chicas todo queda en una columna, en el orden de siempre de lectura. *@
-                <div class="row producto-edit-row">
-                    <div class="col-12 col-xl-7">
+                @* Ficha en franjas (2026-12-25, docs/DECISIONS.md): titulo a la izquierda y campos a la derecha, en una grilla de 12
+                   columnas, para que alta y edicion entren sin scroll en una portatil. Se acomoda por el ancho de la ficha y no de la
+                   ventana (container query): sirve igual con el menu abierto, en pantalla dividida o embebida en Compras. *@
+                <div class="producto-ficha-marco">
+                <div class="producto-ficha">
+
                 <!-- =========================
                  1) DATOS PRINCIPALES
                  ========================= -->
-                <div class="p-3 rounded bg-light border mb-3 producto-edit-card">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h5 class="mb-0 producto-edit-section-title">Datos del producto</h5>
-                        <div class="d-flex flex-wrap align-items-center justify-content-end gap-3">
-                            <span class="producto-chip-lectura d-none" id="chipSoloLectura"><i class="fas fa-lock"></i> Solo lectura</span>
-                            @* Nivel (jerarquia de maestros): dato tecnico de solo lectura, antes ocupaba un input entero en "Stock y estado". *@
-                            <span class="text-muted @(esEdicion ? "" : "d-none")">ID: <b>@Model.IdCorte</b> &middot; Nivel: <b>@Model.Nivel</b></span>
-                            @if (!embed)
-                            {
-                                <div class="form-check form-switch mb-0 text-end producto-focus-switch">
-                                    @Html.CheckBoxFor(m => m.CargaContinua, new { @class = "form-check-input", id = "swCargaContinua", data_edit_readonly_ignore = "true" })
-                                    <label class="form-check-label fw-semibold" for="swCargaContinua">Carga continua</label>
-                                </div>
-                            }
-                        </div>
+                <section class="producto-franja">
+                    <div class="producto-franja-titulo">
+                        <h5 class="producto-edit-section-title">Datos</h5>
+                        @if (esEdicion)
+                        {
+                            @* Nivel (jerarquia de maestros): dato tecnico de solo lectura. *@
+                            <span class="text-muted">ID: <b>@Model.IdCorte</b> &middot; Nivel: <b>@Model.Nivel</b></span>
+                        }
+                        <span class="producto-chip-lectura d-none" id="chipSoloLectura"><i class="fas fa-lock"></i> Solo lectura</span>
                     </div>
 
-                    <div id="hintCargaContinuaAlta" class="small text-info mb-3 d-none">
-                        Al guardar, se limpia el formulario para cargar el siguiente producto.
-                    </div>
-                    <div id="hintCargaContinuaEdicion" class="small text-info mb-3 d-none">
-                        Al guardar, se abre el siguiente producto visible de la grilla actual.
-                    </div>
-                    <div class="row g-3">
-                        <!-- ?? SCANNER (arriba del C�digo) -->
-                        <div class="col-12" id="scannerContainer" style="display:none;">
+                    <div class="producto-grilla">
+                        <!-- Camara: ocupa todo el ancho, arriba del Codigo -->
+                        <div class="pg-12" id="scannerContainer" style="display:none;">
                             <div class="card shadow-sm">
                                 <div class="card-body p-2">
 
@@ -360,11 +574,15 @@
                             </div>
                         </div>
 
-                        <div class="col-12 col-md-4">
-                            <label class="form-label">Código</label>
-
+                        @* Los errores cortos van en el renglon de la etiqueta: no empujan los campos hacia abajo. *@
+                        <div class="pg-3 pg-ancho">
+                            <div class="producto-etiqueta">
+                                <label class="form-label" for="Codigo">Código</label>
+                                <small id="msgCodigoReq" class="producto-error d-none">Obligatorio</small>
+                                <small id="msgCodigoEanInvalido" class="producto-error d-none" title="El código de barras no es válido (dígito verificador incorrecto).">Código de barras inválido</small>
+                            </div>
                             <div class="input-group">
-                                <button type="button" class="btn btn-outline-secondary" id="btnScanner" title="Escanear código">
+                                <button type="button" class="btn btn-outline-secondary" id="btnScanner" title="Escanear código" aria-label="Escanear código">
                                     <i class="fas fa-barcode"></i>
                                 </button>
                                 @Html.TextBoxFor(m => m.Codigo, new { @class = "form-control", inputmode = "numeric", placeholder = "EAN / código interno", id = "Codigo", maxlength = "15" })
@@ -372,145 +590,96 @@
 
                             <small id="scannerMsg" class="text-danger d-none"></small>
                             <small id="autocompleteCodigoMsg" class="text-success d-none"></small>
-                            <div id="alertCodigoExiste" class="alert alert-warning py-2 px-2 mt-2 mb-0 d-none"></div>
-                            <small id="msgCodigoReq" class="text-danger d-none">El campo codigo es obligatorio.</small>
-                            <small id="msgCodigoEanInvalido" class="text-danger d-none">El código de barras no es válido (dígito verificador incorrecto).</small>
-                            @Html.ValidationMessageFor(m => m.Codigo, "", new { @class = "text-danger" })
+                            <div id="alertCodigoExiste" class="alert alert-warning py-1 px-2 mt-1 mb-0 d-none"></div>
+                            @Html.ValidationMessageFor(m => m.Codigo, "", new { @class = "text-danger small" })
                         </div>
 
-                        <div class="col-12 col-md-8">
-                            <label class="form-label">Nombre</label>
+                        <div class="pg-5 pg-ancho">
+                            <div class="producto-etiqueta">
+                                <label class="form-label" for="CorteDesc">Nombre</label>
+                                <small id="msgNombreReq" class="producto-error d-none">Obligatorio</small>
+                            </div>
                             @Html.TextBoxFor(m => m.CorteDesc, new { @class = "form-control", maxlength = "50", id = "CorteDesc" })
-                            <small id="msgNombreReq" class="text-danger d-none">El campo nombre es obligatorio.</small>
-                            @Html.ValidationMessageFor(m => m.CorteDesc, "", new { @class = "text-danger" })
+                            @Html.ValidationMessageFor(m => m.CorteDesc, "", new { @class = "text-danger small" })
                         </div>
 
-                        <div class="col-12 col-md-4">
-                            <label class="form-label">Precio Kg</label>
-                            @Html.TextBoxFor(m => m.PrecioKg, new { @class = "form-control", placeholder = "0,00", id = "PrecioKg", inputmode = "decimal" })
-                        </div>
-
-                        <div class="col-12 col-md-4">
-                            <label class="form-label">Tipo</label>
-                            @Html.DropDownListFor(m => m.Tipo, Model.Tipos ?? new List<SelectListItem>(),
-                                "Seleccione...", new { @class = "form-control", id = "ddlTipo" })
-                            <small id="msgTipoReq" class="text-danger d-none">Debe seleccionar un tipo.</small>
-                        </div>
-
-                        <div class="col-12 col-md-4">
-                            <label class="form-label">IVA</label>
-                            @Html.DropDownListFor(m => m.IdAlicuotaIva, Model.AlicuotasIva ?? new List<SelectListItem>(),
-                                "Seleccione...", new { @class = "form-control", id = "ddlIva" })
-                            <small id="msgIvaReq" class="text-danger d-none">Debe seleccionar un IVA.</small>
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label">Marca (opcional)</label>
+                        <div class="pg-4 pg-ancho">
+                            <div class="producto-etiqueta">
+                                <label class="form-label" for="txtMarcaNombre">Marca (opcional)</label>
+                            </div>
                             <div class="input-group">
                                 <input type="text" class="form-control" id="txtMarcaNombre"
                                        value="@(Model?.MarcaNombre ?? "")" readonly placeholder="Sin marca" tabindex="-1" />
-                                <button type="button" class="btn btn-outline-secondary" id="btnBuscarMarca" title="Buscar marca (F9)" tabindex="-1">
-                                    <i class="fas fa-search"></i><span class="d-none d-md-inline ml-1 small">F9</span>
+                                <button type="button" class="btn btn-outline-secondary" id="btnBuscarMarca" title="Buscar marca (F9)" aria-label="Buscar marca (F9)" tabindex="-1">
+                                    <i class="fas fa-search"></i><span class="d-none d-md-inline ms-1 small">F9</span>
                                 </button>
-                                <button type="button" class="btn btn-outline-danger" id="btnLimpiarMarca" title="Quitar marca"><i class="fas fa-times"></i></button>
+                                @* data-saltear-enter: Marca quedo entre Nombre y Precio; sin esto, Enter desde Nombre caeria en "Quitar". Con Tab se llega igual. *@
+                                <button type="button" class="btn btn-outline-danger" id="btnLimpiarMarca" title="Quitar marca" aria-label="Quitar marca" data-saltear-enter="1"><i class="fas fa-times"></i></button>
                             </div>
                         </div>
+
+                        <div class="pg-3">
+                            <div class="producto-etiqueta">
+                                <label class="form-label" for="PrecioKg">Precio Kg</label>
+                            </div>
+                            @Html.TextBoxFor(m => m.PrecioKg, new { @class = "form-control", placeholder = "0,00", id = "PrecioKg", inputmode = "decimal" })
+                        </div>
+
+                        <div class="pg-5 pg-ancho">
+                            <div class="producto-etiqueta">
+                                <label class="form-label" for="ddlTipo">Tipo</label>
+                                <small id="msgTipoReq" class="producto-error d-none">Elegí un tipo</small>
+                            </div>
+                            @Html.DropDownListFor(m => m.Tipo, Model.Tipos ?? new List<SelectListItem>(),
+                                "Seleccione...", new { @class = "form-control form-select", id = "ddlTipo" })
+                        </div>
+
+                        <div class="pg-4">
+                            <div class="producto-etiqueta">
+                                <label class="form-label" for="ddlIva">IVA</label>
+                                <small id="msgIvaReq" class="producto-error d-none">Elegí un IVA</small>
+                            </div>
+                            @Html.DropDownListFor(m => m.IdAlicuotaIva, Model.AlicuotasIva ?? new List<SelectListItem>(),
+                                "Seleccione...", new { @class = "form-control form-select", id = "ddlIva" })
+                        </div>
                     </div>
-                </div>
+                </section>
 
                 <!-- =========================
-                 3) CORTE MAESTRO / PRESENTACIÓN (debajo)
+                 2) STOCK Y ESTADO
                  ========================= -->
-                <div class="p-3 rounded bg-light border mb-3 producto-edit-card">
-                    <h5 class="mb-3 producto-edit-section-title">Producto maestro / Presentación</h5>
+                <section class="producto-franja">
+                    <div class="producto-franja-titulo">
+                        <h5 class="producto-edit-section-title">Stock y estado</h5>
+                    </div>
 
-                    <div class="row g-3 align-items-end">
-                        <div class="col-12 col-md-4">
-                            <label class="form-label">Modo</label>
-                            @Html.DropDownListFor(m => m.ModoCorte,
-                                new List<SelectListItem> {
-                                    new SelectListItem{ Text="Ninguno", Value="Ninguno" },
-                                    new SelectListItem{ Text="Producto maestro", Value="CorteMaestro" },
-                                    new SelectListItem{ Text="Presentación", Value="Presentacion" },
-                                },
-                                new { @class = "form-control", id = "ddlModo" })
-                        </div>
-
-                        <div class="col-12 col-md-8" id="boxCorteMaestro">
-                            <label class="form-label">Producto maestro</label>
-                            <div class="input-group">
-                                <input type="text" class="form-control" id="txtCorteMaestroNombre"
-                                       value="@(Model?.CorteMaestroNombre ?? "")"
-                                       readonly placeholder="Seleccione un producto maestro..." />
-                                <button type="button" class="btn btn-outline-secondary" id="btnBuscarCorteMaestro" title="Buscar producto maestro (F10)">
-                                    <i class="fas fa-search"></i><span class="d-none d-md-inline ml-1 small">F10</span>
+                    <div class="producto-grilla">
+                        @* Punto de stock general: solo en el alta, es el que se siembra en todas las sucursales. En edicion se sigue
+                           posteando oculto y el valor real de cada sucursal se ve en la franja "Por sucursal". *@
+                        <div class="pg-3 @(esEdicion ? "d-none" : "")">
+                            <div class="producto-etiqueta">
+                                <label class="form-label" for="PuntoStock">Punto de stock (entero)</label>
+                                <button type="button" class="btn btn-sm btn-link p-0" id="btnInfoPuntoStock" title="¿Para qué sirve este valor?" aria-label="¿Para qué sirve el punto de stock?" tabindex="-1">
+                                    <i class="fas fa-info-circle"></i>
                                 </button>
-                                <button type="button" class="btn btn-outline-danger" id="btnLimpiarCorteMaestro"><i class="fas fa-times"></i></button>
                             </div>
+                            @Html.TextBoxFor(m => m.PuntoStock, new { @class = "form-control", inputmode = "numeric", id = "PuntoStock" })
                         </div>
 
-                        <div class="col-12" id="boxCorteMaestroCampos">
-                            <div class="row g-3">
-                                <div class="col-12 col-md-4">
-                                    <label class="form-label">% (Porcentaje)</label>
-                                    <input type="text" class="form-control" id="txtPorcentaje"
-                                           value="@(Model != null ? Model.Porcentaje.ToString() : "0")"
-                                           placeholder="0,00" inputmode="decimal" />
-                                </div>
-
-                                <div class="col-12 col-md-4">
-                                    <label class="form-label">Desperdicio</label>
-                                    <input type="text" class="form-control" id="txtDesperdicio"
-                                           value="@(Model != null ? Model.PorcentajeHueso.ToString() : "0")"
-                                           placeholder="0,00" inputmode="decimal" />
-                                </div>
+                        <div class="@(esEdicion ? "pg-3" : "pg-2")">
+                            <div class="producto-etiqueta">
+                                <label class="form-label" for="Promedio">Promedio</label>
                             </div>
+                            @Html.TextBoxFor(m => m.Promedio, new { @class = "form-control", placeholder = "0,00", id = "Promedio" })
                         </div>
 
-
-                        <div class="col-12" id="boxPresentacionCampos">
-                            <div class="row g-3">
-                                <div class="col-12 col-md-4">
-                                    <label class="form-label">Presentación (unidades)</label>
-                                    <input type="text" class="form-control" id="txtPresentacionUnidades"
-                                           name="PresentacionUnidades"
-                                           value="@(Model?.PresentacionUnidades != null ? Model.PresentacionUnidades.ToString() : "")"
-                                           placeholder="Ej: 5" inputmode="decimal" />
-                                </div>
-                            </div>
-                        </div>
-
-
-                        <div class="col-12" id="boxIndependiente">
-                            <div class="form-check form-switch producto-focus-switch d-inline-block">
-                                @Html.CheckBoxFor(m => m.Independiente, new { @class = "form-check-input", id = "swIndependiente" })
-                                <label class="form-check-label" for="swIndependiente">Independiente</label>
-                            </div>
-                            <button type="button" class="btn btn-sm btn-link p-0 ml-1 align-baseline" id="btnInfoIndependiente" title="¿Qué significa 'Independiente'?" tabindex="-1">
-                                <i class="fas fa-info-circle"></i>
-                            </button>
-                        </div>
-
-                    </div>
-                </div>
-                    </div>
-                    <div class="col-12 col-xl-5">
-                <!-- =========================
-                 2) STOCK Y ESTADO (debajo)
-                 ========================= -->
-                <div class="p-3 rounded bg-light border mb-3 producto-edit-card">
-                    <h5 class="mb-3 producto-edit-section-title">Stock y estado</h5>
-
-                    <div class="row g-3">
-
-
-                        <div class="col-12 producto-switches">
-                            <div class="form-check form-switch mb-2 producto-focus-switch">
+                        <div class="pg-resto producto-switches">
+                            <div class="form-check form-switch producto-focus-switch">
                                 @Html.CheckBoxFor(m => m.Pesable, new { @class = "form-check-input", id = "swPesable" })
                                 <label class="form-check-label" for="swPesable">Pesable</label>
                             </div>
 
-                            <div class="form-check form-switch mb-2 producto-focus-switch">
+                            <div class="form-check form-switch producto-focus-switch">
                                 @Html.CheckBoxFor(m => m.Habilitado, new { @class = "form-check-input", id = "swHabilitado" })
                                 <label class="form-check-label" for="swHabilitado">Habilitado</label>
                             </div>
@@ -519,129 +688,227 @@
                                  /Elaborados/EditarFormula (interruptor "Ingreso Rapido", ver
                                  docs/DECISIONS.md 2026-08-22) -- se sigue posteando su valor actual
                                  sin cambios al guardar el producto desde esta pantalla. -->
-                            <div class="form-check form-switch mb-2 producto-focus-switch d-none">
+                            <div class="form-check form-switch producto-focus-switch d-none">
                                 @Html.CheckBoxFor(m => m.IngresoRapidoEmbutido, new { @class = "form-check-input", id = "swRapido" })
                                 <label class="form-check-label" for="swRapido">Ingreso rápido elaborado</label>
                             </div>
 
-                            <div class="form-check form-switch mb-2 producto-focus-switch">
+                            <div class="form-check form-switch producto-focus-switch">
                                 @Html.CheckBoxFor(m => m.EnCierreStock, new { @class = "form-check-input", id = "swCierre" })
                                 <label class="form-check-label" for="swCierre">En cierre stock</label>
                             </div>
-                            <small id="avisoCierreStockSinIndependiente" class="text-warning mt-n1 mb-2 d-none">
-                                Este producto no va a aparecer en el reporte de Cierre de Stock hasta que actives "Independiente" (sección Producto Maestro / Presentación).
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================
+                 3) PRODUCTO MAESTRO / PRESENTACION
+                 ========================= -->
+                <section class="producto-franja">
+                    <div class="producto-franja-titulo">
+                        <h5 class="producto-edit-section-title">Producto maestro / Presentación</h5>
+                    </div>
+
+                    <div class="producto-grilla">
+                        <div class="pg-12 producto-modo-fila">
+                            @* El valor que se guarda sigue siendo el del select (oculto): de el dependen las validaciones, el catalogo global y el
+                               traspaso a pantalla dividida. Los botones solo lo cambian y lo reflejan (sincronizarBotonesModo). *@
+                            <div class="d-none">
+                                @Html.DropDownListFor(m => m.ModoCorte,
+                                    new List<SelectListItem> {
+                                        new SelectListItem{ Text="Ninguno", Value="Ninguno" },
+                                        new SelectListItem{ Text="Producto maestro", Value="CorteMaestro" },
+                                        new SelectListItem{ Text="Presentación", Value="Presentacion" },
+                                    },
+                                    new { @class = "form-control", id = "ddlModo" })
+                            </div>
+                            <div class="producto-modo" role="radiogroup" aria-label="Modo">
+                                <label><input type="radio" class="js-modo-opcion" name="ModoCorteOpcion" value="Ninguno" /><span>Ninguno</span></label>
+                                <label><input type="radio" class="js-modo-opcion" name="ModoCorteOpcion" value="CorteMaestro" /><span>Producto maestro</span></label>
+                                <label><input type="radio" class="js-modo-opcion" name="ModoCorteOpcion" value="Presentacion" /><span>Presentación</span></label>
+                            </div>
+                            <small id="avisoCierreStockSinIndependiente" class="producto-aviso d-none">
+                                No va a aparecer en el reporte de Cierre de Stock hasta que actives “Independiente”.
                             </small>
                         </div>
 
-                        <div class="col-12 col-md-6 @(esEdicion ? "d-none" : "")">
-                            <label class="form-label">
-                                Punto Stock (número entero)
-                                <button type="button" class="btn btn-sm btn-link p-0 ml-1 align-baseline" id="btnInfoPuntoStock" title="¿Para qué sirve este valor?" tabindex="-1">
-                                    <i class="fas fa-info-circle"></i>
-                                </button>
-                            </label>
-                            @Html.TextBoxFor(m => m.PuntoStock, new { @class = "form-control", inputmode = "numeric" })
-                        </div>
-
-                        <div class="col-12 col-md-6">
-                            <label class="form-label">Promedio</label>
-                            @Html.TextBoxFor(m => m.Promedio, new { @class = "form-control", placeholder = "0,00" })
-                        </div>
-
-                        @* Punto de stock real por sucursal (cortepuntostocksucursal), solo lectura. Solo en edicion: en el alta el
-                           valor general de arriba es el que se siembra en todas las sucursales. Se cambia desde Productos > boton de stock. *@
-                        @{
-                            var puntosStockSucursal = ViewBag.PuntosStockSucursalProducto as List<WebCore.Models.PuntoStockSucursalProductoVm>;
-                        }
-                        @if (esEdicion && puntosStockSucursal != null && puntosStockSucursal.Count > 0)
-                        {
-                            <div class="col-12 col-md-6" id="boxPuntoStockSucursales">
-                                <label class="form-label">Punto de stock por sucursal</label>
-                                <div class="producto-puntos-stock">
-                                    @foreach (var punto in puntosStockSucursal)
-                                    {
-                                        <div><span>@punto.SucursalNombre</span><b>@punto.PuntoStock</b></div>
-                                    }
-                                </div>
-                                <small class="text-muted d-block mt-1">Se cambia desde Productos, botón <i class="fas fa-warehouse"></i> de la fila.</small>
+                        <div class="pg-5 pg-ancho" id="boxCorteMaestro">
+                            <div class="producto-etiqueta">
+                                <label class="form-label" for="txtCorteMaestroNombre">Producto maestro</label>
                             </div>
-                        }
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="txtCorteMaestroNombre"
+                                       value="@(Model?.CorteMaestroNombre ?? "")"
+                                       readonly placeholder="Seleccione un producto maestro..." />
+                                <button type="button" class="btn btn-outline-secondary" id="btnBuscarCorteMaestro" title="Buscar producto maestro (F10)" aria-label="Buscar producto maestro (F10)">
+                                    <i class="fas fa-search"></i><span class="d-none d-md-inline ms-1 small">F10</span>
+                                </button>
+                                <button type="button" class="btn btn-outline-danger" id="btnLimpiarCorteMaestro" title="Quitar producto maestro" aria-label="Quitar producto maestro"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
 
-                        
+                        <div class="pg-4 pg-ancho" id="boxCorteMaestroCampos">
+                            <div class="producto-par">
+                                <div>
+                                    <div class="producto-etiqueta">
+                                        <label class="form-label" for="txtPorcentaje">% (Porcentaje)</label>
+                                    </div>
+                                    <input type="text" class="form-control" id="txtPorcentaje"
+                                           value="@(Model != null ? Model.Porcentaje.ToString() : "0")"
+                                           placeholder="0,00" inputmode="decimal" />
+                                </div>
+                                <div>
+                                    <div class="producto-etiqueta">
+                                        <label class="form-label" for="txtDesperdicio">Desperdicio</label>
+                                    </div>
+                                    <input type="text" class="form-control" id="txtDesperdicio"
+                                           value="@(Model != null ? Model.PorcentajeHueso.ToString() : "0")"
+                                           placeholder="0,00" inputmode="decimal" />
+                                </div>
+                            </div>
+                        </div>
 
+                        <div class="pg-4 pg-ancho" id="boxPresentacionCampos">
+                            <div class="producto-etiqueta">
+                                <label class="form-label" for="txtPresentacionUnidades">Presentación (unidades)</label>
+                            </div>
+                            <input type="text" class="form-control" id="txtPresentacionUnidades"
+                                   name="PresentacionUnidades"
+                                   value="@(Model?.PresentacionUnidades != null ? Model.PresentacionUnidades.ToString() : "")"
+                                   placeholder="Ej: 5" inputmode="decimal" />
+                        </div>
 
+                        <div class="pg-3 pg-ancho" id="boxIndependiente">
+                            <div class="producto-switches">
+                                <div class="form-check form-switch producto-focus-switch">
+                                    @Html.CheckBoxFor(m => m.Independiente, new { @class = "form-check-input", id = "swIndependiente" })
+                                    <label class="form-check-label" for="swIndependiente">Independiente</label>
+                                    <button type="button" class="btn btn-sm btn-link p-0 ms-1" id="btnInfoIndependiente" title="¿Qué significa 'Independiente'?" aria-label="¿Qué significa Independiente?" tabindex="-1">
+                                        <i class="fas fa-info-circle"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                </section>
 
+                <!-- =========================
+                 4) POR SUCURSAL (solo edicion): punto de stock real (cortepuntostocksucursal, solo lectura) y, si el
+                 producto depende de un maestro, la excepcion de independiente/en cierre de stock de cada sucursal
+                 ========================= -->
                 @{
+                    var puntosStockSucursal = ViewBag.PuntosStockSucursalProducto as List<WebCore.Models.PuntoStockSucursalProductoVm>;
                     var jerarquiaSucursales = ViewBag.JerarquiaSucursales as List<WebCore.Models.CorteJerarquiaSucursalItemVm>;
+                    bool hayPuntosStock = esEdicion && puntosStockSucursal != null && puntosStockSucursal.Count > 0;
+                    bool hayJerarquia = esEdicion && jerarquiaSucursales != null && jerarquiaSucursales.Count > 0;
                 }
-                @if (esEdicion && jerarquiaSucursales != null && jerarquiaSucursales.Count > 0)
+                @if (hayPuntosStock || hayJerarquia)
                 {
-                    <!-- =========================
-                     3b) JERARQUIA POR SUCURSAL (excepcion de independiente/en cierre de stock)
-                     ========================= -->
-                    <div class="p-3 rounded bg-light border mb-3 producto-edit-card" id="cardJerarquiaSucursal">
-                        <h5 class="mb-3 producto-edit-section-title">Jerarquía por sucursal</h5>
-                        <small class="text-muted d-block mb-2">
-                            Por defecto todas las sucursales usan la configuración del producto. Acá marcás una
-                            excepción puntual para una sucursal, sin afectar a las demás.
-                        </small>
+                <section class="producto-franja" id="cardJerarquiaSucursal">
+                    <div class="producto-franja-titulo">
+                        <h5 class="producto-edit-section-title">Por sucursal</h5>
+                        @if (hayPuntosStock)
+                        {
+                            <small class="text-muted">El punto de stock se cambia desde Productos, botón <i class="fas fa-warehouse"></i> de la fila.</small>
+                        }
+                    </div>
 
-                        <div class="list-group" id="listaJerarquiaSucursal" data-id-corte="@Model.IdCorte">
-                            @foreach (var item in jerarquiaSucursales)
-                            {
-                                <div class="list-group-item js-fila-jerarquia-sucursal" data-id-sucursal="@item.IdSucursal">
-                                    <div class="d-flex align-items-center justify-content-between flex-wrap" style="gap:.5rem;">
-                                        <div>
-                                            <strong>@item.SucursalNombre</strong>
-                                            @if (item.TieneExcepcion)
-                                            {
-                                                <span class="badge badge-warning ml-1">Excepción</span>
-                                            }
-                                        </div>
-                                        <div class="d-flex align-items-center flex-wrap" style="gap:.75rem;">
-                                            <div class="form-check form-switch d-inline-block mb-0">
+                    @if (hayJerarquia)
+                    {
+                        <table class="producto-sucursales" id="listaJerarquiaSucursal" data-id-corte="@Model.IdCorte"
+                               data-independiente-producto="@(Model.Independiente ? "1" : "0")" data-cierre-producto="@(Model.EnCierreStock ? "1" : "0")">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Sucursal</th>
+                                    @if (hayPuntosStock)
+                                    {
+                                        <th scope="col">Punto de stock</th>
+                                    }
+                                    <th scope="col">Independiente</th>
+                                    <th scope="col">En cierre de stock</th>
+                                    <th scope="col" title="Por defecto todas las sucursales usan la configuración del producto. Una excepción vale solo para esa sucursal.">Configuración</th>
+                                    <th scope="col"><span class="sr-only">Acciones</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in jerarquiaSucursales!)
+                                {
+                                    <tr class="js-fila-jerarquia-sucursal" data-id-sucursal="@item.IdSucursal">
+                                        <th scope="row">@item.SucursalNombre</th>
+                                        @if (hayPuntosStock)
+                                        {
+                                            <td data-titulo="Punto de stock">@(puntosStockSucursal!.FirstOrDefault(p => p.IdSucursal == item.IdSucursal)?.PuntoStock ?? 0)</td>
+                                        }
+                                        <td data-titulo="Independiente">
+                                            <div class="form-check form-switch">
                                                 <input type="checkbox" class="form-check-input js-jerarquia-independiente"
-                                                       id="swJerarquiaIndep_@item.IdSucursal"
+                                                       aria-label="Independiente en @item.SucursalNombre"
                                                        @(item.IndependienteEfectivo ? "checked" : "") />
-                                                <label class="form-check-label" for="swJerarquiaIndep_@item.IdSucursal">Independiente</label>
                                             </div>
-                                            <div class="form-check form-switch d-inline-block mb-0">
+                                        </td>
+                                        <td data-titulo="En cierre de stock">
+                                            <div class="form-check form-switch">
                                                 <input type="checkbox" class="form-check-input js-jerarquia-encierrestock"
-                                                       id="swJerarquiaCierre_@item.IdSucursal"
+                                                       aria-label="En cierre de stock en @item.SucursalNombre"
                                                        @(item.EnCierreStockEfectivo ? "checked" : "")
                                                        @(!item.IndependienteEfectivo ? "disabled" : "") />
-                                                <label class="form-check-label" for="swJerarquiaCierre_@item.IdSucursal">En cierre de stock</label>
                                             </div>
-                                            <button type="button" class="btn btn-sm btn-primary js-guardar-jerarquia-sucursal">Guardar</button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger js-quitar-excepcion-jerarquia" @(!item.TieneExcepcion ? "disabled" : "")>
-                                                Quitar excepción
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
+                                        </td>
+                                        <td data-titulo="Configuración">
+                                            <span class="badge badge-warning js-jerarquia-excepcion @(item.TieneExcepcion ? "" : "d-none")">Excepción</span>
+                                            <span class="text-muted js-jerarquia-general @(item.TieneExcepcion ? "d-none" : "")">La del producto</span>
+                                        </td>
+                                        <td class="producto-sucursales-acciones">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary js-guardar-jerarquia-sucursal">Guardar</button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger js-quitar-excepcion-jerarquia" @(!item.TieneExcepcion ? "disabled" : "")>Quitar excepción</button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <div class="producto-puntos-stock" id="boxPuntoStockSucursales">
+                            @foreach (var punto in puntosStockSucursal!)
+                            {
+                                <div><span>@punto.SucursalNombre</span> <b>@punto.PuntoStock</b></div>
                             }
                         </div>
-                    </div>
+                    }
+                </section>
                 }
-                    </div>
+
+                </div>
                 </div>
 
 
                 <!-- =========================
-                 4) BOTONERA (fija al pie)
+                 5) BOTONERA (fija al pie)
                  ========================= -->
                 <div class="espacio-botonera-fija"></div>
 
                 <div class="barra-acciones-fija">
-                    <div class="barra-acciones-inner d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <div class="barra-acciones-inner">
                         <a class="btn btn-outline-secondary" id="btnVolverProducto" href="@(embed ? "#" : Url.Action("Index","Productos"))" data-embed-cancelar="@(embed ? "1" : "0")" title="Alt+V">
                             <span class="shortcut-letter">V</span>olver
                         </a>
 
-                        <div class="producto-edit-actions-right d-flex flex-column align-items-end">
-                            <div class="producto-edit-actions-buttons d-flex gap-2">
+                        <div class="producto-barra-ayuda">
+                            <div id="hintCargaContinuaAlta" class="d-none">Al guardar, se limpia el formulario para cargar el siguiente producto.</div>
+                            <div id="hintCargaContinuaEdicion" class="d-none">Al guardar, se abre el siguiente producto visible de la grilla actual.</div>
+                            <div class="d-none d-lg-block" id="atajosAccionesProducto"></div>
+                        </div>
+
+                        @if (!embed)
+                        {
+                            <div class="form-check form-switch producto-focus-switch">
+                                @Html.CheckBoxFor(m => m.CargaContinua, new { @class = "form-check-input", id = "swCargaContinua", data_edit_readonly_ignore = "true" })
+                                <label class="form-check-label" for="swCargaContinua">Carga continua</label>
+                            </div>
+                        }
+
+                        <div class="producto-edit-actions-buttons">
                             <button type="button"
                                     class="btn btn-outline-primary d-none"
                                     id="btnSiguienteProducto"
@@ -654,24 +921,18 @@
                                     id="btnHabilitarEdicionProducto"
                                     data-edit-readonly-ignore="true"
                                     title="Alt+M">
-                                <i class="fas fa-pen mr-1"></i><span class="shortcut-letter">M</span>odificar
+                                <i class="fas fa-pen me-1"></i><span class="shortcut-letter">M</span>odificar
                             </button>
-                            <button type="submit" name="accion" value="guardar" class="btn btn-primary btn-guardar-destacado @(esEdicion ? "d-none" : "")" id="btnGuardarProducto" title="@(esEdicion ? "Alt+G o Alt+C" : "Alt+C o Alt+G")">
+                            <button type="submit" name="accion" value="guardar" class="btn btn-primary btn-guardar-destacado @(esEdicion ? "d-none" : "")" id="btnGuardarProducto" title="Alt+G">
                                 @if (esEdicion)
                                 {
-                                    <span><i class="fas fa-save mr-1"></i><span class="shortcut-letter">G</span>uardar cambios</span>
+                                    <span><i class="fas fa-save me-1"></i><span class="shortcut-letter">G</span>uardar cambios</span>
                                 }
                                 else
                                 {
-                                    <span><span class="shortcut-letter">C</span>rear producto</span>
+                                    <span id="txtGuardarProducto">Crear producto</span>
                                 }
                             </button>
-
-                            @*<button type="submit" name="accion" value="guardar_nuevo" class="btn btn-outline-primary">
-                                    @(esEdicion ? "Guardar y cargar otro" : "Crear y continuar")
-                                </button>*@
-                            </div>
-                            <div class="atajos-acciones small text-muted d-none d-lg-block mt-1 text-right" id="atajosAccionesProducto"></div>
                         </div>
                     </div>
                 </div>
@@ -1113,6 +1374,7 @@
             : activa && ultimoProductoId > 0 && ultimoProductoId !== Number(idProductoActual || 0);
 
         $hintCargaContinuaAlta.toggleClass("d-none", esEdicion || !activa);
+        $("#txtGuardarProducto").text(activa ? "Crear y cargar otro" : "Crear producto");
         $hintCargaContinuaEdicion.toggleClass("d-none", !esEdicion || !activa);
         $btnVerAnteriorProducto.toggleClass("d-none", !puedeVerAnterior);
 
@@ -1333,6 +1595,10 @@
                 const tabIndex = this.getAttribute("tabindex");
                 const esTabIndexInvalido = tabIndex != null && Number(tabIndex) < 0;
 
+                // Un grupo de radios es una sola parada (la opcion elegida), igual que con Tab.
+                if (this.type === "radio" && !this.checked) return false;
+                if (this.hasAttribute("data-saltear-enter")) return false;
+
                 return !esTabIndexInvalido
                     && !$el.is(":disabled")
                     && $el.is(":visible")
@@ -1471,9 +1737,21 @@
     const $boxIndep = $("#boxIndependiente");
     const $boxCMCampos = $("#boxCorteMaestroCampos");
     const $boxPresCampos = $("#boxPresentacionCampos");
+    const $opcionesModo = $(".js-modo-opcion");
+
+    // Marca el boton que corresponde al valor del select oculto (la fuente de verdad del modo).
+    function sincronizarBotonesModo() {
+        const modo = ($ddlModo.val() || "Ninguno");
+        $opcionesModo.each(function () { this.checked = this.value === modo; });
+    }
+
+    $opcionesModo.on("change", function () {
+        if (this.checked) $ddlModo.val(this.value).trigger("change");
+    });
 
     function aplicarModo() {
         const modo = ($ddlModo.val() || "Ninguno");
+        sincronizarBotonesModo();
 
         if (modo === "Ninguno") {
             $boxCorteMaestro.hide();
@@ -1715,11 +1993,6 @@
         if ($(target).closest(".modal").length) return;
 
         e.preventDefault();
-
-        if (target.id === "ddlIva" && $pesable.length) {
-            $pesable.focus();
-            return;
-        }
 
         moverFocoComoTab(!!e.shiftKey);
     });
@@ -2858,6 +3131,21 @@
     const urlGuardar = '@Url.Action("GuardarExcepcionSucursal", "Productos")';
     const urlQuitar = '@Url.Action("QuitarExcepcionSucursal", "Productos")';
 
+    // Columna "Configuracion": Excepcion o La del producto.
+    function mostrarExcepcion($fila, tiene) {
+        $fila.find(".js-jerarquia-excepcion").toggleClass("d-none", !tiene);
+        $fila.find(".js-jerarquia-general").toggleClass("d-none", tiene);
+    }
+
+    // Sin excepcion, la sucursal vuelve a los valores guardados del producto (no a lo que se este editando arriba).
+    function mostrarValoresDelProducto($fila) {
+        const independiente = $lista.attr("data-independiente-producto") === "1";
+        $fila.find(".js-jerarquia-independiente").prop("checked", independiente);
+        $fila.find(".js-jerarquia-encierrestock")
+            .prop("checked", $lista.attr("data-cierre-producto") === "1")
+            .prop("disabled", !independiente);
+    }
+
     $lista.on("change", ".js-jerarquia-independiente", function () {
         const $fila = $(this).closest(".js-fila-jerarquia-sucursal");
         const $swCierre = $fila.find(".js-jerarquia-encierrestock");
@@ -2884,9 +3172,7 @@
         })
             .done(function (resp) {
                 if (resp && resp.ok) {
-                    if (!$fila.find(".badge-warning").length) {
-                        $fila.find("strong").after('<span class="badge badge-warning ml-1">Excepción</span>');
-                    }
+                    mostrarExcepcion($fila, true);
                     $fila.find(".js-quitar-excepcion-jerarquia").prop("disabled", false);
                 } else {
                     alert((resp && resp.error) || "No se pudo guardar la excepción.");
@@ -2913,7 +3199,8 @@
         })
             .done(function (resp) {
                 if (resp && resp.ok) {
-                    $fila.find(".badge-warning").remove();
+                    mostrarExcepcion($fila, false);
+                    mostrarValoresDelProducto($fila);
                     $btn.prop("disabled", true);
                 } else {
                     alert((resp && resp.error) || "No se pudo quitar la excepción.");
@@ -3066,7 +3353,12 @@
     }
     /* Botonera fija inferior */
 .espacio-botonera-fija {
-    height: 78px; /* reserva espacio para que no tape contenido */
+    height: 60px; /* reserva espacio para que no tape contenido */
+}
+
+/* Embebida (alta desde Compras): site.css ya deja 60px de margen al pie; reservar dos veces daba scroll de mas */
+.app-embed .espacio-botonera-fija {
+    height: 0;
 }
 
 .barra-acciones-fija {
@@ -3089,17 +3381,25 @@
 }
 
 .barra-acciones-inner {
-    /* ?? usa todo el ancho de la barra (que ya coincide con la columna) */
-    max-width: none;
-    margin: 0;
-    gap: .6rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem 1rem;
 }
 
-.producto-edit-actions-right {
-    gap: .18rem;
+/* Ayudas y atajos: ocupan lo que sobra entre Volver y las acciones */
+.producto-barra-ayuda {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: right;
+    font-size: .74rem;
+    line-height: 1.25;
+    color: var(--ui-text-soft);
 }
 
 .producto-edit-actions-buttons {
+    display: flex;
+    gap: .45rem;
     align-items: center;
     justify-content: flex-end;
 }
@@ -3119,21 +3419,9 @@
     font-weight: 700;
 }
 
-.barra-acciones-fija .atajos-acciones {
-    letter-spacing: .01em;
-}
-
 @@media (min-width: 992px) {
     .barra-acciones-fija {
         padding: .38rem .62rem;
-    }
-
-    .barra-acciones-inner {
-        min-width: 100%;
-    }
-
-    .producto-edit-actions-buttons {
-        gap: .45rem;
     }
 
     .barra-acciones-fija .btn {
@@ -3158,14 +3446,24 @@
         height: 96px;
     }
 
-    .producto-edit-actions-right,
-    .producto-edit-actions-buttons {
-        width: 100%;
+    /* Celular: la ayuda arriba (si hay), y Volver, Carga continua y Guardar en el mismo renglon mientras entren */
+    .producto-barra-ayuda {
+        order: -1;
+        flex: 0 0 100%;
+        text-align: left;
     }
 
-    .producto-edit-actions-buttons {
-        justify-content: flex-end;
-        flex-wrap: wrap;
+    .producto-barra-ayuda:not(:has(> div:not(.d-none):not(#atajosAccionesProducto))) {
+        display: none;
+    }
+
+    .barra-acciones-inner {
+        justify-content: space-between;
+        gap: .3rem .6rem;
+    }
+
+    .barra-acciones-fija #btnGuardarProducto {
+        min-width: 0;
     }
 
     .barra-acciones-fija .btn {

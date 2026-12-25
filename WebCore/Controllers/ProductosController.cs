@@ -456,6 +456,7 @@ namespace WebCore.Controllers
                 ViewBag.PuntosStockSucursalProducto = sucursalesPuntoStock
                     .Select(s => new WebCore.Models.PuntoStockSucursalProductoVm
                     {
+                        IdSucursal = s.IdSucursal,
                         SucursalNombre = s.SucursalNombre,
                         // Sin fila para la sucursal = 0 (mismo criterio que Cierre de Stock y el detalle del Index).
                         PuntoStock = _oCortePuntoStockSucursalN.FindPorSucursal(s.IdSucursal).TryGetValue(id, out var punto) ? punto : 0
