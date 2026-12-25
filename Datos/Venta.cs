@@ -1854,7 +1854,7 @@ namespace Datos
                 ISNULL(f.CAE, '') <> ''
                 AND ({whereReservada})
                 AND f.fechaEmisionAfip >= @fechaDesde
-                AND f.fechaEmisionAfip < @fechaHastaMas1
+                AND f.fechaEmisionAfip < @fechaHastaExclusiva
                 AND (@idSucursal = -1 OR v.idSucursal = @idSucursal)
                 AND (@cliente = '' OR p.razonSocial LIKE @clienteBuscar OR p.identificacion LIKE @clienteBuscar OR f.razonSocialAFIP LIKE @clienteBuscar OR f.nroDocAfip LIKE @clienteBuscar)
                 AND (@vendedor = '' OR u.nombre LIKE @vendedorBuscar)
@@ -1897,7 +1897,7 @@ namespace Datos
             string vendedorLimpio = (vendedor ?? "").Trim();
 
             p.Add("@fechaDesde", SqlDbType.DateTime).Value = fechaDesde;
-            p.Add("@fechaHastaMas1", SqlDbType.DateTime).Value = fechaHasta.AddDays(1);
+            p.Add("@fechaHastaExclusiva", SqlDbType.DateTime).Value = Entidades.LimiteHastaFacturas.Exclusivo(fechaDesde, fechaHasta);
             p.Add("@idSucursal", SqlDbType.Int).Value = idSucursal;
             p.Add("@cliente", SqlDbType.NVarChar, 200).Value = clienteLimpio;
             p.Add("@clienteBuscar", SqlDbType.NVarChar, 210).Value = "%" + clienteLimpio + "%";

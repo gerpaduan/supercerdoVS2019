@@ -2127,7 +2127,7 @@ namespace DatosPostgres
                 AND ({whereEntorno})
                 AND ({whereReservada})
                 AND f.fechaemisionafip >= @fechaDesde
-                AND f.fechaemisionafip < @fechaHastaMas1
+                AND f.fechaemisionafip < @fechaHastaExclusiva
                 AND (@idSucursal = -1 OR v.idsucursal = @idSucursal)
                 AND (@cliente = '' OR p.razonsocial ILIKE @clienteBuscar OR p.identificacion ILIKE @clienteBuscar OR f.razonsocialafip ILIKE @clienteBuscar OR f.nrodocafip ILIKE @clienteBuscar)
                 AND (@vendedor = '' OR u.nombre ILIKE @vendedorBuscar)
@@ -2167,7 +2167,7 @@ namespace DatosPostgres
             string vendedorLimpio = (vendedor ?? "").Trim();
 
             p.AddWithValue("fechaDesde", fechaDesde);
-            p.AddWithValue("fechaHastaMas1", fechaHasta.AddDays(1));
+            p.AddWithValue("fechaHastaExclusiva", LimiteHastaFacturas.Exclusivo(fechaDesde, fechaHasta));
             p.AddWithValue("idSucursal", idSucursal);
             p.AddWithValue("cliente", clienteLimpio);
             p.AddWithValue("clienteBuscar", "%" + clienteLimpio + "%");

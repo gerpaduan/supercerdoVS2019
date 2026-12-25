@@ -62,66 +62,26 @@
                 <div class="filtros-fila filtros-fila-fechas">
                     <div class="form-group mb-0">
                         <label for="fechaDesde" class="filtro-label">Desde</label>
-                        <input type="datetime-local"
+                        <input type="datetime-local" data-hora-celular
                                id="fechaDesde"
                                name="fechaDesde"
-                               class="form-control fecha-datetime-original"
+                               class="form-control"
                                value="@(string.IsNullOrEmpty(Context.Request.Query["fechaDesde"])
 ? DateTime.Today.ToString("yyyy-MM-ddTHH:mm")
 : Context.Request.Query["fechaDesde"].ToString())" />
-                        <div class="fecha-mobile-picker">
-                            <input type="date"
-                                   id="fechaDesdeDateMobile"
-                                   class="form-control fecha-mobile-date" />
-                            <div class="fecha-mobile-time-row">
-                                <select id="fechaDesdeHourMobile" class="form-control fecha-mobile-time">
-                                    @for (var hora = 0; hora < 24; hora++)
-                                    {
-                                        <option value="@hora.ToString("00")">@hora.ToString("00")</option>
-                                    }
-                                </select>
-                                <span class="fecha-mobile-time-sep">:</span>
-                                <select id="fechaDesdeMinuteMobile" class="form-control fecha-mobile-time">
-                                    @for (var minuto = 0; minuto < 60; minuto++)
-                                    {
-                                        <option value="@minuto.ToString("00")">@minuto.ToString("00")</option>
-                                    }
-                                </select>
-                            </div>
-                        </div>
                         <small id="fechaDesdeResumen" class="form-text text-muted fecha-resumen-dia"></small>
                         @Html.Partial("_AdvertenciaPermisoFecha")
                     </div>
 
                     <div class="form-group mb-0">
                         <label for="fechaHasta" class="filtro-label">Hasta</label>
-                        <input type="datetime-local"
+                        <input type="datetime-local" data-hora-celular
                                id="fechaHasta"
                                name="fechaHasta"
-                               class="form-control fecha-datetime-original"
+                               class="form-control"
                                value="@(string.IsNullOrEmpty(Context.Request.Query["fechaHasta"])
 ? DateTime.Today.ToString("yyyy-MM-ddT23:59")
 : Context.Request.Query["fechaHasta"].ToString())" />
-                        <div class="fecha-mobile-picker">
-                            <input type="date"
-                                   id="fechaHastaDateMobile"
-                                   class="form-control fecha-mobile-date" />
-                            <div class="fecha-mobile-time-row">
-                                <select id="fechaHastaHourMobile" class="form-control fecha-mobile-time">
-                                    @for (var hora = 0; hora < 24; hora++)
-                                    {
-                                        <option value="@hora.ToString("00")">@hora.ToString("00")</option>
-                                    }
-                                </select>
-                                <span class="fecha-mobile-time-sep">:</span>
-                                <select id="fechaHastaMinuteMobile" class="form-control fecha-mobile-time">
-                                    @for (var minuto = 0; minuto < 60; minuto++)
-                                    {
-                                        <option value="@minuto.ToString("00")">@minuto.ToString("00")</option>
-                                    }
-                                </select>
-                            </div>
-                        </div>
                         <small id="fechaHastaResumen" class="form-text text-muted fecha-resumen-dia"></small>
                     </div>
 
@@ -327,3 +287,4 @@
 }
 
 @Html.Partial("~/Views/Shared/_FiltrosCelular.cshtml")
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")

@@ -46,6 +46,7 @@ Cuatro tarjetas: **Total Kg**, **Total unidades**, **Cantidad de líneas** y **C
 - Lo que hay arriba del primer movimiento pasa de unos 535 a unos 185 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). Las pantallas de 1200 píxeles o más se compactaron el 2026-12-25 (abajo).
 
 ## En el celular
+- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Los totales van de a dos.
 - Cada línea se ve como una fila corta (código, producto y cantidad; debajo el resto), sin desplazarse de costado (desde 2026-11-25). Las observaciones vacías no se muestran.
 

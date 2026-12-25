@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-12-22
+revisada: 2026-12-25
 ---
 ## Para qué sirve
 Listado de los **elaborados registrados** (por sucursal y fechas) con el total de kilos, la cantidad de elaborados mostrados y un detalle desplegable de cada uno.
@@ -43,6 +43,7 @@ PENDIENTE: documentar la vista completa y las acciones de fila (no verificado co
 - El aviso de filtros sin aplicar sale solo cuando hace falta (y *Buscar* se pone ámbar). En celular y tablet no cambia nada.
 
 ## En el celular
+- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».
 - En pantallas angostas (celular) cada elaborado se ve como **tarjeta**: arriba el **nombre y el código**, después fecha, sucursal, **cantidad**, quién lo creó, y el estado y las observaciones si los tiene. No hace falta desplazarse de costado.
 - Al pie están **Ver** y **Detalles** (abre debajo de la tarjeta el detalle del elaborado). Los elaborados anulados se ven con la tarjeta en amarillo y los desarmes en celeste.
 - Arriba a la derecha del nombre, en gris, va el **número del registro**.

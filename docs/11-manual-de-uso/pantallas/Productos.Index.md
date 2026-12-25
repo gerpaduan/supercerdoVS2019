@@ -5,7 +5,7 @@ rol: usuario
 modulo: Productos
 orden: 1
 permiso: Producto.ModificarPrecios para cambiar precios (el botón $ de cada fila y "Precios por selección" quedan deshabilitados sin él); Producto.NuevoCorte para crear, editar y eliminar; Etiqueta.Etiquetas para Etiquetas (PDF); Producto.EditarEnPlanilla para la edición en planilla
-revisada: 2026-12-24
+revisada: 2026-12-25
 ---
 
 ## Para qué sirve
@@ -67,3 +67,6 @@ La cámara del catálogo global exige **dos lecturas iguales seguidas**, separad
 
 ## En una ventana angosta con mouse (desde el 2026-12-07)
 Con menos de 1200 píxeles de ancho y mouse, la barra de arriba es un poco más baja. En el celular, el buscador y **Filtros** van en un renglón y los demás botones en el siguiente.
+
+## En el celular
+- **Actualizado en período, hora (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».

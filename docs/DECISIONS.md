@@ -1,3 +1,19 @@
+## 2026-12-25 (f) - Ventas > Facturas: «Hasta» respeta la fecha y la hora
+
+- **Pedido (usuario):** corregir solo el filtro de Facturas, en Postgres y SQL Server. Antes sumaba un día a *Hasta*, venido del sistema clásico.
+- **Regla, una sola copia:** `Entidades/LimiteHastaFacturas.cs`, usada por el listado y el total. El minuto elegido entra completo (23:59 llega al fin del día).
+- **A las 00:00** no incluye el día que empieza, salvo que *Desde* sea la misma medianoche (ese día entero). Motivo: hay facturas guardadas sin hora, a las 00:00, que aparecerían de más.
+- **Alcance:** el clásico comparte `Datos/Venta.cs` y también cambia. Otras consultas de ventas que suman un día (`getAllVentas`, `getVentasBalancePeriodo`, `getTotalKgsPesablesBalancePeriodo`) no se tocaron.
+
+## 2026-12-25 (e) - Filtros en celular: hora y minutos en una sola ventana
+
+- **Pedido (usuario):** elegir hora y minutos en una sola ventana en los filtros del celular. Aprobó la maqueta y pidió llevarlo a las otras vistas que piden la hora igual.
+- **Cómo:** pieza única opt-in: `data-hora-celular` en el campo y `Shared/_HoraCelular.cshtml` una vez en la vista (`Scripts/app/hora-celular.js`, `Content/css/hora-celular.css`). El campo original sigue siendo el que se envía y el que leen los scripts; el selector lo escribe y dispara `input` y `change`. Solo en menos de 768 px.
+- **Escritura por código:** el script intercepta el `value` de cada campo marcado, porque limpiar filtros o «Ahora» no disparan eventos y el botón quedaría con otra hora.
+- **Segundos:** se conservan los que traía el campo (un *Hasta* 23:59:59 pasa a 14:30:59 e incluye ese minuto).
+- **Alcance:** 14 pantallas de filtros y la ventana Expendios del POS. Las cargas y las marcaciones de jornada quedan con el control nativo: no son filtros.
+- **Descartado:** cerrar sola al tocar los minutos (un toque equivocado obliga a reabrir). Se quitaron las dos listas propias de Ventas.
+
 ## 2026-12-25 (d) - Productos: «¿Dónde se lleva el stock?» reemplaza a Independiente
 
 - **Pedido (usuario):** una sugerencia para *Producto maestro* y *Presentación*, con avisos, y poder cambiarlo en una sucursal y en otra no. Aprobó las dos maquetas (ficha y Por sucursal) antes de programar.

@@ -11,6 +11,11 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - Verificaciones
 - Resolucion
 
+## 2026-12-25 - Ventas › Facturas trae facturas del día siguiente a «Hasta»
+- **Sintoma**: con *Hasta* 04/12 10:00 la lista y el total incluían hasta el 05/12 10:00.
+- **Causa**: `AgregarParametrosFacturas` (`VentaPg.cs` y `Datos/Venta.cs`) sumaba un día a la fecha elegida.
+- **Resolucion**: `Entidades/LimiteHastaFacturas.cs` calcula el límite en los dos motores. Test: `LimiteHastaFacturasTests`.
+
 ## 2026-12-25 - Finanzas › Cheques muestra las filas vacías y Modificar no abre el cheque
 - **Sintoma**: el listado muestra la cantidad correcta, pero sin número, banco ni fecha y con importe $0.00.
 - **Causa**: `Json()` responde en camelCase (`nroCheque`) y `Cheques.cshtml` / `modal-cheque.js` leen PascalCase (`NroCheque`).

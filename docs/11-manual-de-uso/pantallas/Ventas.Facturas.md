@@ -5,13 +5,14 @@ rol: usuario
 modulo: Ventas
 orden: 2
 permiso: Venta.VerVentas (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-12-21
+revisada: 2026-12-25
 ---
 ## Para qué sirve
 Ver las **facturas electrónicas emitidas** (con CAE) de un período: factura, nota de crédito, a quién y cuánto. Desde acá también se puede cargar una **nueva factura** sin venta.
 
 ## Filtros
 - **Desde / Hasta** y **Sucursal**: tocá **Aplicar** para recargar; al cambiar la sucursal se recarga sola.
+- **Hasta** llega hasta la fecha y hora elegidas, con ese minuto incluido (desde 2026-12-25; antes traía un día de más). Con 00:00 no incluye el día que empieza; para un solo día dejá *Hasta* a las 23:59.
 - **Vendedor** y **Cliente**: escribiendo buscás por letras (el cliente también por la razón social y el número de documento con que se facturó). Con la **lupa** (o **F9** vendedor, **F10** cliente) elegís de una lista, de a uno o varios, y filtra **exacto** por esas personas. Ver [cómo funciona el selector](ayuda:concepto/selector-cliente-vendedor-proveedor).
 - **Forma de pago** y **Tipo comprobante** (Factura A/B/C y Notas de crédito A/B/C): se tildan en el desplegable.
 - **Entorno** (Producción / Pruebas / Todas): solo aparece si la empresa tiene alguna factura emitida en homologación; por defecto muestra solo Producción.
@@ -35,3 +36,6 @@ Ver las **facturas electrónicas emitidas** (con CAE) de un período: factura, n
 - El texto *Resultados actualizados.* no se muestra. El aviso amarillo de fechas sin aplicar sí, en su propio renglón debajo de los filtros.
 - **Ventas** (volver) y **Nueva factura** (arriba) y la franja de cantidad y total quedan un poco más bajos.
 - Lo que hay arriba de la lista pasa de unos 475 a unos 310 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
+
+## En el celular
+- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».

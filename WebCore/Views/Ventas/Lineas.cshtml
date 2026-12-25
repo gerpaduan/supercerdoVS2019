@@ -95,11 +95,11 @@
                 <div class="elaborados-filtros-grid vl-fila vl-fila-1">
                     <div class="form-group mb-0">
                         <label class="elaborados-filtro-label">Fecha desde</label>
-                        <input name="fechaDesde" id="fechaDesdeVentasLineas" type="datetime-local" step="1" class="form-control" value="@Model.FechaDesde.ToString("yyyy-MM-ddTHH:mm:ss")" />
+                        <input name="fechaDesde" id="fechaDesdeVentasLineas" type="datetime-local" data-hora-celular step="1" class="form-control" value="@Model.FechaDesde.ToString("yyyy-MM-ddTHH:mm:ss")" />
                     </div>
                     <div class="form-group mb-0">
                         <label class="elaborados-filtro-label">Fecha hasta</label>
-                        <input name="fechaHasta" id="fechaHastaVentasLineas" type="datetime-local" step="1" class="form-control" value="@Model.FechaHasta.ToString("yyyy-MM-ddTHH:mm:ss")" />
+                        <input name="fechaHasta" id="fechaHastaVentasLineas" type="datetime-local" data-hora-celular step="1" class="form-control" value="@Model.FechaHasta.ToString("yyyy-MM-ddTHH:mm:ss")" />
                     </div>
                     <div class="form-group mb-0">
                         <label class="elaborados-filtro-label">Sucursal</label>
@@ -866,3 +866,4 @@
 }
 
 @Html.Partial("~/Views/Shared/_FiltrosCelular.cshtml")
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")

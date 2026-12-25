@@ -274,12 +274,12 @@
                     <div class="d-flex align-items-center mb-1">
                         <span class="text-muted small mr-2" style="width:3rem;">Desde</span>
                         <input type="date" class="form-control" id="fFechaDesdeD" aria-label="Actualizado desde: fecha">
-                        <input type="time" step="1" class="form-control ml-1" id="fFechaDesdeH" aria-label="Actualizado desde: hora">
+                        <input type="time" step="1" class="form-control ml-1" id="fFechaDesdeH" data-hora-celular aria-label="Actualizado desde: hora">
                     </div>
                     <div class="d-flex align-items-center">
                         <span class="text-muted small mr-2" style="width:3rem;">Hasta</span>
                         <input type="date" class="form-control" id="fFechaHastaD" aria-label="Actualizado hasta: fecha">
-                        <input type="time" step="1" class="form-control ml-1" id="fFechaHastaH" aria-label="Actualizado hasta: hora">
+                        <input type="time" step="1" class="form-control ml-1" id="fFechaHastaH" data-hora-celular aria-label="Actualizado hasta: hora">
                     </div>
                     <small class="text-muted">Toma la fecha de modificación (incluye cambios de precio) o, si no existe, la de creación. Sin hora, se toma 00:00:00.</small>
                 </div>
@@ -969,6 +969,8 @@
     </form>
 
 </div>
+
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")
 
 @section Scripts {
 

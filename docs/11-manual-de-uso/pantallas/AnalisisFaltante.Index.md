@@ -5,7 +5,7 @@ rol: admin
 modulo: Stock
 orden: 8
 permiso: Stock.VerStock (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-12-08
+revisada: 2026-12-25
 alias: con qué código se vendió, faltante, balance, vendido de más, código equivocado
 ---
 ## Para qué sirve
@@ -58,3 +58,6 @@ La señal de pieza usa el **peso promedio** que la empresa cargó en cada produc
 - No se cuentan las ventas anuladas ni las líneas anuladas.
 - Los valores por defecto (margen, proporción mínima, ±25 %, piezas, semanas de ritmo, pesos del puntaje) se cambian en la configuración del servidor: ver [configuraciones](ayuda:referencia/configuraciones).
 - PENDIENTE: capturas de pantalla; ajustar el ±25 % y los pesos del puntaje con más casos reales.
+
+## En el celular
+- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».

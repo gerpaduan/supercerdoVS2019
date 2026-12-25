@@ -40,7 +40,7 @@
                 <div class="filtros-fila filtros-fila-fechas">
                     <div class="form-group mb-0">
                         <label for="fechaDesde" class="filtro-label">Desde</label>
-                        <input type="datetime-local"
+                        <input type="datetime-local" data-hora-celular
                                id="fechaDesde"
                                name="fechaDesde"
                                class="form-control"
@@ -50,7 +50,7 @@
 
                     <div class="form-group mb-0">
                         <label for="fechaHasta" class="filtro-label">Hasta</label>
-                        <input type="datetime-local"
+                        <input type="datetime-local" data-hora-celular
                                id="fechaHasta"
                                name="fechaHasta"
                                class="form-control"
@@ -200,6 +200,7 @@
 </div>
 
 @Html.Partial("~/Views/Ventas/_VentasFacturasFiltrosScripts.cshtml", "facturas")
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")
 @* Tarjetas expandibles: tocar una factura despliega su detalle en el lugar (docs/DECISIONS.md, 2026-10-28). *@
 <partial name="_VentasExpandible" />
 

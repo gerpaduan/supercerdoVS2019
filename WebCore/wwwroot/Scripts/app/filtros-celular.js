@@ -64,13 +64,13 @@
     if (!root || !root.document) return;
     var documento = root.document;
 
-    // Campos visibles-por-diseno de la tarjeta. Se saltean ocultos, botones, casillas y los selectores auxiliares de fecha para celular de Ventas.
+    // Campos visibles-por-diseno de la tarjeta. Se saltean ocultos, botones, casillas y el selector de fecha y hora de celular (hora-celular.js): vale el campo original.
     function leerCampos(tarjeta) {
         var campos = [];
         Array.prototype.forEach.call(tarjeta.querySelectorAll('select, input'), function (el) {
             var tipo = el.tagName === 'SELECT' ? 'select' : (el.type || 'text');
             if (/^(hidden|submit|button|checkbox|radio|file|reset)$/.test(tipo)) return;
-            if (el.closest('.d-none, .fecha-mobile-picker, .dropdown-menu')) return;
+            if (el.closest('.d-none, .hcel, .dropdown-menu')) return;
             // En «Ultimos cargados» las fechas no filtran: no van en el resumen.
             if (el.closest('.uc-fecha-apagada, .compras-recientes .compras-f-desde, .compras-recientes .compras-f-hasta')) return;
             var opcion = tipo === 'select' && el.selectedIndex >= 0 ? el.options[el.selectedIndex] : null;

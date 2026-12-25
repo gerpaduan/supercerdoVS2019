@@ -1,5 +1,19 @@
 # Bitacora de cambios
 
+## 2026-12-25 - Facturas: «Hasta» ya no trae un día de más
+
+- **Cambio:** el listado y el total de Ventas › Facturas respetan la fecha y hora de *Hasta*. Detalle: `docs/DECISIONS.md` (2026-12-25 (f)). Sin migración.
+- **Verificado:** tests, y el código real en solo lectura contra las bases locales Postgres y SQL Server: el 04/12 da 22 hasta las 10:00 y 65 el día completo, igual que la base. **Pendiente:** compilar el clásico con Visual Studio, y publicarlo.
+
+---
+
+## 2026-12-25 - Filtros en celular: hora y minutos en una sola ventana
+
+- **Cambio:** en los filtros con hora, la fecha y la hora van en un renglón y la hora abre una ventana con horas, minutos y atajos. Detalle: `docs/DECISIONS.md` (2026-12-25 (e)). Sin migración.
+- **Verificado:** compilación, tests del selector, y páginas estáticas con el HTML y los estilos de las vistas a 360 y 1366 px, y en modo oscuro. Recorrido con login real en la base local a 375 px, sin guardar datos (usuario de prueba borrado): las 14 pantallas y la ventana Expendios del POS. Ventas del 04/12 hasta las 10:00 da 22, igual que la base. **Pendiente:** probarlo en un teléfono y publicarlo.
+
+---
+
 ## 2026-12-25 - Productos: «¿Dónde se lleva el stock?» en lugar de Independiente
 
 - **Cambio:** la ficha pregunta si el stock se lleva en el maestro o en el producto, sugiere una opción y avisa cómo queda; lo mismo por sucursal. La planilla llama **Stock propio** a la columna. *En cierre stock* solo se puede prender con stock propio. *Productos no cargados* ya no lista lo que se cuenta en el maestro. Detalle: `docs/DECISIONS.md` (2026-12-25 (d)). Sin migración.
@@ -20,7 +34,7 @@
 
 - **Cambio:** filtros en una fila y barra con totales y botones. Detalle: `docs/DECISIONS.md` (2026-12-25 (b)). Sin migración.
 - **Verificado:** tests de C#, y las vistas reales dibujadas con datos inventados (sin login ni base) a 1366, 1250 y 1100 px, tablet, celular y modo oscuro. Recorrido con login real en la base local (1366 px, sin guardar datos): salieron y se corrigieron el importe de Pagos fuera de la vista con textos largos, la barra de Tipos en dos renglones y el nombre repetido en Ctas. ctes. Jornadas y Marcas no tienen datos en esa base: solo se vieron vacías. **Pendiente:** Cuentas corrientes abierta desde el POS, y publicarlo.
-- **Cheques, error anterior corregido:** las filas salían vacías y Modificar no abría el cheque. Detalle en `docs/07-operacion-y-soporte/incidencias-frecuentes.md` (2026-12-25). Probado con datos inventados; **pendiente** con login real.
+- **Cheques, error anterior corregido:** las filas salían vacías y Modificar no abría el cheque. Detalle en `docs/07-operacion-y-soporte/incidencias-frecuentes.md` (2026-12-25). Probado con login real en la base local (Postgres, empresa demo, datos de prueba ya borrados): listado, Modificar y guardado; los vínculos con los pagos se conservan aunque la pantalla los mande en cero. **Pendiente:** publicarlo.
 
 ---
 

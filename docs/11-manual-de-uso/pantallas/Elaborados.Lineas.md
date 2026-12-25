@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 6
 permiso: PENDIENTE
-revisada: 2026-12-07
+revisada: 2026-12-25
 ---
 ## Para qué sirve
 Listado de **cada ingrediente utilizado** en los elaborados registrados (una fila por ingrediente de cada registro), por sucursal y fechas.
@@ -32,5 +32,6 @@ PENDIENTE: documentar qué hace exactamente "Filtrar solo ingredientes" y el bot
 - Lo que hay arriba de la tabla (contando las pestañas) pasa de unos 570 a unos 220 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
 
 ## En el celular
+- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Los totales van de a dos.
 - Cada línea es una tarjeta: fecha y sucursal, elaborado, ingrediente y kilos, y el botón **Seleccionar** (desde 2026-11-25).

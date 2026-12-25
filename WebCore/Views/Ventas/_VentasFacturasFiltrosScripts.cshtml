@@ -29,12 +29,6 @@
 
             const fechaDesde = document.getElementById('fechaDesde');
             const fechaHasta = document.getElementById('fechaHasta');
-            const fechaDesdeDateMobile = document.getElementById('fechaDesdeDateMobile');
-            const fechaDesdeHourMobile = document.getElementById('fechaDesdeHourMobile');
-            const fechaDesdeMinuteMobile = document.getElementById('fechaDesdeMinuteMobile');
-            const fechaHastaDateMobile = document.getElementById('fechaHastaDateMobile');
-            const fechaHastaHourMobile = document.getElementById('fechaHastaHourMobile');
-            const fechaHastaMinuteMobile = document.getElementById('fechaHastaMinuteMobile');
             const fechaDesdeResumen = document.getElementById('fechaDesdeResumen');
             const fechaHastaResumen = document.getElementById('fechaHastaResumen');
             const btnFiltrar = document.getElementById('btnFiltrarFechas');
@@ -229,48 +223,6 @@
                 }
             }
 
-            function splitDateTimeValue(valor) {
-                if (!valor || valor.indexOf('T') < 0) {
-                    return { fecha: "", hora: "00", minuto: "00" };
-                }
-
-                const partes = valor.split('T');
-                const horaMin = (partes[1] || "00:00").split(':');
-
-                return {
-                    fecha: partes[0] || "",
-                    hora: horaMin[0] || "00",
-                    minuto: horaMin[1] || "00"
-                };
-            }
-
-            function buildDateTimeValue(fecha, hora, minuto) {
-                if (!fecha) return "";
-                return fecha + "T" + (hora || "00") + ":" + (minuto || "00");
-            }
-
-            function syncMobileFromDateTime(input, dateInput, hourInput, minuteInput) {
-                if (!input || !dateInput || !hourInput || !minuteInput) return;
-
-                const partes = splitDateTimeValue(input.value);
-                dateInput.value = partes.fecha;
-                hourInput.value = partes.hora;
-                minuteInput.value = partes.minuto;
-            }
-
-            function syncDateTimeFromMobile(input, dateInput, hourInput, minuteInput) {
-                if (!input || !dateInput || !hourInput || !minuteInput) return;
-                input.value = buildDateTimeValue(dateInput.value, hourInput.value, minuteInput.value);
-            }
-
-            function onFechaMobileChanged(input, dateInput, hourInput, minuteInput, resumen) {
-                syncDateTimeFromMobile(input, dateInput, hourInput, minuteInput);
-                verificarCambios();
-                saveServerState();
-                actualizarAvisoPendiente();
-                actualizarResumenFecha(input, resumen);
-            }
-
             function formatFechaResumen(valor) {
                 if (!valor) return "";
 
@@ -301,20 +253,6 @@
                 fechaHasta.addEventListener('change', function () { verificarCambios(); saveServerState(); actualizarAvisoPendiente(); actualizarResumenFecha(fechaHasta, fechaHastaResumen); });
                 fechaHasta.addEventListener('input', function () { verificarCambios(); saveServerState(); actualizarAvisoPendiente(); actualizarResumenFecha(fechaHasta, fechaHastaResumen); });
             }
-
-            [fechaDesdeDateMobile, fechaDesdeHourMobile, fechaDesdeMinuteMobile].forEach(function (control) {
-                if (!control) return;
-                control.addEventListener('change', function () {
-                    onFechaMobileChanged(fechaDesde, fechaDesdeDateMobile, fechaDesdeHourMobile, fechaDesdeMinuteMobile, fechaDesdeResumen);
-                });
-            });
-
-            [fechaHastaDateMobile, fechaHastaHourMobile, fechaHastaMinuteMobile].forEach(function (control) {
-                if (!control) return;
-                control.addEventListener('change', function () {
-                    onFechaMobileChanged(fechaHasta, fechaHastaDateMobile, fechaHastaHourMobile, fechaHastaMinuteMobile, fechaHastaResumen);
-                });
-            });
 
             // Filtro de entorno (Produccion/Pruebas/Todas): filtro de servidor, recarga igual que la sucursal.
             const filtroEntornoSelect = document.getElementById('filtroEntorno');
@@ -669,8 +607,6 @@
         });
 
         restoreClientState();
-        syncMobileFromDateTime(fechaDesde, fechaDesdeDateMobile, fechaDesdeHourMobile, fechaDesdeMinuteMobile);
-        syncMobileFromDateTime(fechaHasta, fechaHastaDateMobile, fechaHastaHourMobile, fechaHastaMinuteMobile);
         verificarCambios();
         actualizarAvisoPendiente();
         actualizarResumenFecha(fechaDesde, fechaDesdeResumen);
@@ -827,35 +763,6 @@
         margin-top: .22rem;
         font-size: .74rem;
         color: #5f6f7f;
-    }
-
-    .fecha-mobile-picker {
-        display: none;
-        margin-top: .35rem;
-        padding: .55rem;
-        border: 1px solid #e2e8f0;
-        border-radius: .7rem;
-        background: #f8fafc;
-    }
-
-    html.dark-mode body.app-shell .fecha-mobile-picker,
-    body.app-shell.dark-mode .fecha-mobile-picker {
-        background: var(--ui-surface-alt);
-        border-color: var(--ui-border);
-    }
-
-    .fecha-mobile-time-row {
-        display: grid;
-        grid-template-columns: 1fr auto 1fr;
-        gap: .45rem;
-        align-items: center;
-        margin-top: .45rem;
-    }
-
-    .fecha-mobile-time-sep {
-        font-weight: 700;
-        color: #51606f;
-        text-align: center;
     }
 
     .filtros-ventas-card .form-control {
@@ -1017,14 +924,6 @@
     @@media (max-width: 767.98px) {
         .filtros-fila {
             grid-template-columns: 1fr;
-        }
-
-        .fecha-datetime-original {
-            display: none;
-        }
-
-        .fecha-mobile-picker {
-            display: block;
         }
     }
 </style>

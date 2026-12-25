@@ -28,11 +28,11 @@
                     </div>
                     <div class="form-group col-md-3">
                         <label>Desde (fecha y hora)</label>
-                        <input type="datetime-local" name="desde" value="@Model.Desde.ToString("yyyy-MM-ddTHH:mm")" class="form-control" required />
+                        <input type="datetime-local" name="desde" data-hora-celular value="@Model.Desde.ToString("yyyy-MM-ddTHH:mm")" class="form-control" required />
                     </div>
                     <div class="form-group col-md-3">
                         <label>Hasta (fecha y hora)</label>
-                        <input type="datetime-local" name="hasta" value="@Model.Hasta.ToString("yyyy-MM-ddTHH:mm")" class="form-control" required />
+                        <input type="datetime-local" name="hasta" data-hora-celular value="@Model.Hasta.ToString("yyyy-MM-ddTHH:mm")" class="form-control" required />
                     </div>
                     <div class="form-group col-md-1">
                         <button type="submit" class="btn btn-primary btn-block">Calcular</button>
@@ -88,3 +88,5 @@
         font-size: .8rem !important;
     }
 </style>
+
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")

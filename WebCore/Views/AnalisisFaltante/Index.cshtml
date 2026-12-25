@@ -56,7 +56,7 @@
                                 <option value="@c.Valor" selected="@(c.Valor == Model.DesdeValor ? "selected" : null)">@c.Texto</option>
                             }
                         </select>
-                        <input type="datetime-local" id="afDesdeLibre" class="form-control af-fecha-libre @(Model.FechasLibres ? "" : "d-none")"
+                        <input type="datetime-local" id="afDesdeLibre" data-hora-celular class="form-control af-fecha-libre @(Model.FechasLibres ? "" : "d-none")"
                                value="@(Model.FechasLibres && Model.DesdeValor.Length >= 16 ? Model.DesdeValor.Substring(0, 16) : "")" />
                     </div>
                     <div class="form-group mb-0">
@@ -67,7 +67,7 @@
                                 <option value="@c.Valor" selected="@(c.Valor == Model.HastaValor ? "selected" : null)">@c.Texto</option>
                             }
                         </select>
-                        <input type="datetime-local" id="afHastaLibre" class="form-control af-fecha-libre @(Model.FechasLibres ? "" : "d-none")"
+                        <input type="datetime-local" id="afHastaLibre" data-hora-celular class="form-control af-fecha-libre @(Model.FechasLibres ? "" : "d-none")"
                                value="@(Model.FechasLibres && Model.HastaValor.Length >= 16 ? Model.HastaValor.Substring(0, 16) : "")" />
                     </div>
 
@@ -125,6 +125,8 @@
 </div>
 
 <link rel="stylesheet" href="@Url.Content("~/Content/css/analisis-faltante.css")" asp-append-version="true" />
+
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")
 
 @section Scripts {
     <script>

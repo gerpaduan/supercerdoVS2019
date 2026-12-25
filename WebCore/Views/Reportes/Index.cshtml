@@ -137,7 +137,7 @@
 
                     <div class="form-group mb-0 fc-c2">
                         <label class="stock-filtro-label" for="fechaDesdeReporte">Fecha desde</label>
-                        <input type="datetime-local" id="fechaDesdeReporte" name="fechaDesde" class="form-control filtro-principal @(Model.UsaCierreEnFechaDesde ? "d-none" : "")" value="@Model.FechaDesdeValor" />
+                        <input type="datetime-local" id="fechaDesdeReporte" data-hora-celular name="fechaDesde" class="form-control filtro-principal @(Model.UsaCierreEnFechaDesde ? "d-none" : "")" value="@Model.FechaDesdeValor" />
                         <select id="fechaDesdeCierreReporte" class="form-control filtro-principal @(!Model.UsaCierreEnFechaDesde ? "d-none" : "")"></select>
                         @* Stock con 2+ sucursales: no hay una fecha unica, cada sucursal usa su cierre (lo muestra reportes.js). *@
                         <div class="form-control-plaintext small text-muted d-none" id="infoDesdePorSucursal"><i class="fas fa-store mr-1"></i>Cierre de cada sucursal</div>
@@ -146,7 +146,7 @@
                     <div class="form-group mb-0 fc-c3">
                         <label class="stock-filtro-label" for="fechaHastaReporte">Fecha hasta</label>
                         <div class="input-group @(!Model.UsaCierreEnFechaHasta ? "" : "d-none")" id="fechaHastaDateWrap">
-                            <input type="datetime-local" id="fechaHastaReporte" name="fechaHasta" class="form-control filtro-principal" value="@Model.FechaHastaValor" />
+                            <input type="datetime-local" id="fechaHastaReporte" data-hora-celular name="fechaHasta" class="form-control filtro-principal" value="@Model.FechaHastaValor" />
                             <div class="input-group-append">
                                 <button type="button" class="btn btn-outline-secondary" id="btnAhoraReporte">
                                     <i class="fas fa-clock"></i>
@@ -1184,6 +1184,7 @@
 </div>
 
 @Html.Partial("~/Views/Shared/_FiltrosCompactosStyles.cshtml")
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")
 <style>
     .reportes-page .card-body {
         padding: .85rem 1rem;

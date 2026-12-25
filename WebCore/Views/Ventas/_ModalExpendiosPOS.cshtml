@@ -24,7 +24,7 @@
                 <div class="row align-items-end">
                     <div class="col-12 col-md-3 mb-2">
                         <label class="small mb-1" for="expFiltroFechaDesde">Fecha desde</label>
-                        <input type="datetime-local" class="form-control" id="expFiltroFechaDesde" />
+                        <input type="datetime-local" class="form-control" id="expFiltroFechaDesde" data-hora-celular />
                     </div>
 
                     <div class="col-12 col-md-3 mb-2">
@@ -83,7 +83,7 @@
                 <div class="row d-none exp-filtros-avanzados" id="panelFiltrosAvanzadosExpendiosPOS">
                     <div class="col-12 col-md-4 mb-2">
                         <label class="small mb-1" for="expFiltroFechaHasta">Fecha hasta</label>
-                        <input type="datetime-local" class="form-control" id="expFiltroFechaHasta" />
+                        <input type="datetime-local" class="form-control" id="expFiltroFechaHasta" data-hora-celular />
                     </div>
 
                     <div class="col-12 col-md-4 mb-2">
@@ -304,3 +304,5 @@
         background-color: rgba(255, 255, 255, .04);
     }
 </style>
+
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")

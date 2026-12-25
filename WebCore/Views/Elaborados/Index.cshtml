@@ -76,13 +76,13 @@
 
                     <div class="form-group mb-0 fc-c1">
                         <label class="elaborados-filtro-label" for="fechaDesde">Fecha desde</label>
-                        <input id="fechaDesde" name="fechaDesde" type="datetime-local" step="1" class="form-control js-filtro-recarga" value="@Model.FechaDesde.ToString("yyyy-MM-ddTHH:mm:ss")" />
+                        <input id="fechaDesde" name="fechaDesde" type="datetime-local" data-hora-celular step="1" class="form-control js-filtro-recarga" value="@Model.FechaDesde.ToString("yyyy-MM-ddTHH:mm:ss")" />
                         @Html.Partial("_AdvertenciaPermisoFecha")
                     </div>
 
                     <div class="form-group mb-0 fc-c2">
                         <label class="elaborados-filtro-label" for="fechaHasta">Fecha hasta</label>
-                        <input id="fechaHasta" name="fechaHasta" type="datetime-local" step="1" class="form-control js-filtro-recarga" value="@Model.FechaHasta.ToString("yyyy-MM-ddTHH:mm:ss")" />
+                        <input id="fechaHasta" name="fechaHasta" type="datetime-local" data-hora-celular step="1" class="form-control js-filtro-recarga" value="@Model.FechaHasta.ToString("yyyy-MM-ddTHH:mm:ss")" />
                     </div>
 
                     <div class="form-group mb-0 elaborados-filtro-accion fc-c5">
@@ -360,3 +360,4 @@
 }
 
 @Html.Partial("~/Views/Shared/_FiltrosCelular.cshtml")
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")
