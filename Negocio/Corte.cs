@@ -210,18 +210,27 @@ namespace Negocio
             ///FIN CARGA EXHAUSITIVA
             ///
 
-            if (oCorteE.Presentacion)
-            {
-                float[] valoresPresentacion = oCorteE.SetearValoresPresentacion(oCorteE.porcentaje);
-                oCorteE.porcentaje = valoresPresentacion[0];
-                oCorteE.porcentajeHueso = valoresPresentacion[1];
-            }
+            PasarUnidadesAPorcentajes(oCorteE);
 
             oCorteD.addOrEditCorte(oCorteE);
         }
 
+        // Una presentacion llega con las unidades en porcentaje; se guarda como 100 y 100 x (unidades - 1).
+        private static void PasarUnidadesAPorcentajes(Entidades.Corte oCorteE)
+        {
+            if (!oCorteE.Presentacion)
+                return;
+
+            float[] valoresPresentacion = oCorteE.SetearValoresPresentacion(oCorteE.porcentaje);
+            oCorteE.porcentaje = valoresPresentacion[0];
+            oCorteE.porcentajeHueso = valoresPresentacion[1];
+        }
+
         public int InsertarCorteEnEmpresa(Entidades.Corte oCorteE)
         {
+            // Sin esto, una presentacion cargada desde el catalogo global quedaba con las unidades como porcentaje y descontaba mal.
+            PasarUnidadesAPorcentajes(oCorteE);
+
             return oCorteD.InsertarCorteEnEmpresa(oCorteE);
         }
 

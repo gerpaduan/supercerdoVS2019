@@ -77,13 +77,13 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Personas | Personas | `pantallas/Personas.Index.md` | 2026-11-02 |
 | pantallas | Ver / modificar persona | Personas | `pantallas/Personas.Editar.md` | 2026-11-02 |
 | pantallas | Alta y edición de un producto | Productos | `pantallas/Productos.AddOrEdit.md` | 2026-12-25 |
-| pantallas | Edición de productos en planilla | Productos | `pantallas/Productos.Planilla.md` | 2026-12-24 |
+| pantallas | Edición de productos en planilla | Productos | `pantallas/Productos.Planilla.md` | 2026-12-25 |
 | pantallas | Marcas de productos | Productos | `pantallas/Productos.Marcas.md` | 2026-12-25 |
 | pantallas | Productos | Productos | `pantallas/Productos.Index.md` | 2026-12-24 |
 | pantallas | Tipos de producto | Productos | `pantallas/Productos.Tipos.md` | 2026-12-25 |
 | pantallas | Expendios generados | Punto de Expendio | `pantallas/PuntosExpendio.ExpendiosGenerados.md` | 2026-12-22 |
 | pantallas | Punto de expendio (pantalla de trabajo y app instalada) | Punto de Expendio | `pantallas/PuntosExpendio.POS.md` | 2026-12-24 |
-| pantallas | Cargar o modificar un movimiento de stock | Stock | `pantallas/Stock.Editar.md` | 2026-12-24 |
+| pantallas | Cargar o modificar un movimiento de stock | Stock | `pantallas/Stock.Editar.md` | 2026-12-25 |
 | pantallas | Líneas de stock | Stock | `pantallas/Stock.Lineas.md` | 2026-12-24 |
 | pantallas | Stock | Stock | `pantallas/Stock.Index.md` | 2026-12-24 |
 | pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-23 |

@@ -48,12 +48,12 @@ namespace WebCore.Models
         public string Porc { get; set; } = "";
         public string Desp { get; set; } = "";
 
-        // % de desperdicio mayor a 100 = presentacion: guarda las unidades por caja (Entidades.Corte.EsPresentacion).
-        private const decimal DesperdicioMaximo = 100m;
+        // Presentacion: el % de desperdicio guarda las unidades por caja (ver Entidades.ProductoPlanilla.EsPresentacion).
+        private const decimal BasePresentacion = 100m;
 
         public static ProductoPlanillaVm Desde(Entidades.ProductoPlanilla p)
         {
-            bool esPresentacion = p.PorcentajeHueso > DesperdicioMaximo;
+            bool esPresentacion = p.EsPresentacion;
             bool tieneMaestro = !string.IsNullOrEmpty(p.Maestro);
             return new ProductoPlanillaVm
             {
@@ -76,7 +76,7 @@ namespace WebCore.Models
                 Rapido = p.IngresoRapido,
                 Maestro = p.Maestro,
                 Porc = !tieneMaestro ? "" : esPresentacion
-                    ? "Presentación x " + ((DesperdicioMaximo + p.PorcentajeHueso) / 100m).ToString("0.##", CultureInfo.GetCultureInfo("es-AR"))
+                    ? "Presentación x " + ((BasePresentacion + p.PorcentajeHueso) / BasePresentacion).ToString("0.##", CultureInfo.GetCultureInfo("es-AR"))
                     : p.Porcentaje.ToString("0.##", CultureInfo.GetCultureInfo("es-AR")),
                 Desp = !tieneMaestro || esPresentacion ? "" : p.PorcentajeHueso.ToString("0.##", CultureInfo.GetCultureInfo("es-AR"))
             };

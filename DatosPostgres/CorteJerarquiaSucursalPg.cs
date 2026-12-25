@@ -4,7 +4,7 @@ using Npgsql;
 
 namespace DatosPostgres
 {
-    // Implementacion Postgres de Contratos.ICorteJerarquiaSucursalRepository (3/3 metodos).
+    // Implementacion Postgres de Contratos.ICorteJerarquiaSucursalRepository (4/4 metodos).
     // Mismo patron que CortePuntoStockSucursalPg.cs. cortejerarquiasucursal tiene RLS (mejora
     // deliberada, igual criterio que cortepuntostocksucursal -- el original en SQL Server no
     // la tiene). Ver docs/DECISIONS.md (2026-09-17).
@@ -52,24 +52,28 @@ namespace DatosPostgres
                 });
         }
 
-        public Dictionary<int, (bool independiente, bool enCierreStock)> ListarExcepcionesPorCorte(int idEmpresa, int idCorte)
+        // Por idSucursal.
+        public Dictionary<int, (bool independiente, bool enCierreStock)> ListarExcepcionesPorCorte(int idEmpresa, int idCorte) =>
+            Listar(idEmpresa, "SELECT idsucursal AS clave, independiente, encierrestock FROM cortejerarquiasucursal WHERE idempresa = @idEmpresa AND idcorte = @filtro;", idCorte);
+
+        // Por idCorte.
+        public Dictionary<int, (bool independiente, bool enCierreStock)> ListarExcepcionesPorSucursal(int idEmpresa, int idSucursal) =>
+            Listar(idEmpresa, "SELECT idcorte AS clave, independiente, encierrestock FROM cortejerarquiasucursal WHERE idempresa = @idEmpresa AND idsucursal = @filtro;", idSucursal);
+
+        private Dictionary<int, (bool independiente, bool enCierreStock)> Listar(int idEmpresa, string sql, int filtro)
         {
             var resultado = new Dictionary<int, (bool independiente, bool enCierreStock)>();
 
-            DbPg.Reader(_connectionString, _idEmpresa,
-                "SELECT idsucursal, independiente, encierrestock FROM cortejerarquiasucursal WHERE idempresa = @idEmpresa AND idcorte = @idCorte;",
+            DbPg.Reader(_connectionString, _idEmpresa, sql,
                 dr =>
                 {
-                    int idSucursal = Convert.ToInt32(dr["idsucursal"]);
-                    bool independiente = Convert.ToBoolean(dr["independiente"]);
-                    bool enCierreStock = Convert.ToBoolean(dr["encierrestock"]);
-                    resultado[idSucursal] = (independiente, enCierreStock);
+                    resultado[Convert.ToInt32(dr["clave"])] = (Convert.ToBoolean(dr["independiente"]), Convert.ToBoolean(dr["encierrestock"]));
                     return (object)null;
                 },
                 p =>
                 {
                     p.AddWithValue("idEmpresa", idEmpresa);
-                    p.AddWithValue("idCorte", idCorte);
+                    p.AddWithValue("filtro", filtro);
                 });
 
             return resultado;

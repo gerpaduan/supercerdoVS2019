@@ -5,7 +5,7 @@ rol: usuario
 modulo: Productos
 orden: 5
 permiso: Producto.EditarEnPlanilla ("Edición de productos en planilla") para entrar y guardar; los administradores siempre pueden
-revisada: 2026-12-24
+revisada: 2026-12-25
 ---
 
 ## Para qué sirve
@@ -27,6 +27,10 @@ Se entra desde **Productos → Más → Edición en planilla**. Si dice **Requie
 - **Código**: número entero desde 1, de hasta 15 cifras, sin repetir. Se compara con todos los productos de la empresa, también los no habilitados. Se pueden intercambiar los códigos de dos productos en el mismo guardado.
 - **Nombre**: obligatorio, hasta 50 letras.
 - **Precio**: solo números, con hasta 2 decimales. **El punto y la coma son los dos coma decimal**: `12.50` y `12,50` son lo mismo, y `1.234` **no** es mil doscientos treinta y cuatro. Si pegás un número con los dos (`1.234,56`), el último es el decimal.
+- **Stock propio** (antes *Independiente*): prendido, el producto lleva su propio stock; apagado, se cuenta en el producto del que sale (columna **Sale de**) y **En cierre stock** se apaga solo.
+  - En los productos que no salen de otro está siempre prendido; para que no aparezcan en el cierre, apagá **En cierre stock**.
+  - En las **presentaciones** (desperdicio de 100 o más) está siempre apagado, y no pueden ir en el cierre.
+  - Si algún producto venía mal, se corrige al guardarle cualquier cambio.
 - **Tipo, marca e IVA**: se eligen de la lista. Si el valor actual ya no está en la lista, se sigue mostrando y se conserva mientras no lo cambies.
 
 ## Cosas a tener en cuenta

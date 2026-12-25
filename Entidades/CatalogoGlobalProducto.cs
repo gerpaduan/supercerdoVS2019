@@ -53,9 +53,9 @@ namespace Entidades
         public bool Presentacion { get => presentacion; set => presentacion = value; }
 
         // Mismo criterio que Entidades.Corte: si porcentajeDesperdicio (aca PorcentajeHueso)
-        // es mayor a 100, la fila representa una presentacion en vez de un corte simple
-        // (Corte Maestro no admite valor mayor a 100 en ese campo).
-        public bool EsPresentacion(float porcentajeDesperdicio) => porcentajeDesperdicio > 100;
+        // es 100 o mas, la fila representa una presentacion en vez de un corte simple
+        // (Corte Maestro solo admite menos de 100 en ese campo).
+        public bool EsPresentacion(float porcentajeDesperdicio) => porcentajeDesperdicio >= 100;
 
         public float getCantPresentacion(float porcDesperdicio)
         {

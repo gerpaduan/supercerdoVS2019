@@ -76,11 +76,23 @@ namespace Datos
         // global.
         public Dictionary<int, (bool independiente, bool enCierreStock)> ListarExcepcionesPorCorte(int idEmpresa, int idCorte)
         {
-            const string sql = @"
-                SELECT idSucursal, independiente, enCierreStock
+            return Listar(idEmpresa, @"
+                SELECT idSucursal AS clave, independiente, enCierreStock
                 FROM dbo.CorteJerarquiaSucursal
-                WHERE idEmpresa = @idEmpresa AND idCorte = @idCorte;";
+                WHERE idEmpresa = @idEmpresa AND idCorte = @filtro;", idCorte);
+        }
 
+        // Excepciones de una sucursal, por idCorte.
+        public Dictionary<int, (bool independiente, bool enCierreStock)> ListarExcepcionesPorSucursal(int idEmpresa, int idSucursal)
+        {
+            return Listar(idEmpresa, @"
+                SELECT idCorte AS clave, independiente, enCierreStock
+                FROM dbo.CorteJerarquiaSucursal
+                WHERE idEmpresa = @idEmpresa AND idSucursal = @filtro;", idSucursal);
+        }
+
+        private Dictionary<int, (bool independiente, bool enCierreStock)> Listar(int idEmpresa, string sql, int filtro)
+        {
             var resultado = new Dictionary<int, (bool independiente, bool enCierreStock)>();
 
             using (var con = Db.Open(_empresa))
@@ -88,16 +100,16 @@ namespace Datos
             {
                 cmd.CommandTimeout = Conexion.timeOut;
                 cmd.Parameters.Add("@idEmpresa", SqlDbType.Int).Value = idEmpresa;
-                cmd.Parameters.Add("@idCorte", SqlDbType.Int).Value = idCorte;
+                cmd.Parameters.Add("@filtro", SqlDbType.Int).Value = filtro;
 
                 using (var dr = cmd.ExecuteReader())
                 {
                     while (dr.Read())
                     {
-                        int idSucursal = Convert.ToInt32(dr["idSucursal"]);
+                        int clave = Convert.ToInt32(dr["clave"]);
                         bool independiente = Convert.ToBoolean(dr["independiente"]);
                         bool enCierreStock = Convert.ToBoolean(dr["enCierreStock"]);
-                        resultado[idSucursal] = (independiente, enCierreStock);
+                        resultado[clave] = (independiente, enCierreStock);
                     }
                 }
             }

@@ -11,7 +11,7 @@
         { k: 'marca', h: 'Marca', t: 's', w: 145, v: true }, { k: 'iva', h: 'IVA', t: 's', w: 95, v: true },
         { k: 'pesable', h: 'Pesable', t: 'b', w: 75, v: true }, { k: 'habilitado', h: 'Habilitado', t: 'b', w: 85, v: true },
         { k: 'promedio', h: 'Promedio', t: 'n', w: 95, dec: 3 }, { k: 'punto', h: 'Punto de stock', t: 'e', w: 115 },
-        { k: 'cierre', h: 'En cierre stock', t: 'b', w: 110 }, { k: 'indep', h: 'Independiente', t: 'b', w: 105 },
+        { k: 'cierre', h: 'En cierre stock', t: 'b', w: 110 }, { k: 'indep', h: 'Stock propio', t: 'b', w: 105 },
         { k: 'rapido', h: 'Ingreso rápido elab.', t: 'b', w: 140 }, { k: 'maestro', h: 'Sale de (solo lectura)', t: 'r', w: 170 },
         { k: 'porc', h: '% (solo lectura)', t: 'r', w: 130 }, { k: 'desp', h: 'Desperdicio (solo lectura)', t: 'r', w: 170 }
     ];
@@ -66,6 +66,11 @@
         return fila;
     }
 
+    // Apagar "Stock propio" apaga tambien "En cierre stock": pasa a contarse en el maestro (Entidades/LugarDelStock.cs).
+    function ajustarCierre(fila, clave) {
+        if (clave === 'indep' && !fila.indep) fila.cierre = false;
+    }
+
     // Errores de toda la hoja: Map 'id|columna' -> mensaje. reservados: codigo -> nombre de los productos que no se muestran.
     function validar(filas, reservados, largoNombre) {
         var errores = new Map(), porCodigo = new Map();
@@ -100,7 +105,7 @@
 
     window.ProductosPlanilla = {
         columnas: COLUMNAS, normalizar: normalizar, numero: numero, mostrar: mostrar, cambiadas: cambiadas, paraGuardar: paraGuardar,
-        ponerAlDia: ponerAlDia, validar: validar
+        ponerAlDia: ponerAlDia, ajustarCierre: ajustarCierre, validar: validar
     };
 
     // ---------- Pantalla ----------
@@ -303,8 +308,10 @@
     function datoDe(el) { return actual.get(Number(el.closest('tr').dataset.id)); }
 
     function anotar(el) {
-        var c = colDe(el);
-        datoDe(el)[c.k] = c.t === 'b' ? el.checked : el.value;
+        var c = colDe(el), r = datoDe(el);
+        r[c.k] = c.t === 'b' ? el.checked : el.value;
+        ajustarCierre(r, c.k);
+        el.closest('tr').cells[COLUMNAS.indexOf(porClave.get('cierre'))].firstChild.checked = r.cierre;
     }
 
     // Un valor pegado desde otra planilla.

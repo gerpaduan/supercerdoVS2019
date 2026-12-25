@@ -1,3 +1,24 @@
+## 2026-12-25 (d) - Productos: «¿Dónde se lleva el stock?» reemplaza a Independiente
+
+- **Pedido (usuario):** una sugerencia para *Producto maestro* y *Presentación*, con avisos, y poder cambiarlo en una sucursal y en otra no. Aprobó las dos maquetas (ficha y Por sucursal) antes de programar.
+- **Regla, una sola copia:** `Entidades/LugarDelStock.cs`. Sin maestro, el stock es del producto. Una presentación lo lleva siempre en el maestro. En el resto elige el usuario. Si se lleva en el maestro, **En cierre stock** queda apagado. La aplican la ficha, la planilla, el catálogo global y las excepciones por sucursal; la pantalla solo la refleja (`Scripts/app/producto-stock.js`).
+- **Datos:** sin migración. *En el maestro* es `independiente = 0` y *En este producto* es `independiente = 1`.
+- **Sugerencia:** si % + desperdicio suman 100 es la misma mercadería y sugiere el maestro; si suman menos es una parte y sugiere el producto. Solo vale mientras el usuario no eligió: abrir un producto guardado no cambia nada, y al volver a un modo queda lo elegido.
+- **Por sucursal:** elegir lo mismo que el producto borra la excepción, así que no hace falta «Quitar excepción» (se sacó el endpoint `QuitarExcepcionSucursal`). Al guardar el producto se borran las que quedaron iguales, porque una excepción corta la relación con el maestro aunque los valores coincidan.
+- **Presentación:** se reconoce desde desperdicio 100 (`Corte.EsPresentacion`, antes más de 100: un pack de 2 se leía como maestro). Por eso un producto maestro no acepta desperdicio de 100 o más.
+- **Catálogo global:** una presentación agregada desde ahí se guardaba con las unidades en el lugar del porcentaje y descontaba mal. Ahora usa la misma conversión que la ficha (`Negocio.Corte.PasarUnidadesAPorcentajes`).
+- **Productos no cargados (Cierre de stock):** ya no lista lo que se cuenta en el maestro, y respeta la excepción de la sucursal.
+- **Límite conocido:** no hay historial de esta configuración. Cambiarla vale también para los movimientos anteriores.
+- **Descartado:** corregir en bloque los productos ya guardados (se revisan de a uno) y un aviso extra al pasar de maestro a *Ninguno* (el usuario no lo quiso).
+
+## 2026-12-25 (c) - Producto sin maestro: siempre Independiente
+
+- **Pedido (usuario):** al pasar un producto a *Ninguno* tiene que quedar independiente, y solo **En cierre stock** decide si sale en el reporte. Antes, si venía con Independiente apagado, quedaba así con el interruptor oculto y desaparecía del cierre sin aviso.
+- **Dónde:** en el servidor (`Entidades.LugarDelStock.Aplicar`, ver (d)), porque en *Ninguno* la opción no se ve. Si se vuelve a *Producto maestro* antes de guardar, conserva lo elegido.
+- **Excepciones por sucursal:** al guardar en *Ninguno* se borran las que tuviera. La ficha ya no las muestra y seguirían escondiendo el producto en esa sucursal.
+- **Planilla:** misma regla. Sin maestro no deja apagar **Stock propio** (antes *Independiente*) y, si estaba apagado, lo corrige al guardar cualquier otro dato.
+- **Descartado:** corregir en bloque los productos viejos ya guardados así (en la base local, 12 de la empresa 1, todos con En cierre stock apagado). Se corrigen solos al guardarlos.
+
 ## 2026-12-25 (b) - Rediseño de listados: filtros en una fila en Líneas, Cheques, Pagos, Jornadas, Auditoría, Marcas, Tipos y Ctas. ctes.
 
 - **Pedido (usuario):** compactar las pantallas desprolijas con el criterio de Compras › Index. Eligió con maquetas: las 8, con **tarjetas compactas** en Líneas de compra (descartada la tabla única agrupada).

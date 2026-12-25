@@ -229,12 +229,12 @@ namespace Entidades
 
         bool presentacion;
 
-        ///Si porcentajeDesperdicio es mayor a 100 significa que es presentacion <summary>
-        /// Si porcentajeDesperdicio es mayor a 100 significa que es presentacion porque Corte Maestro no admite valor mayor a 100
+        ///Si porcentajeDesperdicio es 100 o mas significa que es presentacion <summary>
+        /// Si porcentajeDesperdicio es 100 o mas significa que es presentacion (100 = de 2 unidades) porque Corte Maestro solo admite menos de 100
         /// </summary>
         /// <param name="porcentajeDesperdicio"></param>
         /// <returns></returns>
-        public bool EsPresentacion(float porcentajeDesperdicio) { return porcentajeDesperdicio > 100; }
+        public bool EsPresentacion(float porcentajeDesperdicio) { return porcentajeDesperdicio >= 100; }
 
 
         /////     n = cantidad de unidades por caja

@@ -53,7 +53,9 @@ namespace WebCore.Models
         public float Porcentaje { get; set; }
         public float PorcentajeHueso { get; set; }
 
+        // true = el stock se lleva en este producto; false = en el maestro. Lo que se guarda lo ajusta Entidades.LugarDelStock.
         public bool Independiente { get; set; } = true;
+
         public bool CargaContinua { get; set; }
         public int? SiguienteIdEdicion { get; set; }
         public int? UltimoProductoContinuoId { get; set; }

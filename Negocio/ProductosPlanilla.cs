@@ -71,6 +71,23 @@ namespace Negocio
                         Error("tipo", nombre + ": el tipo elegido no está disponible.");
                     else cambio.Tipo = tipo;
                 }
+                // Donde se lleva el stock, igual que en la ficha (Entidades.LugarDelStock, docs/DECISIONS.md 2026-12-25 (d)). Lo que se
+                // pide y no puede ser se avisa; lo que ya venia mal se corrige al guardar cualquier otro dato.
+                bool pedido = cambio.Independiente ?? actual.Independiente;
+                bool propio = Entidades.LugarDelStock.EsPropio(actual.IdCorteMaestro > 0, actual.EsPresentacion, pedido);
+                if (cambio.Independiente.HasValue && propio != pedido)
+                    Error("indep", propio
+                        ? nombre + ": no sale de otro producto, así que siempre lleva su propio stock. Para que no aparezca en el cierre, apagá En cierre stock."
+                        : nombre + ": es una presentación de " + actual.Maestro + ", así que su stock se lleva ahí.");
+                else if (cambio.EnCierreStock == true && !propio)
+                    Error("cierre", nombre + ": su stock se cuenta en " + actual.Maestro + ", por eso no puede ir aparte en el cierre de stock."
+                        + (actual.EsPresentacion ? "" : " Para contarlo aparte, prendé Stock propio."));
+                else
+                {
+                    if (propio != actual.Independiente) cambio.Independiente = propio;
+                    if (!propio && actual.EnCierreStock) cambio.EnCierreStock = false;
+                }
+
                 if (cambio.IdMarca.HasValue && cambio.IdMarca.Value != 0 && !opciones.Marcas.Contains(cambio.IdMarca.Value))
                     Error("marca", nombre + ": la marca elegida no está disponible.");
                 if (cambio.IdAlicuotaIva.HasValue)

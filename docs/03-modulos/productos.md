@@ -70,6 +70,20 @@ En `Productos/Index` > Filtros avanzados: elige un producto y muestra el product
 
 `Productos/AddOrEdit` manda la versión con la que se abrió (`CorteUpsertVM.VersionEdicion`) y `CortePg.addOrEditCorte` la exige en el `UPDATE`. Si cambió, tira `ConflictoEdicionException`, no escribe `actualizacioncorte` y la pantalla se vuelve a mostrar con lo cargado. Porqués y límites: `docs/DECISIONS.md` (2026-12-24 (e)).
 
+## Dónde se lleva el stock (2026-12-25)
+
+Regla única en `Entidades/LugarDelStock.cs`; porqués en `docs/DECISIONS.md` (2026-12-25 (c) y (d)).
+
+| Producto | `independiente` | `encierrestock` |
+|---|---|---|
+| Sin `idcortemaestro` | siempre 1 | lo elige el usuario |
+| Con maestro | lo elige el usuario | solo si `independiente = 1` |
+| Presentación (`porcentajehueso >= 100`) | siempre 0 | siempre apagado |
+
+- **Quién la aplica:** `ProductosController` (`MapToEntity`, `ClonarProductoGlobal`, `GuardarExcepcionSucursal`) y `Negocio/ProductosPlanilla.Validar`, que da error en vez de corregir si el usuario cambió ese dato.
+- **Pantalla:** `Scripts/app/producto-stock.js` decide la sugerencia, los bloqueos y los avisos (funciones puras, tests en `WebCore.Tests/js/producto-stock.test.js`). `AddOrEdit.cshtml` guarda lo elegido y lo muestra.
+- **Excepciones (`cortejerarquiasucursal`):** solo para productos con maestro que no son presentación. `ProductosController.QuitarExcepcionesSobrantes` borra al guardar las que ya no corresponden.
+
 ## Edición en planilla (2026-12-24, solo Postgres)
 
 - **Entrada:** `Productos/Planilla` (GET) y `Productos/GuardarPlanilla` (POST, `cambiosJson`) en `ProductosController.Planilla.cs`; vista `Planilla.cshtml`, `Scripts/app/productos-planilla.js`, `Content/css/productos-planilla.css`.

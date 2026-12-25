@@ -26,9 +26,12 @@ namespace Entidades
         public bool IngresoRapido { get; set; }
 
         // Despiece y presentaciones: la planilla solo los muestra.
+        public int IdCorteMaestro { get; set; } // 0 = no sale de otro producto
         public string Maestro { get; set; }
         public decimal Porcentaje { get; set; }
         public decimal PorcentajeHueso { get; set; }
+        // Mismo criterio que Corte.EsPresentacion.
+        public bool EsPresentacion => IdCorteMaestro > 0 && PorcentajeHueso >= 100m;
 
         // Control de edicion simultanea (ver VersionEdicion) y a quien nombrar si cambio.
         public DateTime? Actualizado { get; set; }

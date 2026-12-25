@@ -427,23 +427,25 @@ namespace WebCore.Controllers
             ViewBag.ProductoGuardadoContinuo = productoGuardado;
             ViewBag.FlashSuccessContinuo = TempData["FlashSuccessContinuo"] as string;
 
-            // Seccion "Jerarquia por sucursal" (2026-09-17, ver docs/DECISIONS.md): solo tiene
-            // sentido para un corte ya guardado (id>0) que depende de un corte maestro global --
-            // si ya es independiente globalmente, no hay nada que excepcionar. Disponible en los
-            // dos motores desde que se agrego la rama Postgres real en NegocioFactory.
-            if (id > 0 && entity != null && entity.CorteMaestro != null && entity.CorteMaestro.IdCorte > 0)
+            // Seccion "Por sucursal" (2026-09-17 y 2026-12-25 (d), ver docs/DECISIONS.md): donde se lleva el stock en cada sucursal.
+            // Solo para un producto ya guardado que sale de un maestro; una presentacion lleva siempre el stock en el maestro.
+            if (id > 0 && entity != null && entity.CorteMaestro != null && entity.CorteMaestro.IdCorte > 0 && !entity.Presentacion)
             {
                 int idEmpresaSesionJerarquia = _empresa != null ? _empresa.IdEmpresa : 0;
                 var excepciones = _oCorteJerarquiaSucursalN.ListarExcepcionesPorCorte(idEmpresaSesionJerarquia, id);
                 var sucursales = _oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
 
-                ViewBag.JerarquiaSucursales = sucursales.Select(s => new WebCore.Models.CorteJerarquiaSucursalItemVm
+                ViewBag.JerarquiaSucursales = sucursales.Select(s =>
                 {
-                    IdSucursal = s.IdSucursal,
-                    SucursalNombre = s.SucursalNombre,
-                    TieneExcepcion = excepciones.ContainsKey(s.IdSucursal),
-                    IndependienteEfectivo = excepciones.TryGetValue(s.IdSucursal, out var ov) ? ov.independiente : entity.Independiente != 0,
-                    EnCierreStockEfectivo = excepciones.TryGetValue(s.IdSucursal, out var ov2) ? ov2.enCierreStock : entity.EnCierreStock
+                    // Sin excepcion, la sucursal usa lo del producto.
+                    var valor = excepciones.TryGetValue(s.IdSucursal, out var excepcion) ? excepcion : (independiente: entity.Independiente != 0, enCierreStock: entity.EnCierreStock);
+                    return new WebCore.Models.CorteJerarquiaSucursalItemVm
+                    {
+                        IdSucursal = s.IdSucursal,
+                        SucursalNombre = s.SucursalNombre,
+                        IndependienteEfectivo = valor.independiente,
+                        EnCierreStockEfectivo = Entidades.LugarDelStock.EnCierre(valor.independiente, valor.enCierreStock)
+                    };
                 }).ToList();
             }
 
@@ -606,6 +608,9 @@ namespace WebCore.Controllers
             {
                 _oCortePuntoStockSucursalN.CrearParaTodasLasSucursales(idEmpresaSesionActual, idProductoGuardado, entity.PuntoStock);
             }
+
+            if (!esAltaNueva)
+                QuitarExcepcionesSobrantes(idEmpresaSesionActual, idProductoGuardado, entity);
 
             // Modo embed (iframe dentro de Compras/Editar): no se redirige a Index; la pagina le avisa
             // al padre con postMessage para que agregue la linea con el producto recien creado.
@@ -865,6 +870,8 @@ namespace WebCore.Controllers
             {
                 if (vm.Porcentaje <= 0) ModelState.AddModelError("", "El porcentaje debe ser mayor a 0.");
                 if (vm.PorcentajeHueso < 0) ModelState.AddModelError("", "El desperdicio no puede ser negativo.");
+                // Desde 100 el dato se lee como presentacion (Entidades.Corte.EsPresentacion).
+                if (vm.PorcentajeHueso >= 100) ModelState.AddModelError("", "El desperdicio tiene que ser menor a 100.");
             }
 
             if (vm.ModoCorte == "Presentacion")
@@ -1036,6 +1043,8 @@ namespace WebCore.Controllers
                 }
             }
 
+            Entidades.LugarDelStock.Aplicar(e);
+
             if (vm.IdCorte == 0 && e.Creado == default(DateTime))
                 e.Creado = DateTime.Now;
 
@@ -1117,6 +1126,7 @@ namespace WebCore.Controllers
                 };
             }
 
+            Entidades.LugarDelStock.Aplicar(nuevo);
             return nuevo;
         }
 
@@ -2110,10 +2120,9 @@ namespace WebCore.Controllers
             return Json(new { ok = true });
         }
 
-        // Excepcion de jerarquia por sucursal (2026-09-17, ver docs/DECISIONS.md): marca un
-        // corte como independiente/en-cierre-de-stock SOLO para una sucursal puntual, sin
-        // tocar el valor global ni el corte maestro. Consumida por la seccion "Jerarquia por
-        // sucursal" de AddOrEdit.cshtml.
+        // Donde se lleva el stock en una sucursal puntual (independiente = en este producto) y si aparece en su cierre, sin tocar lo
+        // general del producto. Elegir lo mismo que el producto saca la excepcion. La usa "Por sucursal" de AddOrEdit.cshtml. Ver
+        // docs/DECISIONS.md (2026-09-17 y 2026-12-25 (d)).
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult GuardarExcepcionSucursal(int idCorte, int idSucursal, bool independiente, bool enCierreStock)
@@ -2126,42 +2135,40 @@ namespace WebCore.Controllers
 
             int idEmpresaSesion = _empresa != null ? _empresa.IdEmpresa : 0;
 
+            var producto = _oCorteN.findCorteById(idCorte, true);
+            if (producto == null || producto.IdCorte <= 0 || producto.IdEmpresa != idEmpresaSesion)
+                return Json(new { error = "Producto inválido." });
+            if (producto.CorteMaestro == null || producto.CorteMaestro.IdCorte <= 0 || producto.Presentacion)
+                return Json(new { error = "Este producto lleva el stock igual en todas las sucursales. Recargá la pantalla." });
+
+            enCierreStock = Entidades.LugarDelStock.EnCierre(independiente, enCierreStock);
+
             try
             {
-                _oCorteJerarquiaSucursalN.GuardarExcepcion(idEmpresaSesion, idCorte, idSucursal, independiente, enCierreStock);
+                if (Entidades.LugarDelStock.IgualQueElProducto(producto, independiente, enCierreStock))
+                    _oCorteJerarquiaSucursalN.QuitarExcepcion(idEmpresaSesion, idCorte, idSucursal);
+                else
+                    _oCorteJerarquiaSucursalN.GuardarExcepcion(idEmpresaSesion, idCorte, idSucursal, independiente, enCierreStock);
             }
             catch (Exception)
             {
-                return Json(new { error = "No se pudo guardar la excepción. Intentá de nuevo." });
+                return Json(new { error = "No se pudo guardar. Intentá de nuevo." });
             }
 
             return Json(new { ok = true });
         }
 
-        // Quita la excepcion -- la sucursal vuelve a usar el valor global del corte.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult QuitarExcepcionSucursal(int idCorte, int idSucursal)
+        // Al guardar el producto se sacan las excepciones por sucursal que ya no corresponden: todas si no tiene maestro o es una
+        // presentacion (la ficha no las muestra y seguirian cambiando el stock de esa sucursal), y las que quedaron iguales al producto
+        // (una excepcion corta la relacion con el maestro aunque los valores coincidan). Ver docs/DECISIONS.md (2026-12-25 (c) y (d)).
+        private void QuitarExcepcionesSobrantes(int idEmpresa, int idCorte, Entidades.Corte producto)
         {
-            if (!_oUsuarioN.tienePermisoEdicion(_sesion.UsuarioActual, Entidades.Permisos.Producto.NuevoCorte))
-                return Json(new { error = "No tenés permisos para editar la jerarquía por sucursal." });
-
-            if (idCorte <= 0 || idSucursal <= 0)
-                return Json(new { error = "Datos inválidos." });
-
-            int idEmpresaSesion = _empresa != null ? _empresa.IdEmpresa : 0;
-
-            try
-            {
-                _oCorteJerarquiaSucursalN.QuitarExcepcion(idEmpresaSesion, idCorte, idSucursal);
-            }
-            catch (Exception)
-            {
-                return Json(new { error = "No se pudo quitar la excepción. Intentá de nuevo." });
-            }
-
-            return Json(new { ok = true });
+            bool llevaExcepciones = producto.CorteMaestro != null && producto.CorteMaestro.IdCorte > 0 && !producto.Presentacion;
+            foreach (var excepcion in _oCorteJerarquiaSucursalN.ListarExcepcionesPorCorte(idEmpresa, idCorte))
+                if (!llevaExcepciones || Entidades.LugarDelStock.IgualQueElProducto(producto, excepcion.Value.independiente, excepcion.Value.enCierreStock))
+                    _oCorteJerarquiaSucursalN.QuitarExcepcion(idEmpresa, idCorte, excepcion.Key);
         }
+
 
         // Port de Web/Controllers/ProductosController.cs GenerarEtiquetasPdf (2026-09-04) -- el
         // bloqueante de licencia de iTextSharp ya no aplica (esta migracion adopto QuestPDF, ver
@@ -2762,6 +2769,7 @@ namespace WebCore.Controllers
                 };
             }
 
+            Entidades.LugarDelStock.Aplicar(nuevo);
             return nuevo;
         }
 

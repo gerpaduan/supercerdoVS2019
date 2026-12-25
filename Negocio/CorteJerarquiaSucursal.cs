@@ -36,5 +36,11 @@ namespace Negocio
         {
             return oCorteJerarquiaSucursalD.ListarExcepcionesPorCorte(idEmpresa, idCorte);
         }
+
+        // Las excepciones de una sucursal, por idCorte.
+        public Dictionary<int, (bool independiente, bool enCierreStock)> ListarExcepcionesPorSucursal(int idEmpresa, int idSucursal)
+        {
+            return oCorteJerarquiaSucursalD.ListarExcepcionesPorSucursal(idEmpresa, idSucursal);
+        }
     }
 }

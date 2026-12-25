@@ -5,7 +5,7 @@ rol: usuario
 modulo: Stock
 orden: 2
 permiso: Stock.AddOrEditStock para guardar (PENDIENTE: en WebCore el chequeo de abrir la pantalla está omitido, ver TODO en StockController)
-revisada: 2026-12-24
+revisada: 2026-12-25
 alias: Stock.Nuevo
 ---
 ## Para qué sirve
@@ -87,7 +87,7 @@ Sirve cuando el balance de mercadería se hace **en varios sectores a la vez** (
 3. Se abre la lista de pesajes de la sucursal (por defecto, los de los últimos 7 días). En la fila de cada sector se toca **Unificar**: sus productos se copian al cierre.
    - Si un producto se contó en dos sectores, queda una línea por sector y el stock suma las dos.
    - Las líneas «no contado» no se copian.
-4. Si hace falta, se usa **Productos no cargados** para completar lo que no contó ningún sector.
+4. Si hace falta, se usa **Productos no cargados** para completar lo que no contó ningún sector. No aparecen los productos que se cuentan en su producto maestro (desde 2026-12-25).
 5. Se toca **Guardar**. Recién ahí los pesajes quedan unidos al cierre.
 
 Solo cuenta para el stock el **Cierre de stock**. Los pesajes de los sectores no cuentan nunca, así que no se duplica nada.

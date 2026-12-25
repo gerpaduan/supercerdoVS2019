@@ -83,6 +83,36 @@ namespace WebCore.Tests
             Assert.Equal(("Asado especial", "Almacen", 21m), (cambio.Nombre, cambio.Tipo, cambio.AlicuotaIva));
         }
 
+        // Donde se lleva el stock (docs/DECISIONS.md 2026-12-25 (d)). Desperdicio 1900 = presentacion de 20 unidades.
+        // estaba = Stock propio y En cierre stock guardados; pide = lo que se cambia (null = no se toca); queda = lo que se manda a guardar.
+        [Theory]
+        // Sin maestro: siempre propio.
+        [InlineData(0, 0, false, false, null, null, true, null, null)]  // venia apagado: se corrige al guardar cualquier dato
+        [InlineData(0, 0, true, false, null, true, null, true, null)]   // ya estaba bien: no se toca
+        [InlineData(0, 0, true, true, false, null, false, null, "indep")]
+        // Con maestro: elige el usuario, y en el cierre solo si es propio.
+        [InlineData(2, 5, false, false, null, null, null, null, null)]
+        [InlineData(2, 5, true, true, false, null, false, false, null)] // pasa al maestro: sale del cierre
+        [InlineData(2, 5, false, false, true, true, true, true, null)]
+        [InlineData(2, 5, false, false, null, true, null, true, "cierre")]
+        [InlineData(2, 5, false, true, null, null, null, false, null)]  // venia mal guardado: no traba y se corrige
+        // Presentacion: siempre en el maestro.
+        [InlineData(2, 1900, true, false, null, null, false, null, null)]
+        [InlineData(2, 1900, true, true, null, null, false, false, null)]
+        [InlineData(2, 1900, false, false, true, null, true, null, "indep")]
+        [InlineData(2, 1900, false, false, null, true, null, true, "cierre")]
+        [InlineData(2, 100, false, false, true, null, true, null, "indep")] // de 2 unidades
+        public void DondeSeLlevaElStock(int idMaestro, int desperdicio, bool estabaPropio, bool estabaCierre, bool? pidePropio, bool? pideCierre,
+            bool? quedaPropio, bool? quedaCierre, string? error)
+        {
+            var productos = new List<ProductoPlanilla> { new ProductoPlanilla { IdCorte = 1, Codigo = 10, Nombre = "Panceta", Tipo = "Corte",
+                IdCorteMaestro = idMaestro, Maestro = idMaestro > 0 ? "Carré" : null, PorcentajeHueso = desperdicio, Independiente = estabaPropio, EnCierreStock = estabaCierre } };
+            var cambio = new CambioProductoPlanilla { IdCorte = 1, Precio = 100, Independiente = pidePropio, EnCierreStock = pideCierre };
+            var errores = ProductosPlanilla.Validar(productos, new[] { cambio }, Opciones);
+            Assert.Equal(error == null ? new string[0] : new[] { error }, errores.Select(e => e.Campo));
+            Assert.Equal((quedaPropio, quedaCierre), (cambio.Independiente, cambio.EnCierreStock));
+        }
+
         [Fact]
         public void LoQueNoViene_NoSeToca()
         {

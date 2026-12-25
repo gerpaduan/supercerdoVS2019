@@ -202,6 +202,7 @@ namespace DatosPostgres
                 EnCierreStock = Dato("encierrestock", true), // NULL = entra, igual que CortePg.MapCorte
                 Independiente = Dato("independiente", 0) == 1,
                 IngresoRapido = Dato("ingresorapidoembutido", false),
+                IdCorteMaestro = Dato("idcortemaestro", 0),
                 Maestro = Dato("maestronombre", ""),
                 Porcentaje = Dato("porcentaje", 0m),
                 PorcentajeHueso = Dato("porcentajehueso", 0m),

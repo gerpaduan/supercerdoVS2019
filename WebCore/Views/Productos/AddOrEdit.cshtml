@@ -324,7 +324,8 @@
         cursor: pointer;
     }
 
-    .producto-modo label + label {
+    .producto-modo label + label,
+    .producto-modo button + button {
         border-left: 1px solid var(--ui-border-strong, #c8d0d9);
     }
 
@@ -333,38 +334,96 @@
         opacity: 0;
     }
 
-    .producto-modo span {
+    .producto-modo label > span,
+    .producto-modo button {
         display: flex;
         align-items: center;
         height: 2.05rem;
         padding: 0 .9rem;
+        border: 0;
         font-size: .84rem;
         font-weight: 600;
         color: var(--ui-text, #1f2937);
         background: var(--ui-input-bg, #fff);
     }
 
-    .producto-modo input:checked + span {
+    .producto-modo input:checked + span,
+    .producto-modo button[aria-pressed="true"] {
         background: #2d5b8f;
         color: #fff;
     }
 
-    .producto-modo input:focus-visible + span {
+    .producto-modo input:focus-visible + span,
+    .producto-modo button:focus-visible {
+        outline: 0;
         box-shadow: inset 0 0 0 .2rem #9db8f5;
     }
 
-    .producto-modo input:disabled + span {
+    .producto-modo input:disabled + span,
+    .producto-modo button:disabled {
         cursor: default;
     }
 
+    /* ¿Donde se lleva el stock?: el nombre del maestro puede ser largo, se corta y queda entero en el titulo */
+    .producto-lugar {
+        max-width: 100%;
+    }
+
+    .producto-lugar label {
+        flex: none;
+    }
+
+    .producto-lugar .producto-lugar-maestro {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    .producto-modo .producto-lugar-maestro > span,
+    .producto-modo button.producto-lugar-maestro {
+        display: block;
+        overflow: hidden;
+        line-height: 2.05rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .producto-lugar-maestro .fa-lock,
+    .producto-candado {
+        margin-left: .4rem;
+        font-size: .72rem;
+    }
+
+    .producto-candado {
+        color: var(--ui-text-soft, #5f6772);
+    }
+
+    /* Lo bloqueado no lleva candado si no esta bloqueado */
+    .producto-lugar:not(.bloqueado) .fa-lock,
+    .form-switch:not(.bloqueado) > .producto-candado {
+        display: none;
+    }
+
+    #lblLugarStock {
+        color: var(--ui-text, #1f2937);
+    }
+
+    /* Va al lado de los controles, en dos renglones si hace falta, para que la ficha siga entrando sin scroll */
     .producto-edit-page .producto-aviso {
-        padding: .35rem .7rem;
+        flex: 1 1 18rem;
+        padding: .2rem .7rem;
         border: 1px solid var(--ui-alert-warning-border, #f6dd9a);
         border-radius: .55rem;
         background: var(--ui-alert-warning-bg, #fff8e8);
         color: var(--ui-alert-warning-text, #8a5a08);
         font-size: .78rem;
         font-weight: 600;
+        line-height: 1.25;
+    }
+
+    .producto-edit-page .producto-aviso-info {
+        border-color: var(--ui-alert-primary-border, #c9d9ef);
+        background: var(--ui-alert-primary-bg, #eef4fb);
+        color: var(--ui-alert-primary-text, #244a73);
     }
 
     /* Por sucursal */
@@ -381,6 +440,7 @@
         color: var(--ui-text, #1f2937);
         border-bottom: 1px solid var(--ui-border, #d7dce3);
         vertical-align: middle;
+        white-space: nowrap;
     }
 
     .producto-sucursales thead th {
@@ -391,6 +451,40 @@
 
     .producto-sucursales tbody tr:last-child > * {
         border-bottom: 0;
+    }
+
+    .producto-sucursales tbody th,
+    .producto-sucursales tbody td {
+        padding-top: .2rem;
+        padding-bottom: .2rem;
+    }
+
+    .producto-sucursales tbody th small {
+        display: block;
+        width: max-content;
+        font-size: .72rem;
+    }
+
+    .producto-sucursales tbody th .badge {
+        padding: .12rem .4rem;
+    }
+
+    .producto-sucursales .producto-modo button {
+        height: 1.8rem;
+        line-height: 1.8rem;
+        flex: none;
+        padding: 0 .7rem;
+        font-size: .8rem;
+    }
+
+    .producto-sucursales .producto-lugar-maestro {
+        max-width: 11rem;
+    }
+
+    /* Se queda con el ancho que dejan las demas columnas */
+    .producto-sucursales .producto-sucursales-aviso {
+        width: 100%;
+        white-space: normal;
     }
 
     .producto-sucursales .form-check {
@@ -453,6 +547,10 @@
 
         .producto-sucursales tbody tr + tr {
             border-top: 1px solid var(--ui-border, #d7dce3);
+        }
+
+        .producto-sucursales tbody .producto-sucursales-aviso {
+            flex: 1 1 100%;
         }
 
         .producto-sucursales tbody th,
@@ -692,11 +790,6 @@
                                 @Html.CheckBoxFor(m => m.IngresoRapidoEmbutido, new { @class = "form-check-input", id = "swRapido" })
                                 <label class="form-check-label" for="swRapido">Ingreso rápido elaborado</label>
                             </div>
-
-                            <div class="form-check form-switch producto-focus-switch">
-                                @Html.CheckBoxFor(m => m.EnCierreStock, new { @class = "form-check-input", id = "swCierre" })
-                                <label class="form-check-label" for="swCierre">En cierre stock</label>
-                            </div>
                         </div>
                     </div>
                 </section>
@@ -727,12 +820,16 @@
                                 <label><input type="radio" class="js-modo-opcion" name="ModoCorteOpcion" value="CorteMaestro" /><span>Producto maestro</span></label>
                                 <label><input type="radio" class="js-modo-opcion" name="ModoCorteOpcion" value="Presentacion" /><span>Presentación</span></label>
                             </div>
-                            <small id="avisoCierreStockSinIndependiente" class="producto-aviso d-none">
-                                No va a aparecer en el reporte de Cierre de Stock hasta que actives “Independiente”.
-                            </small>
+                            @* Se apaga y se bloquea cuando el stock se lleva en el maestro (aplicarLugarDelStock). *@
+                            <div class="form-check form-switch producto-focus-switch">
+                                @Html.CheckBoxFor(m => m.EnCierreStock, new { @class = "form-check-input", id = "swCierre" })
+                                <label class="form-check-label" for="swCierre">En cierre stock</label>
+                                <i class="fas fa-lock producto-candado" title="Se cuenta en el producto maestro" aria-hidden="true"></i>
+                            </div>
+                            <div class="producto-aviso" id="avisoLugarStock" role="status"></div>
                         </div>
 
-                        <div class="pg-5 pg-ancho" id="boxCorteMaestro">
+                        <div class="pg-4 pg-ancho" id="boxCorteMaestro">
                             <div class="producto-etiqueta">
                                 <label class="form-label" for="txtCorteMaestroNombre">Producto maestro</label>
                             </div>
@@ -747,7 +844,7 @@
                             </div>
                         </div>
 
-                        <div class="pg-4 pg-ancho" id="boxCorteMaestroCampos">
+                        <div class="pg-3 pg-ancho" id="boxCorteMaestroCampos">
                             <div class="producto-par">
                                 <div>
                                     <div class="producto-etiqueta">
@@ -768,7 +865,7 @@
                             </div>
                         </div>
 
-                        <div class="pg-4 pg-ancho" id="boxPresentacionCampos">
+                        <div class="pg-3 pg-ancho" id="boxPresentacionCampos">
                             <div class="producto-etiqueta">
                                 <label class="form-label" for="txtPresentacionUnidades">Presentación (unidades)</label>
                             </div>
@@ -778,15 +875,22 @@
                                    placeholder="Ej: 5" inputmode="decimal" />
                         </div>
 
-                        <div class="pg-3 pg-ancho" id="boxIndependiente">
-                            <div class="producto-switches">
-                                <div class="form-check form-switch producto-focus-switch">
-                                    @Html.CheckBoxFor(m => m.Independiente, new { @class = "form-check-input", id = "swIndependiente" })
-                                    <label class="form-check-label" for="swIndependiente">Independiente</label>
-                                    <button type="button" class="btn btn-sm btn-link p-0 ms-1" id="btnInfoIndependiente" title="¿Qué significa 'Independiente'?" aria-label="¿Qué significa Independiente?" tabindex="-1">
+                        <div class="pg-5 pg-ancho" id="boxLugarStock">
+                            <div class="producto-etiqueta">
+                                <span class="form-label" id="lblLugarStock">
+                                    ¿Dónde se lleva el stock?
+                                    <button type="button" class="btn btn-sm btn-link p-0" id="btnInfoLugarStock" title="¿Qué cambia?" aria-label="¿Qué cambia según dónde se lleva el stock?" tabindex="-1">
                                         <i class="fas fa-info-circle"></i>
                                     </button>
-                                </div>
+                                </span>
+                            </div>
+                            @* Lo que se guarda es el interruptor oculto (1 = en este producto); los botones lo cambian y lo reflejan, igual que el modo. *@
+                            <div class="d-none">
+                                @Html.CheckBoxFor(m => m.Independiente, new { id = "swIndependiente" })
+                            </div>
+                            <div class="producto-modo producto-lugar" role="radiogroup" aria-labelledby="lblLugarStock">
+                                <label class="producto-lugar-maestro"><input type="radio" class="js-lugar-stock" name="LugarStockOpcion" value="maestro" /><span><span class="d-inline p-0" id="txtLugarMaestro">En el maestro</span><i class="fas fa-lock" aria-hidden="true"></i></span></label>
+                                <label class="js-lugar-propio"><input type="radio" class="js-lugar-stock" name="LugarStockOpcion" value="propio" /><span>En este producto</span></label>
                             </div>
                         </div>
                     </div>
@@ -794,7 +898,7 @@
 
                 <!-- =========================
                  4) POR SUCURSAL (solo edicion): punto de stock real (cortepuntostocksucursal, solo lectura) y, si el
-                 producto depende de un maestro, la excepcion de independiente/en cierre de stock de cada sucursal
+                 producto sale de un maestro, donde se lleva el stock en cada sucursal y si aparece en su cierre
                  ========================= -->
                 @{
                     var puntosStockSucursal = ViewBag.PuntosStockSucursalProducto as List<WebCore.Models.PuntoStockSucursalProductoVm>;
@@ -816,51 +920,52 @@
                     @if (hayJerarquia)
                     {
                         <table class="producto-sucursales" id="listaJerarquiaSucursal" data-id-corte="@Model.IdCorte"
-                               data-independiente-producto="@(Model.Independiente ? "1" : "0")" data-cierre-producto="@(Model.EnCierreStock ? "1" : "0")">
+                               data-producto="@Model.CorteDesc" data-maestro="@Model.CorteMaestroNombre"
+                               data-propio-producto="@(Model.Independiente ? "1" : "0")" data-cierre-producto="@(Model.Independiente && Model.EnCierreStock ? "1" : "0")">
                             <thead>
                                 <tr>
                                     <th scope="col">Sucursal</th>
                                     @if (hayPuntosStock)
                                     {
-                                        <th scope="col">Punto de stock</th>
+                                        <th scope="col">Punto stock</th>
                                     }
-                                    <th scope="col">Independiente</th>
-                                    <th scope="col">En cierre de stock</th>
-                                    <th scope="col" title="Por defecto todas las sucursales usan la configuración del producto. Una excepción vale solo para esa sucursal.">Configuración</th>
+                                    <th scope="col">¿Dónde se lleva el stock?</th>
+                                    <th scope="col">En cierre</th>
+                                    <th scope="col"><span class="sr-only">Aviso</span></th>
                                     <th scope="col"><span class="sr-only">Acciones</span></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (var item in jerarquiaSucursales!)
                                 {
-                                    <tr class="js-fila-jerarquia-sucursal" data-id-sucursal="@item.IdSucursal">
-                                        <th scope="row">@item.SucursalNombre</th>
+                                    <tr class="js-fila-jerarquia-sucursal" data-id-sucursal="@item.IdSucursal" data-sucursal="@item.SucursalNombre"
+                                        data-propio="@(item.IndependienteEfectivo ? "1" : "0")" data-cierre="@(item.EnCierreStockEfectivo ? "1" : "0")">
+                                        <th scope="row">
+                                            @item.SucursalNombre
+                                            <small class="badge badge-warning js-sucursal-distinta">Distinta del producto</small>
+                                            <small class="text-muted js-sucursal-igual">Igual que el producto</small>
+                                        </th>
                                         @if (hayPuntosStock)
                                         {
                                             <td data-titulo="Punto de stock">@(puntosStockSucursal!.FirstOrDefault(p => p.IdSucursal == item.IdSucursal)?.PuntoStock ?? 0)</td>
                                         }
-                                        <td data-titulo="Independiente">
-                                            <div class="form-check form-switch">
-                                                <input type="checkbox" class="form-check-input js-jerarquia-independiente"
-                                                       aria-label="Independiente en @item.SucursalNombre"
-                                                       @(item.IndependienteEfectivo ? "checked" : "") />
+                                        <td>
+                                            <div class="producto-modo producto-lugar" role="group" aria-label="¿Dónde se lleva el stock en @item.SucursalNombre?">
+                                                <button type="button" class="js-lugar-sucursal producto-lugar-maestro" data-propio="0" title="En @Model.CorteMaestroNombre">En @Model.CorteMaestroNombre</button>
+                                                <button type="button" class="js-lugar-sucursal" data-propio="1">En este producto</button>
                                             </div>
                                         </td>
-                                        <td data-titulo="En cierre de stock">
+                                        <td data-titulo="En cierre stock">
                                             <div class="form-check form-switch">
-                                                <input type="checkbox" class="form-check-input js-jerarquia-encierrestock"
-                                                       aria-label="En cierre de stock en @item.SucursalNombre"
-                                                       @(item.EnCierreStockEfectivo ? "checked" : "")
-                                                       @(!item.IndependienteEfectivo ? "disabled" : "") />
+                                                <input type="checkbox" class="form-check-input js-jerarquia-encierrestock" aria-label="En cierre stock en @item.SucursalNombre" />
+                                                <i class="fas fa-lock producto-candado" title="Se cuenta en el producto maestro" aria-hidden="true"></i>
                                             </div>
                                         </td>
-                                        <td data-titulo="Configuración">
-                                            <span class="badge badge-warning js-jerarquia-excepcion @(item.TieneExcepcion ? "" : "d-none")">Excepción</span>
-                                            <span class="text-muted js-jerarquia-general @(item.TieneExcepcion ? "d-none" : "")">La del producto</span>
+                                        <td class="producto-sucursales-aviso">
+                                            <div class="producto-aviso js-aviso-sucursal" role="status"></div>
                                         </td>
                                         <td class="producto-sucursales-acciones">
                                             <button type="button" class="btn btn-sm btn-outline-secondary js-guardar-jerarquia-sucursal">Guardar</button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger js-quitar-excepcion-jerarquia" @(!item.TieneExcepcion ? "disabled" : "")>Quitar excepción</button>
                                         </td>
                                     </tr>
                                 }
@@ -991,40 +1096,34 @@
 
 @Html.Partial("~/Views/Productos/_BuscarProductoModal.cshtml", vdBuscarCorteMaestro)
 
-<!-- MODAL INFO: que significa "Independiente" -->
-<div class="modal fade" id="modalInfoIndependiente" tabindex="-1" aria-hidden="true">
+<!-- MODAL INFO: donde se lleva el stock -->
+<div class="modal fade" id="modalInfoLugarStock" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header bg-primary text-white modal-search-compact-header">
-                <h5 class="modal-title">¿Qué significa "Independiente"?</h5>
+                <h5 class="modal-title">¿Dónde se lleva el stock?</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p>
-                    Este producto es derivado de un Producto Maestro (o forma parte de una presentación).
-                    El interruptor define si este producto lleva su <strong>propio renglón de stock</strong>,
-                    separado del maestro.
-                </p>
                 <ul>
                     <li>
-                        <strong>Activado</strong>: cuando el maestro se vende/consume, a este producto se le
-                        descuenta automáticamente su parte según el % que le corresponde (ej. el maestro
-                        reparte 40%/60% entre dos derivados — si el maestro consume 10, a este le descuenta 4).
-                        Y si vendés este producto directamente, también le resta al maestro.
+                        <strong>En el maestro</strong>: todo lo que vendas de este producto se descuenta del maestro y se
+                        cuenta ahí. Es lo indicado cuando son la misma mercadería (ej. Chorizo Bombón y Chorizo). No
+                        aparece aparte en el cierre de stock.
                     </li>
                     <li>
-                        <strong>Desactivado</strong>: este producto no lleva stock propio — todo lo que vendas
-                        de él se descuenta directo del maestro, sin quedar registrado acá.
+                        <strong>En este producto</strong>: lleva su propio renglón de stock. Es lo indicado para una parte
+                        del maestro (ej. Colita y Carré). Si vendés el maestro, a este se le descuenta su % (con 40 %, si
+                        se venden 10 kg del maestro, a este le descuenta 4); y si vendés este, también le resta al maestro.
                     </li>
                 </ul>
                 <p>
-                    Dos productos derivados del mismo maestro (hermanos) <strong>nunca se afectan entre sí</strong>,
-                    tenga cada uno "Independiente" activado o no. El movimiento siempre pasa por el maestro,
-                    nunca de un hermano a otro.
+                    El sistema sugiere una opción según el % y el desperdicio: si suman 100, en el maestro. Podés cambiarla.
+                    Una <strong>presentación</strong> lleva siempre el stock en el maestro.
                 </p>
                 <p class="mb-0">
-                    Para que este producto aparezca como renglón en el reporte de "Cierre de Stock" necesita
-                    <strong>"Independiente" Y "En cierre stock" activados los dos</strong> — con uno solo no alcanza.
+                    Dos productos que salen del mismo maestro nunca se descuentan entre sí. Para que un producto aparezca en
+                    el cierre de stock tiene que llevar su propio stock y tener prendido <strong>“En cierre stock”</strong>.
                 </p>
             </div>
         </div>
@@ -1084,6 +1183,7 @@
     <script src="@Url.Content("~/Scripts/app/edit-readonly.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/edit-page-guard.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/documento-abierto.js")" asp-append-version="true"></script>
+    <script src="@Url.Content("~/Scripts/app/producto-stock.js")" asp-append-version="true"></script>
     <script>
 (function () {
     // =========================
@@ -1734,7 +1834,7 @@
     // =========================
     const $ddlModo = $("#ddlModo");
     const $boxCorteMaestro = $("#boxCorteMaestro");
-    const $boxIndep = $("#boxIndependiente");
+    const $boxLugarStock = $("#boxLugarStock");
     const $boxCMCampos = $("#boxCorteMaestroCampos");
     const $boxPresCampos = $("#boxPresentacionCampos");
     const $opcionesModo = $(".js-modo-opcion");
@@ -1755,7 +1855,7 @@
 
         if (modo === "Ninguno") {
             $boxCorteMaestro.hide();
-            $boxIndep.hide();
+            $boxLugarStock.hide();
             $boxCMCampos.hide();
             $boxPresCampos.hide();
 
@@ -1771,9 +1871,9 @@
             return;
         }
 
-        // Para CorteMaestro y Presentaci�n: mostrar selector de corte maestro + independiente
+        // Para CorteMaestro y Presentaci�n: mostrar selector de corte maestro + donde se lleva el stock
         $boxCorteMaestro.show();
-        $boxIndep.show();
+        $boxLugarStock.show();
 
         if (modo === "CorteMaestro") {
             $boxCMCampos.show();
@@ -1784,30 +1884,71 @@
         }
     }
 
-    // Aviso: "En cierre stock" solo tiene efecto si el producto tambien es "Independiente" (el
-    // reporte de Cierre de Stock filtra WHERE independiente=1 AND enCierreStock=true, ver
-    // Datos/DB-Procedures/20260805-Alter_a_CierreStockWeb_SignoEgresoStockYFechaInicial.sql /
-    // DatosPostgres/CortePg.cs::CierreStockWeb). Un producto sin maestro (modo="Ninguno") no
-    // muestra el interruptor "Independiente" y se considera independiente implicito -- no
-    // corresponde avisar en ese caso.
-    function actualizarAvisoCierreStockIndependiente() {
-        const tieneMaestro = ($ddlModo.val() || "Ninguno") !== "Ninguno";
-        const esIndependiente = !tieneMaestro || $("#swIndependiente").is(":checked");
-        const enCierreStock = $("#swCierre").is(":checked");
-        const mostrarAviso = enCierreStock && !esIndependiente;
-        // d-none y d-block no pueden convivir en el mismo elemento (ambos usan !important, gana
-        // el que este despues en la hoja de Bootstrap) -- se togglean los dos, nunca queda uno
-        // "residual" del render inicial.
-        $("#avisoCierreStockSinIndependiente").toggleClass("d-none", !mostrarAviso).toggleClass("d-block", mostrarAviso);
+    // =========================
+    // Donde se lleva el stock y "En cierre stock" (docs/DECISIONS.md 2026-12-25 (d)). Que se sugiere, que se bloquea y el aviso los
+    // decide producto-stock.js; aca se guarda lo que eligio el usuario y se refleja en la pantalla.
+    // =========================
+    const $swIndependiente = $("#swIndependiente");
+    const $swCierre = $("#swCierre");
+    const $opcionesLugar = $(".js-lugar-stock");
+
+    // null = el usuario todavia no eligio: vale la sugerencia. Se conservan al cambiar de modo, asi al volver queda lo elegido.
+    let propioElegido = null;
+    let cierreElegido = null;
+
+    // Lo que ya traen los controles (producto guardado, catalogo global o traspaso) cuenta como elegido, salvo lo que el modo no deja elegir.
+    function tomarLugarDelStock() {
+        const modo = ($ddlModo.val() || "Ninguno");
+        propioElegido = modo === "CorteMaestro" ? $swIndependiente.prop("checked") : null;
+        cierreElegido = modo === "Ninguno" || propioElegido ? $swCierre.prop("checked") : null;
+        aplicarLugarDelStock();
+    }
+
+    function aplicarLugarDelStock() {
+        const maestro = ($("#txtCorteMaestroNombre").val() || "").trim();
+        const decision = window.ProductoStock.decidir({
+            modo: ($ddlModo.val() || "Ninguno"),
+            maestro: maestro,
+            porcentaje: parseFloatFlexible($porcentaje.val()),
+            desperdicio: parseFloatFlexible($desperdicio.val()),
+            unidades: parseFloatFlexible($presentacionUnidades.val()),
+            propioElegido: propioElegido,
+            cierreElegido: cierreElegido
+        });
+        const soloLectura = !!window.productosEditReadonly && window.productosEditReadonly.isReadOnly();
+
+        $swIndependiente.prop("checked", decision.propio);
+        $opcionesLugar.each(function () {
+            this.checked = (this.value === "propio") === decision.propio;
+            this.disabled = soloLectura || !decision.eligeLugar;
+        });
+        $boxLugarStock.find(".producto-lugar").toggleClass("bloqueado", !decision.eligeLugar);
+        $boxLugarStock.find(".js-lugar-propio").toggleClass("d-none", !decision.eligeLugar);
+        $("#txtLugarMaestro").text("En " + (maestro || "el maestro")).closest("label").attr("title", "En " + (maestro || "el maestro"));
+
+        $swCierre.prop("checked", decision.cierre).prop("disabled", soloLectura || !decision.eligeCierre)
+            .closest(".form-switch").toggleClass("bloqueado", !decision.eligeCierre);
+        $("#avisoLugarStock").text(decision.aviso.texto).toggleClass("producto-aviso-info", !decision.aviso.atencion);
+        // Solo un producto con maestro puede cambiar segun la sucursal: con otro modo elegido no se ofrece (vuelve al volver al modo).
+        $("#listaJerarquiaSucursal").closest(".producto-franja").toggleClass("d-none", $ddlModo.val() !== "CorteMaestro");
     }
 
     $ddlModo.on("change", function () {
         aplicarModo();
-        actualizarAvisoCierreStockIndependiente();
+        aplicarLugarDelStock();
     });
-    $("#swCierre, #swIndependiente").on("change", actualizarAvisoCierreStockIndependiente);
-    $("#btnInfoIndependiente").on("click", function () {
-        $("#modalInfoIndependiente").modal("show");
+    $opcionesLugar.on("change", function () {
+        propioElegido = this.value === "propio";
+        aplicarLugarDelStock();
+    });
+    $swCierre.on("change", function () {
+        cierreElegido = this.checked;
+        aplicarLugarDelStock();
+    });
+    // La sugerencia y el aviso dependen de los porcentajes y de las unidades.
+    $porcentaje.add($desperdicio).add($presentacionUnidades).on("input", aplicarLugarDelStock);
+    $("#btnInfoLugarStock").on("click", function () {
+        $("#modalInfoLugarStock").modal("show");
     });
     $("#btnInfoPuntoStock").on("click", function () {
         $("#modalInfoPuntoStock").modal("show");
@@ -1847,6 +1988,7 @@
         $("#txtPresentacionUnidades").val(producto.presentacionUnidades != null ? normalizarDecimalTexto(producto.presentacionUnidades) : "");
 
         aplicarModo();
+        tomarLugarDelStock();
         validarModoDependientes();
     }
 
@@ -2168,6 +2310,7 @@
             onSelect: function (producto) {
                 $("input[name='IdCorteMaestro']").val(producto.id || "");
                 $("#txtCorteMaestroNombre").val(producto.nombre || "");
+                aplicarLugarDelStock();
                 // El handler hidden.bs.modal de mas abajo (foco al trigger) envuelve su .focus()
                 // en setTimeout(fn,0). Dos setTimeout(0) corren en el orden en que se programaron,
                 // no en el orden de los handlers -- como ese ya se programo antes de que onSelect
@@ -2182,6 +2325,7 @@
     $("#btnLimpiarCorteMaestro").on("click", function () {
         $("input[name='IdCorteMaestro']").val("");
         $("#txtCorteMaestroNombre").val("");
+        aplicarLugarDelStock();
     });
 
     // ?? NUEVO: al cerrar, devolver foco al bot�n que lo abri�
@@ -2210,16 +2354,12 @@
         const ph = parseFloat((($("input[name='PorcentajeHueso']").val() || "0") + "").replace(",", "."));
 
         if (idCM > 0) {
-            $ddlModo.val(ph > 100 ? "Presentacion" : "CorteMaestro");
+            $ddlModo.val(ph >= 100 ? "Presentacion" : "CorteMaestro");
         } else {
             $ddlModo.val("Ninguno");
         }
     }
 
-    // Default independiente tildado si es alta
-    if ($("#swIndependiente").length && $("#swIndependiente").is(":checked") === false && !esEdicion) {
-        $("#swIndependiente").prop("checked", true);
-    }
 
     // Defaults pedidos: En cierre stock + Habilitado tildados en ALTA
     if (!esEdicion) {
@@ -2229,7 +2369,7 @@
 
     initModoFallback();
     aplicarModo();
-    actualizarAvisoCierreStockIndependiente();
+    tomarLugarDelStock();
 
     // =========================
     // ALTA: iniciar c�digo y precio vac�os
@@ -2401,8 +2541,8 @@
         const raw = (($desperdicio.val() || "") + "").trim();
         const n = parseFloatFlexible(raw);
 
-        // obligatorio cuando modo = CorteMaestro y >= 0
-        const ok = (raw !== "" && n !== null && n >= 0);
+        // obligatorio cuando modo = CorteMaestro, >= 0 y menor a 100 (desde 100 se lee como presentacion)
+        const ok = (raw !== "" && n !== null && n >= 0 && n < 100);
         marcarValidez($desperdicio, ok);
         return ok;
     }
@@ -2713,7 +2853,7 @@
                 return false;
             }
 
-            if (nDesp === null || nDesp < 0) {
+            if (nDesp === null || nDesp < 0 || nDesp >= 100) {
                 e.preventDefault();
                 marcarValidez($desperdicio, false);
                 $desperdicio.focus().select();
@@ -3012,8 +3152,11 @@
         soloLecturaInicial: @(esEdicion ? "true" : "false"),
         modifyButtonSelector: "#btnHabilitarEdicionProducto",
         saveButtonSelector: "#btnGuardarProducto",
-        onStateChanged: function () {
+        onStateChanged: function (soloLectura) {
             actualizarTextoAtajosAcciones();
+            // Al habilitar la edicion vuelve a prender todo: se bloquea otra vez lo que no se puede elegir.
+            if (!soloLectura) aplicarLugarDelStock();
+            $frm.trigger("producto:modo-lectura");
         }
     });
 
@@ -3071,9 +3214,9 @@
                         cambios++;
                     }
                 });
-                // Refrescos propios de la pantalla (sin tocar valores): cajas segun el modo de corte, aviso de cierre de stock y carga continua.
+                // Refrescos propios de la pantalla (sin tocar valores): cajas segun el modo de corte, donde se lleva el stock y carga continua.
                 aplicarModo();
-                actualizarAvisoCierreStockIndependiente();
+                tomarLugarDelStock();
                 actualizarUiCargaContinua();
                 return cambios;
             }
@@ -3121,95 +3264,98 @@
     </script>
     <script>
 (function () {
-    // Seccion "Jerarquia por sucursal" (2026-09-17, ver docs/DECISIONS.md) -- excepcion de
-    // independiente/en-cierre-de-stock por sucursal puntual, sin tocar el corte maestro global.
+    // "Por sucursal" (2026-09-17 y 2026-12-25 (d), ver docs/DECISIONS.md): donde se lleva el stock en cada sucursal y si aparece en su
+    // cierre. Cada fila guarda lo suyo; elegir lo mismo que el producto la deja sin excepcion (lo resuelve el servidor). Se compara
+    // con lo guardado en el producto, no con lo que se este editando arriba.
     const $lista = $("#listaJerarquiaSucursal");
     if (!$lista.length) return;
 
     const idCorte = parseInt($lista.data("id-corte"), 10) || 0;
     const token = $('input[name="__RequestVerificationToken"]').first().val();
     const urlGuardar = '@Url.Action("GuardarExcepcionSucursal", "Productos")';
-    const urlQuitar = '@Url.Action("QuitarExcepcionSucursal", "Productos")';
+    const $filas = $lista.find(".js-fila-jerarquia-sucursal");
 
-    // Columna "Configuracion": Excepcion o La del producto.
-    function mostrarExcepcion($fila, tiene) {
-        $fila.find(".js-jerarquia-excepcion").toggleClass("d-none", !tiene);
-        $fila.find(".js-jerarquia-general").toggleClass("d-none", tiene);
+    // data-propio y data-cierre de la fila = lo elegido en pantalla; "guardado" = lo ultimo que se guardo.
+    function elegido($fila) {
+        return $fila.attr("data-propio") + $fila.attr("data-cierre");
     }
 
-    // Sin excepcion, la sucursal vuelve a los valores guardados del producto (no a lo que se este editando arriba).
-    function mostrarValoresDelProducto($fila) {
-        const independiente = $lista.attr("data-independiente-producto") === "1";
-        $fila.find(".js-jerarquia-independiente").prop("checked", independiente);
-        $fila.find(".js-jerarquia-encierrestock")
-            .prop("checked", $lista.attr("data-cierre-producto") === "1")
-            .prop("disabled", !independiente);
+    function pintar($fila) {
+        const propio = $fila.attr("data-propio") === "1";
+        const cierre = $fila.attr("data-cierre") === "1";
+        const soloLectura = !!window.productosEditReadonly && window.productosEditReadonly.isReadOnly();
+        const pendiente = elegido($fila) !== $fila.data("guardado");
+        const decision = window.ProductoStock.decidirSucursal({
+            sucursal: $fila.attr("data-sucursal"),
+            producto: $lista.attr("data-producto"),
+            maestro: $lista.attr("data-maestro"),
+            propio: propio,
+            cierre: cierre,
+            propioProducto: $lista.attr("data-propio-producto") === "1",
+            cierreProducto: $lista.attr("data-cierre-producto") === "1"
+        });
+
+        $fila.find(".js-lugar-sucursal").each(function () {
+            this.setAttribute("aria-pressed", (this.getAttribute("data-propio") === "1") === propio);
+        });
+        $fila.find(".js-jerarquia-encierrestock").prop("checked", cierre).prop("disabled", soloLectura || !propio)
+            .closest(".form-switch").toggleClass("bloqueado", !propio);
+        $fila.find(".js-sucursal-distinta").toggleClass("d-none", !decision.distinta);
+        $fila.find(".js-sucursal-igual").toggleClass("d-none", decision.distinta);
+        $fila.find(".js-guardar-jerarquia-sucursal").prop("disabled", soloLectura || !pendiente)
+            .toggleClass("btn-primary", pendiente).toggleClass("btn-outline-secondary", !pendiente);
+        $fila.find(".js-aviso-sucursal").text(decision.aviso.texto).toggleClass("producto-aviso-info", !decision.aviso.atencion);
     }
 
-    $lista.on("change", ".js-jerarquia-independiente", function () {
+    function pintarTodas() {
+        $filas.each(function () { pintar($(this)); });
+    }
+
+    $filas.each(function () { $(this).data("guardado", elegido($(this))); });
+    pintarTodas();
+    // edit-readonly.js prende todos los controles al tocar Modificar: se vuelve a bloquear lo que corresponde.
+    $("#frmCorte").on("producto:modo-lectura", pintarTodas);
+
+    $lista.on("click", ".js-lugar-sucursal", function () {
         const $fila = $(this).closest(".js-fila-jerarquia-sucursal");
-        const $swCierre = $fila.find(".js-jerarquia-encierrestock");
-        if (!this.checked) {
-            $swCierre.prop("checked", false);
-        }
-        $swCierre.prop("disabled", !this.checked);
+        const propio = this.getAttribute("data-propio");
+        if ($fila.attr("data-propio") === propio) return;
+        // Con stock propio se propone contarlo en el cierre; en el maestro no va aparte.
+        $fila.attr("data-propio", propio).attr("data-cierre", propio);
+        pintar($fila);
+    });
+
+    $lista.on("change", ".js-jerarquia-encierrestock", function () {
+        const $fila = $(this).closest(".js-fila-jerarquia-sucursal");
+        $fila.attr("data-cierre", this.checked ? "1" : "0");
+        pintar($fila);
     });
 
     $lista.on("click", ".js-guardar-jerarquia-sucursal", function () {
         const $btn = $(this);
         const $fila = $btn.closest(".js-fila-jerarquia-sucursal");
-        const idSucursal = parseInt($fila.data("id-sucursal"), 10);
-        const independiente = $fila.find(".js-jerarquia-independiente").is(":checked");
-        const enCierreStock = $fila.find(".js-jerarquia-encierrestock").is(":checked");
+        const enviado = elegido($fila);
 
         $btn.prop("disabled", true);
         $.post(urlGuardar, {
             __RequestVerificationToken: token,
             idCorte: idCorte,
-            idSucursal: idSucursal,
-            independiente: independiente,
-            enCierreStock: enCierreStock
+            idSucursal: parseInt($fila.data("id-sucursal"), 10),
+            independiente: $fila.attr("data-propio") === "1",
+            enCierreStock: $fila.attr("data-cierre") === "1"
         })
             .done(function (resp) {
                 if (resp && resp.ok) {
-                    mostrarExcepcion($fila, true);
-                    $fila.find(".js-quitar-excepcion-jerarquia").prop("disabled", false);
+                    $fila.data("guardado", enviado);
                 } else {
-                    alert((resp && resp.error) || "No se pudo guardar la excepción.");
+                    alert((resp && resp.error) || "No se pudo guardar.");
                 }
             })
             .fail(function () {
-                alert("No se pudo guardar la excepción. Intentá de nuevo.");
+                alert("No se pudo guardar. Intentá de nuevo.");
             })
             .always(function () {
-                $btn.prop("disabled", false);
-            });
-    });
-
-    $lista.on("click", ".js-quitar-excepcion-jerarquia", function () {
-        const $btn = $(this);
-        const $fila = $btn.closest(".js-fila-jerarquia-sucursal");
-        const idSucursal = parseInt($fila.data("id-sucursal"), 10);
-
-        $btn.prop("disabled", true);
-        $.post(urlQuitar, {
-            __RequestVerificationToken: token,
-            idCorte: idCorte,
-            idSucursal: idSucursal
-        })
-            .done(function (resp) {
-                if (resp && resp.ok) {
-                    mostrarExcepcion($fila, false);
-                    mostrarValoresDelProducto($fila);
-                    $btn.prop("disabled", true);
-                } else {
-                    alert((resp && resp.error) || "No se pudo quitar la excepción.");
-                    $btn.prop("disabled", false);
-                }
-            })
-            .fail(function () {
-                alert("No se pudo quitar la excepción. Intentá de nuevo.");
-                $btn.prop("disabled", false);
+                pintar($fila);
             });
     });
 })();

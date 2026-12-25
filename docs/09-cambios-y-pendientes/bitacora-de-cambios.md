@@ -1,5 +1,21 @@
 # Bitacora de cambios
 
+## 2026-12-25 - Productos: «¿Dónde se lleva el stock?» en lugar de Independiente
+
+- **Cambio:** la ficha pregunta si el stock se lleva en el maestro o en el producto, sugiere una opción y avisa cómo queda; lo mismo por sucursal. La planilla llama **Stock propio** a la columna. *En cierre stock* solo se puede prender con stock propio. *Productos no cargados* ya no lista lo que se cuenta en el maestro. Detalle: `docs/DECISIONS.md` (2026-12-25 (d)). Sin migración.
+- **Errores anteriores corregidos:** un pack de 2 no se reconocía como presentación, y una presentación agregada desde el catálogo global descontaba mal.
+- **Datos, solo base local:** a *Vinagre x 5 lts.* (id 423, empresa 1) se le apagó Independiente, porque es una presentación. **Pendiente:** hacerlo en las demás bases.
+- **Verificado:** tests, y navegador contra la base local con una sesión simulada: guardados reales en la empresa demo (datos de prueba borrados) de maestro, presentación de 2, excepción por sucursal, *Productos no cargados* y rechazo en la planilla. **Pendiente:** probarlo con login real y publicarlo.
+
+---
+
+## 2026-12-25 - Producto sin maestro: siempre Independiente
+
+- **Cambio:** con Modo *Ninguno* el producto se guarda como independiente y solo **En cierre stock** decide si sale en el reporte. Vale también en la planilla. Detalle: `docs/DECISIONS.md` (2026-12-25 (c)). Sin migración.
+- **Verificado:** tests, y el código real de guardado y del reporte contra la base local (empresa demo, un ingreso de 10 kg, datos de prueba borrados): pasar de maestro a *Ninguno*, con y sin En cierre stock, con excepción por sucursal, volver al maestro, y la planilla. **Pendiente:** publicarlo.
+
+---
+
 ## 2026-12-25 - Listados más compactos (Líneas de compra y movimiento, Cheques, Pagos, Jornadas, Auditoría, Marcas, Tipos y Ctas. ctes.)
 
 - **Cambio:** filtros en una fila y barra con totales y botones. Detalle: `docs/DECISIONS.md` (2026-12-25 (b)). Sin migración.

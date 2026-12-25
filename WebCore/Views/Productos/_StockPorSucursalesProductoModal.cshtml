@@ -29,8 +29,10 @@
     // automaticamente en vez de dejar al usuario mirando un cartel.
     bool? productoEnCierreStock = ViewBag.ProductoEnCierreStock as bool?;
     bool? productoEsIndependiente = ViewBag.ProductoEsIndependiente as bool?;
-    bool excluidoPorEnCierreStock = productoEnCierreStock.HasValue && !productoEnCierreStock.Value;
-    bool excluidoPorNoIndependiente = !excluidoPorEnCierreStock && productoEsIndependiente.HasValue && !productoEsIndependiente.Value;
+    // Si el stock se lleva en el maestro, "En cierre stock" esta apagado por eso: se informa ese motivo primero.
+    string productoMaestro = ViewBag.ProductoMaestro as string ?? "";
+    bool excluidoPorNoIndependiente = productoEsIndependiente.HasValue && !productoEsIndependiente.Value && productoMaestro.Length > 0;
+    bool excluidoPorEnCierreStock = !excluidoPorNoIndependiente && productoEnCierreStock.HasValue && !productoEnCierreStock.Value;
 }
 
 <style>
@@ -77,7 +79,7 @@ else if (producto == null || detalles.Count == 0)
     }
     else if (excluidoPorNoIndependiente)
     {
-        mensajeSinDatos = "Este producto no es independiente (es un sub-corte/presentación) — el stock se administra desde el corte del que depende.";
+        mensajeSinDatos = "El stock de este producto se lleva en " + productoMaestro + ": el punto de stock se administra desde ahí.";
     }
     else
     {

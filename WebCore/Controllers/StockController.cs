@@ -65,6 +65,7 @@ namespace WebCore.Controllers
         private readonly Negocio.Sucursal _oSucursalN;
         private readonly Negocio.Persona _oPersonaN;
         private readonly Negocio.Corte _oCorteN;
+        private readonly Negocio.CorteJerarquiaSucursal _oCorteJerarquiaSucursalN;
         private readonly Negocio.Usuario _oUsuarioN;
         private readonly WebCore.Services.ICtaCteReservadaService _ctaCteReservada;
         // Consulta de registros eliminados: si se abre uno por URL se explica quien lo elimino (ver EliminacionRegistroWeb).
@@ -92,6 +93,7 @@ namespace WebCore.Controllers
             _oSucursalN = WebCore.Infrastructure.NegocioFactory.CrearSucursal(_empresa, _param);
             _oPersonaN = WebCore.Infrastructure.NegocioFactory.CrearPersona(_empresa, _param);
             _oCorteN = WebCore.Infrastructure.NegocioFactory.CrearCorte(_empresa, _param);
+            _oCorteJerarquiaSucursalN = WebCore.Infrastructure.NegocioFactory.CrearCorteJerarquiaSucursal(_empresa, _param);
             _oUsuarioN = WebCore.Infrastructure.NegocioFactory.CrearUsuario(_empresa, _param);
             _auditoriaEliminacionN = WebCore.Infrastructure.NegocioFactory.CrearAuditoriaEliminaciones(_empresa);
         }
@@ -1535,6 +1537,7 @@ namespace WebCore.Controllers
                 // real en vez de un generico "no tiene stock" cuando por eso no aparecen filas.
                 ViewBag.ProductoEnCierreStock = corte.EnCierreStock;
                 ViewBag.ProductoEsIndependiente = corte.Independiente != 0;
+                ViewBag.ProductoMaestro = corte.CorteMaestro != null ? corte.CorteMaestro.CorteDesc : "";
             }
             catch (Exception ex)
             {
@@ -3338,10 +3341,17 @@ namespace WebCore.Controllers
                 }
             }
 
+            // Mismo criterio que el cierre: tiene que estar en el cierre y llevar stock propio, segun la sucursal si ahi es distinto.
+            // Lo que se cuenta en su producto maestro no falta cargar.
+            var excepcionesSucursal = _oCorteJerarquiaSucursalN.ListarExcepcionesPorSucursal(_empresa != null ? _empresa.IdEmpresa : 0, idSucursal);
+
             foreach (DataRow corte in dtCortes.Rows)
             {
-                bool enCierreStock = corte.Table.Columns.Contains("enCierreStock") && corte["enCierreStock"] != DBNull.Value && Convert.ToBoolean(corte["enCierreStock"]);
-                if (!enCierreStock)
+                var valor = excepcionesSucursal.TryGetValue(Convert.ToInt32(corte["idCorte"]), out var excepcion)
+                    ? excepcion
+                    : (independiente: corte["independiente"] != DBNull.Value && Convert.ToInt32(corte["independiente"]) != 0,
+                       enCierreStock: corte["enCierreStock"] != DBNull.Value && Convert.ToBoolean(corte["enCierreStock"]));
+                if (!Entidades.LugarDelStock.EnCierre(valor.independiente, valor.enCierreStock))
                     continue;
 
                 long codigo;

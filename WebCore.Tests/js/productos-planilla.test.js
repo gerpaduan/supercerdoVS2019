@@ -25,6 +25,16 @@ test('punto y coma son coma decimal; juntos, el ultimo es el decimal; repetido e
     for (const [escrito, esperado] of Object.entries(casos)) assert.equal(P.normalizar(escrito), esperado, escrito);
 });
 
+test('apagar Stock propio apaga En cierre stock; prenderlo no lo toca', () => {
+    const fila = cambios => { const f = producto(cambios); P.ajustarCierre(f, 'indep'); return f.cierre; };
+    assert.equal(fila({ indep: false, cierre: true }), false);
+    assert.equal(fila({ indep: true, cierre: true }), true);
+    assert.equal(fila({ indep: true, cierre: false }), false);
+    const otra = producto({ indep: false, cierre: true });
+    P.ajustarCierre(otra, 'pesable');
+    assert.equal(otra.cierre, true);
+});
+
 test('un numero con decimales de mas o letras no es valido', () => {
     assert.equal(P.numero('12,5', 2), 12.5);
     assert.equal(P.numero(',5', 2), 0.5);
