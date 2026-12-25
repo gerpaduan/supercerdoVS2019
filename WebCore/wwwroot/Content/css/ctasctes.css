@@ -2,8 +2,23 @@
     padding: .82rem 1rem;
 }
 
-.ctactes-index-page .card.mb-4 {
-    margin-bottom: .9rem !important;
+/* Barra de arriba (2026-12-25): buscador y cantidad de cuentas en un renglon, sin tarjeta. */
+.ctactes-index-page .ctactes-barra {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: .6rem;
+}
+
+.ctactes-index-page .ctactes-buscador {
+    flex: 0 1 34rem;
+    min-width: 0;
+}
+
+.ctactes-index-page .ctactes-cantidad {
+    margin-left: auto;
+    font-size: .82rem;
+    white-space: nowrap;
 }
 
 .ctactes-index-page .form-control,
@@ -82,12 +97,6 @@
         padding: .7rem .85rem;
     }
 
-    .ctactes-index-page .ctactes-tabla-card {
-        max-width: 60%;
-        margin-left: 0;
-        margin-right: auto;
-    }
-
     .ctactes-index-page .form-control,
     .ctactes-index-page .input-group-text {
         font-size: .84rem;
@@ -156,8 +165,17 @@
 }
 
 @media (max-width: 767.98px) {
-    .ctactes-index-page .card.mb-4 {
-        margin-bottom: .5rem !important;
+    .ctactes-index-page .ctactes-barra {
+        margin-bottom: .5rem;
+    }
+
+    .ctactes-index-page .ctactes-buscador {
+        flex: 1 1 100%;
+    }
+
+    /* La cantidad va en la barra de abajo, junto al orden. */
+    .ctactes-index-page .ctactes-cantidad {
+        display: none;
     }
 
     .ctactes-index-page .ctactes-barra-movil {
@@ -198,20 +216,71 @@
         opacity: .6;
     }
 
-    .ctactes-index-page #tablaCtasCtes .ctactes-saldo-positivo {
-        color: #1e7e34;
+}
+
+/* Saldo en verde (positivo) o rojo (negativo), en todos los anchos desde 2026-12-25 (antes solo en celular). */
+.ctactes-index-page #tablaCtasCtes td.ctactes-saldo-positivo {
+    color: #1e7e34;
+}
+
+.ctactes-index-page #tablaCtasCtes td.ctactes-saldo-negativo {
+    color: #c82333;
+}
+
+html.dark-mode .ctactes-index-page #tablaCtasCtes td.ctactes-saldo-positivo {
+    color: #6fd38a;
+}
+
+html.dark-mode .ctactes-index-page #tablaCtasCtes td.ctactes-saldo-negativo {
+    color: #ff8a8a;
+}
+
+/* Tabla desde tablet: una linea por persona (nombre · razon social) y saldo a la derecha. */
+@media (min-width: 768px) {
+    .ctactes-index-page #txtBuscar,
+    .ctactes-index-page .ctactes-buscador .input-group-text {
+        height: 1.95rem;
+        min-height: 1.95rem;
+        padding: .15rem .6rem;
     }
 
-    .ctactes-index-page #tablaCtasCtes .ctactes-saldo-negativo {
-        color: #c82333;
+    .ctactes-index-page #tablaCtasCtes td {
+        padding: .3rem .58rem;
     }
 
-    html.dark-mode .ctactes-index-page #tablaCtasCtes .ctactes-saldo-positivo {
-        color: #6fd38a;
+    /* #content: ui-refresh.css fija 14px en "body.app-shell #content .table thead th" y gana por el id. */
+    body.app-shell #content .ctactes-index-page #tablaCtasCtes thead th {
+        font-size: .68rem;
+        padding-top: .3rem;
+        padding-bottom: .3rem;
     }
 
-    html.dark-mode .ctactes-index-page #tablaCtasCtes .ctactes-saldo-negativo {
-        color: #ff8a8a;
+    .ctactes-index-page #tablaCtasCtes thead .btn {
+        min-height: 0;
+        padding: 0 .4rem;
+        line-height: 1.3;
+    }
+
+    .ctactes-index-page .ctacte-persona-principal {
+        font-weight: 700;
+    }
+
+    .ctactes-index-page #tablaCtasCtes .ctacte-persona-principal,
+    .ctactes-index-page #tablaCtasCtes .ctacte-persona-secundaria:not(.cc-solo-card) {
+        display: inline;
+    }
+
+    .ctactes-index-page #tablaCtasCtes .ctacte-persona-secundaria:not(.cc-solo-card)::before {
+        content: "· ";
+    }
+
+    .ctactes-index-page #tablaCtasCtes .ctactes-saldo {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .ctactes-index-page #tablaCtasCtes td.ctactes-saldo {
+        font-weight: 700;
     }
 }
 

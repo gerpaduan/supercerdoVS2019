@@ -28,33 +28,28 @@
     string urlActual = Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString;
 }
 
-<div class="container-fluid px-2 px-md-3" id="pagosListadoContainer">
+<div class="container-fluid px-2 px-md-3 listado-compacto" id="pagosListadoContainer">
     <partial name="_AvisoReservadasListado" />
     @if (!string.IsNullOrWhiteSpace(ViewBag.MensajeFechaRecortadaPorPermiso as string))
     {
         <div class="alert alert-warning py-2 mb-2" role="alert">@ViewBag.MensajeFechaRecortadaPorPermiso</div>
     }
-    <div class="d-flex flex-wrap mb-2">
-        @Html.Partial("_UltimosCargadosBotones", "#formFiltrosPagos")
-    </div>
-    <div class="card shadow-sm mb-3">
-        <div class="card-body py-3">
-            <form method="get" action="@Url.Action("Pagos", "Finanzas")" class="form-row align-items-end" id="formFiltrosPagos">
-                <div class="form-group col-md-3 mb-2">
-                    <label for="filtroTexto" class="small mb-1">Persona o N° de recibo</label>
-                    <input type="text" class="form-control" id="filtroTexto" name="texto" value="@texto" maxlength="100"
-                           placeholder="Buscar..." autocomplete="off" />
-                </div>
-                <div class="form-group col-6 col-md-2 mb-2">
-                    <label for="filtroDesde" class="small mb-1">Desde</label>
+    @* Filtros en una fila y barra debajo (Shared/_ListadoCompactoStyles, 2026-12-25). "Ver eliminados" vive en la barra, fuera del form:
+       viaja con el atributo form=. *@
+    <div class="fc-top fc-angosto fc-angosto-barra">
+        <div class="card shadow-sm fc-card">
+            <div class="card-body">
+                <form method="get" action="@Url.Action("Pagos", "Finanzas")" class="fc-grid" id="formFiltrosPagos">
+                <div class="form-group fc-c1">
+                    <label for="filtroDesde">Desde</label>
                     <input type="date" class="form-control" id="filtroDesde" name="desde" value="@desde" />
                 </div>
-                <div class="form-group col-6 col-md-2 mb-2">
-                    <label for="filtroHasta" class="small mb-1">Hasta</label>
+                <div class="form-group fc-c2">
+                    <label for="filtroHasta">Hasta</label>
                     <input type="date" class="form-control" id="filtroHasta" name="hasta" value="@hasta" />
                 </div>
-                <div class="form-group col-6 col-md-2 mb-2">
-                    <label for="filtroOperacion" class="small mb-1">Operación</label>
+                <div class="form-group fc-c3 @(mostrarTitularPago ? "" : "lc-ancho")">
+                    <label for="filtroOperacion">Operación</label>
                     <select class="form-control" id="filtroOperacion" name="operacion">
                         <option value="" selected="@(operacion == "" ? "selected" : null)">Pagos y cobros</option>
                         <option value="Cobro" selected="@(operacion == "Cobro" ? "selected" : null)">Solo cobros</option>
@@ -63,41 +58,52 @@
                 </div>
                 @if (mostrarTitularPago)
                 {
-                    <div class="form-group col-6 col-md-2 mb-2">
-                        <label for="filtroTitular" class="small mb-1">Titular</label>
-                        <select class="form-control" id="filtroTitular" name="idTitular">
-                            <option value="0" selected="@(idTitularFiltro <= 0 ? "selected" : null)">Todos</option>
-                            @foreach (var t in titularesPago)
-                            {
-                                <option value="@t.IdTitular" selected="@(t.IdTitular == idTitularFiltro ? "selected" : null)">@t.Nombre</option>
-                            }
-                        </select>
-                    </div>
+                <div class="form-group fc-c4">
+                    <label for="filtroTitular">Titular</label>
+                    <select class="form-control" id="filtroTitular" name="idTitular">
+                        <option value="0" selected="@(idTitularFiltro <= 0 ? "selected" : null)">Todos</option>
+                        @foreach (var t in titularesPago)
+                        {
+                            <option value="@t.IdTitular" selected="@(t.IdTitular == idTitularFiltro ? "selected" : null)">@t.Nombre</option>
+                        }
+                    </select>
+                </div>
                 }
-                <div class="form-group col-6 col-md-2 mb-2">
-                    <div class="custom-control custom-switch mt-4">
-                        <input type="checkbox" class="custom-control-input" id="filtroVerEliminados" name="verEliminados" value="true"
-                               @(verEliminados ? "checked" : "") />
-                        <label class="custom-control-label" for="filtroVerEliminados">Ver eliminados</label>
-                    </div>
-                    @* un checkbox destildado no se envia: sin este hidden el server tomaria el default (true) *@
-                    <input type="hidden" name="verEliminados" value="false" />
+                <div class="form-group lc-ancho @(mostrarTitularPago ? "fc-c5" : "fc-c4")">
+                    <label for="filtroTexto">Persona o N° de recibo</label>
+                    <input type="text" class="form-control" id="filtroTexto" name="texto" value="@texto" maxlength="100"
+                           placeholder="Buscar..." autocomplete="off" />
                 </div>
-                <div class="form-group col-md-1 mb-2">
-                    <button type="submit" class="btn btn-primary btn-block" title="Filtrar"><i class="fas fa-search"></i></button>
+                <div class="form-group lc-ancho @(mostrarTitularPago ? "fc-c6" : "fc-c5")">
+                    <label class="d-none d-md-block">&nbsp;</label>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-search mr-1"></i> Buscar</button>
                 </div>
-            </form>
+                </form>
+            </div>
+        </div>
+        <div class="fc-estado text-muted">@Model.Rows.Count @(Model.Rows.Count == 1 ? "registro" : "registros")</div>
+        <div class="fc-vista">
+            <div class="custom-control custom-switch">
+                <input type="checkbox" class="custom-control-input" id="filtroVerEliminados" name="verEliminados" value="true" form="formFiltrosPagos"
+                       @(verEliminados ? "checked" : "") />
+                <label class="custom-control-label" for="filtroVerEliminados">Ver eliminados</label>
+            </div>
+            @* Un checkbox destildado no se envia: sin este hidden el server tomaria el default (true). Va despues: gana el primero. *@
+            <input type="hidden" name="verEliminados" value="false" form="formFiltrosPagos" />
+        </div>
+        <div class="fc-acciones">
+            @Html.Partial("_UltimosCargadosBotones", "#formFiltrosPagos")
         </div>
     </div>
 
     @Html.Partial("_UltimosCargadosEstado")
     <div class="card shadow-sm">
-        <div class="card-body p-2">
+        <div class="card-body p-0">
             @* En celular (<768px) cada pago/cobro se muestra como tarjeta (CSS compartido wwwroot/Content/css/tabla-cards.css):
                la persona encabeza la tarjeta y tocarla abre el pago. *@
             <div class="table-responsive">
-                <table class="table table-bordered table-hover table-sm pagos-tabla tabla-cards" id="tablaPagos" width="100%" cellspacing="0">
-                    <thead class="thead-dark">
+                <table class="table table-hover table-sm mb-0 pagos-tabla tabla-cards" id="tablaPagos" width="100%" cellspacing="0">
+                    <thead class="thead-light">
                         <tr>
                             <th>Fecha</th>
                             <th>Operación</th>
@@ -132,7 +138,7 @@
                             <tr class="@clasesFila" data-href="@urlPago" tabindex="0" style="cursor:pointer;">
                                 <td data-label="Fecha">@Convert.ToDateTime(fila["fecha"]).ToString("dd/MM/yyyy HH:mm")@WebCore.Services.UltimosCargados.MarcaFecha(ViewBag.UltimosCargados as WebCore.Services.UltimosCargados, idPago)</td>
                                 <td class="font-weight-bold @(esCobro ? "text-success" : "text-danger")" data-label="Operación">@fila["Operacion"]</td>
-                                <td class="cc-titulo">
+                                <td class="cc-titulo" title="@fila["razonSocial"]">
                                     <a href="@urlPago" class="text-body">@fila["razonSocial"]</a>
                                     @{
                                         string identifFilaPago = fila.Table.Columns.Contains("identificacion") && fila["identificacion"] != DBNull.Value ? Convert.ToString(fila["identificacion"]) : "";
@@ -145,9 +151,9 @@
                                 </td>
                                 @if (mostrarTitularPago)
                                 {
-                                    <td data-label="Titular">@(fila["titularNombre"] == DBNull.Value ? "" : Convert.ToString(fila["titularNombre"]))</td>
+                                    <td class="pagos-texto-largo" data-label="Titular" title="@fila["titularNombre"]">@(fila["titularNombre"] == DBNull.Value ? "" : Convert.ToString(fila["titularNombre"]))</td>
                                 }
-                                <td data-label="N° recibo">@fila["nroRecibo"]</td>
+                                <td class="pagos-texto-largo" data-label="N° recibo" title="@fila["nroRecibo"]">@fila["nroRecibo"]</td>
                                 <td data-label="Forma de pago">@fila["formaPago"]</td>
                                 <td class="text-right font-weight-bold @(esEliminado ? "pagos-importe-eliminado" : "")" data-label="Importe">@importe.ToString("N2")</td>
                                 <td class="@(esEliminado ? "" : "cc-vacio")" data-label="Estado">
@@ -172,7 +178,30 @@
     </div>
 </div>
 
+@Html.Partial("~/Views/Shared/_ListadoCompactoStyles.cshtml")
 <style>
+    #pagosListadoContainer .fc-card {
+        --fc-cols: 8.6rem 8.6rem 9rem @(mostrarTitularPago ? "8rem " : "")minmax(10rem, 1fr) 5.8rem;
+    }
+
+    #pagosListadoContainer .uc-botones { margin-right: 0; }
+
+    /* Persona y razon social en un solo renglon desde tablet; en celular la tarjeta las muestra una debajo de la otra. */
+    @@media (min-width: 768px) {
+        #tablaPagos td.cc-titulo small.d-block { display: inline !important; }
+        #tablaPagos td.cc-titulo small.d-block::before { content: "· "; }
+
+        /* Textos largos: se cortan con puntos suspensivos (completos al pasar el mouse) para que el importe quede siempre a la vista. */
+        #tablaPagos td.cc-titulo,
+        #tablaPagos td.pagos-texto-largo {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #tablaPagos td.cc-titulo { max-width: 15rem; }
+        #tablaPagos td.pagos-texto-largo { max-width: 8.4rem; }
+    }
+
     #tablaPagos td, #tablaPagos th { white-space: nowrap; }
     .pagos-tabla { font-size: .88rem; }
     .pagos-importe-eliminado { text-decoration: line-through; }
@@ -217,6 +246,12 @@
         function irAlPago(fila) {
             var url = fila && fila.getAttribute('data-href');
             if (url) window.location.href = url;
+        }
+
+        // "Ver eliminados" esta en la barra, lejos de Buscar: al tocarlo se aplica solo, con los demas filtros como estan.
+        var verEliminados = document.getElementById('filtroVerEliminados');
+        if (verEliminados && verEliminados.form) {
+            verEliminados.addEventListener('change', function () { verEliminados.form.requestSubmit(); });
         }
 
         var tabla = document.getElementById('tablaPagos');

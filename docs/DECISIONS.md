@@ -1,3 +1,12 @@
+## 2026-12-25 (b) - Rediseño de listados: filtros en una fila en Líneas, Cheques, Pagos, Jornadas, Auditoría, Marcas, Tipos y Ctas. ctes.
+
+- **Pedido (usuario):** compactar las pantallas desprolijas con el criterio de Compras › Index. Eligió con maquetas: las 8, con **tarjetas compactas** en Líneas de compra (descartada la tabla única agrupada).
+- **Reemplaza** el «desde 1200 px no cambia nada» del 2026-12-07 para estas pantallas. `Stock/Lineas` y `Ventas/Lineas` no cambian: lo nuevo es opt-in (`.lineas-compactas`).
+- **Cómo:** Líneas de compra y de movimiento usan la plantilla `.fc-top`, como Stock › Líneas. Las demás, `Shared/_ListadoCompactoStyles.cshtml` (`.listado-compacto`). Cuentas corrientes tiene su hoja (`ctasctes.css`) porque también se abre dentro del POS.
+- **Jornadas:** «Agregar marcación» pasa del pie a una ventana; manda los mismos campos. **Pagos:** «Ver eliminados» se aplica al tocarlo, porque quedó lejos de Buscar. **Ctas. ctes.:** ancho completo (antes 60 %) y saldo en color también en computadora.
+- **Cheques:** el buscador del pago conserva sus filtros; el partial compartido los dibuja solo ahí.
+- **Límite conocido:** Bootstrap 5 no define `.text-right`; se corrigió solo en estas pantallas.
+
 ## 2026-12-25 - Alta y edición de productos: una sola ficha en franjas
 
 - **Pedido (usuario):** más compacto y sin desplazarse en escritorio; aprobó una maqueta antes de programar. Alcance: alta, edición, modo oscuro y alta dentro de Compras.

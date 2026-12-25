@@ -5,11 +5,14 @@ rol: usuario
 modulo: Productos
 orden: 3
 permiso: Producto.VerTiposProducto para ver la pantalla; Producto.AddOrEditTipoProducto para crear, modificar o eliminar tipos
-revisada: 2026-11-10
+revisada: 2026-12-25
 ---
 
 ## Para qué sirve
 Lista los **tipos de producto** (Carne, Embutido, etc.). Desde acá se crean, modifican y eliminan tipos. Los tipos reservados por el sistema no se pueden modificar ni eliminar.
+
+## Barra de arriba
+Buscador con **Buscar** y **Limpiar**, **Tipos reservados** (muestra u oculta la explicación), **Volver a Productos** y, si tu usuario puede editar, **Catálogo Global** y **Nuevo tipo de producto**.
 
 ## Eliminar un tipo
 1. **Eliminar** (en la fila del tipo) pide confirmación. Si ningún producto usa el tipo, se elimina.

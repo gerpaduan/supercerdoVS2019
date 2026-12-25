@@ -3,38 +3,29 @@
     ViewData["Title"] = "Auditoría de accesos";
 }
 
-<div class="container-fluid auditoria-login-page">
-    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
-        <div>
-            <p class="text-muted mb-0">Quién inició sesión, cuándo y desde dónde.</p>
-        </div>
-    </div>
-
-    <div class="card shadow-sm mb-3">
-        <div class="card-body">
-            <form method="get" action="@Url.Content("~/AuditoriaLogin")" id="formFiltroAuditoria">
-                <div class="form-row align-items-end">
-                    <div class="col-12 col-md-4">
-                        <div class="form-group mb-2">
-                            <label for="fechaDesde">Desde</label>
-                            <input type="date" id="fechaDesde" name="fechaDesde" class="form-control" value="@Model.FechaDesde" />
-                        </div>
+@* Filtros en una fila (Shared/_ListadoCompactoStyles, 2026-12-25). *@
+<div class="container-fluid px-2 px-md-3 auditoria-login-page listado-compacto">
+    <div class="fc-top fc-angosto fc-angosto-barra">
+        <div class="card shadow-sm fc-card">
+            <div class="card-body">
+                <form method="get" action="@Url.Content("~/AuditoriaLogin")" id="formFiltroAuditoria" class="fc-grid">
+                    <div class="form-group fc-c1">
+                        <label for="fechaDesde">Desde</label>
+                        <input type="date" id="fechaDesde" name="fechaDesde" class="form-control" value="@Model.FechaDesde" />
                     </div>
-                    <div class="col-12 col-md-4">
-                        <div class="form-group mb-2">
-                            <label for="fechaHasta">Hasta</label>
-                            <input type="date" id="fechaHasta" name="fechaHasta" class="form-control" value="@Model.FechaHasta" />
-                        </div>
+                    <div class="form-group fc-c2">
+                        <label for="fechaHasta">Hasta</label>
+                        <input type="date" id="fechaHasta" name="fechaHasta" class="form-control" value="@Model.FechaHasta" />
                     </div>
-                    <div class="col-12 col-md-4">
-                        <div class="form-group mb-2">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fas fa-search mr-1"></i> Buscar
-                            </button>
-                        </div>
+                    <div class="form-group fc-c3 lc-ancho">
+                        <label class="d-none d-md-block">&nbsp;</label>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search mr-1"></i> Buscar
+                        </button>
                     </div>
-                </div>
-            </form>
+                    <p class="text-muted small mb-0 fc-c4 lc-ancho auditoria-descripcion">Quién inició sesión, cuándo y desde dónde.</p>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -110,7 +101,18 @@
     </div>
 </div>
 
+@Html.Partial("~/Views/Shared/_ListadoCompactoStyles.cshtml")
 <style>
+    .auditoria-login-page .fc-card {
+        --fc-cols: 8.6rem 8.6rem 5.8rem 1fr;
+    }
+
+    /* Alineada con los campos, no con sus etiquetas. */
+    .auditoria-login-page .auditoria-descripcion {
+        align-self: end;
+        line-height: 1.95rem;
+    }
+
     .auditoria-login-page {
         font-size: .9rem;
     }

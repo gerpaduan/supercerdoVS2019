@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 2
 permiso: Compra.VerCompras (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-12-22
+revisada: 2026-12-25
 ---
 ## Para qué sirve
 Ver **cada compra con sus líneas** (producto, cantidad, precio y total), con una tarjeta por compra, de un período.
@@ -41,12 +41,16 @@ El botón **Ver solo líneas** (debajo de los filtros) cambia la pantalla de una
 ## Titular (desde 2026-11-09; solo bases Postgres)
 - Con 2 o más titulares, el detalle de cada compra de cortes o media res muestra **Titular** (a nombre de quién se compró) junto a proveedor, sucursal y tipo.
 
+## Pantalla compacta (desde el 2026-12-25)
+- En la computadora todos los filtros van en **una sola fila** y debajo hay una barra con los cuatro totales, **Ver detalles**, **Ver solo líneas** y **Volver**. Cada compra lleva su encabezado en un renglón: **fecha, proveedor y tipo de compra**.
+- Al cambiar las fechas, el aviso es el texto *Cambiaste las fechas: tocá Buscar para actualizar* y el botón **Buscar** en amarillo. En el celular y la tablet sigue siendo el cartel amarillo.
+
 ## En una ventana angosta con mouse (desde el 2026-12-07)
 - Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, los filtros van en **renglones compactos**: campos y botones más bajos, con la etiqueta chica arriba de cada campo. **Ver detalles** y **Ver solo líneas** quedan al final, a la derecha.
-- **Volver al índice** queda chico, a la derecha, sin el título *Lineas de compra* al lado (ya figura en la barra superior).
-- El texto *Resultados actualizados.* no se muestra; el aviso amarillo de fechas sin aplicar sí, más bajo, en su propio renglón.
+- **Volver** queda chico, a la derecha, sin el título *Lineas de compra* al lado (ya figura en la barra superior).
+- El texto *Resultados actualizados.* no se muestra; el aviso de fechas sin aplicar sí, en su propio renglón.
 - Los cuatro totales van como **etiquetas de una línea** (*Total Kg*, *Total pesos*, *Lineas* y *Registros*: sin «Cantidad de», para que entren) y cada compra ocupa menos alto (encabezado más bajo, tabla con la letra un poco menor).
-- Lo que hay arriba de la primera compra pasa de unos 575 a unos 185 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
+- Lo que hay arriba de la primera compra pasa de unos 575 a unos 185 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). Las pantallas de 1200 píxeles o más se compactaron el 2026-12-25 (abajo).
 
 ## En el celular
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Los totales van de a dos.

@@ -112,7 +112,7 @@
        Ventana de escritorio con mouse de menos de 1200 px (hover + pointer fine: celular y tablet NO entran; >= 1200 px no cambia).
        Mismo criterio que el bloque "Escritorio ANGOSTO" de _FiltrosCompactosStyles, para las pantallas que no usan esa plantilla.
        Dos clases opt-in en el .container-fluid de la pantalla (no se cambia ningun id, name ni JS):
-       - .lineas-angosto (Compras, Movimientos y Ventas > Lineas): el formulario de filtros pasa a ser UN flujo de campos que se
+       - .lineas-angosto (Ventas > Lineas; Compras y Movimientos pasaron a la plantilla .fc-top el 2026-12-25): el formulario de filtros pasa a ser UN flujo de campos que se
          acomodan en renglones (las grillas y filas internas se disuelven con display: contents), campos de 1.95 rem con la etiqueta
          chica arriba, Volver chico y sin el titulo repetido (ya esta en la barra superior).
        - .lineas-angosto-tarjetas (Stock, Compras y Movimientos > Lineas): totales como chips en un renglon y tarjetas de cada registro
@@ -361,6 +361,149 @@
 
         body.app-shell .container-fluid.lineas-angosto-tarjetas .table > thead > tr > th {
             font-size: .68rem !important;
+        }
+    }
+
+    /* ---- .lineas-compactas (Compras y Movimientos > Lineas, 2026-12-25, docs/DECISIONS.md "Rediseño de listados") ----
+       Complemento de .fc-top para >= 1200 px: totales como chips en la barra y tarjetas de cada registro bajas, con los mismos valores que
+       .lineas-angosto-tarjetas en ventana angosta. Los selectores llevan un nivel mas que los estilos propios de cada pantalla. */
+    body.app-shell .container-fluid.lineas-compactas .lineas-vista {
+        gap: .75rem;
+    }
+
+    body.app-shell .container-fluid.lineas-compactas .lineas-vista .custom-switch,
+    body.app-shell .container-fluid.lineas-compactas .lineas-vista .custom-control-label {
+        margin-bottom: 0;
+    }
+
+    @@media (min-width: 768px) {
+        /* Bootstrap 5 no trae .text-right (es de la version 4): se define aca para que los importes y kilos queden a la derecha. */
+        body.app-shell #content .container-fluid.lineas-compactas .table .text-right {
+            text-align: right;
+        }
+    }
+
+    @@media (min-width: 1200px) {
+        body.app-shell .container-fluid.lineas-compactas .fc-top > * {
+            margin-bottom: 0 !important;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .fc-card .card-body {
+            padding: .5rem .65rem;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .fc-card .form-control,
+        body.app-shell .container-fluid.lineas-compactas .fc-card .btn,
+        body.app-shell .container-fluid.lineas-compactas .lineas-vista .btn,
+        body.app-shell .container-fluid.lineas-compactas .fc-acciones .btn {
+            height: 1.95rem;
+            min-height: 1.95rem;
+            font-size: .84rem;
+            padding: .15rem .5rem;
+            line-height: 1.2;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .lineas-vista .btn,
+        body.app-shell .container-fluid.lineas-compactas .fc-acciones .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .3rem;
+        }
+
+        /* Totales: las 4 tarjetas pasan a chips (etiqueta + valor) en la barra. */
+        body.app-shell .container-fluid.lineas-compactas .fc-top > .fc-totales {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: .4rem;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .lineas-resumen-card .card-body {
+            display: flex;
+            align-items: baseline;
+            gap: .45rem;
+            padding: .28rem .65rem !important;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .lineas-resumen-card .card-body > * {
+            margin: 0 !important;
+            white-space: nowrap;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .lineas-resumen-card .text-xs {
+            font-size: .64rem;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .lineas-oculto-angosto {
+            display: none;
+        }
+
+        /* Tarjeta de cada registro: encabezado en una linea. */
+        body.app-shell .container-fluid.lineas-compactas .linea-registro-card {
+            margin-bottom: .6rem !important;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .linea-registro-card .card-header {
+            padding: .35rem .6rem;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .linea-registro-card .card-header > .d-flex {
+            align-items: center !important;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .linea-registro-card .card-header > .d-flex > div:first-child {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0 .5rem;
+            min-width: 0;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .linea-resumen-tools {
+            margin-top: 0 !important;
+            gap: .4rem;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .linea-resumen-tools .badge {
+            font-size: .74rem;
+            padding: .2rem .6rem !important;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .linea-resumen-tools .btn {
+            font-size: .76rem;
+            min-height: 0;
+            padding: .15rem .5rem;
+            line-height: 1.2;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .linea-registro-extra {
+            margin-top: .4rem !important;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .table th,
+        body.app-shell .container-fluid.lineas-compactas .table td {
+            padding: .28rem .55rem;
+        }
+    }
+
+    /* Ventana angosta: "Ver solo lineas" queda con el icono (el texto sale como tooltip) para que Volver no baje de renglon. */
+    @@media (max-width: 1199.98px) and (hover: hover) and (pointer: fine) {
+        body.app-shell .container-fluid.lineas-compactas #btnVistaSoloLineas .js-vista-texto {
+            display: none;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas #btnVistaSoloLineas > i {
+            margin-right: 0 !important;
+        }
+
+        body.app-shell .container-fluid.lineas-compactas .lineas-vista .btn,
+        body.app-shell .container-fluid.lineas-compactas .fc-top.fc-angosto .fc-acciones .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .3rem;
+            height: 1.95rem;
+            min-height: 1.95rem;
+            line-height: 1.2;
         }
     }
 </style>

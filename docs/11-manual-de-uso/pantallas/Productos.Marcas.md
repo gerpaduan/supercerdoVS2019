@@ -5,11 +5,14 @@ rol: usuario
 modulo: Productos
 orden: 2
 permiso: Producto.VerCortes para ver la pantalla; Producto.NuevoCorte para crear, modificar o eliminar marcas
-revisada: 2026-10-22
+revisada: 2026-12-25
 ---
 
 ## Para qué sirve
 Lista las **marcas** que usan los productos. Desde acá se crean marcas nuevas, se modifican las existentes (propietario y otros datos; el nombre solo lo cambia un administrador) y se eliminan las que no tienen productos.
+
+## Barra de arriba
+Buscador con **Buscar** y **Limpiar**, **Quién puede modificar** (muestra u oculta la explicación), **Volver a Productos** y **Nueva marca** (si tu usuario puede crear).
 
 ## Propietario de una marca
 1. En **Nueva marca** o **Modificar**, el campo *Propietario* tiene una lupa. Al apretarla se abre el mismo buscador de personas que usa el POS (razón social, CUIT o identificación).

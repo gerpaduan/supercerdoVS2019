@@ -13,70 +13,68 @@
     bool puedeModificarCheques = ViewBag.PuedeModificarCheques == null || (bool)ViewBag.PuedeModificarCheques;
 }
 
-<div class="container-fluid px-2 px-md-3 cheques-page cheques-form-compact">
-    <div class="card shadow-sm mb-3 cheques-panel-card">
-        <div class="card-body">
-            <div class="d-flex align-items-center flex-wrap cheques-acciones-header">
-                @if (puedeModificarCheques)
-                {
+@* Filtros en una fila y barra con la cantidad y Nuevo cheque (Shared/_ListadoCompactoStyles, 2026-12-25). Los filtros buscan solos al cambiar. *@
+<div class="container-fluid px-2 px-md-3 cheques-page cheques-form-compact listado-compacto">
+    <div class="fc-top fc-angosto fc-angosto-barra">
+        <div class="card shadow-sm fc-card">
+            <div class="card-body">
+                <div class="fc-grid">
+                    <div class="form-group fc-c1">
+                        <label for="filtroDesde">Desde</label>
+                        <input type="date" id="filtroDesde" class="form-control" value="@filtroDesde">
+                    </div>
+                    <div class="form-group fc-c2">
+                        <label for="filtroEstado">Estado</label>
+                        <select id="filtroEstado" class="form-control">
+                            <option value="">Todos</option>
+                            <option value="PENDIENTE" selected="@(filtroEstado == "PENDIENTE" ? "selected" : null)">Pendiente</option>
+                            <option value="ENTREGADO" selected="@(filtroEstado == "ENTREGADO" ? "selected" : null)">Entregado</option>
+                            <option value="DEPOSITADO" selected="@(filtroEstado == "DEPOSITADO" ? "selected" : null)">Depositado</option>
+                            <option value="ACREDITADO" selected="@(filtroEstado == "ACREDITADO" ? "selected" : null)">Acreditado</option>
+                            <option value="RECHAZADO" selected="@(filtroEstado == "RECHAZADO" ? "selected" : null)">Rechazado</option>
+                        </select>
+                    </div>
+                    <div class="form-group fc-c3 lc-ancho">
+                        <label for="filtroNroCheque">N° de cheque</label>
+                        <input type="text" id="filtroNroCheque" class="form-control" placeholder="Buscar por número" value="@filtroNroCheque">
+                    </div>
+                    <div class="form-group fc-c4 lc-ancho">
+                        <label class="d-none d-md-block">&nbsp;</label>
+                        <button type="button" class="btn btn-primary" id="btnFiltrarCheques">
+                            <i class="fas fa-search mr-1"></i> Buscar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="fc-estado text-muted" id="chequesCantidad" aria-live="polite"></div>
+        @if (puedeModificarCheques)
+        {
+            <div class="fc-acciones">
                 <button type="button" class="btn btn-success cheques-btn-nuevo" id="btnNuevoCheque">
                     <i class="fas fa-plus mr-1"></i> Nuevo cheque
                 </button>
-                }
             </div>
-            <div class="mt-3">
-                @Html.Partial("~/Views/Finanzas/_ChequeBusquedaTabla.cshtml", (object)null, chequeBusquedaViewData)
-            </div>
+        }
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            @Html.Partial("~/Views/Finanzas/_ChequeBusquedaTabla.cshtml", (object)null, chequeBusquedaViewData)
         </div>
     </div>
 </div>
 
 @Html.Partial("~/Views/Finanzas/_ModalAltaCheque.cshtml")
 
+@Html.Partial("~/Views/Shared/_ListadoCompactoStyles.cshtml")
 <style>
     .cheques-page {
         font-size: .9rem;
     }
 
-    .cheques-page .cheques-panel-card {
-        border: 1px solid #e9ecef;
-        border-radius: .75rem;
-    }
-
-    .cheques-page .card-body {
-        padding: .8rem .92rem;
-    }
-
-    .cheques-acciones-header {
-        justify-content: flex-start;
-    }
-
-    .cheques-btn-nuevo {
-        width: 100%;
-        font-size: .82rem;
-        padding: .3rem .62rem;
-    }
-
-    .cheques-page .cheques-filtros-card {
-        margin-bottom: .85rem !important;
-    }
-
-    .cheques-page .cheques-filtros-stack,
-    .cheques-page .cheques-filtros-row {
-        gap: .65rem;
-    }
-
-    .cheques-page .cheques-filtro-label {
-        font-size: .76rem;
-        font-weight: 600;
-        margin-bottom: .18rem;
-    }
-
-    .cheques-page .cheques-filtros-card .form-control,
-    .cheques-page .cheques-filtros-card .btn {
-        min-height: 2.15rem;
-        font-size: .84rem;
-        padding: .28rem .56rem;
+    .cheques-page .fc-card {
+        --fc-cols: 8.6rem 9rem minmax(10rem, 18rem) 5.8rem;
     }
 
     .cheques-page #tablaBusquedaCheques,
@@ -123,25 +121,6 @@
     }
 
     @@media (min-width: 1200px) {
-        .cheques-page .card-body {
-            padding: .72rem .84rem;
-        }
-
-        .cheques-acciones-header {
-            justify-content: flex-end;
-        }
-
-        .cheques-btn-nuevo {
-            width: auto;
-        }
-
-        .cheques-page .cheques-filtros-card .form-control,
-        .cheques-page .cheques-filtros-card .btn {
-            min-height: 2.02rem;
-            font-size: .81rem;
-            padding: .24rem .5rem;
-        }
-
         .cheques-page #tablaBusquedaCheques {
             font-size: .8rem;
         }
@@ -229,7 +208,7 @@
                             "  <td data-label=\"ID\">" + escapeHtml(c.Id) + "</td>",
                             "  <td class=\"cc-titulo\" data-label=\"Nro cheque\">" + escapeHtml(c.NroCheque) + "</td>",
                             "  <td data-label=\"Banco\">" + escapeHtml(c.Banco) + "</td>",
-                            "  <td class=\"cc-destacado\" data-label=\"Importe\">$" + normalizarImporte(c.Importe).toFixed(2) + "</td>",
+                            "  <td class=\"cc-destacado text-right\" data-label=\"Importe\">$" + normalizarImporte(c.Importe).toFixed(2) + "</td>",
                             "  <td data-label=\"Fecha de pago\">" + escapeHtml(c.FechaPago) + "</td>",
                             "  <td data-label=\"Estado\">" + badgeEstado(c.Estado) + "</td>",
                             "  <td class=\"cc-ancho\" data-label=\"Titular\">" + escapeHtml(textoSeguro(c.Titular, "-")) + "</td>",
@@ -272,6 +251,8 @@
                     }
 
                     $tbody.html(html);
+                    var cantidad = (lista || []).length;
+                    $("#chequesCantidad").text(cantidad + (cantidad === 1 ? " cheque" : " cheques"));
                 }
 
                 function cargarCheques() {

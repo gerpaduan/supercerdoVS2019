@@ -5,7 +5,7 @@ rol: admin
 modulo: Acceso y seguridad
 orden: 20
 permiso: Admin o permiso de edición de usuarios
-revisada: 2026-10-03
+revisada: 2026-12-25
 ---
 ## Para qué sirve
 Saber **quién ingresó, cuándo y desde dónde**, y revisar intentos fallidos, bloqueos y cambios de seguridad. Está en *Configuración → Auditoría de accesos*. Pueden entrar los administradores y quienes tengan permiso de **edición** de usuarios (el permiso de solo ver usuarios no alcanza).

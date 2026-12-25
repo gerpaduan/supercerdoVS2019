@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-25 - Listados más compactos (Líneas de compra y movimiento, Cheques, Pagos, Jornadas, Auditoría, Marcas, Tipos y Ctas. ctes.)
+
+- **Cambio:** filtros en una fila y barra con totales y botones. Detalle: `docs/DECISIONS.md` (2026-12-25 (b)). Sin migración.
+- **Verificado:** tests de C#, y las vistas reales dibujadas con datos inventados (sin login ni base) a 1366, 1250 y 1100 px, tablet, celular y modo oscuro. Recorrido con login real en la base local (1366 px, sin guardar datos): salieron y se corrigieron el importe de Pagos fuera de la vista con textos largos, la barra de Tipos en dos renglones y el nombre repetido en Ctas. ctes. Jornadas y Marcas no tienen datos en esa base: solo se vieron vacías. **Pendiente:** Cuentas corrientes abierta desde el POS, y publicarlo.
+
+---
+
 ## 2026-12-25 - Alta y edición de productos más compacta
 
 - **Cambio:** la ficha de producto pasa a una sola tarjeta en franjas y entra sin desplazarse en 1366 × 650, también dentro de Compras. Detalle: `docs/DECISIONS.md` (2026-12-25).

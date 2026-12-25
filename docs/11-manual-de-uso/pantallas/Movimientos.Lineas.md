@@ -5,14 +5,14 @@ rol: usuario
 modulo: Movimientos
 orden: 3
 permiso: PENDIENTE (no se revisó el permiso exacto para entrar)
-revisada: 2026-12-22
+revisada: 2026-12-25
 ---
 ## Para qué sirve
 Ver **cada movimiento entre sucursales con sus líneas** (producto, cantidad, unidades y si se pesó en balanza), con una tarjeta por movimiento, de un período. Se llega desde [Movimientos](ayuda:pantalla/Movimientos.Index) con **Ver lineas**, que lleva las sucursales y fechas ya aplicadas.
 
 ## Arriba de la pantalla
 - El título **Líneas de movimiento** figura solo en la barra superior (ya no se repite como subtítulo).
-- **Volver** (botón chico, a la derecha) regresa a Movimientos con las mismas sucursales y fechas.
+- **Volver** (en la barra debajo de los filtros, a la derecha) regresa a Movimientos con las mismas sucursales y fechas.
 
 ## Filtros
 - **Sucursal origen / destino**: al cambiarlas la pantalla se recarga sola. **Fecha desde / hasta**: al cambiarlas aparece el aviso; tocá **Buscar** para recargar.
@@ -40,11 +40,15 @@ Cuatro tarjetas: **Total Kg**, **Total unidades**, **Cantidad de líneas** y **C
 - PENDIENTE: no se probó con una línea cargada en balanza (los datos de prueba no tenían ninguna), en modo oscuro ni en celular.
 
 ## En una ventana angosta con mouse (desde el 2026-12-07)
-- Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, los filtros van en **renglones compactos**: campos y botones más bajos, con la etiqueta chica arriba de cada campo. **Ver detalles** y **Ver solo líneas** quedan al final, a la derecha, y **Volver** sigue chico, a la derecha, arriba de los filtros.
-- El aviso amarillo de fechas sin aplicar aparece más bajo, en su propio renglón.
+- Con la ventana **angosta** (menos de 1200 píxeles de ancho: ventana achicada, ventana independiente angosta, notebook con Windows al 125 %) y mouse, los filtros van en **renglones compactos**: campos y botones más bajos, con la etiqueta chica arriba de cada campo. **Ver detalles** y **Ver solo líneas** quedan al final, a la derecha, junto a **Volver**.
+- El aviso de fechas sin aplicar aparece en su propio renglón.
 - Los cuatro totales van como **etiquetas de una línea** (*Total Kg*, *Total unidades*, *Lineas* y *Registros*: sin «Cantidad de», para que entren) y cada movimiento ocupa menos alto (encabezado más bajo, tabla con la letra un poco menor).
-- Lo que hay arriba del primer movimiento pasa de unos 535 a unos 185 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
+- Lo que hay arriba del primer movimiento pasa de unos 535 a unos 185 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). Las pantallas de 1200 píxeles o más se compactaron el 2026-12-25 (abajo).
 
 ## En el celular
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Los totales van de a dos.
 - Cada línea se ve como una fila corta (código, producto y cantidad; debajo el resto), sin desplazarse de costado (desde 2026-11-25). Las observaciones vacías no se muestran.
+
+## Pantalla compacta (desde el 2026-12-25)
+- En la computadora todos los filtros van en **una sola fila** y debajo hay una barra con los cuatro totales, **Ver detalles**, **Ver solo líneas** y **Volver**. Cada movimiento lleva su encabezado en un renglón: **fecha, origen, destino y estado**.
+- Al cambiar las fechas, el aviso es el texto *Cambiaste las fechas: tocá Buscar para actualizar* y el botón **Buscar** en amarillo. En el celular y la tablet sigue siendo el cartel amarillo.

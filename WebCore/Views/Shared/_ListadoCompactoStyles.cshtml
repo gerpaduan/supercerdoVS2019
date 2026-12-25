@@ -1,0 +1,181 @@
+@* Listados chicos con filtros en una fila y barra debajo (2026-12-25, docs/DECISIONS.md "Rediseño de listados"): Cheques, Pagos, Jornadas,
+   Auditoria de accesos, Marcas y Tipos de producto. Suma a la plantilla .fc-top (_FiltrosCompactosStyles, incluida aca) lo que esas pantallas
+   no traian: grilla de campos para celular y tablet, y tabla compacta. Todo cuelga de .listado-compacto (contenedor de la pantalla).
+   .lc-ancho: campo o boton que en celular ocupa el renglon entero. Cada pantalla define --fc-cols. *@
+@Html.Partial("~/Views/Shared/_FiltrosCompactosStyles.cshtml")
+<style>
+    /* Celular y tablet: campos de a dos (celular) o de a tres (tablet). En escritorio mandan las reglas .fc-* (mas especificas). */
+    .listado-compacto .fc-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem;
+        align-items: end;
+    }
+
+    .listado-compacto .fc-grid > .form-group {
+        margin: 0;
+        min-width: 0;
+    }
+
+    .listado-compacto .lc-ancho {
+        grid-column: 1 / -1;
+    }
+
+    .listado-compacto .fc-grid label {
+        display: block;
+        margin-bottom: .15rem;
+        font-size: .68rem;
+        font-weight: 600;
+        letter-spacing: .02em;
+        line-height: 1.3;
+        text-transform: uppercase;
+    }
+
+    .listado-compacto .fc-grid .btn {
+        width: 100%;
+        white-space: nowrap;
+    }
+
+    .listado-compacto .fc-acciones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .4rem;
+    }
+
+    .listado-compacto .fc-estado {
+        font-size: .82rem;
+    }
+
+    .listado-compacto .fc-top > * {
+        margin-bottom: .5rem;
+    }
+
+    @@media (min-width: 768px) {
+        .listado-compacto .fc-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .listado-compacto .lc-ancho {
+            grid-column: auto;
+        }
+
+        body.app-shell #content .listado-compacto .table {
+            margin-bottom: 0;
+            font-size: .8rem;
+        }
+
+        body.app-shell #content .listado-compacto .table th,
+        body.app-shell #content .listado-compacto .table td {
+            padding: .3rem .55rem;
+            line-height: 1.15;
+            vertical-align: middle;
+        }
+
+        body.app-shell #content .listado-compacto .table thead th {
+            font-size: .68rem !important;
+            font-weight: 700;
+            letter-spacing: .02em;
+            text-transform: uppercase;
+        }
+
+        body.app-shell #content .listado-compacto .table .btn {
+            min-height: 0 !important;
+            padding: .12rem .5rem !important;
+            font-size: .76rem !important;
+            line-height: 1.2;
+        }
+
+        /* Bootstrap 5 no trae .text-right (es de la version 4). */
+        body.app-shell #content .listado-compacto .table .text-right {
+            text-align: right;
+        }
+    }
+
+    /* Barra sin tarjeta de filtros (Marcas y Tipos): buscador, aviso y botones; en celular, un renglon cada grupo. */
+    .listado-compacto .listado-barra {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem .75rem;
+        margin-bottom: .6rem;
+    }
+
+    .listado-compacto .listado-barra-buscar {
+        display: flex;
+        flex: 1 1 100%;
+        gap: .5rem;
+    }
+
+    .listado-compacto .listado-barra-buscar > .form-control {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .listado-compacto .listado-barra .btn {
+        white-space: nowrap;
+    }
+
+    .listado-compacto .listado-barra-acciones {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .4rem;
+    }
+
+    @@media (min-width: 768px) {
+        .listado-compacto .listado-barra-buscar {
+            flex: 0 1 24rem;
+        }
+
+        .listado-compacto .listado-barra-acciones {
+            margin-left: auto;
+        }
+    }
+
+    /* Escritorio (ancho, o angosto con mouse): misma altura para los botones de la barra; el texto de la izquierda (cantidad, resumen) se ve siempre. */
+    @@media (min-width: 1200px), (min-width: 768px) and (hover: hover) and (pointer: fine) {
+        body.app-shell .listado-compacto :is(.fc-top, .listado-barra) .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .3rem;
+            height: 1.95rem;
+            min-height: 1.95rem !important;
+            padding: .15rem .6rem !important;
+            font-size: .82rem !important;
+            line-height: 1.2;
+            border-radius: .5rem;
+            box-shadow: none;
+        }
+
+        body.app-shell .listado-compacto :is(.fc-top, .listado-barra) .btn > i {
+            margin-right: 0 !important;
+        }
+
+        body.app-shell .listado-compacto :is(.fc-top, .listado-barra) .form-control {
+            height: 1.95rem !important;
+            min-height: 1.95rem !important;
+            padding: .15rem .5rem !important;
+            font-size: .84rem !important;
+        }
+
+        body.app-shell .listado-compacto .fc-top > .fc-estado {
+            display: block !important;
+            flex: 1 1 8rem;
+        }
+
+        /* Ventana angosta: un poco menos de base por campo, para que Buscar no quede solo en otro renglon. */
+        body.app-shell .listado-compacto .fc-top.fc-angosto .fc-grid > .form-group:not(:has(> .btn)) {
+            flex-basis: 8.5rem;
+        }
+
+        body.app-shell .listado-compacto .fc-top .btn-group > .btn:not(:last-child) {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        body.app-shell .listado-compacto .fc-top .btn-group > .btn:not(:first-child) {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+    }
+</style>
