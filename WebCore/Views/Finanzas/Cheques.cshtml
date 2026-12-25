@@ -153,6 +153,7 @@
                 window.__vistaChequesInicializada = true;
 
                 var debounceFiltro = null;
+                var chequesListados = [];
 
                 window.urls = window.urls || {};
                 window.urls.getCheques = '@Url.Action("GetCheques", "Finanzas")';
@@ -162,6 +163,23 @@
                 function normalizarImporte(valor) {
                     var numero = parseFloat((valor || 0).toString().replace(",", "."));
                     return isNaN(numero) ? 0 : numero;
+                }
+
+                // El servidor responde con la inicial en minuscula (nroCheque) y esta pantalla y modal-cheque.js leen con mayuscula
+                // (NroCheque): se convierte una sola vez, al recibir. Mismo caso que normalizarChequeServer en pago-cheques.js.
+                function normalizarCheque(chequeServidor) {
+                    var cheque = {};
+                    Object.keys(chequeServidor || {}).forEach(function (clave) {
+                        cheque[clave.charAt(0).toUpperCase() + clave.slice(1)] = chequeServidor[clave];
+                    });
+                    return cheque;
+                }
+
+                // La emision es texto libre y en los cheques viejos viene como "8 /01/2026": el campo de fecha solo acepta aaaa-mm-dd
+                // y quedaria vacio (y se perderia al guardar). Lo que no es una fecha completa se devuelve igual.
+                function fechaParaCampo(texto) {
+                    var partes = /^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})\s*$/.exec(texto || "");
+                    return partes ? partes[3] + "-" + partes[2].padStart(2, "0") + "-" + partes[1].padStart(2, "0") : texto;
                 }
 
                 function escapeHtml(valor) {
@@ -266,7 +284,8 @@
                             desde: $("#filtroDesde").val()
                         }
                     }).done(function (lista) {
-                        renderizarTabla(lista);
+                        chequesListados = (lista || []).map(normalizarCheque);
+                        renderizarTabla(chequesListados);
                     }).fail(function () {
                         Swal.fire("Error", "No se pudieron cargar los cheques.", "error");
                     });
@@ -284,7 +303,19 @@
                             return;
                         }
 
-                        window.ModalAltaCheque && window.ModalAltaCheque.abrir("", resp.cheque);
+                        var cheque = normalizarCheque(resp.cheque);
+                        cheque.FechaEmision = fechaParaCampo(cheque.FechaEmision);
+
+                        // GetCheque no trae los pagos vinculados: se toman del listado. Quien garantiza que no se pierdan es el
+                        // servidor (ConservarPagosVinculados en GuardarCheque); esto es un respaldo.
+                        var enListado = chequesListados.find(function (c) { return String(c.Id) === String(cheque.Id); });
+                        if (!enListado) {
+                            Swal.fire("Error", "No se pudo cargar el cheque. Toca Buscar y volve a intentar.", "error");
+                            return;
+                        }
+                        cheque.RecibidoDe = enListado.RecibidoDe;
+                        cheque.EntregadoA = enListado.EntregadoA;
+                        window.ModalAltaCheque && window.ModalAltaCheque.abrir("", cheque);
                     }).fail(function () {
                         Swal.fire("Error", "No se pudo cargar el cheque.", "error");
                     });

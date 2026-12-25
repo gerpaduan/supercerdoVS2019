@@ -11,6 +11,11 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - Verificaciones
 - Resolucion
 
+## 2026-12-25 - Finanzas › Cheques muestra las filas vacías y Modificar no abre el cheque
+- **Sintoma**: el listado muestra la cantidad correcta, pero sin número, banco ni fecha y con importe $0.00.
+- **Causa**: `Json()` responde en camelCase (`nroCheque`) y `Cheques.cshtml` / `modal-cheque.js` leen PascalCase (`NroCheque`).
+- **Resolucion**: `normalizarCheque` en `Cheques.cshtml` convierte al recibir. Además, `GuardarCheque` conserva los pagos vinculados que tiene el cheque en la base (`ConservarPagosVinculados`): antes escribía `RecibidoDe` y `EntregadoA` con lo que mandaba la pantalla, que no los mandaba, y el cheque quedaba desvinculado.
+
 ## 2026-12-25 - Actividades da error en SQL Server («Column 'Descripcion' does not belong to table»)
 - **Sintoma**: con SQL Server, `/Actividades` responde error 500 si el período incluye un gasto de caja.
 - **Causa**: `dbo.obtenerEgresosCaja` devuelve la columna como «Descripción» (con tilde); en Postgres viene sin tilde.

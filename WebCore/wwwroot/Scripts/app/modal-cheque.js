@@ -15,6 +15,10 @@
         }
 
         window.ModalAltaCheque = (function () {
+            // Pagos a los que esta vinculado el cheque abierto (0 = ninguno, como en un alta). No se ven en la ventana;
+            // se devuelven tal cual como respaldo: al modificar, GuardarCheque conserva los de la base.
+            var pagosVinculados = { RecibidoDe: 0, EntregadoA: 0 };
+
             function escapeHtml(valor) {
                 return $("<div>").text(valor == null ? "" : valor).html();
             }
@@ -42,6 +46,10 @@
             function abrir(nroCheque, cheque) {
                 nroCheque = nroCheque || "";
                 cheque = cheque || null;
+                pagosVinculados = {
+                    RecibidoDe: (cheque && cheque.RecibidoDe) || 0,
+                    EntregadoA: (cheque && cheque.EntregadoA) || 0
+                };
 
                 var form = document.getElementById("formCheque");
                 if (form) {
@@ -119,7 +127,9 @@
                     Estado: $("#Estado").val(),
                     Propio: $("#Propio").val() === "true",
                     Titular: $("#Titular").val(),
-                    Observaciones: $("#Observaciones").val()
+                    Observaciones: $("#Observaciones").val(),
+                    RecibidoDe: pagosVinculados.RecibidoDe,
+                    EntregadoA: pagosVinculados.EntregadoA
                 };
 
                 if ($("#AProveedor").length) {

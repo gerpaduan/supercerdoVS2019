@@ -573,6 +573,17 @@ namespace WebCore.Controllers
             return Negocio.PermisoCuentasCorrientes.MotivoNoPuede(quien, ahora);
         }
 
+        // Pagos a los que esta vinculado el cheque (recibido de / entregado a): los asigna solo el guardado de un pago. Al modificar
+        // el cheque se conservan los de la base y se ignoran los que mande la pantalla, que pueden faltar o estar viejos; el
+        // UPDATE reescribe las dos columnas. En un alta (chequeActual null) no hay nada que conservar.
+        public static void ConservarPagosVinculados(Cheque cheque, Cheque chequeActual)
+        {
+            if (cheque == null || chequeActual == null) return;
+
+            cheque.RecibidoDe = chequeActual.RecibidoDe;
+            cheque.EntregadoA = chequeActual.EntregadoA;
+        }
+
         [HttpPost]
         public IActionResult GuardarCheque(Cheque cheque, string importe, bool? esAProveedor = null)
         {
@@ -630,6 +641,7 @@ namespace WebCore.Controllers
                 {
                     cheque.Actualizado = DateTime.Now;
                     cheque.ActualizadoPor = user;
+                    ConservarPagosVinculados(cheque, chequeActual);
                 }
 
                 _oCtaCteN.AddOrEditCheque(cheque);

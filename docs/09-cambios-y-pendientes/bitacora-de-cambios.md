@@ -4,6 +4,7 @@
 
 - **Cambio:** filtros en una fila y barra con totales y botones. Detalle: `docs/DECISIONS.md` (2026-12-25 (b)). Sin migración.
 - **Verificado:** tests de C#, y las vistas reales dibujadas con datos inventados (sin login ni base) a 1366, 1250 y 1100 px, tablet, celular y modo oscuro. Recorrido con login real en la base local (1366 px, sin guardar datos): salieron y se corrigieron el importe de Pagos fuera de la vista con textos largos, la barra de Tipos en dos renglones y el nombre repetido en Ctas. ctes. Jornadas y Marcas no tienen datos en esa base: solo se vieron vacías. **Pendiente:** Cuentas corrientes abierta desde el POS, y publicarlo.
+- **Cheques, error anterior corregido:** las filas salían vacías y Modificar no abría el cheque. Detalle en `docs/07-operacion-y-soporte/incidencias-frecuentes.md` (2026-12-25). Probado con datos inventados; **pendiente** con login real.
 
 ---
 
