@@ -4,8 +4,8 @@ titulo: Líneas de venta
 rol: usuario
 modulo: Ventas
 orden: 3
-permiso: PENDIENTE (la acción no valida un permiso propio; a los usuarios de producción les pide elegir el operador de Ventas antes de entrar)
-revisada: 2026-12-22
+permiso: Venta.VerVentas (el mismo de Ventas; sin el permiso se muestra "Acceso denegado", también en PDF y Excel; a los usuarios de producción les pide elegir el operador de Ventas antes de entrar)
+revisada: 2026-12-25
 ---
 ## Para qué sirve
 Ver **cada venta con sus líneas** (producto, cantidad en kilos, precio y total de cada línea) de un período, con una tarjeta por venta. Sirve para revisar qué se vendió producto por producto y para **exportarlo a PDF o Excel**.

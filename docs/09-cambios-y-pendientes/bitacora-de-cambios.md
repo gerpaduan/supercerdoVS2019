@@ -8,9 +8,10 @@
 
 ---
 
-## 2026-12-25 - Actividades en SQL Server (corrección)
+## 2026-12-25 - Actividades en SQL Server y permiso de Líneas de venta (correcciones)
 
 - **Actividades daba error en SQL Server cuando había gastos de caja en el período:** ver `docs/07-operacion-y-soporte/incidencias-frecuentes.md` (2026-12-25).
+- **Ventas → Líneas no controlaba el permiso de Ventas:** se podía entrar por la dirección directa, y también bajar el PDF y los Excel. Ahora piden el mismo permiso que Ventas (`VentasController.PuedeVerVentas`), igual que el conteo previo de la búsqueda.
 - **Verificado:** tests, y las pantallas contra Postgres y SQL Server locales como administrador y como empleado sin permiso (usuario simulado, sin pasar por el login). Sin migración. **Pendiente:** publicarlo.
 
 ---

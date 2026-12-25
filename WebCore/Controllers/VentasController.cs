@@ -1765,6 +1765,7 @@ namespace WebCore.Controllers
             // Usuario de produccion: mismo gate que Index (Batch 5, ver docs/DECISIONS.md).
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
+            if (!PuedeVerVentas()) return AccesoDenegadoVentas();
 
             var sucursales = _oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
             var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara, cantidadMin, cantidadMax);
@@ -1792,9 +1793,10 @@ namespace WebCore.Controllers
         [HttpGet]
         public IActionResult LineasPdf(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "", string cantidadMin = "", string cantidadMax = "")
         {
-            // Mismo gate de usuario de produccion que Lineas.
+            // Mismos gates que Lineas: usuario de produccion y permiso de ver ventas.
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
+            if (!PuedeVerVentas()) return AccesoDenegadoVentas();
 
             var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara, cantidadMin, cantidadMax);
             byte[] pdfBytes = GenerarDocsCore.GenerarPdfLineasVenta(model, ObtenerNombreSucursalLineas(idSucursal));
@@ -1806,9 +1808,10 @@ namespace WebCore.Controllers
         [HttpGet]
         public IActionResult LineasExcel(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "", string cantidadMin = "", string cantidadMax = "")
         {
-            // Mismo gate de usuario de produccion que Lineas.
+            // Mismos gates que Lineas: usuario de produccion y permiso de ver ventas.
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
+            if (!PuedeVerVentas()) return AccesoDenegadoVentas();
 
             var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara, cantidadMin, cantidadMax);
             byte[] excelBytes = GenerarExcelCore.GenerarExcelLineasVenta(model, ObtenerNombreSucursalLineas(idSucursal));
@@ -1824,15 +1827,27 @@ namespace WebCore.Controllers
         [HttpGet]
         public IActionResult LineasExcelCompacto(DateTime? fechaDesde, DateTime? fechaHasta, int idSucursal = -1, string cliente = "", string vendedor = "", string formasPago = "", string producto = "", string idsCliente = "", string idsVendedor = "", string datos = "", string descuento = "", string anulaciones = "", string peso = "", string tara = "", string cantidadMin = "", string cantidadMax = "")
         {
-            // Mismo gate de usuario de produccion que Lineas.
+            // Mismos gates que Lineas: usuario de produccion y permiso de ver ventas.
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
+            if (!PuedeVerVentas()) return AccesoDenegadoVentas();
 
             var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara, cantidadMin, cantidadMax);
             var opciones = OpcionesExcelLineasCompacto.DesdeCsv(datos);
             byte[] excelBytes = ExcelLineasVentaCompacto.Generar(model, ObtenerNombreSucursalLineas(idSucursal), opciones);
 
             return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ConstruirNombreArchivoLineas("xlsx", "_compacto"));
+        }
+
+        // Permiso de ver el historial de ventas (Venta.VerVentas), el mismo que pide Index. Lo usan Lineas, sus
+        // exportaciones y ContarBusqueda. Con la cuenta de produccion se mira el operador elegido.
+        private bool PuedeVerVentas() =>
+            _oUsuarioN.tienePermiso(ResolverOperadorModulo("Ventas", _usuarioActual), Entidades.Permisos.Venta.VerVentas, DateTime.Today, -1);
+
+        private IActionResult AccesoDenegadoVentas()
+        {
+            ViewBag.Seccion = "Ventas";
+            return View("~/Views/Shared/AccesoDenegado.cshtml");
         }
 
         // Nombre de la sucursal filtrada para el encabezado de los archivos exportados ("Todas" si no hay filtro).

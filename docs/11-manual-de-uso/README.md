@@ -88,7 +88,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Stock | Stock | `pantallas/Stock.Index.md` | 2026-12-24 |
 | pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-23 |
 | pantallas | Facturas | Ventas | `pantallas/Ventas.Facturas.md` | 2026-12-21 |
-| pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-22 |
+| pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-25 |
 | pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-24 |
 | pantallas | Ventas | Ventas | `pantallas/Ventas.Index.md` | 2026-12-22 |
 

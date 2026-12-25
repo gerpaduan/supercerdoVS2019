@@ -18,11 +18,10 @@ namespace WebCore.Controllers
         {
             bool esLineas = string.Equals(pantalla, "lineas", StringComparison.OrdinalIgnoreCase);
 
-            // Mismos gates que la pantalla que se va a cargar: operador de produccion en las dos; Venta.VerVentas en Index
-            // (Lineas no valida un permiso propio).
+            // Mismos gates que la pantalla que se va a cargar: operador de produccion y permiso Venta.VerVentas.
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return Json(new { ok = false });
-            if (!esLineas && !_oUsuarioN.tienePermiso(ResolverOperadorModulo("Ventas", _usuarioActual), Entidades.Permisos.Venta.VerVentas, DateTime.Today, -1))
+            if (!PuedeVerVentas())
                 return Json(new { ok = false });
 
             int limite = esLineas ? BusquedaPesadaSettings.LimiteLineas : BusquedaPesadaSettings.LimiteVentas;
