@@ -64,15 +64,36 @@ test('presentacion: siempre en el maestro, y avisa si apago el cierre', () => {
     assert.equal(guardada.aviso.texto, 'El stock de esta presentación se lleva en el maestro. Cada una que vendas descuenta 1 unidad.');
 });
 
-test('por sucursal: avisos y comparacion con el producto', () => {
-    const sucursal = (propio, cierre, propioProducto, cierreProducto) => {
-        const d = S.decidirSucursal({ sucursal: 'San Lorenzo', producto: 'Costeleta', maestro: 'Carré', propio, cierre, propioProducto, cierreProducto });
-        return [d.distinta, d.aviso.atencion, d.aviso.texto];
-    };
-    assert.deepEqual(sucursal(false, false, false, false), [false, false, 'En San Lorenzo su stock se cuenta en Carré. Por eso no aparece aparte en el cierre.']);
-    assert.deepEqual(sucursal(true, true, false, false), [true, false, 'En San Lorenzo lleva su propio stock: vender Costeleta no descuenta de Carré.']);
-    assert.deepEqual(sucursal(true, false, false, false), [true, true, 'Atención: en San Lorenzo no va a aparecer en el cierre de stock, y en Carré tampoco se cuenta.']);
-    // Igual que el producto con stock propio: la venta si descuenta del maestro, no se dice lo contrario.
-    assert.deepEqual(sucursal(true, true, true, true), [false, false, 'En San Lorenzo lleva su propio stock y aparece en el cierre, igual que el producto.']);
-    assert.deepEqual(sucursal(true, false, true, false), [false, false, 'En San Lorenzo lleva su propio stock, pero no aparece en el cierre, igual que el producto.']);
+const enSucursal = cambios => S.decidirSucursal(Object.assign({
+    modo: 'CorteMaestro', producto: 'Costeleta', maestro: 'Carré',
+    general: { propio: false, cierre: false, punto: '0' }, lugar: null, punto: null
+}, cambios));
+const PROPIO = { propio: true, cierre: true, punto: '5' };
+
+test('por sucursal: sin nada propio sigue a lo general, sin aviso', () => {
+    for (const general of [PROPIO, { propio: false, cierre: false, punto: '0' }]) {
+        const d = enSucursal({ general });
+        assert.deepEqual([d.propio, d.cierre, d.punto, d.distinta, d.aviso.texto], [general.propio, general.cierre, general.punto, false, '']);
+    }
+});
+
+test('por sucursal: otro lugar, con su aviso', () => {
+    const caso = (lugar, general) => { const d = enSucursal(Object.assign({ lugar }, general && { general })); return [d.distinta, d.aviso.atencion, d.aviso.texto]; };
+    assert.deepEqual(caso({ propio: true, cierre: true }), [true, false, 'Lleva su propio stock: vender Costeleta no descuenta de Carré.']);
+    assert.deepEqual(caso({ propio: true, cierre: false }), [true, true, 'Atención: no va a aparecer en el cierre de stock, y en Carré tampoco se cuenta.']);
+    assert.deepEqual(caso({ propio: false, cierre: false }, PROPIO), [true, false, 'Su stock se cuenta en Carré. Por eso no aparece aparte en el cierre.']);
+    assert.deepEqual(caso({ propio: true, cierre: true }, PROPIO), [false, false, '']);
+});
+
+test('por sucursal: otro punto de stock la hace distinta y no congela el lugar', () => {
+    const d = enSucursal({ general: PROPIO, punto: '9' });
+    assert.deepEqual([d.punto, d.distinta, d.aviso.texto], ['9', true, '']);
+    // Lo general pasa al maestro: la fila lo sigue, y un punto que no se usa no la hace distinta.
+    const enMaestro = enSucursal({ punto: '9' });
+    assert.deepEqual([enMaestro.propio, enMaestro.distinta, enMaestro.punto], [false, false, '9']);
+});
+
+test('por sucursal: sin maestro solo cambia el punto; el lugar elegido antes no se arrastra', () => {
+    const d = enSucursal({ modo: 'Ninguno', general: PROPIO, lugar: { propio: false, cierre: false }, punto: '9' });
+    assert.deepEqual([d.propio, d.cierre, d.distinta, d.aviso.texto], [true, true, true, '']);
 });

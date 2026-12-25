@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-25 - Productos: punto de stock y stock por sucursal en el alta y la edición
+
+- **Cambio:** la ficha tiene un stock general y, con dos o más sucursales, una tabla para cambiar solo la distinta (punto de stock, dónde se lleva y si va al cierre), con **Usar en todas** y **Volver al general**. En el alta se abre con un interruptor. Todo se guarda con un solo botón. Detalle: `docs/DECISIONS.md` (2026-12-25 (j)). Sin migración.
+- **Verificado:** tests, y guardados reales en el navegador contra una copia de la base local (dos sucursales y una sola). **Pendiente:** publicar.
+
+---
+
 ## 2026-12-25 - Elaborados: flecha en las pestañas cuando hay más opciones
 
 - **Cambio:** en celular, las pestañas de Elaborados muestran una flecha del lado donde quedan opciones ocultas; al tocarla, desplaza. Si entran todas no aparece. La pestaña actual arranca centrada en todas las pantallas (antes solo en Nuevo elaborado). Está en `Views/Elaborados/_Tabs.cshtml`. Sin migración.

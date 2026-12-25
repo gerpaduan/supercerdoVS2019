@@ -1,3 +1,15 @@
+## 2026-12-25 (j) - Productos: stock general y por sucursal en el alta y la edición, con un solo guardado
+
+- **Pedido (usuario):** cambiar el punto de stock también desde la ficha (antes solo desde el botón del depósito) y poder configurar cada sucursal en el alta. Aprobó el mockup antes de programar.
+- **Lo cargado arriba es lo general** y cada sucursal lo sigue hasta que se la cambia. **Usar en todas** pasa lo de una sucursal al general. Descartado copiar por defecto de una de las sucursales: habría que acordarse de cuál manda y un cambio pensado para ella pasaría a las otras sin verse.
+- **Alta:** la tabla se abre con **Configurar distinto por sucursal**, apagado por defecto. Con una sola sucursal, o en una presentación, no aparece.
+- **Un solo guardado:** reemplaza al **Guardar** por fila de (d); se sacó el endpoint `GuardarExcepcionSucursal`. Escribe `Negocio/StockPorSucursal.cs`, solo lo que cambió. El punto se compara con el que había al abrir, para no pisar uno cargado mientras tanto desde otra pantalla.
+- **El lugar y el punto se siguen por separado:** una sucursal con otro punto de stock sigue al producto si cambia dónde se lleva el stock. Sin eso, casi todos los productos con punto cargado habrían quedado con una excepción, que corta la relación con el maestro.
+- **Stock contado en el maestro:** el punto no se muestra ni se escribe; se conserva el que tenía.
+- **General desactualizado:** `corte.puntostock` podía quedar viejo. Si todas las sucursales tienen el mismo punto, la ficha usa ese; si no, muestra el guardado y marca las distintas. Por eso ya no se siembra el punto general al prender **En cierre stock** en una edición: la ficha muestra lo que vale en cada sucursal.
+- **Límite conocido:** producto, puntos y excepciones se guardan en pasos separados (igual que antes). Si falla uno, el producto queda guardado y se ve el error.
+- **Fuera de alcance:** el alta rápida del POS y la planilla.
+
 ## 2026-12-25 (h) - Fecha y hora: calendario + botón de hora en Elaborados (todo ancho) y en las cargas (celular)
 
 - **Pedido (usuario):** en los filtros de Elaborados, el mismo calendario que Compras y la hora aparte. Consultado el alcance, eligió: Elaborados y sus líneas en **cualquier ancho**; las cargas y las marcaciones de jornada, **solo en celular**. Reemplaza el alcance de (e), que dejaba las cargas afuera.

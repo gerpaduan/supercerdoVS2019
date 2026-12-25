@@ -427,46 +427,71 @@ namespace WebCore.Controllers
             ViewBag.ProductoGuardadoContinuo = productoGuardado;
             ViewBag.FlashSuccessContinuo = TempData["FlashSuccessContinuo"] as string;
 
-            // Seccion "Por sucursal" (2026-09-17 y 2026-12-25 (d), ver docs/DECISIONS.md): donde se lleva el stock en cada sucursal.
-            // Solo para un producto ya guardado que sale de un maestro; una presentacion lleva siempre el stock en el maestro.
-            if (id > 0 && entity != null && entity.CorteMaestro != null && entity.CorteMaestro.IdCorte > 0 && !entity.Presentacion)
-            {
-                int idEmpresaSesionJerarquia = _empresa != null ? _empresa.IdEmpresa : 0;
-                var excepciones = _oCorteJerarquiaSucursalN.ListarExcepcionesPorCorte(idEmpresaSesionJerarquia, id);
-                var sucursales = _oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
-
-                ViewBag.JerarquiaSucursales = sucursales.Select(s =>
-                {
-                    // Sin excepcion, la sucursal usa lo del producto.
-                    var valor = excepciones.TryGetValue(s.IdSucursal, out var excepcion) ? excepcion : (independiente: entity.Independiente != 0, enCierreStock: entity.EnCierreStock);
-                    return new WebCore.Models.CorteJerarquiaSucursalItemVm
-                    {
-                        IdSucursal = s.IdSucursal,
-                        SucursalNombre = s.SucursalNombre,
-                        IndependienteEfectivo = valor.independiente,
-                        EnCierreStockEfectivo = Entidades.LugarDelStock.EnCierre(valor.independiente, valor.enCierreStock)
-                    };
-                }).ToList();
-            }
-
-            // Punto de stock real por sucursal del producto (solo lectura en la tarjeta "Stock y estado"). Reusa
-            // FindPorSucursal (idcorte -> punto, una consulta por sucursal): no hay metodo por producto y alcanza
-            // para la cantidad de sucursales; si hubiera muchas, conviene agregar uno al repositorio.
-            if (id > 0)
-            {
-                var sucursalesPuntoStock = _oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
-                ViewBag.PuntosStockSucursalProducto = sucursalesPuntoStock
-                    .Select(s => new WebCore.Models.PuntoStockSucursalProductoVm
-                    {
-                        IdSucursal = s.IdSucursal,
-                        SucursalNombre = s.SucursalNombre,
-                        // Sin fila para la sucursal = 0 (mismo criterio que Cierre de Stock y el detalle del Index).
-                        PuntoStock = _oCortePuntoStockSucursalN.FindPorSucursal(s.IdSucursal).TryGetValue(id, out var punto) ? punto : 0
-                    })
-                    .ToList();
-            }
+            CargarStockPorSucursal(vm, entity);
 
             return View("AddOrEdit", vm);
+        }
+
+        // Filas de "Por sucursal" (docs/DECISIONS.md 2026-12-25 (j)): punto de stock y donde se lleva el stock en cada sucursal. Se arman
+        // siempre: con una sola sucursal la pantalla no las muestra y lo general es lo de esa sucursal.
+        private void CargarStockPorSucursal(CorteUpsertVM vm, Entidades.Corte entity)
+        {
+            int idEmpresa = _empresa != null ? _empresa.IdEmpresa : 0;
+            bool llevaExcepciones = vm.IdCorte > 0 && entity.CorteMaestro != null && entity.CorteMaestro.IdCorte > 0 && !entity.Presentacion;
+            var excepciones = llevaExcepciones
+                ? _oCorteJerarquiaSucursalN.ListarExcepcionesPorCorte(idEmpresa, vm.IdCorte)
+                : new Dictionary<int, (bool independiente, bool enCierreStock)>();
+
+            vm.Sucursales = (_oSucursalN.findAll() ?? new List<Entidades.Sucursal>()).Select(s =>
+            {
+                // Sin excepcion, la sucursal usa lo del producto. Sin fila de punto de stock vale 0 (igual que Cierre de Stock).
+                var lugar = excepciones.TryGetValue(s.IdSucursal, out var excepcion) ? excepcion : (independiente: vm.Independiente, enCierreStock: vm.EnCierreStock);
+                int punto = vm.IdCorte <= 0 ? vm.PuntoStock
+                    : _oCortePuntoStockSucursalN.FindPorSucursal(s.IdSucursal).TryGetValue(vm.IdCorte, out var guardado) ? guardado : 0;
+                return new StockSucursalVm
+                {
+                    IdSucursal = s.IdSucursal,
+                    SucursalNombre = s.SucursalNombre,
+                    Independiente = lugar.independiente,
+                    EnCierreStock = Entidades.LugarDelStock.EnCierre(lugar.independiente, lugar.enCierreStock),
+                    PuntoStock = punto,
+                    PuntoStockAlAbrir = punto
+                };
+            }).ToList();
+
+            if (vm.Sucursales.Count == 0)
+                return;
+
+            // El punto general guardado puede haber quedado viejo (se cambia por sucursal desde otras pantallas): si todas tienen el mismo,
+            // ese es el general.
+            var primera = vm.Sucursales[0];
+            if (vm.Sucursales.All(f => f.PuntoStock == primera.PuntoStock))
+                vm.PuntoStock = primera.PuntoStock;
+
+            // Con una sola sucursal, su excepcion es lo que vale: se muestra como general y al guardar deja de ser excepcion.
+            if (vm.Sucursales.Count == 1 && excepciones.Count > 0)
+            {
+                vm.Independiente = primera.Independiente;
+                vm.EnCierreStock = primera.EnCierreStock;
+            }
+        }
+
+        // Controla las filas que mando la pantalla: descarta sucursales que no son de la empresa, repone el nombre y no acepta puntos negativos.
+        private void ValidarStockPorSucursal(CorteUpsertVM vm)
+        {
+            var enviadas = vm.Sucursales ?? new List<StockSucursalVm>();
+            vm.Sucursales = (_oSucursalN.findAll() ?? new List<Entidades.Sucursal>())
+                .Select(s =>
+                {
+                    var fila = enviadas.FirstOrDefault(f => f.IdSucursal == s.IdSucursal);
+                    if (fila != null) fila.SucursalNombre = s.SucursalNombre;
+                    return fila;
+                })
+                .OfType<StockSucursalVm>()
+                .ToList();
+
+            foreach (var fila in vm.Sucursales.Where(f => f.PuntoStock < 0))
+                ModelState.AddModelError("", $"El punto de stock de {fila.SucursalNombre} debe ser un número entero mayor o igual a 0.");
         }
 
         [HttpPost]
@@ -508,6 +533,7 @@ namespace WebCore.Controllers
             }
 
             ValidarModoCorte(vm);
+            ValidarStockPorSucursal(vm);
 
             if (!ModelState.IsValid)
             {
@@ -533,8 +559,6 @@ namespace WebCore.Controllers
 
             if (vm.IdCorte > 0 && entity == null)
                 return NotFound();
-
-            bool enCierreStockAntesDeEditar = vm.IdCorte > 0 && entity != null && entity.EnCierreStock;
 
             if (vm.IdCorte > 0 && entity != null)
             {
@@ -600,17 +624,16 @@ namespace WebCore.Controllers
                 }
             }
 
-            if (esAltaNueva && idProductoGuardado > 0)
+            if (idProductoGuardado > 0)
             {
-                _oCortePuntoStockSucursalN.CrearParaTodasLasSucursales(idEmpresaSesionActual, idProductoGuardado, vm.PuntoStock);
+                entity.IdCorte = idProductoGuardado;
+                // En el alta las filas valen solo con "Configurar distinto por sucursal" prendido; en edicion, siempre.
+                var filas = esEdicionFormulario || vm.DistintoPorSucursal
+                    ? vm.Sucursales.ToList<Entidades.StockSucursal>()
+                    : new List<Entidades.StockSucursal>();
+                new Negocio.StockPorSucursal(_oCortePuntoStockSucursalN, _oCorteJerarquiaSucursalN)
+                    .Guardar(idEmpresaSesionActual, entity, esAltaNueva, filas);
             }
-            else if (!esAltaNueva && idProductoGuardado > 0 && !enCierreStockAntesDeEditar && entity.EnCierreStock)
-            {
-                _oCortePuntoStockSucursalN.CrearParaTodasLasSucursales(idEmpresaSesionActual, idProductoGuardado, entity.PuntoStock);
-            }
-
-            if (!esAltaNueva)
-                QuitarExcepcionesSobrantes(idEmpresaSesionActual, idProductoGuardado, entity);
 
             // Modo embed (iframe dentro de Compras/Editar): no se redirige a Index; la pagina le avisa
             // al padre con postMessage para que agregue la linea con el producto recien creado.
@@ -2119,56 +2142,6 @@ namespace WebCore.Controllers
 
             return Json(new { ok = true });
         }
-
-        // Donde se lleva el stock en una sucursal puntual (independiente = en este producto) y si aparece en su cierre, sin tocar lo
-        // general del producto. Elegir lo mismo que el producto saca la excepcion. La usa "Por sucursal" de AddOrEdit.cshtml. Ver
-        // docs/DECISIONS.md (2026-09-17 y 2026-12-25 (d)).
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult GuardarExcepcionSucursal(int idCorte, int idSucursal, bool independiente, bool enCierreStock)
-        {
-            if (!_oUsuarioN.tienePermisoEdicion(_sesion.UsuarioActual, Entidades.Permisos.Producto.NuevoCorte))
-                return Json(new { error = "No tenés permisos para editar la jerarquía por sucursal." });
-
-            if (idCorte <= 0 || idSucursal <= 0)
-                return Json(new { error = "Datos inválidos." });
-
-            int idEmpresaSesion = _empresa != null ? _empresa.IdEmpresa : 0;
-
-            var producto = _oCorteN.findCorteById(idCorte, true);
-            if (producto == null || producto.IdCorte <= 0 || producto.IdEmpresa != idEmpresaSesion)
-                return Json(new { error = "Producto inválido." });
-            if (producto.CorteMaestro == null || producto.CorteMaestro.IdCorte <= 0 || producto.Presentacion)
-                return Json(new { error = "Este producto lleva el stock igual en todas las sucursales. Recargá la pantalla." });
-
-            enCierreStock = Entidades.LugarDelStock.EnCierre(independiente, enCierreStock);
-
-            try
-            {
-                if (Entidades.LugarDelStock.IgualQueElProducto(producto, independiente, enCierreStock))
-                    _oCorteJerarquiaSucursalN.QuitarExcepcion(idEmpresaSesion, idCorte, idSucursal);
-                else
-                    _oCorteJerarquiaSucursalN.GuardarExcepcion(idEmpresaSesion, idCorte, idSucursal, independiente, enCierreStock);
-            }
-            catch (Exception)
-            {
-                return Json(new { error = "No se pudo guardar. Intentá de nuevo." });
-            }
-
-            return Json(new { ok = true });
-        }
-
-        // Al guardar el producto se sacan las excepciones por sucursal que ya no corresponden: todas si no tiene maestro o es una
-        // presentacion (la ficha no las muestra y seguirian cambiando el stock de esa sucursal), y las que quedaron iguales al producto
-        // (una excepcion corta la relacion con el maestro aunque los valores coincidan). Ver docs/DECISIONS.md (2026-12-25 (c) y (d)).
-        private void QuitarExcepcionesSobrantes(int idEmpresa, int idCorte, Entidades.Corte producto)
-        {
-            bool llevaExcepciones = producto.CorteMaestro != null && producto.CorteMaestro.IdCorte > 0 && !producto.Presentacion;
-            foreach (var excepcion in _oCorteJerarquiaSucursalN.ListarExcepcionesPorCorte(idEmpresa, idCorte))
-                if (!llevaExcepciones || Entidades.LugarDelStock.IgualQueElProducto(producto, excepcion.Value.independiente, excepcion.Value.enCierreStock))
-                    _oCorteJerarquiaSucursalN.QuitarExcepcion(idEmpresa, idCorte, excepcion.Key);
-        }
-
 
         // Port de Web/Controllers/ProductosController.cs GenerarEtiquetasPdf (2026-09-04) -- el
         // bloqueante de licencia de iTextSharp ya no aplica (esta migracion adopto QuestPDF, ver

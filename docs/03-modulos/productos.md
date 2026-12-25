@@ -72,7 +72,7 @@ En `Productos/Index` > Filtros avanzados: elige un producto y muestra el product
 
 ## Dónde se lleva el stock (2026-12-25)
 
-Regla única en `Entidades/LugarDelStock.cs`; porqués en `docs/DECISIONS.md` (2026-12-25 (c) y (d)).
+Regla única en `Entidades/LugarDelStock.cs`; porqués en `docs/DECISIONS.md` (2026-12-25 (c), (d) y (j)).
 
 | Producto | `independiente` | `encierrestock` |
 |---|---|---|
@@ -80,9 +80,11 @@ Regla única en `Entidades/LugarDelStock.cs`; porqués en `docs/DECISIONS.md` (2
 | Con maestro | lo elige el usuario | solo si `independiente = 1` |
 | Presentación (`porcentajehueso >= 100`) | siempre 0 | siempre apagado |
 
-- **Quién la aplica:** `ProductosController` (`MapToEntity`, `ClonarProductoGlobal`, `GuardarExcepcionSucursal`) y `Negocio/ProductosPlanilla.Validar`, que da error en vez de corregir si el usuario cambió ese dato.
+- **Quién la aplica:** `ProductosController` (`MapToEntity`, `ClonarProductoGlobal`), `Negocio/StockPorSucursal` y `Negocio/ProductosPlanilla.Validar`, que da error en vez de corregir si el usuario cambió ese dato.
 - **Pantalla:** `Scripts/app/producto-stock.js` decide la sugerencia, los bloqueos y los avisos (funciones puras, tests en `WebCore.Tests/js/producto-stock.test.js`). `AddOrEdit.cshtml` guarda lo elegido y lo muestra.
-- **Excepciones (`cortejerarquiasucursal`):** solo para productos con maestro que no son presentación. `ProductosController.QuitarExcepcionesSobrantes` borra al guardar las que ya no corresponden.
+- **Por sucursal:** `ProductosController.CargarStockPorSucursal` arma las filas (`CorteUpsertVM.Sucursales`), `ValidarStockPorSucursal` descarta sucursales ajenas y puntos negativos, y `Negocio/StockPorSucursal.Guardar` escribe después de guardar el producto. Tests: `WebCore.Tests/StockPorSucursalTests.cs`.
+  - **Punto de stock (`cortepuntostocksucursal`):** en el alta, el general para todas y encima las distintas. En edición, solo el que cambió. No se toca donde el stock se cuenta en el maestro.
+  - **Excepciones (`cortejerarquiasucursal`):** solo para productos con maestro que no son presentación, y solo en las sucursales distintas del producto; las demás se borran.
 
 ## Edición en planilla (2026-12-24, solo Postgres)
 

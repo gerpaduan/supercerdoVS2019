@@ -1,6 +1,6 @@
 // Donde se lleva el stock de un producto en la ficha (Productos/AddOrEdit): que se sugiere, que se bloquea y que avisa cada caso.
 // Solo decide y arma los textos; la pantalla los aplica. Al guardar vuelve a controlar el servidor (Entidades/LugarDelStock.cs).
-// Tests: WebCore.Tests/js/producto-stock.test.js. Reglas: docs/DECISIONS.md (2026-12-25 (d)).
+// Tests: WebCore.Tests/js/producto-stock.test.js. Reglas: docs/DECISIONS.md (2026-12-25 (d) y (j)).
 (function () {
     'use strict';
 
@@ -42,26 +42,38 @@
         return { propio: propio, eligeLugar: datos.modo === 'CorteMaestro', eligeCierre: propio, cierre: cierre, aviso: aviso };
     }
 
-    // Una sucursal. datos: sucursal, producto y maestro (nombres), propio y cierre (lo de esa sucursal), propioProducto y cierreProducto.
-    // Devuelve: distinta (de lo guardado en el producto) y aviso { texto, atencion }.
-    function decidirSucursal(datos) {
-        var distinta = datos.propio !== datos.propioProducto || datos.cierre !== datos.cierreProducto;
-        var en = 'n ' + datos.sucursal + ' ';
-        var aviso = { atencion: false };
-
-        if (!datos.propio)
-            aviso.texto = 'E' + en + 'su stock se cuenta en ' + datos.maestro + '. Por eso no aparece aparte en el cierre.';
-        else if (!distinta)
-            aviso.texto = 'E' + en + 'lleva su propio stock' + (datos.cierre ? ' y aparece en el cierre' : ', pero no aparece en el cierre') + ', igual que el producto.';
-        else if (datos.cierre)
-            aviso.texto = 'E' + en + 'lleva su propio stock: vender ' + datos.producto + ' no descuenta de ' + datos.maestro + '.';
-        else {
-            aviso.atencion = true;
-            aviso.texto = 'Atención: e' + en + 'no va a aparecer en el cierre de stock, y en ' + datos.maestro + ' tampoco se cuenta.';
-        }
-
-        return { distinta: distinta, aviso: aviso };
+    function mismoLugar(a, b) {
+        return a.propio === b.propio && a.cierre === b.cierre;
     }
 
-    window.ProductoStock = { decidir: decidir, decidirSucursal: decidirSucursal };
+    // Una sucursal. datos: modo; producto y maestro (nombres); general { propio, cierre, punto } = lo cargado para todas;
+    //   lugar { propio, cierre } y punto = lo elegido para esta sucursal; null si sigue a lo general.
+    // Devuelve: propio, cierre, punto, distinta (de lo general) y aviso { texto, atencion }; texto vacio si no hay nada para avisar.
+    function decidirSucursal(datos) {
+        var general = datos.general;
+        // Solo un producto con maestro cambia de lugar segun la sucursal.
+        var lugar = datos.modo === 'CorteMaestro' && datos.lugar ? datos.lugar : general;
+        var actual = { propio: lugar.propio, cierre: lugar.propio && lugar.cierre };
+        var punto = datos.punto === null ? general.punto : datos.punto;
+        var otroLugar = !mismoLugar(actual, general);
+        var maestro = datos.maestro || 'el maestro';
+        var aviso = { atencion: false, texto: '' };
+
+        if (otroLugar && !actual.propio)
+            aviso.texto = 'Su stock se cuenta en ' + maestro + '. Por eso no aparece aparte en el cierre.';
+        else if (otroLugar && actual.cierre)
+            aviso.texto = 'Lleva su propio stock: vender ' + (datos.producto || 'este producto') + ' no descuenta de ' + maestro + '.';
+        else if (otroLugar) {
+            aviso.atencion = true;
+            aviso.texto = 'Atención: no va a aparecer en el cierre de stock, y en ' + maestro + ' tampoco se cuenta.';
+        }
+
+        // Contado en el maestro, el punto de stock no se usa: que sea otro no hace distinta a la sucursal.
+        return {
+            propio: actual.propio, cierre: actual.cierre, punto: punto,
+            distinta: otroLugar || (actual.propio && punto !== general.punto), aviso: aviso
+        };
+    }
+
+    window.ProductoStock = { decidir: decidir, decidirSucursal: decidirSucursal, mismoLugar: mismoLugar };
 })();

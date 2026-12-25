@@ -56,6 +56,10 @@ namespace WebCore.Models
         // true = el stock se lleva en este producto; false = en el maestro. Lo que se guarda lo ajusta Entidades.LugarDelStock.
         public bool Independiente { get; set; } = true;
 
+        // Alta: interruptor "Configurar distinto por sucursal". Apagado, todas quedan con lo general.
+        public bool DistintoPorSucursal { get; set; }
+        public List<StockSucursalVm> Sucursales { get; set; } = new List<StockSucursalVm>();
+
         public bool CargaContinua { get; set; }
         public int? SiguienteIdEdicion { get; set; }
         public int? UltimoProductoContinuoId { get; set; }

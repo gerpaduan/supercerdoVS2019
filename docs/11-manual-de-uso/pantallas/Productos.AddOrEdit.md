@@ -26,7 +26,7 @@ Crear un producto nuevo (**Nuevo** en Productos) o ver y modificar uno existente
 ## Stock y estado
 - Interruptores **Pesable** y **Habilitado**.
 - **Promedio**: valor general del producto.
-- **Punto de stock** (solo en el alta): se carga como punto de stock inicial en **todas** las sucursales.
+- **Punto de stock**: la cantidad mínima que querés tener. Es el **general**: vale para todas las sucursales que no tengan otro. Si el stock se cuenta en el producto maestro, dice *Se controla en…* y no se carga acá.
 
 ## Producto maestro / Presentación
 - **Modo** (tres botones): *Ninguno*, *Producto maestro* o *Presentación*. En los dos últimos se elige el producto maestro (lupa o F10) y se carga **%** y **Desperdicio** (maestro) o las **unidades** (presentación).
@@ -41,16 +41,19 @@ Crear un producto nuevo (**Nuevo** en Productos) o ver y modificar uno existente
 - El cambio vale también para los movimientos anteriores: no se guarda cómo estaba antes.
 
 ## Por sucursal
-Solo aparece al editar.
-- **Punto de stock**: el valor real de cada sucursal, en solo lectura. Se cambia desde **Productos**, con el botón del depósito de la fila.
-- Si el producto tiene un producto maestro, en cada sucursal se puede elegir **¿Dónde se lleva el stock?** y **En cierre** sin afectar a las demás. Debajo del nombre dice si está *Igual que el producto* o *Distinta del producto*, y a la derecha un aviso explica cómo queda.
-- Cada fila tiene su propio **Guardar**, que se activa cuando hay un cambio; hay que tocar **Modificar** antes. Para que una sucursal vuelva a seguir al producto, elegí lo mismo que tiene el producto y guardá la fila.
-- Las presentaciones y los productos sin maestro son iguales en todas las sucursales: si al guardar quedaba alguna distinta, se borra.
+Aparece si la empresa tiene **dos o más sucursales**. En las presentaciones no aparece, porque el stock va siempre al maestro.
+- Lo que cargás arriba es lo **general** y vale para todas. Acá cambiás solo la sucursal que se maneja distinto.
+- **En el alta** hay que prender **Configurar distinto por sucursal**. Si queda apagado, todas usan lo general. Al editar, la lista está siempre a la vista; tocá **Modificar** para cambiarla.
+- **Punto de stock**: el de esa sucursal. También se puede cambiar desde **Productos**, con el botón del depósito de la fila.
+- **¿Dónde se lleva el stock?** y **En cierre**: solo si el producto tiene un producto maestro. Donde se cuenta en el maestro, el punto de stock no se usa.
+- Debajo del nombre dice *Igual que el general* o *Distinta del general*. Una sucursal igual sigue los cambios que hagas arriba; una distinta conserva lo suyo.
+- **Usar en todas**: pasa lo de esa sucursal al general y deja a todas iguales. **Volver al general**: descarta lo propio de esa sucursal.
+- Todo se guarda junto, con **Guardar cambios** (o **Crear producto**).
 
 ## Disposición de la pantalla
 Una sola ficha en franjas (*Datos*, *Stock y estado*, *Producto maestro / Presentación* y, al editar, *Por sucursal*) y los botones fijos abajo. En una computadora entra completa sin desplazarse, también dentro de Compras; con muchas sucursales la lista puede pasar de la pantalla. En el celular o en un panel angosto los campos quedan uno debajo del otro.
 
-Verificado en pantalla (2026-12-25, base local): alta, edición con y sin producto maestro, y alta dentro de Compras; 1366 px y celular (390 px); claro y oscuro; avisos, código repetido y paso a edición con **Modificar**. *¿Dónde se lleva el stock?* y *Por sucursal*: mismo día, con guardados reales en la empresa demo (una sucursal). Guardados reales probados el mismo día en la empresa demo (una sucursal): alta en los tres modos, alta desde Compras, edición, excepción por sucursal, carga continua en alta y edición, y edición simultánea.
+Verificado en pantalla (2026-12-25, base local): alta, edición con y sin producto maestro, y alta dentro de Compras; 1366 px y celular (390 px); claro y oscuro; avisos, código repetido y paso a edición con **Modificar**. *Por sucursal*: mismo día, con guardados reales en una copia de la base local con dos sucursales y con una sola. Guardados reales probados el mismo día en la empresa demo (una sucursal): alta en los tres modos, alta desde Compras, edición, carga continua en alta y edición, y edición simultánea.
 
 ## Leer el código con la cámara (2026-11-20)
 El botón de la cámara exige **dos lecturas iguales seguidas**, separadas al menos **0,5 s** (antes la segunda tardaba 2 s), y acepta **EAN-8, EAN-13 y UPC-A** (12 dígitos: un EAN-13 que empieza con 0). Al aceptar, la cámara se cierra sola. El recuadro de la cámara es más alto (120 px) y muestra el **centro** de la imagen, que es lo que se lee. Detalle y consejos: concepto «Leer códigos de barra con la cámara del celular» (`conceptos/lectura-codigo-barra-camara.md`).

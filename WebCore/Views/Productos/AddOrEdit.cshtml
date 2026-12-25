@@ -497,16 +497,45 @@
         white-space: nowrap;
     }
 
-    .producto-puntos-stock {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .3rem 1.8rem;
-        font-size: .84rem;
-        color: var(--ui-text, #1f2937);
+    .producto-sucursales .js-sucursal-punto {
+        width: 5.5rem;
+        min-height: 1.85rem !important;
     }
 
-    .producto-puntos-stock span {
+    .producto-sucursales .d-none {
+        display: none !important;
+    }
+
+    /* Ocupa el lugar del campo cuando el stock se cuenta en el maestro */
+    .producto-en-maestro {
+        display: block;
+        overflow: hidden;
+        max-width: 13rem;
+        font-size: .82rem;
+        font-weight: 600;
+        line-height: 2.15rem;
         color: var(--ui-text-soft, #5f6772);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .producto-sucursales .producto-en-maestro {
+        line-height: 1.85rem;
+    }
+
+    /* Uno debajo del otro: en una portatil el aviso necesita ese ancho */
+    .producto-sucursales-acciones .btn {
+        display: block;
+        margin-left: auto;
+        padding: 0;
+        font-size: .8rem;
+        line-height: 1.35;
+        color: var(--ui-alert-primary-text, #244a73);
+    }
+
+    /* En solo lectura no hay nada para copiar ni deshacer */
+    .edit-readonly-active .producto-sucursales-acciones {
+        display: none;
     }
 
     /* Ficha angosta (celular, panel de pantalla dividida): titulo arriba y campos de a uno o dos por renglon */
@@ -752,9 +781,8 @@
                     </div>
 
                     <div class="producto-grilla">
-                        @* Punto de stock general: solo en el alta, es el que se siembra en todas las sucursales. En edicion se sigue
-                           posteando oculto y el valor real de cada sucursal se ve en la franja "Por sucursal". *@
-                        <div class="pg-3 @(esEdicion ? "d-none" : "")">
+                        @* Punto de stock general: el de todas las sucursales que no tengan otro en la franja "Por sucursal". *@
+                        <div class="pg-3">
                             <div class="producto-etiqueta">
                                 <label class="form-label" for="PuntoStock">Punto de stock (entero)</label>
                                 <button type="button" class="btn btn-sm btn-link p-0" id="btnInfoPuntoStock" title="¿Para qué sirve este valor?" aria-label="¿Para qué sirve el punto de stock?" tabindex="-1">
@@ -762,9 +790,10 @@
                                 </button>
                             </div>
                             @Html.TextBoxFor(m => m.PuntoStock, new { @class = "form-control", inputmode = "numeric", id = "PuntoStock" })
+                            <span class="producto-en-maestro d-none" id="txtPuntoEnMaestro"></span>
                         </div>
 
-                        <div class="@(esEdicion ? "pg-3" : "pg-2")">
+                        <div class="pg-2">
                             <div class="producto-etiqueta">
                                 <label class="form-label" for="Promedio">Promedio</label>
                             </div>
@@ -897,67 +926,64 @@
                 </section>
 
                 <!-- =========================
-                 4) POR SUCURSAL (solo edicion): punto de stock real (cortepuntostocksucursal, solo lectura) y, si el
-                 producto sale de un maestro, donde se lleva el stock en cada sucursal y si aparece en su cierre
+                 4) POR SUCURSAL: punto de stock y, si el producto sale de un maestro, donde se lleva el stock y si aparece en el cierre.
+                 Lo cargado arriba es lo general; aca se cambia solo la sucursal distinta. Todo viaja con "Guardar cambios".
+                 En el alta la abre un interruptor. Con una sola sucursal no se ve (en edicion va oculta: lleva el punto de esa sucursal).
                  ========================= -->
-                @{
-                    var puntosStockSucursal = ViewBag.PuntosStockSucursalProducto as List<WebCore.Models.PuntoStockSucursalProductoVm>;
-                    var jerarquiaSucursales = ViewBag.JerarquiaSucursales as List<WebCore.Models.CorteJerarquiaSucursalItemVm>;
-                    bool hayPuntosStock = esEdicion && puntosStockSucursal != null && puntosStockSucursal.Count > 0;
-                    bool hayJerarquia = esEdicion && jerarquiaSucursales != null && jerarquiaSucursales.Count > 0;
-                }
-                @if (hayPuntosStock || hayJerarquia)
+                @if (Model!.Sucursales.Count > (esEdicion ? 0 : 1))
                 {
-                <section class="producto-franja" id="cardJerarquiaSucursal">
+                <section class="producto-franja @(Model.Sucursales.Count > 1 ? "" : "d-none")" id="franjaSucursales" data-varias="@(Model.Sucursales.Count > 1 ? "1" : "0")">
                     <div class="producto-franja-titulo">
                         <h5 class="producto-edit-section-title">Por sucursal</h5>
-                        @if (hayPuntosStock)
-                        {
-                            <small class="text-muted">El punto de stock se cambia desde Productos, botón <i class="fas fa-warehouse"></i> de la fila.</small>
-                        }
                     </div>
 
-                    @if (hayJerarquia)
-                    {
-                        <table class="producto-sucursales" id="listaJerarquiaSucursal" data-id-corte="@Model.IdCorte"
-                               data-producto="@Model.CorteDesc" data-maestro="@Model.CorteMaestroNombre"
-                               data-propio-producto="@(Model.Independiente ? "1" : "0")" data-cierre-producto="@(Model.Independiente && Model.EnCierreStock ? "1" : "0")">
+                    <div>
+                        @if (!esEdicion)
+                        {
+                            <div class="form-check form-switch producto-focus-switch">
+                                @Html.CheckBoxFor(m => m.DistintoPorSucursal, new { @class = "form-check-input", id = "swPorSucursal" })
+                                <label class="form-check-label" for="swPorSucursal">Configurar distinto por sucursal</label>
+                            </div>
+                        }
+                        <table class="producto-sucursales" id="tablaSucursales">
                             <thead>
                                 <tr>
                                     <th scope="col">Sucursal</th>
-                                    @if (hayPuntosStock)
-                                    {
-                                        <th scope="col">Punto stock</th>
-                                    }
-                                    <th scope="col">¿Dónde se lleva el stock?</th>
-                                    <th scope="col">En cierre</th>
+                                    <th scope="col" class="js-solo-maestro">¿Dónde se lleva el stock?</th>
+                                    <th scope="col">Punto de stock</th>
+                                    <th scope="col" class="js-solo-maestro">En cierre</th>
                                     <th scope="col"><span class="sr-only">Aviso</span></th>
                                     <th scope="col"><span class="sr-only">Acciones</span></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var item in jerarquiaSucursales!)
+                                @for (int i = 0; i < Model.Sucursales.Count; i++)
                                 {
-                                    <tr class="js-fila-jerarquia-sucursal" data-id-sucursal="@item.IdSucursal" data-sucursal="@item.SucursalNombre"
-                                        data-propio="@(item.IndependienteEfectivo ? "1" : "0")" data-cierre="@(item.EnCierreStockEfectivo ? "1" : "0")">
+                                    var fila = Model.Sucursales[i];
+                                    <tr class="js-fila-sucursal">
                                         <th scope="row">
-                                            @item.SucursalNombre
-                                            <small class="badge badge-warning js-sucursal-distinta">Distinta del producto</small>
-                                            <small class="text-muted js-sucursal-igual">Igual que el producto</small>
+                                            @fila.SucursalNombre
+                                            <small class="badge badge-warning js-sucursal-distinta">Distinta del general</small>
+                                            <small class="text-muted js-sucursal-igual">Igual que el general</small>
+                                            <input type="hidden" name="Sucursales[@i].IdSucursal" value="@fila.IdSucursal" />
+                                            <input type="hidden" name="Sucursales[@i].PuntoStockAlAbrir" value="@fila.PuntoStockAlAbrir" autocomplete="off" />
                                         </th>
-                                        @if (hayPuntosStock)
-                                        {
-                                            <td data-titulo="Punto de stock">@(puntosStockSucursal!.FirstOrDefault(p => p.IdSucursal == item.IdSucursal)?.PuntoStock ?? 0)</td>
-                                        }
-                                        <td>
-                                            <div class="producto-modo producto-lugar" role="group" aria-label="¿Dónde se lleva el stock en @item.SucursalNombre?">
-                                                <button type="button" class="js-lugar-sucursal producto-lugar-maestro" data-propio="0" title="En @Model.CorteMaestroNombre">En @Model.CorteMaestroNombre</button>
+                                        <td class="js-solo-maestro">
+                                            @* Lo que se guarda es el interruptor oculto (prendido = en este producto); los botones lo cambian y lo reflejan. *@
+                                            <input type="checkbox" class="d-none js-sucursal-propio" name="Sucursales[@i].Independiente" value="true" checked="@fila.Independiente" autocomplete="off" />
+                                            <div class="producto-modo producto-lugar" role="group" aria-label="¿Dónde se lleva el stock en @fila.SucursalNombre?">
+                                                <button type="button" class="js-lugar-sucursal producto-lugar-maestro" data-propio="0"></button>
                                                 <button type="button" class="js-lugar-sucursal" data-propio="1">En este producto</button>
                                             </div>
                                         </td>
-                                        <td data-titulo="En cierre stock">
+                                        <td data-titulo="Punto de stock">
+                                            <input type="text" class="form-control js-sucursal-punto" name="Sucursales[@i].PuntoStock" value="@fila.PuntoStock"
+                                                   inputmode="numeric" autocomplete="off" aria-label="Punto de stock en @fila.SucursalNombre" />
+                                            <span class="producto-en-maestro js-sucursal-en-maestro"></span>
+                                        </td>
+                                        <td class="js-solo-maestro" data-titulo="En cierre stock">
                                             <div class="form-check form-switch">
-                                                <input type="checkbox" class="form-check-input js-jerarquia-encierrestock" aria-label="En cierre stock en @item.SucursalNombre" />
+                                                <input type="checkbox" class="form-check-input js-sucursal-cierre" name="Sucursales[@i].EnCierreStock" value="true" checked="@fila.EnCierreStock" autocomplete="off" aria-label="En cierre stock en @fila.SucursalNombre" />
                                                 <i class="fas fa-lock producto-candado" title="Se cuenta en el producto maestro" aria-hidden="true"></i>
                                             </div>
                                         </td>
@@ -965,22 +991,14 @@
                                             <div class="producto-aviso js-aviso-sucursal" role="status"></div>
                                         </td>
                                         <td class="producto-sucursales-acciones">
-                                            <button type="button" class="btn btn-sm btn-outline-secondary js-guardar-jerarquia-sucursal">Guardar</button>
+                                            <button type="button" class="btn btn-sm btn-link js-usar-en-todas" title="Pasa lo de esta sucursal al general y deja a todas iguales">Usar en todas</button>
+                                            <button type="button" class="btn btn-sm btn-link js-volver-general" title="Esta sucursal vuelve a seguir lo cargado arriba">Volver al general</button>
                                         </td>
                                     </tr>
                                 }
                             </tbody>
                         </table>
-                    }
-                    else
-                    {
-                        <div class="producto-puntos-stock" id="boxPuntoStockSucursales">
-                            @foreach (var punto in puntosStockSucursal!)
-                            {
-                                <div><span>@punto.SucursalNombre</span> <b>@punto.PuntoStock</b></div>
-                            }
-                        </div>
-                    }
+                    </div>
                 </section>
                 }
 
@@ -1140,8 +1158,9 @@
             </div>
             <div class="modal-body">
                 <p class="mb-0">
-                    Este valor se va a cargar como punto de stock inicial en todas las sucursales existentes al
-                    crear el producto. Después se administra por sucursal desde "Ver stock por sucursales".
+                    Es la cantidad mínima que querés tener: por debajo, el producto aparece para reponer. Vale para todas las
+                    sucursales, salvo las que tengan otro punto en “Por sucursal”. También se puede cambiar desde Productos,
+                    con el botón del depósito de la fila. Si el stock se cuenta en el producto maestro, se controla ahí.
                 </p>
             </div>
         </div>
@@ -1895,6 +1914,8 @@
     // null = el usuario todavia no eligio: vale la sugerencia. Se conservan al cambiar de modo, asi al volver queda lo elegido.
     let propioElegido = null;
     let cierreElegido = null;
+    // Como quedo lo general despues de aplicar la regla; lo comparan las filas de "Por sucursal".
+    let lugarGeneral = { propio: true, cierre: true };
 
     // Lo que ya traen los controles (producto guardado, catalogo global o traspaso) cuenta como elegido, salvo lo que el modo no deja elegir.
     function tomarLugarDelStock() {
@@ -1929,9 +1950,164 @@
         $swCierre.prop("checked", decision.cierre).prop("disabled", soloLectura || !decision.eligeCierre)
             .closest(".form-switch").toggleClass("bloqueado", !decision.eligeCierre);
         $("#avisoLugarStock").text(decision.aviso.texto).toggleClass("producto-aviso-info", !decision.aviso.atencion);
-        // Solo un producto con maestro puede cambiar segun la sucursal: con otro modo elegido no se ofrece (vuelve al volver al modo).
-        $("#listaJerarquiaSucursal").closest(".producto-franja").toggleClass("d-none", $ddlModo.val() !== "CorteMaestro");
+
+        // Contado en el maestro, el punto de stock de este producto no se usa: no se muestra. El valor se conserva.
+        lugarGeneral = { propio: decision.propio, cierre: decision.cierre };
+        $puntoStock.toggleClass("d-none", !decision.propio);
+        $("#txtPuntoEnMaestro").toggleClass("d-none", decision.propio).text("Se controla en " + (maestro || "el maestro"));
+        if (!decision.propio && !esEnteroNoNegativoTexto(($puntoStock.val() || "").trim())) {
+            $puntoStock.val("0");
+            validarPuntoStock();
+        }
+        pintarSucursales();
     }
+
+    // =========================
+    // Por sucursal (docs/DECISIONS.md 2026-12-25 (j)). Cada fila sigue a lo general hasta que se la cambia; el lugar y el punto se siguen
+    // por separado, asi tener otro punto de stock no congela donde se lleva el stock. Que se ve lo decide producto-stock.js.
+    // =========================
+    const $franjaSucursales = $("#franjaSucursales");
+    const $filasSucursal = $franjaSucursales.find(".js-fila-sucursal");
+    const $swPorSucursal = $("#swPorSucursal");
+
+    // Hasta leer lo que traen las filas no se pintan: pintarlas antes les pondria lo general y se perderia lo guardado de cada sucursal.
+    let sucursalesTomadas = false;
+
+    // Lee todo lo que traen los controles, primero lo general y despues lo de cada sucursal.
+    function tomarStock() {
+        sucursalesTomadas = false;
+        tomarLugarDelStock();
+        tomarSucursales();
+    }
+
+    // Lo distinto de una fila: lugar { propio, cierre } y punto (texto); null = sigue a lo general.
+    function propiasDeFila($fila) {
+        return $fila.data("propias") || { lugar: null, punto: null };
+    }
+
+    function decidirFila($fila) {
+        const propias = propiasDeFila($fila);
+        return window.ProductoStock.decidirSucursal({
+            modo: ($ddlModo.val() || "Ninguno"),
+            producto: ($nombre.val() || "").trim(),
+            maestro: ($("#txtCorteMaestroNombre").val() || "").trim(),
+            general: { propio: lugarGeneral.propio, cierre: lugarGeneral.cierre, punto: ($puntoStock.val() || "").trim() },
+            lugar: propias.lugar,
+            punto: propias.punto
+        });
+    }
+
+    // Lo que ya traen los controles (producto guardado, traspaso o formulario devuelto con errores): lo que difiere de lo general es propio.
+    function tomarSucursales() {
+        const conMaestro = $ddlModo.val() === "CorteMaestro";
+        const puntoGeneral = ($puntoStock.val() || "").trim();
+        $filasSucursal.each(function () {
+            const $fila = $(this);
+            const lugar = { propio: $fila.find(".js-sucursal-propio").prop("checked"), cierre: $fila.find(".js-sucursal-cierre").prop("checked") };
+            const punto = ($fila.find(".js-sucursal-punto").val() || "").trim();
+            $fila.data("propias", {
+                lugar: conMaestro && !window.ProductoStock.mismoLugar(lugar, lugarGeneral) ? lugar : null,
+                punto: punto === puntoGeneral ? null : punto
+            });
+        });
+        sucursalesTomadas = true;
+        pintarSucursales();
+    }
+
+    function pintarSucursales() {
+        if (!sucursalesTomadas) return;
+        const modo = ($ddlModo.val() || "Ninguno");
+        const maestro = "En " + (($("#txtCorteMaestroNombre").val() || "").trim() || "el maestro");
+        const soloLectura = !!window.productosEditReadonly && window.productosEditReadonly.isReadOnly();
+
+        // Una presentacion lleva el stock siempre en el maestro: no hay nada para cambiar por sucursal.
+        $franjaSucursales.toggleClass("d-none", modo === "Presentacion" || $franjaSucursales.attr("data-varias") !== "1");
+        $("#tablaSucursales").toggleClass("d-none", $swPorSucursal.length > 0 && !$swPorSucursal.prop("checked"));
+        $franjaSucursales.find(".js-solo-maestro").toggleClass("d-none", modo !== "CorteMaestro");
+
+        $filasSucursal.each(function () {
+            const $fila = $(this);
+            const decision = decidirFila($fila);
+            const $punto = $fila.find(".js-sucursal-punto");
+
+            $fila.find(".js-sucursal-propio").prop("checked", decision.propio);
+            $fila.find(".js-lugar-sucursal").each(function () {
+                this.setAttribute("aria-pressed", (this.getAttribute("data-propio") === "1") === decision.propio);
+            });
+            $fila.find(".js-lugar-sucursal.producto-lugar-maestro").text(maestro).attr("title", maestro);
+            $fila.find(".js-sucursal-cierre").prop("checked", decision.cierre).prop("disabled", soloLectura || !decision.propio)
+                .closest(".form-switch").toggleClass("bloqueado", !decision.propio);
+            // Mientras se escribe no se toca el campo (moveria el cursor).
+            if ($punto.val() !== decision.punto) $punto.val(decision.punto);
+            $punto.toggleClass("d-none", !decision.propio);
+            $fila.find(".js-sucursal-en-maestro").toggleClass("d-none", decision.propio).text(maestro.replace(/^En /, "Se controla en "));
+            marcarValidez($punto, !decision.propio || esEnteroNoNegativoTexto(decision.punto));
+
+            $fila.find(".js-sucursal-distinta, .js-usar-en-todas, .js-volver-general").toggleClass("d-none", !decision.distinta);
+            $fila.find(".js-sucursal-igual").toggleClass("d-none", decision.distinta);
+            $fila.find(".js-aviso-sucursal").text(decision.aviso.texto).toggleClass("d-none", !decision.aviso.texto)
+                .toggleClass("producto-aviso-info", !decision.aviso.atencion);
+        });
+    }
+
+    // Guarda lo que el usuario cambio en una fila. Si quedo igual que lo general, la fila lo vuelve a seguir.
+    function cambiarFila($fila, cambio) {
+        const propias = Object.assign({}, propiasDeFila($fila), cambio);
+        if (propias.lugar && window.ProductoStock.mismoLugar(propias.lugar, lugarGeneral)) propias.lugar = null;
+        if (propias.punto !== null && propias.punto === ($puntoStock.val() || "").trim()) propias.punto = null;
+        $fila.data("propias", propias);
+        pintarSucursales();
+    }
+
+    // Solo cuentan las filas que se ven y llevan su propio stock.
+    function validarSucursales() {
+        if (!$("#tablaSucursales").is(":visible")) {
+            // Lo que no se ve no puede frenar el guardado con un punto a medio escribir.
+            $filasSucursal.find(".js-sucursal-punto").each(function () {
+                if (!esEnteroNoNegativoTexto((this.value || "").trim())) this.value = "0";
+            });
+            return true;
+        }
+        let ok = true;
+        $filasSucursal.each(function () {
+            const decision = decidirFila($(this));
+            const valido = esEnteroNoNegativoTexto(decision.punto);
+            if (decision.propio && !valido) ok = false;
+            if (!decision.propio && !valido) $(this).find(".js-sucursal-punto").val("0");
+        });
+        return ok;
+    }
+
+    $franjaSucursales.on("click", ".js-lugar-sucursal", function () {
+        const propio = this.getAttribute("data-propio") === "1";
+        const $fila = $(this).closest(".js-fila-sucursal");
+        if (decidirFila($fila).propio === propio) return;
+        // Con stock propio se propone contarlo en el cierre; en el maestro no va aparte.
+        cambiarFila($fila, { lugar: { propio: propio, cierre: propio } });
+    });
+    $franjaSucursales.on("change", ".js-sucursal-cierre", function () {
+        cambiarFila($(this).closest(".js-fila-sucursal"), { lugar: { propio: true, cierre: this.checked } });
+    });
+    $franjaSucursales.on("input", ".js-sucursal-punto", function () {
+        cambiarFila($(this).closest(".js-fila-sucursal"), { punto: this.value.trim() });
+    });
+    $franjaSucursales.on("click", ".js-volver-general", function () {
+        cambiarFila($(this).closest(".js-fila-sucursal"), { lugar: null, punto: null });
+    });
+    // Lo de esta sucursal pasa a ser lo general y todas lo siguen.
+    $franjaSucursales.on("click", ".js-usar-en-todas", function () {
+        const decision = decidirFila($(this).closest(".js-fila-sucursal"));
+        if ($ddlModo.val() === "CorteMaestro") {
+            propioElegido = decision.propio;
+            if (decision.propio) cierreElegido = decision.cierre;
+        }
+        if (decision.propio) $puntoStock.val(decision.punto);
+        $filasSucursal.removeData("propias");
+        aplicarLugarDelStock();
+        validarPuntoStock();
+    });
+    $swPorSucursal.on("change", pintarSucursales);
+    $puntoStock.add($nombre).on("input", pintarSucursales);
 
     $ddlModo.on("change", function () {
         aplicarModo();
@@ -2369,7 +2545,7 @@
 
     initModoFallback();
     aplicarModo();
-    tomarLugarDelStock();
+    tomarStock();
 
     // =========================
     // ALTA: iniciar c�digo y precio vac�os
@@ -2804,6 +2980,7 @@
         if (!validarTipo()) ok = false;
         if (!validarIva()) ok = false;
         if (!validarPuntoStock()) ok = false;
+        if (!validarSucursales()) ok = false;
         if (!validarPromedio()) ok = false;
         if (!validarModoDependientes()) ok = false;
 
@@ -3156,7 +3333,6 @@
             actualizarTextoAtajosAcciones();
             // Al habilitar la edicion vuelve a prender todo: se bloquea otra vez lo que no se puede elegir.
             if (!soloLectura) aplicarLugarDelStock();
-            $frm.trigger("producto:modo-lectura");
         }
     });
 
@@ -3185,8 +3361,14 @@
         { sel: "input[name='Porcentaje']" }, { sel: "input[name='PorcentajeHueso']" }, { sel: "input[name='AlicuotaIva']" },
         { sel: "input[name='PuntoStock']" }, { sel: "input[name='Promedio']" },
         { sel: "#swIndependiente" }, { sel: "#swPesable" }, { sel: "#swHabilitado" }, { sel: "#swRapido" }, { sel: "#swCierre" },
-        { sel: "#swCargaContinua" }
+        { sel: "#swCargaContinua" }, { sel: "#swPorSucursal" }
     ];
+    // Las filas de "Por sucursal" viajan con lo que tengan puesto; al llegar, tomarSucursales separa lo distinto de lo general.
+    $filasSucursal.each(function (i) {
+        ["Independiente", "EnCierreStock", "PuntoStock"].forEach(function (campo) {
+            CAMPOS_TRASPASO.push({ sel: "[name='Sucursales[" + i + "]." + campo + "']" });
+        });
+    });
     if (window.DocumentoAbierto && typeof window.DocumentoAbierto.registrarTraspaso === "function") {
         window.DocumentoAbierto.registrarTraspaso({
             modulo: "productos-addoredit",
@@ -3216,7 +3398,7 @@
                 });
                 // Refrescos propios de la pantalla (sin tocar valores): cajas segun el modo de corte, donde se lleva el stock y carga continua.
                 aplicarModo();
-                tomarLugarDelStock();
+                tomarStock();
                 actualizarUiCargaContinua();
                 return cambios;
             }
@@ -3260,104 +3442,6 @@
 
         enfocarInputCodigo();
     }, 120);
-})();
-    </script>
-    <script>
-(function () {
-    // "Por sucursal" (2026-09-17 y 2026-12-25 (d), ver docs/DECISIONS.md): donde se lleva el stock en cada sucursal y si aparece en su
-    // cierre. Cada fila guarda lo suyo; elegir lo mismo que el producto la deja sin excepcion (lo resuelve el servidor). Se compara
-    // con lo guardado en el producto, no con lo que se este editando arriba.
-    const $lista = $("#listaJerarquiaSucursal");
-    if (!$lista.length) return;
-
-    const idCorte = parseInt($lista.data("id-corte"), 10) || 0;
-    const token = $('input[name="__RequestVerificationToken"]').first().val();
-    const urlGuardar = '@Url.Action("GuardarExcepcionSucursal", "Productos")';
-    const $filas = $lista.find(".js-fila-jerarquia-sucursal");
-
-    // data-propio y data-cierre de la fila = lo elegido en pantalla; "guardado" = lo ultimo que se guardo.
-    function elegido($fila) {
-        return $fila.attr("data-propio") + $fila.attr("data-cierre");
-    }
-
-    function pintar($fila) {
-        const propio = $fila.attr("data-propio") === "1";
-        const cierre = $fila.attr("data-cierre") === "1";
-        const soloLectura = !!window.productosEditReadonly && window.productosEditReadonly.isReadOnly();
-        const pendiente = elegido($fila) !== $fila.data("guardado");
-        const decision = window.ProductoStock.decidirSucursal({
-            sucursal: $fila.attr("data-sucursal"),
-            producto: $lista.attr("data-producto"),
-            maestro: $lista.attr("data-maestro"),
-            propio: propio,
-            cierre: cierre,
-            propioProducto: $lista.attr("data-propio-producto") === "1",
-            cierreProducto: $lista.attr("data-cierre-producto") === "1"
-        });
-
-        $fila.find(".js-lugar-sucursal").each(function () {
-            this.setAttribute("aria-pressed", (this.getAttribute("data-propio") === "1") === propio);
-        });
-        $fila.find(".js-jerarquia-encierrestock").prop("checked", cierre).prop("disabled", soloLectura || !propio)
-            .closest(".form-switch").toggleClass("bloqueado", !propio);
-        $fila.find(".js-sucursal-distinta").toggleClass("d-none", !decision.distinta);
-        $fila.find(".js-sucursal-igual").toggleClass("d-none", decision.distinta);
-        $fila.find(".js-guardar-jerarquia-sucursal").prop("disabled", soloLectura || !pendiente)
-            .toggleClass("btn-primary", pendiente).toggleClass("btn-outline-secondary", !pendiente);
-        $fila.find(".js-aviso-sucursal").text(decision.aviso.texto).toggleClass("producto-aviso-info", !decision.aviso.atencion);
-    }
-
-    function pintarTodas() {
-        $filas.each(function () { pintar($(this)); });
-    }
-
-    $filas.each(function () { $(this).data("guardado", elegido($(this))); });
-    pintarTodas();
-    // edit-readonly.js prende todos los controles al tocar Modificar: se vuelve a bloquear lo que corresponde.
-    $("#frmCorte").on("producto:modo-lectura", pintarTodas);
-
-    $lista.on("click", ".js-lugar-sucursal", function () {
-        const $fila = $(this).closest(".js-fila-jerarquia-sucursal");
-        const propio = this.getAttribute("data-propio");
-        if ($fila.attr("data-propio") === propio) return;
-        // Con stock propio se propone contarlo en el cierre; en el maestro no va aparte.
-        $fila.attr("data-propio", propio).attr("data-cierre", propio);
-        pintar($fila);
-    });
-
-    $lista.on("change", ".js-jerarquia-encierrestock", function () {
-        const $fila = $(this).closest(".js-fila-jerarquia-sucursal");
-        $fila.attr("data-cierre", this.checked ? "1" : "0");
-        pintar($fila);
-    });
-
-    $lista.on("click", ".js-guardar-jerarquia-sucursal", function () {
-        const $btn = $(this);
-        const $fila = $btn.closest(".js-fila-jerarquia-sucursal");
-        const enviado = elegido($fila);
-
-        $btn.prop("disabled", true);
-        $.post(urlGuardar, {
-            __RequestVerificationToken: token,
-            idCorte: idCorte,
-            idSucursal: parseInt($fila.data("id-sucursal"), 10),
-            independiente: $fila.attr("data-propio") === "1",
-            enCierreStock: $fila.attr("data-cierre") === "1"
-        })
-            .done(function (resp) {
-                if (resp && resp.ok) {
-                    $fila.data("guardado", enviado);
-                } else {
-                    alert((resp && resp.error) || "No se pudo guardar.");
-                }
-            })
-            .fail(function () {
-                alert("No se pudo guardar. Intentá de nuevo.");
-            })
-            .always(function () {
-                pintar($fila);
-            });
-    });
 })();
     </script>
 }
