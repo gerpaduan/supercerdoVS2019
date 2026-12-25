@@ -8,6 +8,13 @@
 
 ---
 
+## 2026-12-25 - Actividades en SQL Server (corrección)
+
+- **Actividades daba error en SQL Server cuando había gastos de caja en el período:** ver `docs/07-operacion-y-soporte/incidencias-frecuentes.md` (2026-12-25).
+- **Verificado:** tests, y las pantallas contra Postgres y SQL Server locales como administrador y como empleado sin permiso (usuario simulado, sin pasar por el login). Sin migración. **Pendiente:** publicarlo.
+
+---
+
 ## 2026-12-24 - Productos: edición en planilla y barra reorganizada
 
 - **Cambio:** Productos → Más → **Edición en planilla** muestra todos los productos en una hoja y guarda los cambios juntos, después de controlarlos. Tiene permiso propio. La barra de Productos agrupa las opciones en **Precios** y **Más**. Detalle: `docs/DECISIONS.md` (2026-12-24 (h)).

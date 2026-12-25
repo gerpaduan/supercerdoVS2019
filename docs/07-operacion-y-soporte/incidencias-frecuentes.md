@@ -11,6 +11,11 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - Verificaciones
 - Resolucion
 
+## 2026-12-25 - Actividades da error en SQL Server («Column 'Descripcion' does not belong to table»)
+- **Sintoma**: con SQL Server, `/Actividades` responde error 500 si el período incluye un gasto de caja.
+- **Causa**: `dbo.obtenerEgresosCaja` devuelve la columna como «Descripción» (con tilde); en Postgres viene sin tilde.
+- **Resolucion**: `ActividadesFeedService.DescripcionEgreso` acepta los dos nombres. No requiere cambios en la base.
+
 ## 2026-12-19 - Agentes: la descarga queda como «Sin confirmar NNN.crdownload» y no se puede abrir
 - **Sintoma**: en Utilidades → Instalar (balanza o impresión), en *Descargas* aparece «Sin confirmar 56996.crdownload» en vez de `CarniSys.PrintAgent.exe` / `Carnisys.Balanza.Agent.exe`, y no se puede ejecutar.
 - **Causa**: no es una descarga cortada. Chrome/Edge retienen un `.exe` sin firma digital y con pocas descargas hasta que el usuario elija conservarlo; el aviso queda en el ícono de descargas y pasa desapercibido. Cada versión nueva vuelve a empezar sin reputación. El servidor entrega bien el archivo (HTTPS, `application/vnd.microsoft.portable-executable`, tamaño completo; verificado con `curl -I`).

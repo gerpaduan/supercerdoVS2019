@@ -97,7 +97,7 @@ namespace WebCore.Services
                     if (!esGasto) continue;
 
                     decimal monto = ToDecimal(row["Monto"]);
-                    string desc = row["Descripcion"] == DBNull.Value ? "" : Convert.ToString(row["Descripcion"]) ?? "";
+                    string desc = DescripcionEgreso(row);
                     string tipo = row["TipoEgresoCaja"] == DBNull.Value ? "" : Convert.ToString(row["TipoEgresoCaja"]) ?? "";
                     items.Add(new Models.ActividadItemVm
                     {
@@ -176,6 +176,14 @@ namespace WebCore.Services
                 AgregarTarasBalanza(items, desdeConHora, hastaConHora, urlDetalle);
 
             return items.OrderByDescending(i => i.Fecha).ToList();
+        }
+
+        // Texto del egreso: Postgres devuelve la columna como "Descripcion"; el procedimiento de SQL Server
+        // (dbo.obtenerEgresosCaja), como "Descripción", con tilde. Devuelve "" si viene vacia.
+        public static string DescripcionEgreso(System.Data.DataRow row)
+        {
+            object valor = row[row.Table.Columns.Contains("Descripcion") ? "Descripcion" : "Descripción"];
+            return valor == DBNull.Value ? "" : Convert.ToString(valor) ?? "";
         }
 
         // Historial de egresos de caja (docs/DECISIONS.md "Egresos de caja: atencion, historial y eliminacion"). Igual que las
