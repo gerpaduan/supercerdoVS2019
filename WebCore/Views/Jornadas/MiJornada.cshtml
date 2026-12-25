@@ -103,11 +103,11 @@
                             {
                                 <div class="form-group col-md-2">
                                     <label>Entrada</label>
-                                    <input type="time" name="horaEntrada" class="form-control form-control-sm" />
+                                    <input type="time" data-hora-celular aria-label="Entrada" name="horaEntrada" class="form-control form-control-sm" />
                                 </div>
                                 <div class="form-group col-md-2">
                                     <label>Salida</label>
-                                    <input type="time" name="horaSalida" class="form-control form-control-sm" />
+                                    <input type="time" data-hora-celular aria-label="Salida" name="horaSalida" class="form-control form-control-sm" />
                                 </div>
                             }
                             else
@@ -179,3 +179,5 @@
         text-transform: uppercase;
     }
 </style>
+
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")

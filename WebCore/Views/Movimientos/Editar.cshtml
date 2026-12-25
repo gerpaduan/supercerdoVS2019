@@ -133,7 +133,7 @@
                     <div class="col-12 col-lg-3">
                         <div class="form-group">
                             <label for="FechaMovimiento">Fecha</label>
-                            <input type="datetime-local"
+                            <input type="datetime-local" data-hora-celular
                                    id="FechaMovimiento"
                                    name="FechaMovimiento"
                                    class="form-control"
@@ -1172,3 +1172,5 @@
         });
     </script>
 }
+
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")

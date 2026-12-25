@@ -274,3 +274,4 @@ En **Stock sin guardar**, tocá **Cargar**. Si lo que quedó era la modificació
 
 ## Si otra persona guardó el movimiento mientras lo tenías abierto (desde 2026-12-24; solo bases Postgres)
 Al guardar aparece un aviso con **quién lo modificó y cuándo**, por ejemplo *«Juan modificó … el 24/12/2026 a las 10:32, mientras tenías abierta esta pantalla. No se guardó nada…»*. Lo que cargaste sigue en pantalla: abrí el registro en otra pestaña para ver los datos actuales y volvé a cargar lo tuyo ahí.
+- **Fecha y hora al cargar, en el celular (desde 2026-12-25):** calendario para la fecha y, al lado, un botón que abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».

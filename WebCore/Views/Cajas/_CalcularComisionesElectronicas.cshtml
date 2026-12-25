@@ -61,7 +61,7 @@
             </div>
             <div class="form-group col-12 col-md-3">
                 <label for="comisionFechaEgreso">Fecha del egreso</label>
-                <input type="datetime-local" class="form-control" name="fechaEgreso" id="comisionFechaEgreso" value="@Model.FechaEgreso.ToString("yyyy-MM-ddTHH:mm")" />
+                <input type="datetime-local" data-hora-celular class="form-control" name="fechaEgreso" id="comisionFechaEgreso" value="@Model.FechaEgreso.ToString("yyyy-MM-ddTHH:mm")" />
             </div>
         </div>
 
@@ -145,6 +145,9 @@
 
 <script>
     (function () {
+        // Llega por AJAX: el selector de hora del celular (Shared/_HoraCelular, incluido en la pantalla) se arma ahora.
+        if (window.HoraCelular) window.HoraCelular.iniciar();
+
         if (window.EgresosCaja && typeof window.EgresosCaja.bindComisionesForm === "function") {
             window.EgresosCaja.bindComisionesForm("#formComisionesElectronicas");
         }

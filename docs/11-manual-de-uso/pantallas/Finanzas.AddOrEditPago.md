@@ -5,7 +5,7 @@ rol: usuario
 modulo: Finanzas
 orden: 1
 permiso: fuera del POS, Cuentas corrientes en "Ver y modificar" (días y alcance de ese permiso). En el POS, POS - Ctas.Ctes Persona: el propio de hoy posterior a la apertura de tu caja. El administrador no tiene límites
-revisada: 2026-12-22
+revisada: 2026-12-25
 ---
 ## Para qué sirve
 Registrar un **pago** (entregás dinero a una persona) o un **cobro** (recibís dinero de una persona) y dejar el movimiento en su cuenta corriente. Se abre desde la cuenta corriente de la persona (**Agregar Pago / Cobro**), desde el listado de Pagos o desde el POS.
@@ -80,3 +80,6 @@ Si al guardar la fecha está a **un mes o más** de hoy, para atrás o para adel
 
 ## Buscar cheques (desde 2026-12-21)
 La lista y la búsqueda de cheques piden el permiso de **cargar pagos**. Desde el POS vale el del operador de esa pestaña, o la autorización de otro usuario para ese pago. Desde el 2026-12-22, fuera del POS alcanza con **Cuentas corrientes**; el permiso *Cheques* ya no se usa.
+
+## En el celular
+- **Fecha y hora al cargar, en el celular (desde 2026-12-25):** calendario para la fecha y, al lado, un botón que abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».

@@ -147,7 +147,7 @@
                     <div class="col-12 col-lg-3 ela-col-fecha">
                         <div class="form-group">
                             <label for="FechaEmbutidoRapido">Fecha</label>
-                            <input type="datetime-local"
+                            <input type="datetime-local" data-hora-celular
                                    id="FechaEmbutidoRapido"
                                    name="FechaEmbutido"
                                    class="form-control"
@@ -559,3 +559,5 @@
         }
     </script>
 }
+
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")

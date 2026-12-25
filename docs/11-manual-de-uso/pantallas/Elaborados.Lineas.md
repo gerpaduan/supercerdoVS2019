@@ -11,7 +11,7 @@ revisada: 2026-12-25
 Listado de **cada ingrediente utilizado** en los elaborados registrados (una fila por ingrediente de cada registro), por sucursal y fechas.
 
 ## Filtros
-- En la **computadora** (pantalla de 1200 px o más) los filtros van en **una sola fila**: **Fecha desde**, **Fecha hasta** (con hora y segundos), **Sucursal**, **Descripcion** y **Buscar**. Debajo, en una barra, van los totales, el aviso de anuladas y el interruptor **Filtrar solo ingredientes**. En una **ventana angosta con mouse** también se compactan (ver *En una ventana angosta con mouse*, más abajo); en el celular y la tablet se ven apilados, como antes.
+- En la **computadora** (pantalla de 1200 px o más) los filtros van en **una sola fila**: **Fecha desde**, **Fecha hasta** (calendario y botón de hora), **Sucursal**, **Descripcion** y **Buscar**. Debajo, en una barra, van los totales, el aviso de anuladas y el interruptor **Filtrar solo ingredientes**. En una **ventana angosta con mouse** también se compactan (ver *En una ventana angosta con mouse*, más abajo); en el celular y la tablet se ven apilados, como antes.
 - Al cambiar la **sucursal** o las **fechas** hay que tocar **Buscar**. Mientras tanto, en la computadora, el botón **Buscar** se pone **amarillo** y el texto de estado dice *Cambiaste sucursal o fechas: tocá Buscar para actualizar.* (también en una ventana angosta con mouse); en el celular y la tablet aparece la alerta amarilla de siempre.
 - **Descripcion** y **Filtrar solo ingredientes** filtran en vivo, sin tocar Buscar.
 
@@ -32,6 +32,7 @@ PENDIENTE: documentar qué hace exactamente "Filtrar solo ingredientes" y el bot
 - Lo que hay arriba de la tabla (contando las pestañas) pasa de unos 570 a unos 220 píxeles de alto (medido en una ventana de 1100 píxeles con el menú lateral abierto). En el celular, la tablet y las pantallas de 1200 píxeles o más no cambia nada.
 
 ## En el celular
-- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».
+- **Pestañas de arriba (desde 2026-12-25):** si no entran todas, una flecha en el borde avisa que hay más de ese lado. Tocala, o deslizá las pestañas con el dedo.
+- **Desde y Hasta (desde 2026-12-25):** la fecha se elige con el mismo calendario que en Compras y la hora con el botón de al lado, que abre una sola ventana con las horas y los minutos. Es igual en la computadora y en el celular. Ver el concepto «Elegir la fecha y la hora desde el celular».
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Los totales van de a dos.
 - Cada línea es una tarjeta: fecha y sucursal, elaborado, ingrediente y kilos, y el botón **Seleccionar** (desde 2026-11-25).

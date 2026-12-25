@@ -48,15 +48,21 @@ test('un campo vacio arranca en el comienzo del dia, o en el fin si es un hasta'
     assert.deepEqual(horaInicial(true), { hora: 23, minuto: 59 });
 });
 
-// Marcar el campo sin incluir el partial (o al reves) deja la pantalla sin selector y sin aviso.
+// Marcar el campo sin incluir el partial (o al reves) deja la pantalla sin selector y sin aviso. Un formulario que entra por AJAX no lo
+// incluye: lo arma con HoraCelular.iniciar() y el partial va en las pantallas que lo abren.
+const PANTALLAS_QUE_ABREN_EGRESOS = ['Cajas/CajasAbiertas.cshtml', 'Cajas/EgresosCaja.cshtml', 'Ventas/_ModalExpendiosPOS.cshtml'];
 test('toda vista que marca data-hora-celular incluye _HoraCelular, y al reves', () => {
     const vistas = fs.readdirSync(path.join(web, 'Views'), { recursive: true }).filter(f => f.endsWith('.cshtml') && !f.endsWith('_HoraCelular.cshtml'));
     let usan = 0;
     for (const vista of vistas) {
         const texto = fs.readFileSync(path.join(web, 'Views', vista), 'utf8');
-        const marca = texto.includes('data-hora-celular'), incluye = texto.includes('_HoraCelular.cshtml');
-        assert.equal(marca, incluye, vista);
-        if (marca) usan++;
+        const marca = texto.includes('data-hora-celular'),
+            // Ventas/POS lo recibe por la ventana Expendios, que ya lo incluye.
+            incluye = /_HoraCelular\.cshtml|_ModalExpendiosPOS\.cshtml/.test(texto);
+        const abreEgresos = PANTALLAS_QUE_ABREN_EGRESOS.includes(vista.replace(/\\/g, '/'));
+        if (marca) { usan++; assert.ok(incluye || texto.includes('HoraCelular.iniciar()'), vista); }
+        if (incluye) assert.ok(marca || abreEgresos, vista);
+        if (abreEgresos) assert.ok(incluye, vista);
     }
-    assert.ok(usan >= 15, 'vistas con selector: ' + usan);
+    assert.ok(usan >= 28, 'vistas con selector: ' + usan);
 });

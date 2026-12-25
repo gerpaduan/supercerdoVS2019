@@ -1,51 +1,63 @@
-/* Selector de hora para filtros en celular (hora-celular.js, opt-in data-hora-celular). Solo en < 768 px: desde ahi se ve el campo original. */
+/* Selector de fecha + hora (hora-celular.js, opt-in data-hora-celular). hcel-activa la pone el script: en < 768 px, o siempre si el campo lleva
+   data-hora-celular="siempre". Sin ella se ve el campo original. */
 .hcel, .hcel-capa { display: none; }
 
-@media (max-width: 767.98px) {
-    input.hcel-original { display: none !important; }
+input.hcel-original.hcel-activa { display: none !important; }
 
-    .hcel { display: flex; flex-wrap: wrap; flex: 1 1 auto; gap: .4rem; width: 100%; min-width: 0; }
-    .hcel .hcel-fecha { flex: 1 1 7.6rem; width: auto; min-width: 0; }
+.hcel.hcel-activa { display: flex; flex-wrap: wrap; flex: 1 1 auto; gap: .4rem; width: 100%; min-width: 0; }
+.hcel .hcel-fecha { flex: 1 1 7.6rem; width: auto; min-width: 0; }
+.hcel .hcel-hora {
+    flex: 0 0 6rem; width: 6rem; display: flex; align-items: center; justify-content: center; gap: .4rem;
+    white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.hcel.hcel-solo-hora { flex: 0 0 auto; width: auto; margin-left: .25rem; }
+label + input + .hcel.hcel-solo-hora { margin-left: 0; }
+/* Junto a otro boton (Reportes: «Ahora») comparte el renglon en vez de empujarlo abajo. */
+.input-group > .hcel { width: 1%; }
+/* El estado del campo original manda: oculto por la pantalla o marcado como invalido. */
+input.hcel-original.d-none + .hcel { display: none; }
+input.hcel-original.is-invalid + .hcel > .form-control { border-color: #dc3545; }
+
+.hcel-capa:not([hidden]) {
+    position: fixed; inset: 0; z-index: 2000; display: flex; align-items: flex-end;
+    background: rgba(0, 0, 0, .45);
+}
+.hcel-ventana {
+    width: 100%; max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    padding: .6rem .8rem calc(.8rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 1rem 1rem 0 0; background: var(--ui-surface, #fff); color: var(--ui-text, #1f2937); font-size: .88rem;
+}
+.hcel-ventana button {
+    min-height: 2.5rem; padding: 0; border: 1px solid var(--ui-border, #d1d5db); border-radius: .5rem;
+    background: var(--ui-surface, #fff); color: inherit; font-size: .9rem; font-variant-numeric: tabular-nums; touch-action: manipulation;
+}
+.hcel-ventana button:focus-visible { outline: 2px solid #0d6efd; outline-offset: 2px; }
+.hcel-ventana button.hcel-activo, .hcel-ventana button.hcel-listo { background: #0d6efd; border-color: #0d6efd; color: #fff; }
+.hcel-cabecera { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.hcel-titulo { font-weight: 600; }
+.hcel-elegida { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hcel-ventana button.hcel-cerrar { justify-self: end; width: 2.5rem; border: 0; background: transparent; }
+.hcel-atajos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .35rem; margin-top: .3rem; }
+.hcel-rotulo { margin: .55rem 0 .25rem; font-size: .78rem; color: var(--ui-text-muted, #6c757d); }
+.hcel-rotulo-minutos { display: flex; align-items: center; justify-content: space-between; }
+.hcel-rotulo-minutos button { width: 3.2rem; margin-left: .35rem; color: var(--ui-text, #1f2937); }
+.hcel-grilla { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .35rem; }
+.hcel-listo { width: 100%; margin-top: .7rem; font-weight: 600; }
+
+html.dark-mode .hcel-ventana, html.dark-mode .hcel-ventana button:not(.hcel-activo):not(.hcel-listo) { background: #1f2430; color: #e5e7eb; border-color: #3a4150; }
+
+@media (max-width: 767.98px) {
     /* En una grilla de dos columnas la fecha con hora se cortaria: ocupa el renglon entero. */
     .form-group:has(> input.hcel-original:not(.d-none)) { grid-column: 1 / -1; }
-    .hcel .hcel-hora {
-        flex: 0 0 6rem; width: 6rem; display: flex; align-items: center; justify-content: center; gap: .4rem;
-        white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer;
-    }
-    .hcel.hcel-solo-hora { flex: 0 0 auto; width: auto; margin-left: .25rem; }
-    /* Junto a otro boton (Reportes: «Ahora») comparte el renglon en vez de empujarlo abajo. */
-    .input-group > .hcel { width: 1%; }
-    /* El estado del campo original manda: oculto por la pantalla o marcado como invalido. */
-    input.hcel-original.d-none + .hcel { display: none; }
-    input.hcel-original.is-invalid + .hcel > .form-control { border-color: #dc3545; }
+}
 
-    .hcel-capa:not([hidden]) {
-        position: fixed; inset: 0; z-index: 2000; display: flex; align-items: flex-end;
-        background: rgba(0, 0, 0, .45);
-    }
-    .hcel-ventana {
-        width: 100%; max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
-        padding: .6rem .8rem calc(.8rem + env(safe-area-inset-bottom, 0px));
-        border-radius: 1rem 1rem 0 0; background: var(--ui-surface, #fff); color: var(--ui-text, #1f2937); font-size: .88rem;
-    }
-    .hcel-ventana button {
-        min-height: 2.5rem; padding: 0; border: 1px solid var(--ui-border, #d1d5db); border-radius: .5rem;
-        background: var(--ui-surface, #fff); color: inherit; font-size: .9rem; font-variant-numeric: tabular-nums; touch-action: manipulation;
-    }
-    .hcel-ventana button:focus-visible { outline: 2px solid #0d6efd; outline-offset: 2px; }
-    .hcel-ventana button.hcel-activo, .hcel-ventana button.hcel-listo { background: #0d6efd; border-color: #0d6efd; color: #fff; }
-    .hcel-cabecera { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
-    .hcel-titulo { font-weight: 600; }
-    .hcel-elegida { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .hcel-ventana button.hcel-cerrar { justify-self: end; width: 2.5rem; border: 0; background: transparent; }
-    .hcel-atajos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin-top: .3rem; }
-    .hcel-rotulo { margin: .55rem 0 .25rem; font-size: .78rem; color: var(--ui-text-muted, #6c757d); }
-    .hcel-rotulo-minutos { display: flex; align-items: center; justify-content: space-between; }
-    .hcel-rotulo-minutos button { width: 3.2rem; margin-left: .35rem; color: var(--ui-text, #1f2937); }
-    .hcel-grilla { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .35rem; }
-    .hcel-listo { width: 100%; margin-top: .7rem; font-weight: 600; }
-
-    html.dark-mode .hcel-ventana, html.dark-mode .hcel-ventana button:not(.hcel-activo):not(.hcel-listo) { background: #1f2430; color: #e5e7eb; border-color: #3a4150; }
+/* Desde 768 px («siempre»): mas angosto (si no entra, la hora baja de renglon), y la ventana al centro en vez de abajo. */
+@media (min-width: 768px) {
+    .hcel.hcel-activa { gap: .25rem; }
+    .hcel .hcel-hora { flex-basis: 4.9rem; width: 4.9rem; }
+    .hcel-capa:not([hidden]) { align-items: center; justify-content: center; }
+    .hcel-ventana { width: 23rem; border-radius: 1rem; padding-bottom: .8rem; }
+    .hcel-ventana button { min-height: 2.1rem; }
 }
 
 /* Telefono acostado: las horas en dos renglones para que entre sin desplazar. */

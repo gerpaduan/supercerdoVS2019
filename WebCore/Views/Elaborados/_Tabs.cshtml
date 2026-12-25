@@ -1,7 +1,28 @@
 @model List<WebCore.Models.ElaboradoTabVm>
 
+@* Cuando las pestañas no entran (celular) quedan en un renglon que se desplaza: del lado donde hay opciones ocultas aparece una flecha que avisa
+   y, al tocarla, desplaza (2026-12-25). Si entran todas no se ve ninguna. Las flechas no toman foco: con Tab se llega a cada pestaña. *@
+<style>
+    .elaborados-tabs-card > .card-body { position: relative; --tabs-fondo: #fff; }
+    html.dark-mode .elaborados-tabs-card > .card-body { --tabs-fondo: #182232; }
+    .elaborados-tabs-nav { scrollbar-width: none; }
+    .elaborados-tabs-nav::-webkit-scrollbar { display: none; }
+    .elaborados-tabs-flecha {
+        position: absolute; top: 0; bottom: 0; z-index: 2; width: 3.4rem; padding: 0 .4rem; border: 0;
+        display: flex; align-items: center; cursor: pointer; touch-action: manipulation;
+    }
+    .elaborados-tabs-flecha[hidden] { display: none; }
+    .elaborados-tabs-flecha-izq { left: 0; justify-content: flex-start; border-radius: .75rem 0 0 .75rem; background: linear-gradient(to right, var(--tabs-fondo) 60%, transparent); }
+    .elaborados-tabs-flecha-der { right: 0; justify-content: flex-end; border-radius: 0 .75rem .75rem 0; background: linear-gradient(to left, var(--tabs-fondo) 60%, transparent); }
+    .elaborados-tabs-flecha > i {
+        width: 1.7rem; height: 1.7rem; display: flex; align-items: center; justify-content: center;
+        border-radius: 50%; background: #2c5a93; color: #fff; font-size: .8rem;
+    }
+</style>
 <div class="card shadow-sm mb-3 elaborados-tabs-card">
     <div class="card-body py-2">
+        <button type="button" class="elaborados-tabs-flecha elaborados-tabs-flecha-izq" data-sentido="-1" tabindex="-1" aria-hidden="true" title="Ver las opciones anteriores" hidden><i class="fas fa-chevron-left"></i></button>
+        <button type="button" class="elaborados-tabs-flecha elaborados-tabs-flecha-der" data-sentido="1" tabindex="-1" aria-hidden="true" title="Ver más opciones" hidden><i class="fas fa-chevron-right"></i></button>
         <div class="nav nav-pills elaborados-tabs-nav">
             @foreach (var tab in Model ?? new List<WebCore.Models.ElaboradoTabVm>())
             {
@@ -14,6 +35,44 @@
 </div>
 
 <script>
+    // Flechas de las pestañas: se muestran segun lo que quede oculto de cada lado.
+    (function () {
+        var nav = document.querySelector(".elaborados-tabs-nav");
+        if (!nav) return;
+        var flechas = nav.parentNode.querySelectorAll(".elaborados-tabs-flecha");
+        var ANCHO_FLECHA = 54;      // lo que tapa cada flecha
+        var MARGEN = 4;             // redondeos del navegador al llegar a la punta
+
+        function actualizar() {
+            var oculto = nav.scrollWidth - nav.clientWidth;
+            flechas[0].hidden = nav.scrollLeft <= MARGEN;
+            flechas[1].hidden = nav.scrollLeft >= oculto - MARGEN;
+        }
+
+        Array.prototype.forEach.call(flechas, function (flecha) {
+            flecha.addEventListener("click", function () {
+                nav.scrollBy({ left: Number(flecha.getAttribute("data-sentido")) * (nav.clientWidth - 2 * ANCHO_FLECHA), behavior: "smooth" });
+            });
+        });
+
+        // La pestaña actual arranca al centro, y la que recibe el foco con el teclado no queda detras de una flecha.
+        function centrar(pestana) {
+            var caja = nav.getBoundingClientRect(), suya = pestana.getBoundingClientRect();
+            nav.scrollLeft += suya.left + suya.width / 2 - caja.left - caja.width / 2;
+        }
+        nav.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) centrar(e.target); });
+        nav.addEventListener("scroll", actualizar, { passive: true });
+        new ResizeObserver(actualizar).observe(nav);
+        // Los estilos de la pantalla vienen despues de este parcial: recien al terminar de cargar se sabe si entran todas.
+        function iniciar() {
+            var activa = nav.querySelector(".nav-link.active");
+            if (activa) centrar(activa);
+            actualizar();
+        }
+        if (document.readyState === "complete") iniciar();
+        else window.addEventListener("load", iniciar);
+    })();
+
     (function () {
         if (window.__elaboradosModuleStorageBound) return;
         window.__elaboradosModuleStorageBound = true;

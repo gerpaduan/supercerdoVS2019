@@ -283,6 +283,12 @@
             flex: 1 1 11.6rem;
         }
 
+        /* Fecha + boton de hora (hora-celular.js, Elaborados): piso de ancho para que la hora no pise al campo de al lado. */
+        body.app-shell .fc-top.fc-angosto .fc-grid > .form-group:has(> input[type="datetime-local"].hcel-activa) {
+            flex-basis: 12.8rem;
+            min-width: 12.8rem;
+        }
+
         body.app-shell .fc-top.fc-angosto .fc-grid > .form-group:has(> .btn) {
             align-self: flex-end;
         }

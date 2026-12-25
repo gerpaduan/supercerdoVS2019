@@ -1,13 +1,15 @@
-/* Selector de hora para filtros en celular (2026-12-25): en < 768 px, cada <input type="datetime-local"> o <input type="time"> marcado con
+/* Selector de hora para filtros y cargas (2026-12-25): en < 768 px, cada <input type="datetime-local"> o <input type="time"> marcado con
    data-hora-celular se muestra como fecha + boton de hora, y el boton abre una sola ventana con las horas y los minutos juntos.
+   Con data-hora-celular="siempre" se muestra asi en cualquier ancho (filtros de Elaborados).
    El campo original sigue siendo el que vale (id, name, envio y scripts de la pantalla): aca solo se lo lee, se lo escribe y se avisa con
-   input/change. Se incluye con Shared/_HoraCelular.cshtml. En escritorio no cambia nada (lo resuelve hora-celular.css).
+   input/change/blur. Se incluye con Shared/_HoraCelular.cshtml; un formulario que llega por AJAX llama a HoraCelular.iniciar().
    Sin dependencias; las funciones puras tienen test (WebCore.Tests/js/hora-celular.test.js). */
 (function (root) {
     'use strict';
 
     var SIN_HORA = '--:--';
     var PASO_MINUTOS = 5;
+    var ANCHO_CELULAR = '(max-width: 767.98px)';
 
     function dosDigitos(numero) { return String(numero).padStart(2, '0'); }
 
@@ -56,7 +58,7 @@
             '<span class="hcel-elegida" aria-live="polite" aria-atomic="true"></span>' +
             '<button type="button" class="hcel-cerrar" aria-label="Cerrar sin cambiar la hora"><i class="fas fa-times" aria-hidden="true"></i></button></div>' +
             '<div class="hcel-atajos"><button type="button" data-atajo="00:00">00:00</button><button type="button" data-atajo="ahora">Ahora</button>' +
-            '<button type="button" data-atajo="23:59">23:59</button></div>' +
+            '<button type="button" data-atajo="23:59">23:59</button><button type="button" data-atajo="quitar">Sin hora</button></div>' +
             '<div class="hcel-rotulo">Hora</div><div class="hcel-grilla hcel-horas" role="group" aria-label="Hora"></div>' +
             '<div class="hcel-rotulo hcel-rotulo-minutos"><span>Minutos</span><span>' +
             '<button type="button" data-paso="-1" aria-label="Un minuto menos">&minus;1</button>' +
@@ -66,7 +68,7 @@
 
         var v = {
             capa: capa, titulo: capa.querySelector('.hcel-titulo'), elegida: capa.querySelector('.hcel-elegida'),
-            horas: capa.querySelector('.hcel-horas'), minutos: capa.querySelector('.hcel-minutos'),
+            quitar: capa.querySelector('[data-atajo="quitar"]'), horas: capa.querySelector('.hcel-horas'), minutos: capa.querySelector('.hcel-minutos'),
             hora: 0, minuto: 0, alAceptar: null, origen: null
         };
 
@@ -121,6 +123,7 @@
             if (paso) { v.minuto = moverMinuto(v.minuto, Number(paso.getAttribute('data-paso'))); pintar(); return; }
             var atajo = e.target.closest('[data-atajo]');
             if (!atajo) return;
+            if (atajo === v.quitar) { v.hora = null; v.minuto = null; aceptar(); return; }
             var partes = partir(atajo.getAttribute('data-atajo'));
             var ahora = new Date();
             v.hora = partes.hora === null ? ahora.getHours() : partes.hora;
@@ -134,18 +137,20 @@
             if (e.key === 'Escape') { e.preventDefault(); cerrar(); return; }
             if (e.key !== 'Tab') return;
             // Tab da la vuelta dentro de la ventana.
-            var botones = capa.querySelectorAll('button');
+            var botones = capa.querySelectorAll('button:not([hidden])');
             var primero = botones[0], ultimo = botones[botones.length - 1];
             if (e.shiftKey && documento.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
             else if (!e.shiftKey && documento.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
         });
 
-        v.abrir = function (origen, titulo, hora, minuto, alAceptar) {
+        // puedeQuitar: ofrece «Sin hora», que avisa con hora null (campos de hora sola que pueden quedar vacios).
+        v.abrir = function (origen, titulo, hora, minuto, puedeQuitar, alAceptar) {
             // Un modal de Bootstrap devuelve el foco a lo suyo: si el campo esta en uno, la ventana va adentro.
             var contenedor = origen.closest('.modal') || documento.body;
             if (capa.parentNode !== contenedor) contenedor.appendChild(capa);
             v.origen = origen;
             v.titulo.textContent = titulo;
+            v.quitar.hidden = !puedeQuitar;
             v.hora = hora;
             v.minuto = minuto;
             v.alAceptar = alAceptar;
@@ -174,6 +179,10 @@
         var conFecha = campo.type === 'datetime-local';
         var esHasta = /hasta/i.test(campo.name + ' ' + campo.id);
         var etiqueta = etiquetaDe(campo);
+        var siempre = campo.getAttribute('data-hora-celular') === 'siempre';
+        var enCelular = root.matchMedia(ANCHO_CELULAR);
+        // Hora que tenia el campo cuando la fecha quedo a medio escribir (el navegador la informa vacia): vuelve al completarla.
+        var horaPendiente = null;
 
         var grupo = documento.createElement('div');
         grupo.className = 'hcel' + (conFecha ? '' : ' hcel-solo-hora');
@@ -192,12 +201,34 @@
         boton.innerHTML = '<i class="far fa-clock" aria-hidden="true"></i><span></span>';
         var textoBoton = boton.querySelector('span');
         grupo.appendChild(boton);
+        // Mismo tamaño que el campo que reemplaza.
+        if (campo.classList.contains('form-control-sm')) {
+            boton.classList.add('form-control-sm');
+            if (fecha) fecha.classList.add('form-control-sm');
+        }
         campo.classList.add('hcel-original');
         campo.parentNode.insertBefore(grupo, campo.nextSibling);
+
+        // Muestra el selector o el campo original segun el ancho.
+        function acomodar() {
+            var activa = siempre || enCelular.matches;
+            campo.classList.toggle('hcel-activa', activa);
+            grupo.classList.toggle('hcel-activa', activa);
+        }
+        enCelular.addEventListener('change', acomodar);
+        acomodar();
+
+        // Las pantallas llevan el foco al campo por codigo: con el original oculto, va al que se ve.
+        var enfocarOriginal = campo.focus;
+        campo.focus = function (opciones) {
+            if (campo.classList.contains('hcel-activa')) (fecha || boton).focus(opciones);
+            else enfocarOriginal.call(campo, opciones);
+        };
 
         // Copia al selector lo que tenga el campo: valor, limites y estado.
         function refrescar() {
             var partes = partir(campo.value);
+            if (partes.hora === null && horaPendiente) partes = { fecha: '', hora: horaPendiente.hora, minuto: horaPendiente.minuto };
             textoBoton.textContent = textoHora(partes);
             boton.setAttribute('aria-label', etiqueta + ': hora ' + (partes.hora === null ? 'sin elegir' : textoHora(partes)));
             boton.disabled = campo.disabled || campo.readOnly;
@@ -210,11 +241,13 @@
             fecha.max = partir(campo.max).fecha;
         }
 
-        // Escribe el campo y avisa como si lo hubiera cambiado el usuario.
+        // Escribe el campo y avisa como si lo hubiera cambiado el usuario. El blur es para las pantallas que validan al salir del campo
+        // (fecha de una venta que se modifica en el POS): el original esta oculto y nunca pierde el foco.
         function escribir(valor) {
             campo.value = valor;
             campo.dispatchEvent(new Event('input', { bubbles: true }));
             campo.dispatchEvent(new Event('change', { bubbles: true }));
+            if (valor) campo.dispatchEvent(new Event('blur'));
         }
 
         if (fecha) {
@@ -222,23 +255,25 @@
             fecha.addEventListener('input', function (e) { e.stopPropagation(); });
             fecha.addEventListener('change', function (e) {
                 e.stopPropagation();
-                if (!fecha.value) { escribir(''); return; }
                 var partes = partir(campo.value);
-                var inicial = horaInicial(esHasta);
-                escribir(armar({
-                    fecha: fecha.value,
-                    hora: partes.hora === null ? inicial.hora : partes.hora,
-                    minuto: partes.minuto === null ? inicial.minuto : partes.minuto,
-                    segundos: partes.segundos
-                }, true));
+                if (!fecha.value) {
+                    var recordar = partes.hora === null ? horaPendiente : partes;
+                    escribir('');
+                    horaPendiente = recordar;
+                    refrescar();
+                    return;
+                }
+                var base = partes.hora !== null ? partes : horaPendiente || horaInicial(esHasta);
+                escribir(armar({ fecha: fecha.value, hora: base.hora, minuto: base.minuto, segundos: base.segundos }, true));
             });
         }
 
         boton.addEventListener('click', function () {
             var partes = partir(campo.value);
-            var inicial = partes.hora === null ? horaInicial(esHasta) : partes;
+            var inicial = partes.hora !== null ? partes : horaPendiente || horaInicial(esHasta);
             ventana = ventana || crearVentana();
-            ventana.abrir(boton, etiqueta, inicial.hora, inicial.minuto, function (hora, minuto) {
+            ventana.abrir(boton, etiqueta, inicial.hora, inicial.minuto, !conFecha && !campo.required, function (hora, minuto) {
+                if (hora === null) { escribir(''); return; }
                 // Se elige la hora sin haber puesto fecha: vale para hoy.
                 var actual = partir(campo.value);
                 escribir(armar({ fecha: actual.fecha || fechaIso(new Date()), hora: hora, minuto: minuto, segundos: actual.segundos }, conFecha));
@@ -251,7 +286,7 @@
         Object.defineProperty(campo, 'value', {
             configurable: true,
             get: function () { return nativo.get.call(campo); },
-            set: function (valor) { nativo.set.call(campo, valor); refrescar(); }
+            set: function (valor) { nativo.set.call(campo, valor); horaPendiente = null; refrescar(); }
         });
         campo.addEventListener('input', refrescar);
         campo.addEventListener('change', refrescar);

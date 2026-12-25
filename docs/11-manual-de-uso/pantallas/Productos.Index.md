@@ -69,4 +69,4 @@ La cámara del catálogo global exige **dos lecturas iguales seguidas**, separad
 Con menos de 1200 píxeles de ancho y mouse, la barra de arriba es un poco más baja. En el celular, el buscador y **Filtros** van en un renglón y los demás botones en el siguiente.
 
 ## En el celular
-- **Actualizado en período, hora (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».
+- **Actualizado en período, hora (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».

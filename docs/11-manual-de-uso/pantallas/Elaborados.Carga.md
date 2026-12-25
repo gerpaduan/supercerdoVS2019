@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 2
 permiso: Elaborado.IngresoEmbutido (editar) / Elaborado.VerEmbutidos (solo ver un registro existente)
-revisada: 2026-12-24
+revisada: 2026-12-25
 ---
 ## Para qué sirve
 Registrar un elaborado cargando **a mano los ingredientes** (con su peso). Los ingredientes de la fórmula marcados como *Auto* se agregan solos al guardar, calculados como porcentaje de lo cargado a mano.
@@ -159,3 +159,5 @@ Si al guardar la fecha está a **un mes o más** de hoy, para atrás o para adel
 
 ## Si no tenés permiso para la fecha (desde 2026-12-12)
 Al **Guardar** o **Anular** sin permiso para la fecha no se pierde lo cargado: se pide tu clave y, si no alcanza, la de un usuario con permiso. Lo mismo al tocar **Modificar** en un registro guardado. Ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario).
+- **Pestañas de arriba (desde 2026-12-25):** si no entran todas, una flecha en el borde avisa que hay más de ese lado. Tocala, o deslizá las pestañas con el dedo.
+- **Fecha y hora al cargar, en el celular (desde 2026-12-25):** calendario para la fecha y, al lado, un botón que abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».

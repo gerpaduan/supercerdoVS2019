@@ -1,3 +1,11 @@
+## 2026-12-25 (h) - Fecha y hora: calendario + botón de hora en Elaborados (todo ancho) y en las cargas (celular)
+
+- **Pedido (usuario):** en los filtros de Elaborados, el mismo calendario que Compras y la hora aparte. Consultado el alcance, eligió: Elaborados y sus líneas en **cualquier ancho**; las cargas y las marcaciones de jornada, **solo en celular**. Reemplaza el alcance de (e), que dejaba las cargas afuera.
+- **Cómo:** `data-hora-celular="siempre"` lo muestra en todo ancho; sin valor, en menos de 768 px. El script pone `hcel-activa` y el CSS solo mira esa clase.
+- **Para las cargas:** `focus()` va al calendario visible; después de elegir se dispara también `blur` (el POS valida ahí la fecha de una venta que se modifica); y los campos de hora sola que no son obligatorios ofrecen «Sin hora».
+- **Formularios por AJAX** (egreso, comisiones, compra o pago dentro del POS): llaman a `HoraCelular.iniciar()`, porque el script ya está cargado y se saltea.
+- **Descartado:** llevarlo a las otras pantallas de filtros en escritorio (el usuario eligió solo Elaborados).
+
 ## 2026-12-25 (g) - Corte de conexión: pantalla de espera fuera del POS, el POS sigue igual
 
 - **Decidido (pedido del usuario):** un microcorte no debe mandar a una pantalla de venta a quien no está vendiendo. En `WebCore/wwwroot/sw-pos.js`, la entrada a la app (Inicio/Login, p. ej. desde la app instalada) con la red caída ya no redirige a `Ventas/POS?modo=offline`: sirve una **pantalla de espera** en línea (`htmlEspera`) que reintenta cada 3 s, diagnostica la causa (`pos-offline-red.js`: PC sin red / sin internet / servidor) y ofrece «Reintentar ahora» y «Vender sin conexión» (destacado a los 20 s). Nunca pasa sola al POS sin conexión. Abrir `Ventas/POS` sin red **sigue yendo directo** al POS sin conexión, y en el POS la banda «Seguir vendiendo sin conexión» no cambia.

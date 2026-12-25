@@ -129,4 +129,4 @@ En la barra de botones (a la derecha de **Mostrar totales**) aparece el botón v
 - Pide el permiso del reporte que se exporta (Stock Actual, Cierre Stock o Stock Retroactivo). Solo lectura. Código: `ReportesController.ExportarStockExcel`, `Services/ExcelReporteStock.cs`.
 
 ## En el celular
-- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».
+- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».

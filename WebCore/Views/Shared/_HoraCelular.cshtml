@@ -1,4 +1,6 @@
-@* Selector de hora en celular (2026-12-25, docs/DECISIONS.md): estilos y script del opt-in data-hora-celular. La pantalla marca sus campos
-   datetime-local (o time) de filtro con ese atributo e incluye este partial una vez. No cambia nada desde 768 px. *@
+@* Selector de fecha + hora (2026-12-25, docs/DECISIONS.md): estilos y script del opt-in data-hora-celular. La pantalla marca sus campos
+   datetime-local (o time) con ese atributo e incluye este partial una vez. Actua en menos de 768 px; con data-hora-celular="siempre", en todo ancho. *@
 <link rel="stylesheet" href="~/Content/css/hora-celular.css" asp-append-version="true" />
 <script src="~/Scripts/app/hora-celular.js" asp-append-version="true"></script>
+@* Formularios que se abren dentro de otra pantalla (compra o pago en el POS): el script ya esta cargado y se saltea; esto arma los campos nuevos. *@
+<script>if (window.HoraCelular) window.HoraCelular.iniciar();</script>

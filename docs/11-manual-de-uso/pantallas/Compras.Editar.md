@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 2
 permiso: Compra.NuevaCompra (alta) y Compra.ModificarCompra (modificar y eliminar); a los usuarios de producción les pide elegir el operador de Compras antes de entrar
-revisada: 2026-12-24
+revisada: 2026-12-25
 alias: Compras.NuevaCompra, Compras.ModificarCompra
 ---
 ## Para qué sirve
@@ -137,3 +137,4 @@ En **Compras sin guardar**, tocá **Cargar**. Si lo que quedó era la modificaci
 - Si no tenés permiso para modificarla, se pide la autorización de siempre. Si cancelás, lo que quedó sin guardar sigue en la lista.
 - Con otra carga a medio hacer en pantalla, primero hay que guardarla o cancelarla.
 - Desde el POS o la cuenta corriente del proveedor no se abre: hay que hacerlo desde la pantalla completa de Compras.
+- **Fecha y hora al cargar, en el celular (desde 2026-12-25):** calendario para la fecha y, al lado, un botón que abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».

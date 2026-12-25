@@ -56,4 +56,4 @@ El botón **Ver solo líneas** cambia de una tarjeta por expendio a **una tabla 
 - El listado (`ExpendiosGeneradosData`) valida el permiso y los sectores igual que la pantalla (desde el 2026-12-22).
 
 ## En el celular
-- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».
+- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».

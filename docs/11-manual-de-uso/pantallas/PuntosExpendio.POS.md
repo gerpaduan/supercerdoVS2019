@@ -5,7 +5,7 @@ rol: usuario
 modulo: Punto de Expendio
 orden: 1
 permiso: Venta.PuntosExpendio (Puntos de expendio, solo los sectores elegidos) o Venta.NuevaVenta (Ventas en "Ver y modificar", todos los sectores); no pide permiso POS ni apertura de caja
-revisada: 2026-12-24
+revisada: 2026-12-25
 ---
 ## Permiso y sectores (desde el 2026-12-22)
 - Hace falta el permiso **Puntos de expendio** (con los sectores marcados en la [ficha del usuario](ayuda:pantalla/Usuarios.Asistente)) o **Ventas → Ver y modificar** (todos los sectores).
@@ -75,3 +75,4 @@ Si la cámara lee dos veces seguidas el **mismo** código inexistente (unos 2 s 
 
 ## Desplazarse en el celular (2026-11-26)
 En el celular, deslizá el dedo hacia arriba o hacia abajo para ver el resto de la pantalla. Deslizar hacia abajo estando al principio no recarga el punto de venta. PENDIENTE: probarlo en un celular real.
+- **Fecha y hora al cargar, en el celular (desde 2026-12-25):** calendario para la fecha y, al lado, un botón que abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».

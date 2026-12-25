@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 2
 permiso: Movimientos (PENDIENTE: documentar el permiso exacto; esta página describe solo el panel «Stock destino»)
-revisada: 2026-12-24
+revisada: 2026-12-25
 ---
 ## Para qué sirve
 Armar un movimiento de mercadería de una sucursal a otra. Esta página documenta por ahora el **asistente** de origen y destino, el panel **Stock destino** y los temas de abajo; el resto de la pantalla (fecha, agregar productos, guardar) no está documentado todavía (**PENDIENTE**).
@@ -221,3 +221,4 @@ Si al guardar la fecha está a **un mes o más** de hoy, para atrás o para adel
 
 ## Si no tenés permiso para la fecha (desde 2026-12-12)
 Al **Guardar** sin permiso para la fecha no se pierde lo cargado: se pide tu clave y, si no alcanza, la de un usuario con permiso. Lo mismo al tocar **Modificar** en un movimiento guardado. Ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario).
+- **Fecha y hora al cargar, en el celular (desde 2026-12-25):** calendario para la fecha y, al lado, un botón que abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».

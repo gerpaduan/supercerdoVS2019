@@ -1,5 +1,19 @@
 # Bitacora de cambios
 
+## 2026-12-25 - Elaborados: flecha en las pestañas cuando hay más opciones
+
+- **Cambio:** en celular, las pestañas de Elaborados muestran una flecha del lado donde quedan opciones ocultas; al tocarla, desplaza. Si entran todas no aparece. La pestaña actual arranca centrada en todas las pantallas (antes solo en Nuevo elaborado). Está en `Views/Elaborados/_Tabs.cshtml`. Sin migración.
+- **Verificado:** en el navegador a 375, 900 y 1366 px, en claro y oscuro. **Pendiente:** publicar.
+
+---
+
+## 2026-12-25 - Fecha y hora: calendario y botón de hora en Elaborados y en las cargas
+
+- **Cambio:** los filtros de Elaborados y Líneas de elaborado usan el calendario de Compras más el botón de hora, también en la computadora. En celular, las pantallas de carga con fecha y hora y las marcaciones de jornada usan la misma ventana de hora. Detalle: `docs/DECISIONS.md` (2026-12-25 (h)). Sin migración.
+- **Verificado:** tests, y las pantallas en el navegador a 375, 1000 y 1366 px sin guardar nada. **Pendiente:** Fichaje, Mi jornada y una jornada real por hora (el selector se probó con campos iguales), un teléfono real, y publicar.
+
+---
+
 ## 2026-12-25 - Corte de conexión: pantalla de espera fuera del POS
 
 - **Cambio:** al abrir Inicio/Login sin red ya no se va directo al POS sin conexión: pantalla que reintenta sola, dice si falla la PC, internet o el servidor, y ofrece «Vender sin conexión». En otras pantallas, banda de corte y guardado frenado (no se pierde lo escrito). El POS sigue igual. Detalle: `docs/DECISIONS.md` (2026-12-25 (g)). Sin migración ni claves nuevas.

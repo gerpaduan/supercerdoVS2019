@@ -79,7 +79,7 @@
 
             <div class="form-group egreso-field egreso-field-fecha">
                 <label>Fecha</label>
-                <input type="datetime-local"
+                <input type="datetime-local" data-hora-celular
                        class="form-control"
                        name="fecha"
                        id="egresoFecha"
@@ -371,6 +371,9 @@
                 campoFecha.value = loteInicial.fecha;
             }
         }
+
+        // Llega por AJAX: el selector de hora del celular (Shared/_HoraCelular, incluido en la pantalla) se arma ahora.
+        if (window.HoraCelular) window.HoraCelular.iniciar();
 
         if (window.EgresosCaja && typeof window.EgresosCaja.bindForm === "function") {
             window.EgresosCaja.bindForm("#formEgresoCaja");

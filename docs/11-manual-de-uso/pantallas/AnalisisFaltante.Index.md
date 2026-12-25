@@ -60,4 +60,4 @@ La señal de pieza usa el **peso promedio** que la empresa cargó en cada produc
 - PENDIENTE: capturas de pantalla; ajustar el ±25 % y los pesos del puntaje con más casos reales.
 
 ## En el celular
-- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».
+- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».

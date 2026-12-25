@@ -11,7 +11,7 @@ revisada: 2026-12-25
 Listado de los **elaborados registrados** (por sucursal y fechas) con el total de kilos, la cantidad de elaborados mostrados y un detalle desplegable de cada uno.
 
 ## Filtros
-- En la **computadora** todos los filtros van en **una sola fila**, con las fechas primero: **Fecha desde**, **Fecha hasta** (con hora y segundos), **Sucursal**, **Nombre elaborado** y **Buscar**. Las pestañas de Elaborados quedan arriba, como siempre.
+- En la **computadora** todos los filtros van en **una sola fila**, con las fechas primero: **Fecha desde**, **Fecha hasta** (calendario y botón de hora), **Sucursal**, **Nombre elaborado** y **Buscar**. Las pestañas de Elaborados quedan arriba, como siempre.
 - **Sucursal** y las fechas: al cambiarlas aparece el aviso; tocá **Buscar** para recargar. En la computadora el aviso es el texto *Cambiaste sucursal o fechas: tocá Buscar para actualizar.* de la barra de abajo y el botón **Buscar** se pone **amarillo**; en el celular sigue siendo la alerta amarilla.
 - **Nombre elaborado** filtra la lista mientras escribís (ver las tarjetas de totales).
 - En la computadora, debajo de los filtros hay una barra con **Total Kg**, **Mostrados** (la cantidad de elaborados), el aviso de anulados, el texto de estado (*Resultados actualizados.*) y **Ver detalles**. Si la ventana es angosta, el texto de estado inactivo se oculta.
@@ -43,7 +43,8 @@ PENDIENTE: documentar la vista completa y las acciones de fila (no verificado co
 - El aviso de filtros sin aplicar sale solo cuando hace falta (y *Buscar* se pone ámbar). En celular y tablet no cambia nada.
 
 ## En el celular
-- **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la hora en los filtros desde el celular».
+- **Pestañas de arriba (desde 2026-12-25):** si no entran todas, una flecha en el borde avisa que hay más de ese lado. Tocala, o deslizá las pestañas con el dedo.
+- **Desde y Hasta (desde 2026-12-25):** la fecha se elige con el mismo calendario que en Compras y la hora con el botón de al lado, que abre una sola ventana con las horas y los minutos. Es igual en la computadora y en el celular. Ver el concepto «Elegir la fecha y la hora desde el celular».
 - En pantallas angostas (celular) cada elaborado se ve como **tarjeta**: arriba el **nombre y el código**, después fecha, sucursal, **cantidad**, quién lo creó, y el estado y las observaciones si los tiene. No hace falta desplazarse de costado.
 - Al pie están **Ver** y **Detalles** (abre debajo de la tarjeta el detalle del elaborado). Los elaborados anulados se ven con la tarjeta en amarillo y los desarmes en celeste.
 - Arriba a la derecha del nombre, en gris, va el **número del registro**.

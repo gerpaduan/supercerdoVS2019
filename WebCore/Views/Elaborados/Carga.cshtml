@@ -156,7 +156,7 @@
                     <div class="col-12 col-lg-3">
                         <div class="form-group">
                             <label for="FechaEmbutido">Fecha</label>
-                            <input type="datetime-local"
+                            <input type="datetime-local" data-hora-celular
                                    id="FechaEmbutido"
                                    name="FechaEmbutido"
                                    class="form-control"
@@ -859,20 +859,6 @@
             @:window.CapturaRespaldo && window.CapturaRespaldo.iniciarUI();
         }
     </script>
-    <script>
-        // Celular: las pestanas de Elaborados van en un renglon deslizable; se centra la activa para que no quede cortada en el borde. Si el
-        // renglon no desborda (tablet, escritorio) no hace nada. Se repite al terminar de cargar la pagina porque las fuentes pueden cambiar los anchos.
-        (function () {
-            function centrarPestanaActiva() {
-                var nav = document.querySelector('.elaborados-tabs-nav');
-                var activa = nav && nav.querySelector('.nav-link.active');
-                if (!nav || !activa || nav.scrollWidth <= nav.clientWidth) return;
-                nav.scrollLeft += activa.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - activa.offsetWidth) / 2;
-            }
-            centrarPestanaActiva();
-            window.addEventListener('load', centrarPestanaActiva);
-        })();
-    </script>
     <script src="@Url.Content("~/Scripts/app/edit-readonly.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/edit-page-guard.js")" asp-append-version="true"></script>
     <script>
@@ -905,3 +891,5 @@
         }
     </script>
 }
+
+@Html.Partial("~/Views/Shared/_HoraCelular.cshtml")
