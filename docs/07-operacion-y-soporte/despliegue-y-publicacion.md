@@ -1248,6 +1248,16 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Verificar:** como en la sección de SM de abajo, sin el agente (en SL la balanza la toma el CarniSys de escritorio).
 - **Rollback:** el script vuelve solo si falla después de frenar el pool; a mano, el respaldo `CarniSysWeb-backup-<fecha>` que informe. La base queda con las columnas y tablas nuevas, sobrantes.
 
+## Paquete del 2026-12-25 para SL (commit `c599fd70`; paquete `WebCore-sm-20261225.zip`; tag local `pre-deploy-sl-20261225` = `71cca8c5`, lo que corría en SL; PUBLICADO en SL el 2026-12-25 a las 21:34; SM sigue con `WebCore-sm-20261221.zip`)
+
+- **Entra** (32 commits sobre `71cca8c5`): todo lo de `dc22ee29` a `c599fd70`; lo último es «Permitir ingreso» dentro del aviso y la hora de la línea en Movimientos. Lo que depende de Postgres (planilla de productos, control de stock provisorio, permisos por sector) queda apagado en SL.
+- **Sin base ni configuración:** no hay scripts nuevos en `Datos/DB-Procedures` desde el paquete anterior; se publicó sin `-AplicarSql`.
+- **Paquete:** `git archive c599fd70` + `dotnet publish` win-x64 self-contained, sin `App.config`/`WebCore.dll.config`; 1344 archivos (54 más que `WebCore-sm-20261220.zip`, no falta ninguno), 125.550.787 bytes, SHA256 `47540534A59A6B8C580D919A9BCB859368388039AB53AFD93CC7927ADC590D1B`, `WebCore.dll` `DA46AED20198`, `web.config` `1A53F7CBEC6C` (sin cambios).
+- **Probado en la PC de desarrollo:** `WebCore.Tests` 1188/1188; `node --test` 503/509: los 6 que fallan son del cobro en el POS (el test no espera el campo `desdeVentas`), sin relación con el último commit y sin resolver. No se probó contra SQL Server.
+- **Publicado (21:33-21:34)**, con el OK del usuario de que la PC estaba libre: `subir-y-publicar-sl.ps1 -Modo Publicar -DllVivoEsperado 43A4BD442CBC`. Config `695A8D5BF47C` sin cambios, AFIP 4/4, los tres pools Started. Respaldo `C:\inetpub\wwwroot\web\CarniSysWeb-backup-20261225-2133`.
+- **Verificado desde afuera** en `https://sl.carnisys.com/CarniSysWeb/`: login y pantallas protegidas responden y los estáticos coinciden con el paquete. **PENDIENTE:** pantallas con sesión en SL.
+- **Rollback:** el respaldo de arriba; en código, `WebCore-sm-20261220.zip`.
+
 ## Paquete del 2026-12-21 solo para SM (commit `dc22ee29`; paquete `WebCore-sm-20261221.zip`; tag local `pre-deploy-sm-20261221` = `71cca8c5`, lo que corría en SM; PUBLICADO en SM el 2026-12-21 a las 19:17; SL sigue con `WebCore-sm-20261220.zip`)
 
 - **Pedido:** verificar cambios sin commitear, regenerar la compilación y publicar en SM. Sin commitear solo estaba este runbook (las notas de los paquetes del 18, 19 y 20/12): los `.exe` y `.json` de los agentes ya los había commiteado otra sesión en `3452153e`.
