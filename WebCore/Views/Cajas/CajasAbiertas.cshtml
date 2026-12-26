@@ -610,12 +610,17 @@
                     <div class="row">
                         <div class="col-md-6 order-2 order-md-1">
                             <label>Caja Inicial</label>
-                            <input type="text" id="CajaInicial" class="form-control" readonly />
+                            @* Editable solo en "Modificar Cierre de Caja" (2026-12-26): ver prepararCamposApertura. *@
+                            <input type="text" id="CajaInicial" class="form-control" readonly oninput="validarNumero(this); recalcularCierre();" />
                         </div>
 
                         <div class="col-md-6 order-1 order-md-2">
                             <label>Apertura</label>
                             <input type="text" id="FechaApertura" class="form-control" readonly />
+                            <div id="bloqueAperturaEditable" class="d-none">
+                                <input type="datetime-local" id="FechaAperturaEditable" class="form-control" data-hora-celular aria-label="Apertura" />
+                                <small id="avisoAperturaCambiada" class="text-muted d-none">Ventas y egresos recalculados con esta apertura.</small>
+                            </div>
                         </div>
                     </div>
 
@@ -682,6 +687,20 @@
                         <div class="col-md-6">
                             <label>Queda en Caja</label>
                             <input type="text" id="CajaInicioSiguiente" name="CajaInicioSiguiente" class="form-control" readonly style="font-weight:bold; font-size:1.25rem;" />
+                        </div>
+                    </div>
+
+                    @* Observacion del encargado (2026-12-26): el cuadro ocupa lugar solo con el interruptor prendido. Oculto en SQL Server
+                       (soportaObservacion = false). Ver prepararObservacion. *@
+                    <div id="bloqueObservacionCierre" class="d-none">
+                        <div class="custom-control custom-switch">
+                            <input type="checkbox" class="custom-control-input" id="switchObservacionCierre" aria-controls="cuerpoObservacionCierre">
+                            <label class="custom-control-label" for="switchObservacionCierre">Agregar observación</label>
+                        </div>
+                        <div id="cuerpoObservacionCierre" class="mt-1 d-none">
+                            <textarea id="ObservacionCierre" class="form-control" rows="2" maxlength="@Entidades.CierreCaja.ObservacionLargoMaximo"
+                                      aria-label="Observación" placeholder="Ej.: faltan $2.500, se dio mal un vuelto"></textarea>
+                            <div class="text-end text-muted small"><span id="observacionCierreLargo">0</span>/@Entidades.CierreCaja.ObservacionLargoMaximo</div>
                         </div>
                     </div>
 
@@ -1354,6 +1373,72 @@
             cargarPreviewCambioSucursalCaja();
         });
 
+        // ===== Apertura y caja inicial editables al modificar un cierre (2026-12-26, ver docs/DECISIONS.md) =====
+        const APERTURA_ESPERA_MS = 400;
+        let aperturaGuardada = null;     // apertura con la que se abrio el modal (yyyy-MM-ddTHH:mm); null = no se edita
+        let aperturaCalculada = null;    // apertura con la que estan calculadas las ventas y los egresos que se ven
+        let aperturaTimer = null;
+
+        // Al modificar un cierre se pueden cambiar la caja inicial y la apertura; al cerrar una caja abierta quedan de solo lectura.
+        function prepararCamposApertura(data) {
+            window.clearTimeout(aperturaTimer);
+            const editable = !!(data && data.modoModificacion);
+            aperturaGuardada = editable ? data.fechaAperturaEditable : null;
+            aperturaCalculada = aperturaGuardada;
+            $("#CajaInicial").prop("readonly", !editable);
+            $("#FechaApertura").toggleClass("d-none", editable);
+            $("#bloqueAperturaEditable").toggleClass("d-none", !editable);
+            $("#FechaAperturaEditable").val(editable ? aperturaGuardada : "");
+            $("#avisoAperturaCambiada").addClass("d-none");
+        }
+
+        // Ventas y egresos dependen de la apertura: al cambiarla se vuelven a pedir. Se espera un momento y se ignoran los anios a
+        // medio escribir (el navegador avisa "0002", "0020"... mientras se tipea 2026).
+        $(document).on('change', '#FechaAperturaEditable', function () {
+            window.clearTimeout(aperturaTimer);
+            const valor = this.value;
+            if (aperturaGuardada === null || !valor || valor < "2000") return;
+            aperturaTimer = window.setTimeout(function () {
+                if (valor !== aperturaCalculada) $("#btnActualizarDatosCierre").trigger("click");
+            }, APERTURA_ESPERA_MS);
+        });
+
+        // ===== Observacion del cierre (2026-12-26, ver docs/DECISIONS.md) =====
+        function mostrarCuerpoObservacion() {
+            $("#cuerpoObservacionCierre").toggleClass("d-none", !$("#switchObservacionCierre").is(":checked"));
+            $("#observacionCierreLargo").text($("#ObservacionCierre").val().length);
+        }
+
+        // Al abrir el modal: el interruptor arranca prendido solo si el cierre ya tiene una observacion.
+        function prepararObservacion(data) {
+            const soporta = !!(data && data.soportaObservacion);
+            const texto = (soporta && data.observacion) || "";
+            $("#bloqueObservacionCierre").toggleClass("d-none", !soporta);
+            $("#ObservacionCierre").val(texto);
+            $("#switchObservacionCierre").prop("checked", texto !== "");
+            mostrarCuerpoObservacion();
+        }
+
+        $(document).on('change', '#switchObservacionCierre', function () {
+            mostrarCuerpoObservacion();
+            if (this.checked) $("#ObservacionCierre").trigger("focus");
+        });
+        $(document).on('input', '#ObservacionCierre', mostrarCuerpoObservacion);
+
+        // Historial: despliega la observacion en el renglon de abajo de su cierre.
+        $(document).on('click', '.btn-observacion-cierre', function () {
+            const oculta = $("#" + $(this).attr("aria-controls")).toggleClass("d-none").hasClass("d-none");
+            $(this).attr("aria-expanded", oculta ? "false" : "true");
+        });
+
+        // Campo vacio o a medio completar: el navegador lo informa vacio y el servidor lo tomaria como "sin cambios". Devuelve true si esta bien.
+        function validarAperturaCompleta() {
+            if (aperturaGuardada === null || $("#FechaAperturaEditable").val()) return true;
+            $("#cerrarCajaError").removeClass("d-none").text("Apertura tiene que tener fecha y hora.");
+            $("#FechaAperturaEditable")[0].focus();
+            return false;
+        }
+
         function abrirModalCerrarCaja(Id, modoModificacion) {
             $("#cerrarCajaError").addClass("d-none").text("");
 
@@ -1372,6 +1457,8 @@
                     $("#FechaApertura").val(data.fechaApertura);
                     $("#FechaCierre").val(data.fechaCierre || "");
                     setFormattedValue("#CajaInicial", data.cajaInicial);
+                    prepararCamposApertura(data);
+                    prepararObservacion(data);
                     $("#Usuario").val(data.usuario);
                     setFormattedValue("#Ventas", data.ventas);
                     setFormattedValue("#EgresosCaja", data.egresosCaja);
@@ -1429,6 +1516,11 @@
                 return texto + "reabrió la caja" + (motivo ? " (motivo: " + motivo + ")" : "");
             }
 
+            // Caja inicial o apertura corregidas al modificar el cierre (2026-12-26): el detalle ya trae el antes y el despues.
+            if (c.tipo === "CORRECCION") {
+                return texto + "corrigió " + (c.detalle || "el cierre");
+            }
+
             // Cambio de fecha de una venta que la saco de esta caja o la metio (2026-12-03, ver docs/DECISIONS.md "Fecha al
             // modificar una venta"). El detalle ya trae las dos fechas y si sale o entra.
             if (c.tipo === "CAMBIO_FECHA") {
@@ -1456,14 +1548,16 @@
             const cambios = (data && data.soportaAuditoriaCierre && data.cambiosPosteriores) ? data.cambiosPosteriores : [];
             if (!cambios.length) return;
 
-            // Resumen: cuantos registros de cada tipo se tocaron (REAPERTURA y CAMBIO_FECHA aparte: no son cambios
-            // posteriores al cierre, el cambio de fecha se registra con la caja todavia abierta).
+            // Resumen: cuantos registros de cada tipo se tocaron (REAPERTURA, CAMBIO_FECHA y CORRECCION aparte: no dejan
+            // desactualizado el cierre; el cambio de fecha se registra con la caja todavia abierta).
             const cuenta = {};
             let reaperturas = 0;
             let cambiosFecha = 0;
+            let correcciones = 0;
             cambios.forEach(function (c) {
                 if (c.tipo === "REAPERTURA") { reaperturas++; return; }
                 if (c.tipo === "CAMBIO_FECHA") { cambiosFecha++; return; }
+                if (c.tipo === "CORRECCION") { correcciones++; return; }
                 cuenta[c.origen] = (cuenta[c.origen] || 0) + 1;
             });
             const piezas = Object.keys(cuenta).map(function (origen) {
@@ -1485,6 +1579,12 @@
                 $resumen.append($("<div>").text(cambiosFecha === 1
                     ? "A una venta se le cambió la fecha y salió de esta caja o entró en ella: el total de ventas ya lo refleja."
                     : "Hubo " + cambiosFecha + " cambios de fecha de ventas que salieron de esta caja o entraron en ella: el total de ventas ya lo refleja."));
+            }
+
+            if (correcciones) {
+                $resumen.append($("<div>").text(correcciones === 1
+                    ? "Se corrigió la caja inicial o la apertura de este cierre."
+                    : "Se corrigió la caja inicial o la apertura de este cierre " + correcciones + " veces."));
             }
 
             const $detalle = $("#avisoCambiosCajaDetalle");
@@ -1884,22 +1984,29 @@
         $(document).on('click', '#btnActualizarDatosCierre', function () {
             let $btn = $(this);
             let id = $("#Id").val();
-            if (!id || $btn.prop("disabled")) {
+            if (!id || $btn.prop("disabled") || !validarAperturaCompleta()) {
                 return;
             }
 
             $btn.prop("disabled", true).find("i").addClass("fa-spin");
             $("#cerrarCajaError").addClass("d-none").text("");
 
+            const pedido = { id: id, modoModificacion: $("#ModoModificacion").val() === "true" };
+            const aperturaPedida = aperturaGuardada !== null ? $("#FechaAperturaEditable").val() : null;
+            if (aperturaPedida !== null) pedido.fechaApertura = aperturaPedida;
+
             $.ajax({
                 url: '@Url.Action("ObtenerDatosCierre", "Cajas")',
                 type: 'GET',
                 cache: false,
-                data: {
-                    id: id,
-                    modoModificacion: $("#ModoModificacion").val() === "true"
-                },
+                data: pedido,
                 success: function (data) {
+                    // El modal se cerro o paso a otra caja mientras respondia: estos datos ya no son los suyos.
+                    if (String($("#Id").val()) !== String(id) || (aperturaPedida !== null) !== (aperturaGuardada !== null)) return;
+                    if (aperturaPedida !== null) {
+                        aperturaCalculada = aperturaPedida;
+                        $("#avisoAperturaCambiada").toggleClass("d-none", aperturaPedida === aperturaGuardada);
+                    }
                     $("#FechaCierre").val(data.fechaCierre || "");
                     setFormattedValue("#Ventas", data.ventas);
                     setFormattedValue("#EgresosCaja", data.egresosCaja);
@@ -1918,6 +2025,9 @@
                 },
                 complete: function () {
                     $btn.prop("disabled", false).find("i").removeClass("fa-spin");
+                    // Se cambio la apertura otra vez mientras se calculaba la anterior.
+                    if (aperturaPedida !== null && aperturaGuardada !== null && $("#FechaAperturaEditable").val() !== aperturaPedida)
+                        $("#FechaAperturaEditable").trigger("change");
                 }
             });
         });
@@ -1934,6 +2044,8 @@
             $(this).find('select').prop('selectedIndex', 0);
             $('.text-danger').addClass('d-none').text('');
             $("#ModoModificacion").val("false");
+            prepararCamposApertura(null);
+            prepararObservacion(null);
             $("#modalCerrarCajaTitulo").text("Cerrar Caja");
             $("#btnGuardarCierreCaja").text("Cerrar Caja");
             conteoCajeroActual = null;
@@ -1948,12 +2060,17 @@
             $("#bloqueConteoCajero").addClass("d-none");
         });
 
-        $(document).on('keydown', '#CajaCierre, #ImporteRetirado', function (e) {
+        $(document).on('keydown', '#CajaInicial, #CajaCierre, #ImporteRetirado', function (e) {
             if (e.key !== 'Enter') {
                 return;
             }
 
             e.preventDefault();
+
+            if (this.id === 'CajaInicial') {
+                $("#CajaCierre").trigger("focus").trigger("select");
+                return;
+            }
 
             if (this.id === 'CajaCierre') {
                 $("#ImporteRetirado").trigger("focus").trigger("select");
@@ -2049,13 +2166,16 @@
             return NaN;
         }
 
-        // Caja Cierre e Importe Retirado deben tener un numero: si no, avisa y deja el cursor en el campo.
+        // Caja Cierre e Importe Retirado (y Caja Inicial al modificar) deben tener un numero: si no, avisa y deja el cursor en el campo.
         // Devuelve true si estan bien. Espeja la validacion del servidor (ImporteCierreParser).
         function validarImportesCierre() {
             const campos = [
                 { selector: "#CajaCierre", nombre: "Caja Cierre", ayuda: "" },
                 { selector: "#ImporteRetirado", nombre: "Importe Retirado", ayuda: " Si no se retiró nada, poné 0." }
             ];
+            if (aperturaGuardada !== null) {
+                campos.unshift({ selector: "#CajaInicial", nombre: "Caja Inicial", ayuda: " Si abrió sin efectivo, poné 0." });
+            }
 
             for (const campo of campos) {
                 if (!isNaN(leerImporteEstricto($(campo.selector).val()))) continue;
@@ -2071,10 +2191,19 @@
 
         // confirmarVentaEnCurso: la segunda vuelta, tras avisar que el cajero tiene ventas sin finalizar.
         function guardarCierreCaja(confirmarVentaEnCurso) {
-            if (!validarImportesCierre()) return;
+            if (!validarImportesCierre() || !validarAperturaCompleta()) return;
             // POS sin conexion: con ventas del vendedor sin subir en esta PC solo se cierra marcando "Cerrar igual".
             if (!$("#avisoColaSinSubir").hasClass("d-none") && !$("#chkCerrarConPendientes").is(":checked")) {
                 $("#cerrarCajaError").removeClass("d-none").text("Hay ventas sin conexión de este vendedor sin subir en esta PC: subilas o marcá \"Cerrar igual\".");
+                return;
+            }
+
+            // Apertura cambiada y todavia sin recalcular: se calcula y se vuelve a pedir "Actualizar datos", para no guardar una
+            // diferencia que el encargado no vio.
+            if (aperturaGuardada !== null && $("#FechaAperturaEditable").val() !== aperturaCalculada) {
+                window.clearTimeout(aperturaTimer);
+                $("#btnActualizarDatosCierre").trigger("click");
+                $("#cerrarCajaError").removeClass("d-none").text("Cambiaste la apertura: revisá las ventas, los egresos y la diferencia, y volvé a tocar Actualizar datos.");
                 return;
             }
 
@@ -2087,6 +2216,12 @@
                 modoModificacion: $("#ModoModificacion").val() === "true",
                 confirmarVentaEnCurso: confirmarVentaEnCurso === true
             };
+            // Con el interruptor apagado el cierre queda sin observacion, aunque el cuadro oculto conserve el texto.
+            if ($("#switchObservacionCierre").is(":checked")) data.Observacion = $("#ObservacionCierre").val();
+            if (aperturaGuardada !== null) {
+                data.CajaInicial = toPostNumberString($("#CajaInicial").val());
+                data.FechaApertura = $("#FechaAperturaEditable").val();
+            }
 
             $.ajax({
                 url: '@Url.Action("CerrarCaja", "Cajas")',
@@ -2174,16 +2309,16 @@
             input.value = signo + v;
         }
 
-        $(document).on('focus', '#CajaCierre, #ImporteRetirado', function () {
-            if (!this.value) {
+        $(document).on('focus', '#CajaInicial, #CajaCierre, #ImporteRetirado', function () {
+            if (!this.value || this.readOnly) {
                 return;
             }
 
             this.value = toEditableNumberString(this.value);
         });
 
-        $(document).on('blur', '#CajaCierre, #ImporteRetirado', function () {
-            if (!this.value || !String(this.value).trim()) {
+        $(document).on('blur', '#CajaInicial, #CajaCierre, #ImporteRetirado', function () {
+            if (this.readOnly || !this.value || !String(this.value).trim()) {
                 return;
             }
 

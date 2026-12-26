@@ -139,6 +139,10 @@ namespace Negocio
                     string conteoApertura = ObtenerValorString(drCierreCaja, "conteoBilletesApertura");
                     oCierreE.ConteoBilletesApertura = string.IsNullOrEmpty(conteoApertura) ? null : conteoApertura;
 
+                    // Observacion del encargado: solo Postgres.
+                    string observacion = ObtenerValorString(drCierreCaja, "observacionCierre");
+                    oCierreE.Observacion = string.IsNullOrEmpty(observacion) ? null : observacion;
+
                     listCierreCaja.Add(oCierreE);
                 }
             }
@@ -219,6 +223,91 @@ namespace Negocio
         {
             if (!oCierreD.SoportaAuditoriaCierre) return new Entidades.EgresoCaja();
             return oCierreD.findEgresoCajaPorCompra(idCompra);
+        }
+
+        // Cambia en memoria la apertura de una caja YA CERRADA (Modificar cierre, 2026-12-26). Devuelve null si quedo aplicada o el
+        // motivo por el que no se puede (la caja no se toca). No guarda ni recalcula: ventas y egresos salen del rango
+        // [apertura, cierre], asi que el llamador los tiene que volver a pedir.
+        // La pantalla trabaja en minutos: si el minuto es el mismo no hay cambio y se conservan los segundos originales.
+        public string AplicarNuevaApertura(Entidades.CierreCaja caja, DateTime nuevaApertura)
+        {
+            if (caja == null) throw new ArgumentNullException(nameof(caja));
+            if (!caja.FechaHoraInicio.HasValue || !caja.FechaHoraCierre.HasValue)
+                return "La caja seleccionada todavía no tiene cierre para modificar.";
+
+            DateTime actual = caja.FechaHoraInicio.Value;
+            DateTime actualAlMinuto = new DateTime(actual.Year, actual.Month, actual.Day, actual.Hour, actual.Minute, 0);
+            if (nuevaApertura == actual || nuevaApertura == actualAlMinuto) return null;
+
+            if (nuevaApertura >= caja.FechaHoraCierre.Value)
+                return "La apertura tiene que ser anterior al cierre (" + caja.FechaHoraCierre.Value.ToString("dd/MM/yyyy HH:mm") + ").";
+
+            // Solo se controla el tramo que se agrega: con dos cajas del mismo cajero superpuestas, una venta contaria en las dos.
+            // Atrasar la apertura no agrega nada.
+            if (nuevaApertura < actual)
+            {
+                DataTable otra = oCierreD.findCierreSuperpuesto(caja.Id, caja.UsuarioInicio.Id, caja.Sucursal.idSucursal, nuevaApertura, actual);
+                if (otra.Rows.Count > 0)
+                {
+                    string cierreOtra = ObtenerValorString(otra.Rows[0], "fechaHoraCierre");
+                    return "Con esa apertura la caja se superpone con la caja #" + otra.Rows[0]["id"] + " del mismo cajero, " +
+                        (string.IsNullOrEmpty(cierreOtra)
+                            ? "que sigue abierta."
+                            : "que cerró el " + Convert.ToDateTime(cierreOtra).ToString("dd/MM/yyyy HH:mm:ss") + ". Poné una hora posterior.");
+                }
+            }
+
+            caja.FechaHoraInicio = nuevaApertura;
+            return null;
+        }
+
+        // Observacion del cierre (2026-12-26): false en SQL Server (la pantalla no muestra el interruptor).
+        public bool SoportaObservacionCierre => oCierreD.SoportaObservacionCierre;
+
+        // Registro de lo que se corrigio al modificar un cierre, o null si la caja inicial y la apertura quedaron igual.
+        // "caja" ya tiene los valores nuevos. El autor es quien autorizo la modificacion.
+        public static Entidades.AuditoriaCierreCaja ArmarCorreccion(Entidades.CierreCaja caja, float? cajaInicioAnterior, DateTime? aperturaAnterior, Entidades.Usuario autor)
+        {
+            if (caja == null) throw new ArgumentNullException(nameof(caja));
+            if (autor == null) throw new ArgumentNullException(nameof(autor));
+
+            var cultura = System.Globalization.CultureInfo.GetCultureInfo("es-AR");
+            string Monto(float? valor) => "$ " + (valor ?? 0f).ToString("N2", cultura);
+            string Fecha(DateTime? valor) => valor.HasValue ? valor.Value.ToString("dd/MM/yyyy HH:mm:ss", cultura) : "(sin fecha)";
+
+            // Tolerancia de medio centavo: el importe viaja con 2 decimales y vuelve a float.
+            bool cambioCajaInicial = Math.Abs((double)(caja.CajaInicio ?? 0f) - (cajaInicioAnterior ?? 0f)) >= 0.005;
+            bool cambioApertura = caja.FechaHoraInicio != aperturaAnterior;
+            if (!cambioCajaInicial && !cambioApertura) return null;
+
+            var cambios = new List<string>();
+            if (cambioCajaInicial) cambios.Add("caja inicial " + Monto(cajaInicioAnterior) + " → " + Monto(caja.CajaInicio));
+            if (cambioApertura) cambios.Add("apertura " + Fecha(aperturaAnterior) + " → " + Fecha(caja.FechaHoraInicio));
+
+            return new Entidades.AuditoriaCierreCaja
+            {
+                IdCierreCaja = caja.Id,
+                Tipo = Entidades.AuditoriaCierreCaja.TipoCorreccion,
+                IdUsuario = autor.Id,
+                Usuario = autor.Nombre,
+                ImporteAnterior = cambioCajaInicial ? (double?)(cajaInicioAnterior ?? 0f) : null,
+                ImporteNuevo = cambioCajaInicial ? (double?)(caja.CajaInicio ?? 0f) : null,
+                Detalle = string.Join("; ", cambios)
+            };
+        }
+
+        // Guarda lo que confirmo el encargado en el modal (cerrar o modificar). correccion: ver ArmarCorreccion, null si no hay.
+        public Entidades.CierreCaja.ResultadoOperacion GuardarCierreDelEncargado(Entidades.CierreCaja caja, Entidades.AuditoriaCierreCaja correccion)
+        {
+            try
+            {
+                oCierreD.guardarCierreDelEncargado(caja, correccion);
+                return new Entidades.CierreCaja.ResultadoOperacion { Ok = true, Mensaje = "Cierre de caja registrado correctamente." };
+            }
+            catch (Exception ex)
+            {
+                return new Entidades.CierreCaja.ResultadoOperacion { Ok = false, Mensaje = ex.Message };
+            }
         }
 
         public Contratos.PreviewReapertura obtenerPreviewReapertura(int idCierre)

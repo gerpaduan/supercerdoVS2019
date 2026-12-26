@@ -113,7 +113,10 @@
                             int cambiosPosteriores = Entero(row, "Cambios_Posteriores");
                             int reaperturas = Entero(row, "Reaperturas");
                             string cambiosFecha = FormatearFecha(row, "Cambios_Posteriores_Fecha");
-                            bool hayAvisos = cambiosPosteriores > 0 || reaperturas > 0;
+                            // Observacion del encargado (2026-12-26): la columna solo viene en Postgres.
+                            string observacion = Valor(row, "Observacion");
+                            string idFilaObservacion = "observacionCierre" + Valor(row, "id");
+                            bool hayAvisos = cambiosPosteriores > 0 || reaperturas > 0 || observacion != "";
                         }
                         <td class="cc-titulo cc-id cc-col-fija-izq">@Valor(row, "id")</td>
                         @* Celdas agrupadas (td.cc-grupo): 1.er span = línea de arriba, 2.º = línea de abajo (más tenue).
@@ -160,6 +163,13 @@
                                         <i class="fas fa-lock-open"></i> Reabierta (@reaperturas)
                                     </span>
                                 }
+                                @if (observacion != "")
+                                {
+                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 btn-observacion-cierre" style="font-size:.75rem;"
+                                            aria-expanded="false" aria-controls="@idFilaObservacion">
+                                        <i class="far fa-comment"></i> Observación
+                                    </button>
+                                }
                             </span>
                         </td>
                         <td class="text-nowrap cc-acciones cc-col-fija-der">
@@ -183,6 +193,15 @@
                             }
                         </td>
                     </tr>
+                    @if (observacion != "")
+                    {
+                        @* position: sticky + max-width: el texto queda a la vista aunque la tabla este desplazada de costado. *@
+                        <tr id="@idFilaObservacion" class="cc-fila-detalle d-none">
+                            <td colspan="9" class="small text-left">
+                                <div style="position:sticky; left:.75rem; max-width:min(44rem, 75vw); padding:.2rem .1rem; white-space:pre-line; overflow-wrap:anywhere;"><strong>Observación:</strong> @observacion</div>
+                            </td>
+                        </tr>
+                    }
                 }
             }
             else

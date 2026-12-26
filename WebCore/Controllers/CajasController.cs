@@ -234,7 +234,9 @@ namespace WebCore.Controllers
         }
 
         [HttpGet]
-        public IActionResult ObtenerDatosCierre(int id, bool modoModificacion = false)
+        // fechaApertura (solo al modificar un cierre): apertura que el encargado esta probando; ventas y egresos vuelven calculados
+        // desde ahi, sin guardar nada.
+        public IActionResult ObtenerDatosCierre(int id, bool modoModificacion = false, string fechaApertura = null)
         {
             var usuarioAutorizado = _usuarioActual;
 
@@ -244,6 +246,16 @@ namespace WebCore.Controllers
 
             if (caja == null || caja.Id == 0)
                 return NotFound("No se encontró la caja seleccionada.");
+
+            if (modoModificacion && fechaApertura != null)
+            {
+                if (!_oUsuarioN.tienePermiso(_usuarioActual, Entidades.Permisos.Caja.CierresDeCaja, DateTime.Today, -1))
+                    return StatusCode(403, "No tiene permisos para modificar un cierre de caja histórico.");
+
+                string errorApertura = AplicarAperturaModificada(caja, fechaApertura);
+                if (errorApertura != null)
+                    return BadRequest(errorApertura);
+            }
 
             DateTime fechaHastaVentas = modoModificacion && caja.FechaHoraCierre.HasValue
                 ? caja.FechaHoraCierre.Value
@@ -258,6 +270,8 @@ namespace WebCore.Controllers
                 vendedor = caja.UsuarioInicio.Nombre,
                 cajaInicial = caja.CajaInicio,
                 fechaApertura = caja.FechaHoraInicio.Value.ToString("dd/MM/yyyy HH:mm"),
+                // La misma apertura en el formato del campo editable (Modificar cierre).
+                fechaAperturaEditable = caja.FechaHoraInicio.Value.ToString(WebCore.Helpers.AperturaCajaParser.Formato, System.Globalization.CultureInfo.InvariantCulture),
                 // Caja ya cerrada: su fecha real. Caja abierta: "ahora", el mismo corte hasta el que se suman
                 // las ventas (fechaHastaVentas), para que lo que se ve en pantalla sea coherente. Solo informativa:
                 // CerrarCaja no la recibe, la fecha real se asigna al guardar.
@@ -273,6 +287,10 @@ namespace WebCore.Controllers
                 importeRetirado = caja.ImporteRetirado,
                 cajaInicioSiguiente = caja.CajaInicioSiguiente,
                 modoModificacion = modoModificacion,
+                // Observacion del cierre (2026-12-26): soportaObservacion=false en SQL Server (no se muestra el interruptor). El texto
+                // solo se entrega a quien puede cerrar cajas: esta accion la puede llamar cualquier usuario con sesion.
+                soportaObservacion = _oCierreN.SoportaObservacionCierre,
+                observacion = ObtenerUsuarioAutorizadoCierre() != null ? caja.Observacion : null,
                 // Conteo de cierre del cajero (pre-cierre): soportaConteoCajero=false en SQL Server (no se muestra nada).
                 soportaConteoCajero = _oCierreN.SoportaConteoCajero,
                 cajaCierreCajero = caja.CajaCierreCajero,
@@ -293,6 +311,15 @@ namespace WebCore.Controllers
                 // Tiempo sin conexion del POS durante la caja y, si la PC perdio sus datos, el rato sin informacion (2026-12-26).
                 tiempoSinConexion = ObtenerTiempoSinConexion(caja, fechaHastaVentas)
             });
+        }
+
+        // Lee la apertura que mando el navegador y la aplica a la caja en memoria. Devuelve el error para el encargado, o null.
+        private string AplicarAperturaModificada(Entidades.CierreCaja caja, string fechaApertura)
+        {
+            if (!WebCore.Helpers.AperturaCajaParser.TryParse(fechaApertura, out DateTime nuevaApertura))
+                return "Apertura tiene que tener una fecha y una hora válidas.";
+
+            return _oCierreN.AplicarNuevaApertura(caja, nuevaApertura);
         }
 
         // Renglones "El POS estuvo sin conexión de A a B..." ya redactados (Negocio.PosInstalacion). Vacio en SQL Server o sin
@@ -355,7 +382,12 @@ namespace WebCore.Controllers
                 string ImporteRetirado,
                 string CajaInicioSiguiente,
                 bool modoModificacion = false,
-                bool confirmarVentaEnCurso = false
+                bool confirmarVentaEnCurso = false,
+                // Solo al modificar un cierre (2026-12-26). null = no se mandaron: quedan como estaban.
+                string CajaInicial = null,
+                string FechaApertura = null,
+                // Comentario del encargado; vacio = sin observacion.
+                string Observacion = null
             )
         {
             // Permiso real (tercera ronda de pedidos, 2026-09-10, ver docs/DECISIONS.md) -- port
@@ -378,6 +410,19 @@ namespace WebCore.Controllers
             if (!WebCore.Helpers.ImporteCierreParser.TryParse(ImporteRetirado, out float importeRetirado))
                 return Json(new { ok = false, error = "Importe Retirado tiene que ser un número (si no se retiró nada, poné 0)." });
 
+            // El navegador cuenta el salto de renglon como un caracter: se normaliza antes de medir.
+            string observacion = (Observacion ?? "").Replace("\r\n", "\n").Trim();
+            if (observacion.Length > Entidades.CierreCaja.ObservacionLargoMaximo)
+                return Json(new { ok = false, error = "La observación puede tener hasta " + Entidades.CierreCaja.ObservacionLargoMaximo + " caracteres." });
+
+            float? cajaInicialNueva = null;
+            if (modoModificacion && CajaInicial != null)
+            {
+                if (!WebCore.Helpers.ImporteCierreParser.TryParse(CajaInicial, out float cajaInicial))
+                    return Json(new { ok = false, error = "Caja Inicial tiene que ser un número (si abrió sin efectivo, poné 0)." });
+                cajaInicialNueva = cajaInicial;
+            }
+
             Entidades.CierreCaja model = _oCierreN.findByIdOrLast(
                 new CierreCaja { Id = Id },
                 Entidades.CierreCaja.tipoBusqueda.FindById,
@@ -389,6 +434,20 @@ namespace WebCore.Controllers
 
             if (modoModificacion && !model.FechaHoraCierre.HasValue)
                 return Json(new { ok = false, error = "La caja seleccionada todavía no tiene cierre para modificar." });
+
+            // Valores guardados, para registrar que se corrigio.
+            float? cajaInicioAnterior = model.CajaInicio;
+            DateTime? aperturaAnterior = model.FechaHoraInicio;
+
+            // Antes de sumar ventas y egresos: los dos salen del rango [apertura, cierre].
+            if (modoModificacion && FechaApertura != null)
+            {
+                string errorApertura = AplicarAperturaModificada(model, FechaApertura);
+                if (errorApertura != null)
+                    return Json(new { ok = false, error = errorApertura });
+            }
+            if (cajaInicialNueva.HasValue)
+                model.CajaInicio = cajaInicialNueva;
 
             // Ventas en curso (borrador en servidor, ver docs/DECISIONS.md "Ventas en curso"): si el cajero
             // dueno de esta caja tiene ventas sin finalizar, se avisa y hace falta confirmar. Al confirmar
@@ -445,8 +504,17 @@ namespace WebCore.Controllers
             model.Ventas = _oCierreN.obtenerTotalVentas(model.UsuarioInicio.Id, model.Sucursal.idSucursal,
                     model.FechaHoraInicio, modoModificacion ? model.FechaHoraCierre : DateTime.Now);
             model.EgresosCaja = _oCierreN.getMontoEgresosCajaVendedor(model);
+            // Al modificar, la diferencia sale de los totales recien calculados y no de lo que mostraba la pantalla: la apertura o
+            // la caja inicial pudieron cambiar. Misma cuenta que recalcularCierre() en CajasAbiertas.cshtml.
+            if (modoModificacion)
+                model.Diferencia = (float)Math.Round(((double)(model.EgresosCaja ?? 0f) + cajaCierre) - ((double)(model.CajaInicio ?? 0f) + (model.Ventas ?? 0f)), 2);
 
-            var result = _oCierreN.addOrEditCierreCaja_Result(model);
+            model.Observacion = observacion.Length > 0 ? observacion : null;
+
+            var correccion = modoModificacion
+                ? Negocio.CierreCaja.ArmarCorreccion(model, cajaInicioAnterior, aperturaAnterior, usuarioAutorizado)
+                : null;
+            var result = _oCierreN.GuardarCierreDelEncargado(model, correccion);
 
             if (!result.Ok)
                 return Json(new { ok = false, error = result.Mensaje });

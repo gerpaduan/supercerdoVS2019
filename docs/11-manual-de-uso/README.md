@@ -90,7 +90,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Stock | Stock | `pantallas/Stock.Index.md` | 2026-12-24 |
 | pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-23 |
 | pantallas | Facturas | Ventas | `pantallas/Ventas.Facturas.md` | 2026-12-25 |
-| pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-25 |
+| pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-26 |
 | pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-26 |
 | pantallas | Ventas | Ventas | `pantallas/Ventas.Index.md` | 2026-12-25 |
 
@@ -114,7 +114,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Titulares de facturación | Facturación | `pantallas/TitularesFiscales.Index.md` | 2026-12-18 |
 | pantallas | Mi Empresa | Mi empresa | `pantallas/Empresa.Index.md` | 2026-10-03 |
 | pantallas | Parámetros | Mi empresa | `pantallas/Parametros.Index.md` | 2026-12-03 |
-| pantallas | Reportes | Reportes | `pantallas/Reportes.Index.md` | 2026-12-25 |
+| pantallas | Reportes | Reportes | `pantallas/Reportes.Index.md` | 2026-12-26 |
 | pantallas | Analizar faltantes | Stock | `pantallas/AnalisisFaltante.Index.md` | 2026-12-26 |
 | pantallas | Existencia por sucursales | Stock | `pantallas/Stock.ExistenciaPorSucursales.md` | 2026-12-22 |
 | pantallas | Modificar pedido | Stock | `pantallas/Pedidos.Editar.md` | 2026-10-20 |

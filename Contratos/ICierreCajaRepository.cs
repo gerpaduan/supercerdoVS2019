@@ -12,6 +12,11 @@ namespace Contratos
     {
         DataTable findCierreCaja(Entidades.CierreCaja oCierreParam, Entidades.CierreCaja.tipoBusqueda tipoBusquedaParam, string texto, DateTime? fechaDesde);
         void addOrEditCierreCaja(Entidades.CierreCaja oCierreCajaE);
+        // Guarda un cierre desde el modal del encargado (2026-12-26): los datos de addOrEditCierreCaja, la observacion y, si
+        // viene, el registro de lo corregido, todo junto o nada. Solo cajas existentes (Id > 0). SQL Server no tiene
+        // observacion ni registro (SoportaObservacionCierre y SoportaAuditoriaCierre en false): guarda solo el cierre.
+        bool SoportaObservacionCierre { get; }
+        void guardarCierreDelEncargado(Entidades.CierreCaja cierre, Entidades.AuditoriaCierreCaja correccion);
         DataTable findCierreCajaMultiples(List<Entidades.CierreCaja> listaCierreCaja);
 
         // Conteo de cierre del cajero (pre-cierre, 2026-10-06). Solo Postgres lo soporta; SQL Server devuelve
@@ -31,6 +36,9 @@ namespace Contratos
         // La relacion registro->caja es por rango (no hay FK): dueno + sucursal + fecha entre apertura y cierre.
         DataTable findCierreCerradoQueContiene(int idDueno, int idSucursal, DateTime fecha);
         void registrarAuditoriaCierre(Entidades.AuditoriaCierreCaja auditoria);
+        // Otra caja (abierta o cerrada) del mismo dueno/sucursal que ocupa algo del tramo (desde, hasta), o tabla vacia; la mas
+        // nueva primero. La usa el cambio de apertura de un cierre ya hecho (2026-12-26). Los dos motores.
+        DataTable findCierreSuperpuesto(int idCierre, int idDueno, int idSucursal, DateTime desde, DateTime hasta);
         // Egreso de caja (tipo compra) de una compra por egresoscaja.idcompra, o egreso vacio (Id 0) si no tiene: solo las
         // compras hechas desde el POS generan egreso y por lo tanto mueven una caja.
         Entidades.EgresoCaja findEgresoCajaPorCompra(int idCompra);

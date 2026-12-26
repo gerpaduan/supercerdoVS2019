@@ -104,6 +104,10 @@ namespace Entidades
         // NULL = monto tipeado a mano o motor sin soporte (SQL Server). Ver docs/DECISIONS.md 2026-10-17.
         public string ConteoBilletesApertura { get; set; }
 
+        // Comentario del encargado sobre el cierre (2026-12-26). NULL = sin observacion o motor sin soporte (SQL Server).
+        public const int ObservacionLargoMaximo = 500;
+        public string Observacion { get; set; }
+
         Entidades.Usuario usuarioInicio;
 
         public Entidades.Usuario UsuarioInicio

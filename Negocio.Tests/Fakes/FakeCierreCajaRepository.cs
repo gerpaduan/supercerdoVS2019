@@ -41,6 +41,8 @@ namespace NegocioTests.Fakes
             return CajasEncontradas ?? new DataTable();
         }
         public void addOrEditCierreCaja(CierreCaja oCierreCajaE) => throw new NotImplementedException();
+        public bool SoportaObservacionCierre => true;
+        public void guardarCierreDelEncargado(CierreCaja cierre, AuditoriaCierreCaja correccion) => throw new NotImplementedException();
         public DataTable findCierreCajaMultiples(List<CierreCaja> listaCierreCaja) => throw new NotImplementedException();
         public bool SoportaConteoCajero => true;
         public bool GuardarConteoCajero(int idCierre, float importe, string conteoBilletes) => throw new NotImplementedException();
@@ -53,6 +55,14 @@ namespace NegocioTests.Fakes
         public DataTable CierreCerradoQueContiene { get; set; }
         public System.Collections.Generic.List<AuditoriaCierreCaja> AuditoriasRegistradas { get; } = new System.Collections.Generic.List<AuditoriaCierreCaja>();
         public DataTable findCierreCerradoQueContiene(int idDueno, int idSucursal, DateTime fecha) => CierreCerradoQueContiene ?? new DataTable();
+        // Caja que se superpone (null = ninguna) y los tramos consultados, para testear AplicarNuevaApertura.
+        public DataTable CierreSuperpuesto { get; set; }
+        public List<(int IdCierre, int IdDueno, int IdSucursal, DateTime Desde, DateTime Hasta)> TramosConsultados { get; } = new List<(int, int, int, DateTime, DateTime)>();
+        public DataTable findCierreSuperpuesto(int idCierre, int idDueno, int idSucursal, DateTime desde, DateTime hasta)
+        {
+            TramosConsultados.Add((idCierre, idDueno, idSucursal, desde, hasta));
+            return CierreSuperpuesto ?? new DataTable();
+        }
         public void registrarAuditoriaCierre(AuditoriaCierreCaja auditoria) => AuditoriasRegistradas.Add(auditoria);
         public DataTable obtenerAuditoriaCierre(int idCierre) => throw new NotImplementedException();
         public bool SoportaAuditoriaEgresos { get; set; } = false;

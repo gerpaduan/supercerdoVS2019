@@ -9,12 +9,15 @@ namespace Entidades
     //  - CAMBIO_FECHA: al modificar una venta se le cambio la fecha y eso la saco de la caja ABIERTA de su vendedor (o la
     //    metio): queda para que el encargado sepa que esa caja tiene una venta con fecha distinta (2026-12-03, ver
     //    docs/DECISIONS.md "Fecha al modificar una venta"). Detalle = fechas anterior y nueva.
+    //  - CORRECCION: al modificar un cierre ya hecho se cambio la caja inicial o la apertura (2026-12-26). ImporteAnterior/
+    //    ImporteNuevo = caja inicial (solo si cambio); Detalle = que cambio, antes y despues.
     // Ver docs/DECISIONS.md (2026-10-06, "Cambios en cajas cerradas y reapertura").
     public class AuditoriaCierreCaja
     {
         public const string TipoModificacion = "MODIFICACION";
         public const string TipoReapertura = "REAPERTURA";
         public const string TipoCambioFecha = "CAMBIO_FECHA";
+        public const string TipoCorreccion = "CORRECCION";
 
         public const string OrigenVenta = "VENTA";
         public const string OrigenCompra = "COMPRA";

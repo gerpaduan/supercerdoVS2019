@@ -1,3 +1,18 @@
+## 2026-12-26 (f) - Observación del cierre de caja y registro de correcciones
+
+- **Pedido (usuario, con mockup aprobado):** un comentario en el cierre, detrás de un interruptor para que no ocupe alto, y registrar quién cambia la caja inicial o la apertura. Solo Postgres.
+- **Registro en `auditoriacierrecaja`** con el tipo nuevo `CORRECCION`, en la misma transacción que el cierre: si no se puede registrar, no se guarda. **Descartado** usar `MODIFICACION`: marcaría el cierre como desactualizado cuando se acaba de recalcular.
+- **Interruptor apagado = sin observación:** apagarlo y guardar la borra. **Reabrir** también la quita, como al resto del cierre, y queda en el detalle de la reapertura.
+- **Un método de guardado propio** (`guardarCierreDelEncargado`): `addOrEditCierreCaja` lo usan la apertura y el escritorio, que no conocen la columna y la borrarían.
+- **No se registran** los cambios de los demás importes ni de la observación (no pedido).
+
+## 2026-12-26 (e) - Modificar cierre de caja: caja inicial y apertura editables
+
+- **Pedido (usuario):** poder corregir la caja inicial y la apertura al modificar un cierre. Solo ahí: al cerrar una caja abierta siguen de solo lectura. Mismo permiso que Modificar. Sin scripts de base.
+- **Cambiar la apertura cambia qué ventas y egresos cuentan** (la caja es un rango de fechas): se recalculan a la vista antes de guardar y el servidor vuelve a calcular todo, incluida la diferencia.
+- **Se bloquea superponerla con otra caja** del mismo cajero y sucursal: las ventas contarían en las dos. Atrasarla se permite aunque deje ventas fuera. **Descartado** ajustar sola la caja vecina.
+- **Registro de los valores anteriores:** ver (f).
+
 ## 2026-12-26 (d) - Líneas de venta: columnas Peso y Tara, y filtro «Sin tara»
 
 - **Pedido (usuario):** ver en el listado de líneas si se pesó en balanza y si tuvo tara. El dato ya estaba en `lineaventa` (`pesobalanza`, `tarakg`); «Ver solo líneas» no lo mostraba. Sin scripts de base.

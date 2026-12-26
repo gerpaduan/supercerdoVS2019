@@ -86,7 +86,7 @@ namespace DatosPostgres
                             ROUND(CAST(diferencia AS numeric), 2) AS ""Diferencia"", ROUND(CAST(cajainiciosiguiente AS numeric), 2) AS ""Caja_Ini_Sig"",
                             ROUND(CAST(importeretirado AS numeric), 2) AS ""Retirado"", uc.nombre AS ""Cerrada_Por"",
                             ROUND(CAST(cajacierrecajero AS numeric), 2) AS ""Conteo_Cajero"", fechaconteocajero AS ""Conteo_Cajero_Fecha"",
-                            conteobilletescajero AS ""Conteo_Cajero_Detalle"",
+                            conteobilletescajero AS ""Conteo_Cajero_Detalle"", cc.observacioncierre AS ""Observacion"",
                             (SELECT COUNT(*) FROM auditoriacierrecaja a WHERE a.idcierrecaja = cc.id AND a.tipo = 'MODIFICACION') AS ""Cambios_Posteriores"",
                             (SELECT MAX(a.fecha) FROM auditoriacierrecaja a WHERE a.idcierrecaja = cc.id AND a.tipo = 'MODIFICACION') AS ""Cambios_Posteriores_Fecha"",
                             (SELECT COUNT(*) FROM auditoriacierrecaja a WHERE a.idcierrecaja = cc.id AND a.tipo = 'REAPERTURA') AS ""Reaperturas"",
@@ -194,6 +194,13 @@ namespace DatosPostgres
                 return;
             }
 
+            ActualizarCierre(oCierreCajaE, null);
+        }
+
+        // UPDATE de una caja existente, en la unidad de trabajo recibida (null = conexion propia). No toca la observacion ni los
+        // conteos de billetes: los que guardan una caja sin conocer esas columnas (escritorio) no las borran.
+        private void ActualizarCierre(CierreCaja oCierreCajaE, Contratos.IUnitOfWork unitOfWork)
+        {
             const string sqlUpdate = @"
                 UPDATE cierrecaja SET idsucursal=@idSucursal, fechahorainicio=@fechaHoraInicio, fechahoracierre=@fechaHoraCierre,
                     cajainicio=@cajaInicio, ventas=@ventas, gastos=@gastos, cajacierre=@cajaCierre, diferencia=@diferencia,
@@ -216,7 +223,33 @@ namespace DatosPostgres
                 p.AddWithValue("importeRetirado", (object)oCierreCajaE.ImporteRetirado ?? DBNull.Value);
                 p.AddWithValue("usuarioInicio", oCierreCajaE.UsuarioInicio.Id.ToString());
                 p.AddWithValue("usuarioCierre", oCierreCajaE.UsuarioCierre != null ? oCierreCajaE.UsuarioCierre.Id.ToString() : "0");
-            });
+            }, unitOfWork);
+        }
+
+        public bool SoportaObservacionCierre => true;
+
+        // Cierre + observacion + registro de lo corregido en UNA transaccion: si falla el registro no queda la correccion.
+        public void guardarCierreDelEncargado(CierreCaja cierre, AuditoriaCierreCaja correccion)
+        {
+            if (cierre == null) throw new ArgumentNullException(nameof(cierre));
+            if (cierre.Id <= 0) throw new ArgumentException("Solo se cierra o modifica una caja existente.", nameof(cierre));
+
+            using (var uow = UnitOfWorkPg.Iniciar(_connectionString, _idEmpresa))
+            {
+                ActualizarCierre(cierre, uow);
+
+                DbPg.NonQuery(_connectionString, _idEmpresa,
+                    "UPDATE cierrecaja SET observacioncierre = @observacion WHERE id = @id;", p =>
+                    {
+                        p.AddWithValue("id", cierre.Id);
+                        p.AddWithValue("observacion", string.IsNullOrWhiteSpace(cierre.Observacion) ? (object)DBNull.Value : cierre.Observacion);
+                    }, uow);
+
+                if (correccion != null)
+                    InsertarAuditoriaCierre(correccion, uow);
+
+                uow.Completar();
+            }
         }
 
         public bool SoportaConteoCajero => true;
@@ -292,19 +325,46 @@ namespace DatosPostgres
             });
         }
 
+        // Otra caja del mismo dueno/sucursal que ocupa algo del tramo (desde, hasta). Los bordes no cuentan: una caja que cierra
+        // justo cuando abre la otra no se superpone. Una caja sin cierre ocupa desde su apertura en adelante.
+        public DataTable findCierreSuperpuesto(int idCierre, int idDueno, int idSucursal, DateTime desde, DateTime hasta)
+        {
+            const string sql = @"
+                SELECT cc.*
+                FROM cierrecaja cc
+                WHERE cc.id <> @id AND cc.usuarioinicio = @dueno AND cc.idsucursal = @sucursal
+                  AND cc.fechahorainicio < @hasta
+                  AND (cc.fechahoracierre IS NULL OR cc.fechahoracierre > @desde)
+                ORDER BY cc.fechahorainicio DESC
+                LIMIT 1;";
+
+            return DbPg.DataTable(_connectionString, _idEmpresa, sql, p =>
+            {
+                p.AddWithValue("id", idCierre);
+                p.AddWithValue("dueno", idDueno.ToString());
+                p.AddWithValue("sucursal", idSucursal);
+                p.AddWithValue("desde", desde);
+                p.AddWithValue("hasta", hasta);
+            });
+        }
+
         // Append-only: un INSERT por hecho. Lo llama CajaCerradaService DESPUES de guardar el origen (fuera de su
         // transaccion), asi que si falla no deshace el cambio ya hecho (el servicio lo registra en Trace).
         public void registrarAuditoriaCierre(AuditoriaCierreCaja auditoria)
         {
             if (auditoria == null) throw new ArgumentNullException(nameof(auditoria));
+            InsertarAuditoriaCierre(auditoria, null);
+        }
 
+        private void InsertarAuditoriaCierre(AuditoriaCierreCaja auditoria, Contratos.IUnitOfWork unitOfWork)
+        {
             const string sql = @"
                 INSERT INTO auditoriacierrecaja (idempresa, idcierrecaja, tipo, origen, idorigen, accion, idusuario, usuario,
                     importeanterior, importenuevo, formapagoanterior, formapagonueva, detalle)
                 VALUES (@idEmpresa, @idCierre, @tipo, @origen, @idOrigen, @accion, @idUsuario, @usuario,
                     @importeAnterior, @importeNuevo, @formaAnterior, @formaNueva, @detalle);";
 
-            DbPg.NonQuery(_connectionString, _idEmpresa, sql, p => AgregarParametrosAuditoriaCierre(p, auditoria));
+            DbPg.NonQuery(_connectionString, _idEmpresa, sql, p => AgregarParametrosAuditoriaCierre(p, auditoria), unitOfWork);
         }
 
         private void AgregarParametrosAuditoriaCierre(NpgsqlParameterCollection p, AuditoriaCierreCaja a)
@@ -476,7 +536,7 @@ namespace DatosPostgres
                     string snapshot;
                     using (var cmd = new NpgsqlCommand(@"
                         SELECT usuariocierre, fechahoracierre, cajacierre, diferencia, importeretirado, cajainiciosiguiente,
-                               ventas, gastos, cajacierrecajero, conteobilletescajero, fechaconteocajero
+                               ventas, gastos, cajacierrecajero, conteobilletescajero, fechaconteocajero, observacioncierre
                         FROM cierrecaja WHERE id = @id AND idempresa = @idEmpresa FOR UPDATE;", con, tx))
                     {
                         cmd.Parameters.AddWithValue("id", idCierre);
@@ -502,6 +562,8 @@ namespace DatosPostgres
                                 "Egresos de caja: " + Valor("gastos") + Environment.NewLine +
                                 "Conteo del cajero: " + Valor("cajacierrecajero") + " (" + Valor("fechaconteocajero") + ")" + Environment.NewLine +
                                 "Detalle de billetes del cajero: " + Valor("conteobilletescajero") + Environment.NewLine +
+                                // En un solo renglon: la pantalla busca el motivo por el renglon que empieza con "Motivo: ".
+                                "Observación del cierre: " + Valor("observacioncierre").Replace("\n", " / ") + Environment.NewLine +
                                 "Motivo: " + motivo.Trim();
                         }
                     }
@@ -511,7 +573,8 @@ namespace DatosPostgres
                     using (var cmd = new NpgsqlCommand(@"
                         UPDATE cierrecaja SET usuariocierre = '0', fechahoracierre = NULL, cajacierre = NULL, diferencia = NULL,
                             importeretirado = NULL, cajainiciosiguiente = NULL, ventas = NULL, gastos = NULL,
-                            cajacierrecajero = NULL, conteobilletescajero = NULL, fechaconteocajero = NULL, actualizado = now()
+                            cajacierrecajero = NULL, conteobilletescajero = NULL, fechaconteocajero = NULL, observacioncierre = NULL,
+                            actualizado = now()
                         WHERE id = @id AND idempresa = @idEmpresa AND usuariocierre <> '0'
                           AND " + CondicionEsUltimaCaja("cierrecaja") + ";", con, tx))
                     {

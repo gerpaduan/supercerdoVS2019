@@ -178,6 +178,14 @@ namespace Datos
             );
         }
 
+        // Observacion del cierre y registro de correcciones (2026-12-26): solo Postgres. Aca se guarda el cierre como siempre.
+        public bool SoportaObservacionCierre => false;
+
+        public void guardarCierreDelEncargado(Entidades.CierreCaja cierre, Entidades.AuditoriaCierreCaja correccion)
+        {
+            addOrEditCierreCaja(cierre);
+        }
+
         // El conteo de cierre del cajero (pre-cierre) solo existe en Postgres (2026-10-06, ver docs/DECISIONS.md).
         // En SQL Server la UI oculta la funcion al ver SoportaConteoCajero = false.
         public bool SoportaConteoCajero => false;
@@ -217,6 +225,29 @@ namespace Datos
         public DataTable findCierreCerradoQueContiene(int idDueno, int idSucursal, DateTime fecha)
         {
             throw new NotSupportedException("La auditoria de cierres no esta disponible en SQL Server.");
+        }
+
+        // Otra caja del mismo dueno/sucursal que ocupa algo del tramo (desde, hasta), sin contar los bordes. La caja abierta se
+        // reconoce por usuarioCierre = 0 y ocupa desde su apertura en adelante. Mismo criterio que CierreCajaPg.
+        public DataTable findCierreSuperpuesto(int idCierre, int idDueno, int idSucursal, DateTime desde, DateTime hasta)
+        {
+            return Db.DataTable(
+                _empresa,
+                "select top 1 * from CierreCaja " +
+                "where id <> @id and usuarioInicio = @dueno and idSucursal = @sucursal " +
+                "and fechaHoraInicio < @hasta " +
+                "and (usuarioCierre = 0 or fechaHoraCierre is null or fechaHoraCierre > @desde) " +
+                "order by fechaHoraInicio desc",
+                CommandType.Text,
+                p =>
+                {
+                    p.Add("@id", SqlDbType.Int).Value = idCierre;
+                    p.Add("@dueno", SqlDbType.Int).Value = idDueno;
+                    p.Add("@sucursal", SqlDbType.Int).Value = idSucursal;
+                    p.Add("@desde", SqlDbType.DateTime).Value = desde;
+                    p.Add("@hasta", SqlDbType.DateTime).Value = hasta;
+                }
+            );
         }
 
         public void registrarAuditoriaCierre(Entidades.AuditoriaCierreCaja auditoria)

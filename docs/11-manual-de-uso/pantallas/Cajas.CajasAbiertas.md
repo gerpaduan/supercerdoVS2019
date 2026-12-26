@@ -49,7 +49,21 @@ Ver las **cajas que están abiertas** (una por cajero), **cerrarlas** y consulta
   - **Modificado por el encargado**: el cajero declaró otro importe y el encargado cerró con uno distinto (al pasar el mouse se ve lo que declaró el cajero y el detalle de billetes).
   - **Cargado por el encargado**: el cajero no cargó su cierre.
 - **Modificar** (solo con permiso de cierres de caja) abre el cierre ya hecho; ahí también se ve el origen del importe.
+- Desde el 2026-12-26, en **Modificar** también se pueden corregir la **Caja Inicial** y la **Apertura** (fecha y hora). Al **cerrar** una caja abierta esos dos campos siguen de solo lectura.
+  - **Caja Inicial:** la **Diferencia** se recalcula al escribir. No puede quedar vacía (si abrió sin efectivo, poné `0`).
+  - **Apertura:** al cambiarla se vuelven a sumar las **Ventas** y los **Egresos** desde esa hora hasta el cierre, y aparece *«Ventas y egresos recalculados con esta apertura»*. Nada se guarda hasta tocar **Actualizar datos**.
+  - Si la hora nueva es **más tarde**, lo que quedó antes de la apertura **deja de contar en esta caja**.
+  - No deja poner una apertura igual o posterior al cierre, ni una que se superponga con otra caja del mismo cajero en esa sucursal: avisa cuál es y a qué hora cerró.
+  - **Queda registrado** quién los cambió, cuándo y qué decían antes: al volver a abrir **Modificar** aparece, arriba, *«Se corrigió la caja inicial o la apertura de este cierre»* y en **ver detalle** el antes y el después. Solo en empresas con base Postgres. Los cambios de los otros importes (Caja Cierre, Importe Retirado) y de la observación no se registran.
 - Si el encargado escribió exactamente el mismo importe que declaró el cajero, figura como **Ingresado por el cajero**.
+
+## Observación del cierre
+Desde el 2026-12-26, al cerrar una caja o al **Modificar** un cierre se puede dejar un comentario (por ejemplo, por qué falta plata).
+- Prendé **Agregar observación**, debajo de *Importe Retirado*: aparece el cuadro de texto, de hasta **500 caracteres**. Apagado no ocupa lugar.
+- Si el cierre ya tiene una observación, al modificarlo el interruptor aparece prendido con el texto. Si lo **apagás y guardás, la observación se borra**.
+- En el **Historial**, los cierres con observación tienen el botón **Observación**: al tocarlo se despliega el texto debajo.
+- Si se **reabre** la caja, la observación se quita junto con el resto del cierre (queda guardada en el registro de la reapertura).
+- Solo en empresas con base Postgres: en Servidor SM y San Lorenzo el interruptor no aparece.
 
 ## Cambios en una caja después de cerrarla (aviso)
 - Si después de cerrar una caja se **cargó o modificó** algo que cae dentro de ella (una venta, una compra del POS, un pago o cobro del POS, un egreso de caja), el sistema deja un **aviso en el cierre**: el cierre guardado (ventas, egresos y diferencia) puede quedar desactualizado.

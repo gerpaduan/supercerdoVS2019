@@ -1,5 +1,24 @@
 # Bitacora de cambios
 
+## 2026-12-26 (f) - Cierre de caja: observación y registro de cambios de caja inicial y apertura
+
+- **Cambio:** interruptor **Agregar observación** al cerrar o modificar, botón **Observación** en el historial, y registro de quién cambió la caja inicial o la apertura con el antes y el después. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-26 (f)).
+- **Base:** `DatosPostgres/DB-Migrations/20261228-Alter_cierrecaja_observacion_y_correccion.sql`, **antes** del código. Corrida el 2026-12-26 en la base local. **Falta en la VPS.**
+- **Archivos:** `CierreCajaPg.cs`, `Datos/CierreCaja.cs`, `ICierreCajaRepository.cs`, `Negocio/CierreCaja.cs`, `Entidades/{CierreCaja,AuditoriaCierreCaja}.cs`, `CajasController.cs`, `Views/Cajas/{CajasAbiertas,_TablaCierresDeCaja}.cshtml`.
+- **Verificado:** `WebCore.Tests` 1314/1314; `Negocio.Tests` 1065/1066 (el que falla ya fallaba). En el navegador contra una copia descartable de la base: migración dos veces, escribir, modificar, borrar y ver la observación, más de 500 caracteres, cerrar y reabrir una caja, registro con los dos cambios, guardar sin cambios (no registra), falla del registro (no guarda nada) y celular.
+- **PENDIENTE:** correr la migración en la VPS y publicar; probar contra SQL Server.
+
+---
+
+## 2026-12-26 (e) - Modificar cierre de caja: caja inicial y apertura editables
+
+- **Cambio:** en **Modificar** se pueden corregir la caja inicial y la fecha y hora de apertura; ventas, egresos y diferencia se recalculan. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-26 (e)).
+- **Archivos:** `CajasController.cs`, `CajasAbiertas.cshtml`, `AperturaCajaParser.cs` (nuevo), `Negocio/CierreCaja.cs`, `ICierreCajaRepository.cs`, `CierreCajaPg.cs`, `Datos/CierreCaja.cs`.
+- **Verificado:** `WebCore.Tests` 1314/1314; `Negocio.Tests` 1060/1061 (el que falla ya fallaba). En el navegador contra una copia descartable de la base: cambiar los dos campos, superponer con otra caja, dejarlos vacíos, guardar, guardar sin cambios, cerrar una caja abierta y celular.
+- **PENDIENTE:** probar contra SQL Server; publicar.
+
+---
+
 ## 2026-12-26 (d) - Líneas de venta: columnas Peso y Tara, y filtro «Sin tara»
 
 - **Cambio:** «Ver solo líneas» muestra si el peso vino de la balanza o a mano y con qué tara se pesó; las dos columnas se ordenan y se ocultan desde **Columnas**. El filtro de tara suma **Sin tara** (también en PDF y Excel). Sin scripts de base. SM y SL no cambian. Detalle: `docs/DECISIONS.md` (2026-12-26 (d)).

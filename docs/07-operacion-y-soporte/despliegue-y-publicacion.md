@@ -1720,6 +1720,13 @@ Reemplaza para SM al paquete del 2026-12-08, que no se publicó (San Lorenzo: ve
 - **PENDIENTE de seguridad (sin tocar):** el puerto 22 de SM responde desde internet (`sm.carnisys.com:22`) con acceso por usuario administrador; el estándar de la flota pide SSH solo por clave y acceso limitado.
 - **Rollback de código:** igual que el 2026-11-27 (respaldo `C:\WebCore_backup_*` del script). La base no se tocó.
 
+## Observación y correcciones del cierre de caja (2026-12-26) -- orden de despliegue en la VPS luden (NO desplegado)
+
+1. **Base, antes del código:** `DatosPostgres/DB-Migrations/20261228-Alter_cierrecaja_observacion_y_correccion.sql` como `carnisys_admin`, con respaldo previo. Aditiva, se puede correr dos veces. Corrida el 2026-12-26 en la base local; **falta en la VPS**. Si se publica sin ella, el historial de cierres y Cerrar Caja dan error.
+2. **Código:** el deploy de siempre, sin configuración.
+3. **Verificar:** modificar un cierre con observación y verla en el historial.
+4. **Rollback:** solo código; la columna puede quedar. **SM y SL (SQL Server):** no hay script, la función no rige.
+
 ## Historial de pesadas de la balanza (2026-12-26) -- orden de despliegue en la VPS luden (base lista; código y agente NO desplegados)
 
 1. **Base: HECHO el 2026-12-26** en la VPS y en la local, junto con `20261226` (`psql -1` con `SET ROLE carnisys_admin`; de 103 a 107 tablas; ventas sin cambios). Respaldos: `/srv/carnisys/backups/carnisys-pre-migraciones-20261226.dump` y `C:\backups\carnisys-local-pre-migraciones-20261226.dump`. Script: `DatosPostgres/DB-Migrations/20261227-Create_pesadabalanza.sql` como `carnisys_admin`, con respaldo previo, después de `20261226-Create_posinstalacion.sql`. Es aditiva y se puede correr dos veces. Sin ella la función queda apagada y el POS no cambia.
