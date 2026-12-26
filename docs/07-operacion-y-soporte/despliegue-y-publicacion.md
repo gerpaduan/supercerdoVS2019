@@ -1720,9 +1720,9 @@ Reemplaza para SM al paquete del 2026-12-08, que no se publicó (San Lorenzo: ve
 - **PENDIENTE de seguridad (sin tocar):** el puerto 22 de SM responde desde internet (`sm.carnisys.com:22`) con acceso por usuario administrador; el estándar de la flota pide SSH solo por clave y acceso limitado.
 - **Rollback de código:** igual que el 2026-11-27 (respaldo `C:\WebCore_backup_*` del script). La base no se tocó.
 
-## Observación y correcciones del cierre de caja (2026-12-26) -- orden de despliegue en la VPS luden (NO desplegado)
+## Observación y correcciones del cierre de caja (2026-12-26) -- orden de despliegue en la VPS luden (base lista; código NO desplegado)
 
-1. **Base, antes del código:** `DatosPostgres/DB-Migrations/20261228-Alter_cierrecaja_observacion_y_correccion.sql` como `carnisys_admin`, con respaldo previo. Aditiva, se puede correr dos veces. Corrida el 2026-12-26 en la base local; **falta en la VPS**. Si se publica sin ella, el historial de cierres y Cerrar Caja dan error.
+1. **Base: HECHO el 2026-12-26** en la VPS y en la local. Respaldo en la VPS: `/srv/carnisys/backups/carnisys-pre-deploy-20261226.dump`. Script: `DatosPostgres/DB-Migrations/20261228-Alter_cierrecaja_observacion_y_correccion.sql` como `carnisys_admin`, con respaldo previo. Aditiva, se puede correr dos veces. Si se publica sin ella, el historial de cierres y Cerrar Caja dan error.
 2. **Código:** el deploy de siempre, sin configuración.
 3. **Verificar:** modificar un cierre con observación y verla en el historial.
 4. **Rollback:** solo código; la columna puede quedar. **SM y SL (SQL Server):** no hay script, la función no rige.
