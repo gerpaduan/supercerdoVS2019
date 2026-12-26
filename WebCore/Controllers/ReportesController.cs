@@ -162,7 +162,7 @@ namespace WebCore.Controllers
                         CargarReporteProyeccionVentasVsStock(model, periodoComparativoDesde);
                         break;
                     case TipoReporteBalance:
-                        CargarReporteBalanceEconomico(model, periodoComparativoDesde);
+                        CargarReporteBalanceEconomico(model, periodoComparativoDesde, permisos);
                         break;
                     default:
                         model.ConsultaRealizada = true;
@@ -1505,79 +1505,88 @@ namespace WebCore.Controllers
             model.Mensaje = "Reporte cargado. La diferencia se calcula como Stock Actual - Ventas del periodo.";
         }
 
-        private void CargarReporteBalanceEconomico(ReportesViewModel model, string[] periodoComparativoDesde)
+        // Maximo de ventas sin forma de pago que se listan para abrir (el total y la cantidad siempre son completos).
+        private const int MaximoVentasSinFormaPago = 20;
+
+        private void CargarReporteBalanceEconomico(ReportesViewModel model, string[] periodoComparativoDesde, Entidades.Usuario usuario)
         {
             model.ConsultaRealizada = true;
             model.PeriodosBalance.Clear();
-            model.GastosBalanceCategorias.Clear();
+            model.SemanasBalance.Clear();
 
             // Con la hora elegida (2026-12-22; antes usaba dias completos). FechaHasta ya viene extendida al ultimo instante
             // del minuto (HastaInclusivo, en Index).
-            model.PeriodosComparativosVentas = ConstruirPeriodosComparativosVentas(model.FechaDesde, model.FechaHasta, periodoComparativoDesde)
-                .OrderBy(x => x.FechaDesde)
-                .ThenBy(x => x.FechaHasta)
-                .Select((x, index) => new ReportePeriodoComparativoVm
-                {
-                    Id = x.Id,
-                    Titulo = "Periodo " + (index + 1).ToString(CultureInfo.InvariantCulture),
-                    EsPrincipal = x.EsPrincipal,
-                    FechaDesde = x.FechaDesde,
-                    FechaHasta = x.FechaHasta
-                })
-                .ToList();
+            model.PeriodosComparativosVentas = ConstruirPeriodosComparativosVentas(model.FechaDesde, model.FechaHasta, periodoComparativoDesde);
 
             // Una sucursal -> [id]; todas -> [0] (consultas con -1/0 como siempre); varias -> se suman por sucursal.
             var idsConsultaBalance = IdsParaConsulta(model);
 
-            foreach (var periodo in model.PeriodosComparativosVentas)
-            {
-                var metricas = CalcularBalancePeriodo(
-                    periodo,
-                    idsConsultaBalance,
-                    model.IncluirVentasCuentaCorrienteBalance);
+            // Lo que la pantalla agrega sola no puede ir mas atras que los dias permitidos (admin: sin limite).
+            DateTime? fechaMinima = usuario.Admin
+                ? (DateTime?)null
+                : PermisosHelper.FechaMinimaMasAmplia(usuario.Permisos, new[] { PermisosReportes.ClaveDe(TipoReporteBalance) }, DateTime.Today);
 
-                model.PeriodosBalance.Add(metricas.Periodo);
-                model.GastosBalanceCategorias.AddRange(metricas.GastosPorCategoria);
+            // El principal primero y despues los comparativos, del mas nuevo al mas viejo. Sin ninguno elegido se compara
+            // con el periodo anterior de igual duracion; no se agrega a PeriodosComparativosVentas, que es lo que eligio
+            // el usuario en los filtros.
+            var periodos = model.PeriodosComparativosVentas
+                .OrderByDescending(x => x.EsPrincipal)
+                .ThenByDescending(x => x.FechaDesde)
+                .ToList();
+            var anterior = periodos.Count == 1 ? PeriodosBalance.Anterior(model.FechaDesde, model.FechaHasta, fechaMinima) : null;
+            if (anterior.HasValue)
+            {
+                periodos.Add(new ReportePeriodoComparativoVm
+                {
+                    Id = "ANTERIOR",
+                    FechaDesde = anterior.Value.Desde,
+                    FechaHasta = anterior.Value.Hasta
+                });
             }
 
-            var periodoPrincipal = model.PeriodosBalance.FirstOrDefault(x => x.EsPrincipal)
-                ?? model.PeriodosBalance.FirstOrDefault();
-            model.HayResultados = periodoPrincipal != null;
+            foreach (var periodo in periodos)
+                model.PeriodosBalance.Add(CalcularBalancePeriodo(periodo, idsConsultaBalance));
 
-            if (!model.HayResultados)
+            bool usarPostgres = WebCore.Infrastructure.NegocioFactory.UsarPostgres;
+            foreach (var semana in PeriodosBalance.UltimasSemanas(model.FechaHasta, fechaMinima, usarPostgres))
             {
-                model.Mensaje = "No se encontraron datos para el balance economico con los filtros principales seleccionados.";
-                return;
+                // Si la semana ya se calculo como periodo (lo comun al pedir 7 dias), no se consulta de nuevo.
+                var metricas = model.PeriodosBalance.FirstOrDefault(x => x.FechaDesde == semana.Desde && x.FechaHasta == semana.Hasta)
+                    ?? CalcularBalancePeriodo(new ReportePeriodoComparativoVm { FechaDesde = semana.Desde, FechaHasta = semana.Hasta },
+                        idsConsultaBalance, soloBalance: true);
+
+                model.SemanasBalance.Add(new ReporteBalanceSemanaVm
+                {
+                    FechaDesde = semana.Desde,
+                    FechaHasta = semana.Hasta,
+                    BalanceContado = metricas.VentasContado - metricas.Compras.Sum(x => x.Total) - metricas.Gastos.Sum(x => x.Total),
+                    VentasCuentaCorriente = metricas.VentasCuentaCorriente
+                });
             }
 
-            model.Totales.TotalKg = periodoPrincipal.TotalVentas;
-            model.Totales.TotalIngresos = periodoPrincipal.Compras;
-            model.Totales.TotalEgresos = periodoPrincipal.Gastos;
+            model.HayResultados = true;
             model.Totales.CantidadProductos = model.PeriodosBalance.Count;
             model.Totales.CantidadRegistros = model.PeriodosBalance.Count;
-            model.Mensaje = model.IncluirVentasCuentaCorrienteBalance
-                ? "Reporte cargado. El balance incluye ventas en cuenta corriente."
-                : "Reporte cargado. El balance excluye ventas en cuenta corriente.";
+            model.Mensaje = "Reporte cargado.";
         }
 
         // idsConsulta: una sola sucursal [id], todas [0] (una consulta con -1/0), o varias (se consulta cada una y se
         // suma: ventas, kilos, compras, gastos y cobros/pagos son aditivos).
-        private BalancePeriodoResultado CalcularBalancePeriodo(
+        // soloBalance: para las semanas del grafico; no consulta kilos de pesables ni cobros y pagos.
+        private ReporteBalancePeriodoVm CalcularBalancePeriodo(
             ReportePeriodoComparativoVm periodo,
             List<int> idsConsulta,
-            bool incluirVentasCuentaCorriente)
+            bool soloBalance = false)
         {
             // Intervalo exacto elegido, hora incluida: "hasta" es el ultimo instante que entra.
             DateTime desde = periodo.FechaDesde;
             DateTime hasta = periodo.FechaHasta;
-            bool usarPostgres = WebCore.Infrastructure.NegocioFactory.UsarPostgres;
-            DateTime hastaTotales = RangoFechasReporte.HastaParaTotalesBalance(hasta, usarPostgres);
+            DateTime hastaTotales = RangoFechasReporte.HastaParaTotalesBalance(hasta, WebCore.Infrastructure.NegocioFactory.UsarPostgres);
 
             var ventas = new List<Entidades.Venta>();
+            var compras = new List<ReporteBalanceDetalleVm>();
+            var gastos = new List<ReporteBalanceDetalleVm>();
             decimal kilosVendidosPesables = 0m;
-            decimal kilosVendidosPesablesGrafico = 0m;
-            decimal totalCompras = 0m;
-            var gastosPorCategoria = new List<ReporteBalanceGastoCategoriaVm>();
             decimal totalCobros = 0m;
             decimal totalPagos = 0m;
 
@@ -1590,9 +1599,6 @@ namespace WebCore.Controllers
                     .Where(x => x != null)
                     .Where(x => !string.Equals((x.Estado ?? "").Trim(), "ANULADO", StringComparison.OrdinalIgnoreCase)));
 
-                kilosVendidosPesables += _oVentaN.getTotalKgsPesablesBalancePeriodo(desde, hastaTotales, sucursalConsulta, true);
-                kilosVendidosPesablesGrafico += _oVentaN.getTotalKgsPesablesBalancePeriodo(desde, hastaTotales, sucursalConsulta, incluirVentasCuentaCorriente);
-
                 System.Data.DataTable dtCompras = _oCompraN.obtenerCompras(
                     idSucursalConsulta > 0 ? idSucursalConsulta : 0,
                     "Todos",
@@ -1601,18 +1607,26 @@ namespace WebCore.Controllers
                     RangoFechasReporte.HastaParaObtenerCompras(hasta),
                     null) ?? new System.Data.DataTable();
 
-                totalCompras += dtCompras.AsEnumerable()
+                compras.AddRange(dtCompras.AsEnumerable()
                     .Where(EsCompraEconomica)
-                    .Sum(x => LeerDecimal(x, "totalS"));
+                    .Select(row => new ReporteBalanceDetalleVm
+                    {
+                        Nombre = EsTipoCompra(row, Entidades.Compra.tipoCompraEnum.MediaRes) ? "Medias reses" : "Cortes",
+                        Total = LeerDecimal(row, "totalS")
+                    }));
 
                 System.Data.DataTable dtGastosAgrupados = _oCierreN.obtenerGastosAgrupadosBalance(desde, hasta, sucursalConsulta) ?? new System.Data.DataTable();
-                gastosPorCategoria.AddRange(dtGastosAgrupados.AsEnumerable()
-                    .Select(row => new ReporteBalanceGastoCategoriaVm
+                gastos.AddRange(dtGastosAgrupados.AsEnumerable()
+                    .Select(row => new ReporteBalanceDetalleVm
                     {
-                        PeriodoId = periodo.Id,
-                        Categoria = string.IsNullOrWhiteSpace(LeerString(row, "Categoria")) ? "Otros gastos" : LeerString(row, "Categoria"),
+                        Nombre = string.IsNullOrWhiteSpace(LeerString(row, "Categoria")) ? "Otros gastos" : LeerString(row, "Categoria"),
                         Total = LeerDecimal(row, "Total")
                     }));
+
+                if (soloBalance)
+                    continue;
+
+                kilosVendidosPesables += _oVentaN.getTotalKgsPesablesBalancePeriodo(desde, hastaTotales, sucursalConsulta, true);
 
                 System.Data.DataTable dtPagosBalance = _oCuentaCorrienteN.obtenerTotalesPagosBalance(desde, hastaTotales, sucursalConsulta) ?? new System.Data.DataTable();
                 System.Data.DataRow rowPagosBalance = dtPagosBalance.Rows.Count > 0 ? dtPagosBalance.Rows[0] : null;
@@ -1620,124 +1634,67 @@ namespace WebCore.Controllers
                 totalPagos += rowPagosBalance != null ? LeerDecimal(rowPagosBalance, "TotalPagos") : 0m;
             }
 
-            // Varias sucursales: la misma categoria de gasto que trae mas de una se junta en una sola fila.
-            // (Con una sola consulta se deja tal cual vino.)
-            if (idsConsulta.Count > 1)
-            {
-                gastosPorCategoria = gastosPorCategoria
-                    .GroupBy(x => x.Categoria, StringComparer.OrdinalIgnoreCase)
-                    .Select(g => new ReporteBalanceGastoCategoriaVm
-                    {
-                        PeriodoId = periodo.Id,
-                        Categoria = g.First().Categoria,
-                        Total = g.Sum(x => x.Total)
-                    })
-                    .ToList();
-            }
-
-            gastosPorCategoria = gastosPorCategoria
-                .OrderByDescending(x => x.Total)
-                .ToList();
-            decimal totalGastos = gastosPorCategoria.Sum(x => x.Total);
-
-            decimal ventasCuentaCorriente = ventas
-                .Where(EsVentaCuentaCorriente)
-                .Sum(x => Convert.ToDecimal(x.TotalImporte));
             decimal totalVentas = ventas.Sum(x => Convert.ToDecimal(x.TotalImporte));
-            decimal kilosVendidos = ventas.Sum(x => Convert.ToDecimal(x.TotalKgs));
-            int cantidadVentas = ventas.Count;
-            decimal ventasConsumidorFinal = totalVentas - ventasCuentaCorriente;
-            var ventasConsideradasGrafico = incluirVentasCuentaCorriente
-                ? ventas
-                : ventas.Where(x => !EsVentaCuentaCorriente(x)).ToList();
-            decimal ventasGrafico = ventasConsideradasGrafico.Sum(x => Convert.ToDecimal(x.TotalImporte));
-            decimal kilosVendidosGrafico = ventasConsideradasGrafico.Sum(x => Convert.ToDecimal(x.TotalKgs));
-            int cantidadVentasGrafico = ventasConsideradasGrafico.Count;
-            decimal ventasEfectivo = ventas.Sum(CalcularVentaEfectivo);
-            decimal ventasBancarizadas = ventas.Sum(CalcularVentaBancarizada);
-
-            decimal baseBalance = incluirVentasCuentaCorriente ? totalVentas : ventasConsumidorFinal;
-            decimal balance = baseBalance - totalCompras - totalGastos;
-
-            return new BalancePeriodoResultado
-            {
-                Periodo = new ReporteBalancePeriodoVm
+            decimal ventasCuentaCorriente = ventas
+                .Where(ClasificacionVentaBalance.EsCuentaCorriente)
+                .Sum(x => Convert.ToDecimal(x.TotalImporte));
+            var sinFormaPago = ventas
+                .Where(ClasificacionVentaBalance.SinFormaDePago)
+                .Select(x => new ReporteBalanceDetalleVm
                 {
-                    PeriodoId = periodo.Id,
-                    Titulo = periodo.Titulo,
-                    EsPrincipal = periodo.EsPrincipal,
-                    FechaDesde = desde,
-                    FechaHasta = hasta,
-                    VentasConsumidorFinal = ventasConsumidorFinal,
-                    VentasCuentaCorriente = ventasCuentaCorriente,
-                    VentasEfectivo = ventasEfectivo,
-                    VentasBancarizadas = ventasBancarizadas,
-                    TotalVentas = totalVentas,
-                    VentasConsideradasGrafico = ventasGrafico,
-                    KilosVendidos = kilosVendidos,
-                    KilosVendidosGrafico = kilosVendidosGrafico,
-                    KilosVendidosPesables = kilosVendidosPesables,
-                    KilosVendidosPesablesGrafico = kilosVendidosPesablesGrafico,
-                    CantidadVentas = cantidadVentas,
-                    CantidadVentasGrafico = cantidadVentasGrafico,
-                    Compras = totalCompras,
-                    Gastos = totalGastos,
-                    BalanceEconomico = balance,
-                    Cobros = totalCobros,
-                    Pagos = totalPagos,
-                    DiferenciaCobrosPagos = totalCobros - totalPagos
-                },
-                GastosPorCategoria = gastosPorCategoria
+                    Nombre = x.IdVenta.ToString(CultureInfo.InvariantCulture),
+                    Total = Convert.ToDecimal(x.TotalImporte) - ClasificacionVentaBalance.Efectivo(x)
+                })
+                .ToList();
+
+            return new ReporteBalancePeriodoVm
+            {
+                PeriodoId = periodo.Id,
+                Titulo = periodo.Titulo,
+                EsPrincipal = periodo.EsPrincipal,
+                FechaDesde = desde,
+                FechaHasta = hasta,
+                VentasContado = totalVentas - ventasCuentaCorriente,
+                Efectivo = ventas.Sum(ClasificacionVentaBalance.Efectivo),
+                PagoElectronico = AgruparDetalle(ventas
+                    .Where(x => ClasificacionVentaBalance.FormaElectronica(x) != null)
+                    .Select(x => new ReporteBalanceDetalleVm
+                    {
+                        Nombre = ClasificacionVentaBalance.FormaElectronica(x) ?? "",
+                        Total = ClasificacionVentaBalance.PagoElectronico(x)
+                    })),
+                VentasCuentaCorriente = ventasCuentaCorriente,
+                SinFormaPago = sinFormaPago.Sum(x => x.Total),
+                CantidadSinFormaPago = sinFormaPago.Count,
+                VentasSinFormaPago = sinFormaPago.Take(MaximoVentasSinFormaPago).ToList(),
+                Compras = AgruparDetalle(compras),
+                Gastos = AgruparDetalle(gastos),
+                KilosVendidos = ventas.Sum(x => Convert.ToDecimal(x.TotalKgs)),
+                KilosVendidosPesables = kilosVendidosPesables,
+                CantidadVentas = ventas.Count,
+                Cobros = totalCobros,
+                Pagos = totalPagos
             };
         }
 
-        private bool EsVentaCuentaCorriente(Entidades.Venta venta)
+        // Junta los renglones del mismo nombre (varias ventas, compras o sucursales) y los ordena de mayor a menor.
+        private static List<ReporteBalanceDetalleVm> AgruparDetalle(IEnumerable<ReporteBalanceDetalleVm> renglones)
         {
-            if (venta == null)
-                return false;
-
-            return venta.EnCtaCte ||
-                string.Equals((venta.FormaPago ?? "").Trim(), Entidades.Venta.formaPagoEnum.CtaCte.ToString(), StringComparison.OrdinalIgnoreCase);
-        }
-
-        private decimal CalcularVentaEfectivo(Entidades.Venta venta)
-        {
-            if (venta == null)
-                return 0m;
-
-            if (venta.PagoMixtoEfectivo > 0)
-                return Convert.ToDecimal(venta.PagoMixtoEfectivo);
-
-            return string.Equals((venta.FormaPago ?? "").Trim(), Entidades.Venta.formaPagoEnum.Efectivo.ToString(), StringComparison.OrdinalIgnoreCase)
-                ? Convert.ToDecimal(venta.TotalImporte)
-                : 0m;
-        }
-
-        private decimal CalcularVentaBancarizada(Entidades.Venta venta)
-        {
-            if (venta == null)
-                return 0m;
-
-            string formaPago = (venta.FormaPago ?? "").Trim();
-            decimal total = Convert.ToDecimal(venta.TotalImporte);
-            decimal efectivo = venta.PagoMixtoEfectivo > 0 ? Convert.ToDecimal(venta.PagoMixtoEfectivo) : 0m;
-
-            if (string.Equals(formaPago, Entidades.Venta.formaPagoEnum.Debito.ToString(), StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(formaPago, Entidades.Venta.formaPagoEnum.Credito.ToString(), StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(formaPago, Entidades.Venta.formaPagoEnum.Qr.ToString(), StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(formaPago, Entidades.Venta.formaPagoEnum.Transferencia.ToString(), StringComparison.OrdinalIgnoreCase))
-            {
-                return total - efectivo;
-            }
-
-            return 0m;
+            return renglones
+                .GroupBy(x => x.Nombre, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new ReporteBalanceDetalleVm { Nombre = g.First().Nombre, Total = g.Sum(x => x.Total) })
+                .OrderByDescending(x => x.Total)
+                .ToList();
         }
 
         private bool EsCompraEconomica(System.Data.DataRow row)
         {
-            string tipoCompra = LeerString(row, "tipoCompra");
-            return string.Equals(tipoCompra, Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.Cortes), StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(tipoCompra, Entidades.Compra.tipoCompraToString(Entidades.Compra.tipoCompraEnum.MediaRes), StringComparison.OrdinalIgnoreCase);
+            return EsTipoCompra(row, Entidades.Compra.tipoCompraEnum.Cortes) || EsTipoCompra(row, Entidades.Compra.tipoCompraEnum.MediaRes);
+        }
+
+        private bool EsTipoCompra(System.Data.DataRow row, Entidades.Compra.tipoCompraEnum tipo)
+        {
+            return string.Equals(LeerString(row, "tipoCompra"), Entidades.Compra.tipoCompraToString(tipo), StringComparison.OrdinalIgnoreCase);
         }
 
         private string NormalizarClaveProducto(string valor)
@@ -2044,17 +2001,6 @@ namespace WebCore.Controllers
             public ReportePeriodoComparativoVm Periodo { get; set; }
             public string Color { get; set; }
             public List<SerieVentasComparativaPunto> Puntos { get; set; }
-        }
-
-        private class BalancePeriodoResultado
-        {
-            public ReporteBalancePeriodoVm Periodo { get; set; }
-            public List<ReporteBalanceGastoCategoriaVm> GastosPorCategoria { get; set; }
-
-            public BalancePeriodoResultado()
-            {
-                GastosPorCategoria = new List<ReporteBalanceGastoCategoriaVm>();
-            }
         }
 
         private class SerieVentasComparativaPunto

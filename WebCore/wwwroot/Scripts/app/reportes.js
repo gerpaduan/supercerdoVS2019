@@ -1222,191 +1222,6 @@
             $target.html(html);
         }
 
-        function renderBalanceCharts() {
-            if (!isBalanceReport() || typeof Chart === "undefined") {
-                return;
-            }
-
-            var data = config.balanceCharts || {};
-            var periodos = data.periodos || [];
-            var gastos = data.gastos || [];
-            if (!periodos.length) {
-                return;
-            }
-
-            var labels = $.map(periodos, function (item) {
-                return item.titulo;
-            });
-
-            function moneyTooltip(value) {
-                return formatCurrency(value);
-            }
-
-            function kilosTooltip(value) {
-                return formatNumber(value, 2) + " kg";
-            }
-
-            function cantidadTooltip(value) {
-                return formatNumber(value, 0);
-            }
-
-            function renderBalanceLineChart(canvasId, datasetLabel, color, backgroundColor, valueKey, tooltipPrefix, valueFormatter) {
-                var canvas = document.getElementById(canvasId);
-                if (!canvas) {
-                    return;
-                }
-
-                new Chart(canvas.getContext("2d"), {
-                    type: "line",
-                    data: {
-                        labels: labels,
-                        datasets: [{
-                            label: datasetLabel,
-                            borderColor: color,
-                            backgroundColor: backgroundColor,
-                            fill: true,
-                            lineTension: 0,
-                            data: $.map(periodos, function (x) { return x[valueKey]; })
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        tooltips: {
-                            callbacks: {
-                                label: function (tooltipItem) {
-                                    return tooltipPrefix + ": " + valueFormatter(tooltipItem.yLabel);
-                                },
-                                afterTitle: function (items) {
-                                    var idx = items && items.length ? items[0].index : -1;
-                                    return idx >= 0 && periodos[idx] ? periodos[idx].rango : "";
-                                }
-                            }
-                        },
-                        scales: {
-                            yAxes: [{
-                                ticks: {
-                                    callback: function (value) { return valueFormatter(value); }
-                                }
-                            }]
-                        }
-                    }
-                });
-            }
-
-            var canvasEconomico = document.getElementById("graficoBalanceEconomico");
-            if (canvasEconomico) {
-                new Chart(canvasEconomico.getContext("2d"), {
-                    type: "bar",
-                    data: {
-                        labels: labels,
-                        datasets: [
-                            { label: "Ventas", backgroundColor: "#2563eb", data: $.map(periodos, function (x) { return x.ventas; }) },
-                            { label: "Compras", backgroundColor: "#dc2626", data: $.map(periodos, function (x) { return x.compras; }) },
-                            { label: "Gastos", backgroundColor: "#f59e0b", data: $.map(periodos, function (x) { return x.gastos; }) },
-                            { label: "Balance", backgroundColor: "#16a34a", data: $.map(periodos, function (x) { return x.balance; }) }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        tooltips: {
-                            callbacks: {
-                                label: function (tooltipItem, chartData) {
-                                    var ds = chartData.datasets[tooltipItem.datasetIndex] || {};
-                                    return (ds.label || "") + ": " + moneyTooltip(tooltipItem.yLabel);
-                                },
-                                afterTitle: function (items) {
-                                    var idx = items && items.length ? items[0].index : -1;
-                                    return idx >= 0 && periodos[idx] ? periodos[idx].rango : "";
-                                }
-                            }
-                        },
-                        scales: {
-                            yAxes: [{
-                                ticks: {
-                                    callback: function (value) { return moneyTooltip(value); }
-                                }
-                            }]
-                        }
-                    }
-                });
-            }
-
-            renderBalanceLineChart("graficoBalanceLinea", "Balance economico", "#16a34a", "rgba(22,163,74,0.12)", "balance", "Balance", moneyTooltip);
-            renderBalanceLineChart("graficoBalanceKilos", "Cantidades vendidas", "#2563eb", "rgba(37,99,235,0.12)", "kilosVendidos", "Kilos", kilosTooltip);
-            renderBalanceLineChart("graficoBalanceCantidadVentas", "Cantidad Tickets", "#7c3aed", "rgba(124,58,237,0.12)", "cantidadVentas", "Tickets", cantidadTooltip);
-            renderBalanceLineChart("graficoBalanceKilosPesables", "Cantidades vendidas de productos pesables", "#0f766e", "rgba(15,118,110,0.12)", "kilosVendidosPesables", "Kilos", kilosTooltip);
-
-            var canvasLiquidez = document.getElementById("graficoBalanceLiquidez");
-            if (canvasLiquidez) {
-                new Chart(canvasLiquidez.getContext("2d"), {
-                    type: "bar",
-                    data: {
-                        labels: labels,
-                        datasets: [
-                            { label: "Cobros", backgroundColor: "#0891b2", data: $.map(periodos, function (x) { return x.cobros; }) },
-                            { label: "Pagos", backgroundColor: "#7c3aed", data: $.map(periodos, function (x) { return x.pagos; }) },
-                            { label: "Diferencia", backgroundColor: "#334155", data: $.map(periodos, function (x) { return x.diferencia; }) }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        tooltips: {
-                            callbacks: {
-                                label: function (tooltipItem, chartData) {
-                                    var ds = chartData.datasets[tooltipItem.datasetIndex] || {};
-                                    return (ds.label || "") + ": " + moneyTooltip(tooltipItem.yLabel);
-                                }
-                            }
-                        },
-                        scales: {
-                            yAxes: [{
-                                ticks: {
-                                    callback: function (value) { return moneyTooltip(value); }
-                                }
-                            }]
-                        }
-                    }
-                });
-            }
-
-            var canvasGastos = document.getElementById("graficoBalanceGastos");
-            if (canvasGastos) {
-                new Chart(canvasGastos.getContext("2d"), {
-                    type: "horizontalBar",
-                    data: {
-                        labels: $.map(gastos, function (x) { return x.categoria; }),
-                        datasets: [{
-                            label: "Gastos",
-                            backgroundColor: ["#ef4444", "#f97316", "#eab308", "#14b8a6", "#6366f1", "#a855f7"],
-                            data: $.map(gastos, function (x) { return x.total; })
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        legend: { display: false },
-                        tooltips: {
-                            callbacks: {
-                                label: function (tooltipItem) {
-                                    return moneyTooltip(tooltipItem.xLabel);
-                                }
-                            }
-                        },
-                        scales: {
-                            xAxes: [{
-                                ticks: {
-                                    callback: function (value) { return moneyTooltip(value); }
-                                }
-                            }]
-                        }
-                    }
-                });
-            }
-        }
-
         function toggleVentasChart($button) {
             var idCorte = $button.attr("data-idcorte");
             var $dataRow = $button.closest("tr");
@@ -1858,7 +1673,7 @@
             },
             tablaReporteBalanceEconomico: {
                 clave: "reportesAnchos.balance",
-                columnas: { concepto: { min: 90, max: 700, contenido: null }, periodo: NUMERO }
+                columnas: { concepto: { min: 90, max: 700, contenido: null }, periodo: NUMERO, porcentaje: NUMERO, cambio: NUMERO }
             }
         };
 
@@ -1891,7 +1706,6 @@
         applyLiveFilters();
         // Despues de armar fechas/cierres, sucursales y periodos: el resumen refleja la busqueda recien cargada.
         renderResumenFiltros();
-        renderBalanceCharts();
         activarAnchosColumnas();
         updateFloatingStack();
 

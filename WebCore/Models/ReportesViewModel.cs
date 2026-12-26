@@ -55,7 +55,8 @@ namespace WebCore.Models
         public List<ReporteProyeccionSucursalVm> SucursalesProyeccion { get; set; }
         public bool IncluirVentasCuentaCorrienteBalance { get; set; }
         public List<ReporteBalancePeriodoVm> PeriodosBalance { get; set; }
-        public List<ReporteBalanceGastoCategoriaVm> GastosBalanceCategorias { get; set; }
+        // Balance de las ultimas 6 semanas (grafico), de la mas vieja a la mas nueva.
+        public List<ReporteBalanceSemanaVm> SemanasBalance { get; set; }
 
         public ReportesViewModel()
         {
@@ -84,7 +85,7 @@ namespace WebCore.Models
             FilasProyeccionVentasStock = new List<ReporteProyeccionVentasStockFilaVm>();
             SucursalesProyeccion = new List<ReporteProyeccionSucursalVm>();
             PeriodosBalance = new List<ReporteBalancePeriodoVm>();
-            GastosBalanceCategorias = new List<ReporteBalanceGastoCategoriaVm>();
+            SemanasBalance = new List<ReporteBalanceSemanaVm>();
         }
     }
 
@@ -259,30 +260,40 @@ namespace WebCore.Models
             }
         }
 
-        public decimal VentasConsumidorFinal { get; set; }
+        // Ventas al contado = todo lo que no es cuenta corriente = Efectivo + PagoElectronico + SinFormaPago.
+        public decimal VentasContado { get; set; }
+        public decimal Efectivo { get; set; }
+        public List<ReporteBalanceDetalleVm> PagoElectronico { get; set; } = new List<ReporteBalanceDetalleVm>();
         public decimal VentasCuentaCorriente { get; set; }
-        public decimal VentasEfectivo { get; set; }
-        public decimal VentasBancarizadas { get; set; }
-        public decimal TotalVentas { get; set; }
-        public decimal VentasConsideradasGrafico { get; set; }
+
+        // Control: ventas al contado sin forma de pago reconocida. VentasSinFormaPago trae las primeras, para abrirlas.
+        public decimal SinFormaPago { get; set; }
+        public int CantidadSinFormaPago { get; set; }
+        public List<ReporteBalanceDetalleVm> VentasSinFormaPago { get; set; } = new List<ReporteBalanceDetalleVm>();
+
+        public List<ReporteBalanceDetalleVm> Compras { get; set; } = new List<ReporteBalanceDetalleVm>();
+        public List<ReporteBalanceDetalleVm> Gastos { get; set; } = new List<ReporteBalanceDetalleVm>();
+
         public decimal KilosVendidos { get; set; }
-        public decimal KilosVendidosGrafico { get; set; }
         public decimal KilosVendidosPesables { get; set; }
-        public decimal KilosVendidosPesablesGrafico { get; set; }
         public int CantidadVentas { get; set; }
-        public int CantidadVentasGrafico { get; set; }
-        public decimal Compras { get; set; }
-        public decimal Gastos { get; set; }
-        public decimal BalanceEconomico { get; set; }
         public decimal Cobros { get; set; }
         public decimal Pagos { get; set; }
-        public decimal DiferenciaCobrosPagos { get; set; }
     }
 
-    public class ReporteBalanceGastoCategoriaVm
+    // Renglon del detalle (una forma de pago, un tipo de compra, una categoria de gasto o una venta por su numero).
+    public class ReporteBalanceDetalleVm
     {
-        public string PeriodoId { get; set; } = "";
-        public string Categoria { get; set; } = "";
+        public string Nombre { get; set; } = "";
         public decimal Total { get; set; }
+    }
+
+    // Una semana del grafico: el balance al contado y las ventas en cuenta corriente, que se suman solo si se elige.
+    public class ReporteBalanceSemanaVm
+    {
+        public DateTime FechaDesde { get; set; }
+        public DateTime FechaHasta { get; set; }
+        public decimal BalanceContado { get; set; }
+        public decimal VentasCuentaCorriente { get; set; }
     }
 }

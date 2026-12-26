@@ -1,3 +1,15 @@
+## 2026-12-26 (c) - Balance Económico: pantalla nueva, contado / efectivo / pago electrónico / cuenta corriente
+
+- **Pedido (usuario, con maqueta aprobada):** «Ventas consumidor final» pasa a «Ventas contado» (incluye facturas a responsables inscriptos), «Ventas bancarizadas» a «Pago electrónico», y un reporte que muestre primero cuánto quedó y después cómo se llega a ese número. Reemplaza los 7 gráficos y la tabla de antes.
+- **Una venta cuenta en un solo lugar:** en cuenta corriente no suma en efectivo ni en pago electrónico. Hasta 2024-09 se guardaban con forma de pago «Efectivo» y contaban en las dos líneas (5.539 en la base local, empresa 1). Contado, cuenta corriente, total y balance no cambian. Reglas en `WebCore/Helpers/ClasificacionVentaBalance.cs`.
+- **Sin forma de pago:** quedan en contado, en una línea propia, con aviso y enlace a las primeras 20. En la base local son todas de abril-mayo de 2020. Descartado adivinarla o corregir los datos.
+- **La cuenta corriente se suma o no en el navegador** (`reporte-balance.js`), sin volver a buscar. El switch de los filtros se oculta con el resultado en pantalla y queda sincronizado.
+- **Comparación:** sin períodos elegidos se compara con el anterior de igual duración, corrido en días enteros; con períodos elegidos, una columna por cada uno y el cambio contra el más nuevo.
+- **6 semanas:** siempre de 7 días, la última termina el día de «Fecha hasta», aunque el período elegido sea otro. Descartado usar la duración del período (con un día serían 6 días).
+- **Permiso por días:** el período anterior y las semanas no muestran nada más viejo que los días permitidos (`WebCore/Helpers/PeriodosBalance.cs`). Los períodos comparativos elegidos a mano **no** tienen ese límite (ya era así, en los tres reportes de ventas): PENDIENTE decidir.
+- **Qué no dice el balance:** resta las compras del período, no el costo de lo vendido. Una semana de mucha compra da más bajo aunque la mercadería siga en la cámara.
+- **Sin tocar:** el balance del CarniSys de escritorio (`CortePg.BalanceQuery`), que conserva los nombres viejos.
+
 ## 2026-12-26 (b) - Historial de pesadas de la balanza y su uso en Analizar faltantes
 
 - **Pedido (usuario):** ver lo que se pesó y nunca se cobró; guardar **todas** las pesadas estables durante 60 días, de **todas las balanzas sin importar la marca**, y usarlas en Analizar faltantes. Sin aviso en la campana. **Descartado por el usuario:** mínimo de 3 segundos y avisarle al cajero.

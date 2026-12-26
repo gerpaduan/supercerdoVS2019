@@ -1,0 +1,107 @@
+/* Balance Economico (Reportes): lo usa Views/Reportes/_BalanceEconomico.cshtml y lo dibuja Scripts/app/reporte-balance.js.
+   Colores fijos por concepto (compras / gastos / lo que queda), distinguibles tambien con daltonismo, y propios para el modo
+   oscuro. Letra compacta, como el resto de las pantallas. */
+.balance-eco {
+    --be-sup: #fff; --be-tinta: #1d2733; --be-tinta2: #5b6675; --be-linea: #dfe4ea; --be-suave: #f4f6f9; --be-res: #eaf2fc;
+    --be-queda: #257de0; --be-compras: #f47230; --be-gastos: #00b894; --be-apagado: #b6d5f8; --be-mal: #b3261e; --be-bien: #0b6b1c;
+    background: var(--be-suave); color: var(--be-tinta); padding: .75rem; font-size: .84rem; line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
+html.dark-mode .balance-eco,
+body.dark-mode .balance-eco {
+    --be-sup: #162538; --be-tinta: #ecf2ff; --be-tinta2: #a9b8cc; --be-linea: #2f4d69; --be-suave: #0f1b2a; --be-res: #1d3a5c;
+    --be-queda: #338ced; --be-compras: #e76624; --be-gastos: #00a888; --be-apagado: #2c5078; --be-mal: #ff9d94; --be-bien: #5fdc7a;
+}
+.balance-eco h2 { font-size: .94rem; font-weight: 600; margin: 0 0 .1rem; color: inherit; }
+.balance-eco .be-sub { color: var(--be-tinta2); font-size: .78rem; margin: 0 0 .65rem; }
+.balance-eco .be-cab { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; align-items: center; justify-content: space-between; margin-bottom: .6rem; color: var(--be-tinta2); }
+.balance-eco .be-cab strong { color: var(--be-tinta); font-weight: 600; }
+.balance-eco .be-tilde { display: flex; gap: .45rem; align-items: center; margin: 0; min-height: 2rem; cursor: pointer; color: var(--be-tinta); }
+.balance-eco .be-tilde input { width: 1.05rem; height: 1.05rem; accent-color: var(--be-queda); }
+.balance-eco .be-caja { background: var(--be-sup); border: 1px solid var(--be-linea); border-radius: .5rem; padding: .9rem 1rem; min-width: 0; }
+.balance-eco .be-resultado { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: .75rem 2.2rem; align-items: center; margin-bottom: .7rem; }
+.balance-eco .be-grande { font-size: 2.4rem; font-weight: 650; line-height: 1.1; letter-spacing: -.02em; white-space: nowrap; }
+.balance-eco .be-dif { color: var(--be-tinta2); margin-top: .2rem; }
+.balance-eco .be-bien { color: var(--be-bien); font-weight: 600; }
+.balance-eco .be-mal { color: var(--be-mal); font-weight: 600; }
+
+/* De cada $100 vendidos */
+.balance-eco .be-cien { display: flex; gap: 2px; height: 28px; margin: .45rem 0; }
+.balance-eco .be-cien div { border-radius: 4px; color: #111; font-weight: 600; padding: 4px 0; text-indent: 8px; white-space: nowrap; min-width: 0; }
+.balance-eco .be-cien .be-q { color: #fff; }
+.balance-eco .be-ley { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; }
+.balance-eco .be-ley i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .4rem; }
+
+.balance-eco .be-dos { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: .7rem; align-items: start; }
+.balance-eco .be-dos + .be-dos { margin-top: .7rem; }
+.balance-eco .be-col { display: grid; gap: .7rem; min-width: 0; }
+
+/* Tabla. Los anchos --rs-* los pone tabla-anchos.js cuando el usuario arrastra una columna. */
+.balance-eco .be-scroll { overflow-x: auto; }
+.balance-eco table { width: 100%; border-collapse: collapse; }
+.balance-eco table.tabla-rs-con-anchos { width: auto; }
+.balance-eco th { font-size: .74rem; font-weight: 600; color: var(--be-tinta2); text-align: right; padding: .35rem .5rem; border-bottom: 1px solid var(--be-linea); vertical-align: bottom; }
+.balance-eco th small { display: block; font-size: .7rem; font-weight: 400; white-space: nowrap; }
+.balance-eco td { padding: .38rem .5rem; text-align: right; white-space: nowrap; }
+.balance-eco th:first-child, .balance-eco td:first-child { text-align: left; width: var(--rs-concepto); min-width: var(--rs-concepto, 11.5rem); max-width: var(--rs-concepto); }
+.balance-eco td:first-child { white-space: normal; }
+.balance-eco .be-c-periodo { width: var(--rs-periodo); min-width: var(--rs-periodo); max-width: var(--rs-periodo); }
+.balance-eco .be-c-porcentaje { width: var(--rs-porcentaje); min-width: var(--rs-porcentaje); max-width: var(--rs-porcentaje); }
+.balance-eco .be-c-cambio { width: var(--rs-cambio); min-width: var(--rs-cambio); max-width: var(--rs-cambio); }
+.balance-eco tr.be-g td { font-weight: 650; border-top: 1px solid var(--be-linea); padding-top: .55rem; }
+.balance-eco tr.be-g td:first-child { padding-left: 1.3rem; }
+.balance-eco tr.be-n2 td:first-child { padding-left: 2.4rem; }
+.balance-eco tr.be-n3 td, .balance-eco tr.be-n4 td { color: var(--be-tinta2); font-size: .8rem; padding-top: .2rem; padding-bottom: .2rem; }
+.balance-eco tr.be-n3 td:first-child { padding-left: 3.4rem; }
+.balance-eco tr.be-n4 td:first-child { padding-left: 4.5rem; }
+.balance-eco tr.be-fuera td { color: var(--be-tinta2); }
+.balance-eco tr.be-res td { background: var(--be-res); font-weight: 700; font-size: 1rem; padding-top: .7rem; padding-bottom: .7rem; border-top: 2px solid var(--be-queda); }
+.balance-eco .be-nota { font-size: .75rem; font-weight: 400; color: var(--be-tinta2); }
+.balance-eco .be-abrir { background: none; border: 0; padding: 0; margin-left: -1rem; font: inherit; color: inherit; text-align: left; display: inline-flex; gap: .35rem; align-items: center; min-height: 1.5rem; cursor: pointer; }
+.balance-eco .be-abrir::before { content: "\25B8"; width: .65rem; color: var(--be-tinta2); }
+.balance-eco .be-abrir[aria-expanded="true"]::before { content: "\25BE"; }
+.balance-eco .be-abrir:focus-visible { outline: 2px solid var(--be-queda); outline-offset: 2px; border-radius: 3px; }
+.balance-eco .be-control { margin-top: .7rem; padding-top: .6rem; border-top: 1px solid var(--be-linea); color: var(--be-tinta2); font-size: .8rem; }
+.balance-eco .be-control.be-aviso { color: var(--be-tinta); }
+.balance-eco .be-control ul { margin: .4rem 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.balance-eco .be-control a { color: var(--be-queda); text-decoration: underline; }
+
+/* Graficos */
+.balance-eco .be-graf, .balance-eco .be-ejes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.balance-eco .be-graf { position: relative; height: 190px; }
+.balance-eco .be-semana { position: relative; }
+.balance-eco .be-semana:hover, .balance-eco .be-semana:focus { background: var(--be-suave); outline: none; }
+.balance-eco .be-semana i { position: absolute; left: 50%; width: 24px; margin-left: -12px; background: var(--be-apagado); }
+.balance-eco .be-semana.be-ultima i { background: var(--be-queda); }
+.balance-eco .be-semana span { position: absolute; left: 0; right: 0; text-align: center; font-size: .75rem; font-weight: 600; }
+.balance-eco .be-cero { position: absolute; left: 0; right: 0; height: 1px; background: #9aa5b1; z-index: 1; }
+.balance-eco .be-ejes { text-align: center; font-size: .75rem; color: var(--be-tinta2); margin-top: .2rem; }
+.balance-eco .be-barra { display: grid; grid-template-columns: minmax(0, 8rem) 1fr auto; gap: .6rem; align-items: center; padding: .22rem 0; }
+.balance-eco .be-barra i { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--be-gastos); }
+.balance-eco .be-barra b { text-align: right; font-weight: 600; min-width: 5.6rem; }
+.balance-eco .be-mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .8rem 1.2rem; }
+.balance-eco .be-mini b { display: block; font-size: 1.2rem; font-weight: 650; }
+.balance-eco .be-mini span { color: var(--be-tinta2); font-size: .8rem; }
+.balance-eco .be-mini .be-bien { color: var(--be-bien); }
+.balance-eco .be-mini .be-mal { color: var(--be-mal); }
+
+/* Con el resultado en pantalla, la cuenta corriente se suma o no desde el resultado: el switch de los filtros se oculta
+   (sigue en el formulario, sincronizado, para conservar la eleccion al volver a buscar). */
+.reportes-page.be-con-resultado .be-filtro-ctacte { display: none; }
+
+@media (max-width: 991.98px) {
+    .balance-eco .be-resultado, .balance-eco .be-dos { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 575.98px) {
+    .balance-eco { padding: .5rem; }
+    .balance-eco .be-caja { padding: .8rem .7rem; }
+    .balance-eco .be-grande { font-size: 2rem; }
+    /* Celular: concepto, este periodo y cambio. */
+    .balance-eco .be-solo-ancho { display: none; }
+    .balance-eco td, .balance-eco th { padding-left: .25rem; padding-right: .25rem; }
+    .balance-eco th:first-child, .balance-eco td:first-child { min-width: 0; }
+    .balance-eco tr.be-n2 td:first-child { padding-left: 1.6rem; }
+    .balance-eco tr.be-n3 td:first-child { padding-left: 2.2rem; }
+    .balance-eco tr.be-n4 td:first-child { padding-left: 2.8rem; }
+    .balance-eco tr.be-res td { font-size: .9rem; }
+}

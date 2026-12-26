@@ -1,0 +1,95 @@
+@model WebCore.Models.ReportesViewModel
+@* Resultado del Balance Economico (Reportes). Aca van solo los datos y los contenedores: todo lo calcula y dibuja
+   Scripts/app/reporte-balance.js, para que sumar o no la cuenta corriente se vea al instante, sin volver a buscar.
+   Detalle y porques: docs/DECISIONS.md (2026-12-26 (c)). *@
+@{
+    // JsonSerializer escapa < > &: el texto de las categorias no puede cerrar el <script>.
+    var datosBalance = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        incluirCuentaCorriente = Model.IncluirVentasCuentaCorrienteBalance,
+        // Sin periodos elegidos en los filtros, la columna que compara es la que se agrega sola.
+        comparativoAutomatico = !Model.PeriodosComparativosVentas.Any(x => !x.EsPrincipal),
+        urlVenta = Url.Action("DetalleVenta", "Ventas"),
+        periodos = Model.PeriodosBalance.Select(x => new
+        {
+            rango = x.RangoTexto,
+            contado = x.VentasContado,
+            efectivo = x.Efectivo,
+            electronico = x.PagoElectronico.Select(d => new { nombre = d.Nombre, total = d.Total }),
+            cuentaCorriente = x.VentasCuentaCorriente,
+            sinForma = new
+            {
+                total = x.SinFormaPago,
+                cantidad = x.CantidadSinFormaPago,
+                ventas = x.VentasSinFormaPago.Select(d => new { nombre = d.Nombre, total = d.Total })
+            },
+            compras = x.Compras.Select(d => new { nombre = d.Nombre, total = d.Total }),
+            gastos = x.Gastos.Select(d => new { nombre = d.Nombre, total = d.Total }),
+            cobros = x.Cobros,
+            pagos = x.Pagos,
+            tickets = x.CantidadVentas,
+            kilos = x.KilosVendidos,
+            kilosPesables = x.KilosVendidosPesables
+        }),
+        semanas = Model.SemanasBalance.Select(x => new
+        {
+            etiqueta = x.FechaDesde.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture),
+            hasta = x.FechaHasta.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture),
+            contado = x.BalanceContado,
+            cuentaCorriente = x.VentasCuentaCorriente
+        })
+    });
+}
+<div class="balance-eco" id="balanceEconomico">
+    <div class="be-cab">
+        <div>Período <strong id="beRango"></strong><span id="beComparado"></span></div>
+        <label class="be-tilde"><input type="checkbox" id="beSumarCuentaCorriente"> Sumar ventas en cuenta corriente</label>
+    </div>
+
+    <section class="be-caja be-resultado">
+        <div>
+            <h2 id="beResultadoTitulo"></h2>
+            <div class="be-grande" id="beResultado"></div>
+            <div class="be-dif" id="beResultadoDif"></div>
+        </div>
+        <div id="beCien"></div>
+    </section>
+
+    <div class="be-dos">
+        <section class="be-caja">
+            <h2>Cómo se llega a ese número</h2>
+            <p class="be-sub">Tocá una línea con flecha para ver el detalle.</p>
+            <div class="be-scroll">
+                <table id="tablaReporteBalanceEconomico"><thead id="beEncabezado"></thead><tbody id="beFilas"></tbody></table>
+            </div>
+            <div class="be-control" id="beControl"></div>
+        </section>
+        <div class="be-col">
+            <section class="be-caja">
+                <h2 id="beSemanasTitulo"></h2>
+                <p class="be-sub" id="beSemanasSub"></p>
+                <div class="be-graf" id="beSemanas"></div>
+                <div class="be-ejes" id="beSemanasEjes"></div>
+            </section>
+            <section class="be-caja">
+                <h2>En qué se gastó</h2>
+                <p class="be-sub" id="beGastosSub"></p>
+                <div id="beGastos"></div>
+            </section>
+        </div>
+    </div>
+
+    <div class="be-dos">
+        <section class="be-caja">
+            <h2>Movimiento del negocio</h2>
+            <p class="be-sub">Todas las ventas, incluida la cuenta corriente</p>
+            <div class="be-mini" id="beMovimiento"></div>
+        </section>
+        <section class="be-caja">
+            <h2>Cobros y pagos</h2>
+            <p class="be-sub">Informativo: no entra en el balance</p>
+            <div class="be-mini" id="beCobros"></div>
+        </section>
+    </div>
+</div>
+<script type="application/json" id="balanceEconomicoDatos">@Html.Raw(datosBalance)</script>

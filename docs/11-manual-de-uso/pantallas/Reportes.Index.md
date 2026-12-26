@@ -5,7 +5,7 @@ rol: admin
 modulo: Reportes
 orden: 1
 permiso: un permiso por tipo de reporte (Reporte.StockActual, CierreStock, StockRetroactivo, ProyeccionVentasVsStock, VentasPorProducto, BalanceEconomico; sin ninguno se muestra "Acceso denegado")
-revisada: 2026-12-25
+revisada: 2026-12-26
 ---
 ## Para qué sirve
 Consultar **stock, ventas y balance** de una, varias o todas las sucursales. Se elige el **tipo de reporte**, las **fechas** y las **sucursales**, y se toca **Buscar**.
@@ -27,6 +27,20 @@ El selector muestra **solo los tipos que tu usuario tiene permitidos** (cada uno
 - **Proyección Ventas vs Stock**: stock actual contra lo vendido en uno o más períodos, con una columna por sucursal.
 - **Ventas por Producto**: kilos e importe vendidos por producto, comparando períodos, con gráfico por producto.
 - **Balance Económico**: ventas, compras, gastos, cobros y pagos de uno o más períodos. Una compra pagada desde la caja cuenta solo en **Compras**, no también en **Gastos**, y solo entran las compras con fecha dentro del período. Todo se calcula entre la **fecha y hora desde** y la **fecha y hora hasta** (antes tomaba días completos); si no elegís días completos, la hora se ve junto a cada período (desde el 2026-12-22).
+  - Cómo leerlo: sección *Balance Económico, parte por parte*.
+
+## Balance Económico, parte por parte
+Pantalla nueva desde el 2026-12-26.
+- **Lo que quedó en el período**: ventas menos compras menos gastos. En rojo, **Lo que faltó**. Al lado, **de cada $100 vendidos** cuánto se fue en compras, en gastos y cuánto queda.
+- **Cómo se llega a ese número**: tocá *Pago electrónico*, *Compras* o *Gastos* para abrir el detalle.
+  - **Ventas contado**: todo lo que no es cuenta corriente, sea cual sea el cliente o la factura (antes «Ventas consumidor final»). Se abre en **Efectivo** y **Pago electrónico** (débito, crédito, QR y transferencia; antes «Ventas bancarizadas»). En un pago mixto, cada parte va a su línea.
+  - **Cuenta corriente**: no suma al balance, salvo que tildes **Sumar ventas en cuenta corriente** (arriba del resultado; cambia al instante, sin buscar de nuevo). Si al cobrar una venta el cliente paga también saldo anterior, esa venta figura acá.
+  - **Cambio**: contra el **período anterior de igual duración**. Si agregás *Períodos comparativos*, hay una columna por cada uno y el cambio es contra el más nuevo. En el celular se ven solo *Este período* y *Cambio*.
+- **Control**: avisa si hay ventas **sin forma de pago**, con enlaces a las primeras 20.
+- **Últimas 6 semanas**: de a 7 días; la última termina el día de *Fecha hasta*. Tocá o pasá el mouse por una barra para ver el importe.
+- **Movimiento del negocio** (tickets, ticket promedio, cantidad y kilos) cuenta todas las ventas, también las de cuenta corriente. **Cobros y pagos** es informativo.
+- Si tu permiso limita los días que podés ver, el período anterior y las semanas más viejas no aparecen.
+- **Ojo:** resta las compras del período, no la mercadería vendida. Si una semana comprás mucho y queda en la cámara, el balance da más bajo aunque hayas vendido bien.
 
 ## Fechas de los reportes de ventas
 En **Ventas por Producto**, **Proyección Ventas vs Stock** y **Balance Económico** (desde el 2026-12-07):
@@ -43,7 +57,7 @@ En **Ventas por Producto**, **Proyección Ventas vs Stock** y **Balance Económi
 - El **contenido de los filtros** (tipo de reporte, fechas, sucursales) se ve en **negro fuerte y un poco más grueso**; **Fecha hasta**, cuando no se puede editar, queda en casi negro sobre fondo gris. En modo oscuro el texto pasa a blanco.
 - Las tablas de **Stock, Ventas por Producto y Proyección** llevan **franjas alternadas muy suaves** (una fila sí, otra no) para seguir la línea de cada producto, y la fila bajo el mouse se resalta en azul con una línea fina arriba y abajo. Las franjas se rehacen al **filtrar** y al **ordenar**. El **Balance Económico** no las lleva, y **Stock con varias sucursales** conserva su color alternado por producto.
 - Debajo de los filtros hay **una barra**: a la izquierda el interruptor **Mostrar totales** y la cantidad de registros visibles; en el medio, el aviso *Cambiaste los filtros: tocá Buscar para actualizar.* (con **Buscar** en ámbar) cuando tocás un filtro y todavía no buscaste; a la derecha **Exportar a Excel** y **Abrir en ventana**.
-- **Mostrar totales** despliega los totales como **etiquetas de una línea**, en un renglón debajo de la barra (también en una ventana angosta con mouse; en el celular y la tablet siguen siendo tarjetas). Arrancan ocultos.
+- **Mostrar totales** (no está en Balance Económico, que trae su propio resumen) despliega los totales como **etiquetas de una línea**, en un renglón debajo de la barra (también en una ventana angosta con mouse; en el celular y la tablet siguen siendo tarjetas). Arrancan ocultos.
 
 ## Elegir sucursales
 1. En **Sucursales** abrí la lista y **tildá las que quieras**: una, varias o todas. **Todas** tilda o destilda el resto; siempre tiene que quedar al menos una tildada. La lista no se cierra al tildar y el botón muestra el resumen (*Todas*, el nombre o *N sucursales*).
@@ -85,7 +99,7 @@ En **Ventas por Producto**, **Proyección Ventas vs Stock** y **Balance Económi
 ## Ancho de las columnas
 Desde 2026-11-24, en las 4 tablas (Stock Actual / Cierre Stock / Stock Retroactivo, Ventas por Producto, Proyección Ventas vs Stock y Balance Económico):
 - Pasá el mouse por un encabezado: en su **borde derecho** aparece una rayita. **Arrastrala** para ensanchar o angostar la columna. Tocar la rayita no ordena; tocar el título ordena como siempre.
-- **Las columnas del mismo tipo cambian juntas:** todas las «Kg» y todas las «$» de los períodos (Ventas por Producto); «Stock actual», «Ventas» y «Dif.» de todas las sucursales y períodos (Proyección); todos los períodos (Balance); las 12 columnas de *Mostrar detalles* (Stock).
+- **Las columnas del mismo tipo cambian juntas:** todas las «Kg» y todas las «$» de los períodos (Ventas por Producto); «Stock actual», «Ventas» y «Dif.» de todas las sucursales y períodos (Proyección); los importes de todos los períodos (Balance); las 12 columnas de *Mostrar detalles* (Stock).
 - **Nunca se tapa la columna de al lado ni se corta un número:** al angostar, la columna se frena en su número más largo. Los textos (la etiqueta de Faltante, las unidades) bajan de renglón. El nombre del producto se corta con «…» y se lee completo dejando el mouse encima. Si un número ya no entraba con el ancho de siempre, la columna no deja angostarla más (no se ensancha sola).
 - **Doble clic en la rayita** vuelve esa columna a su ancho de siempre. El botón **Anchos** de la barra (junto a *Exportar a Excel*; solo aparece si cambiaste algún ancho) vuelve todas las columnas de la tabla que estás viendo.
 - Los anchos **se recuerdan en este navegador** (no en otra PC), uno por tabla, aunque cambies de fechas o sucursales.

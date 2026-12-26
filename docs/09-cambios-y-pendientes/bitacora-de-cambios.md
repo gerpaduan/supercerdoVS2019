@@ -1,5 +1,14 @@
 # Bitacora de cambios
 
+## 2026-12-26 (c) - Balance Económico: pantalla nueva
+
+- **Cambio:** muestra cuánto quedó, de cada $100 vendidos cuánto se fue en compras y gastos, la cuenta completa con detalle, las últimas 6 semanas, en qué se gastó y un control de ventas sin forma de pago. Nombres nuevos: Ventas contado y Pago electrónico. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-26 (c)).
+- **Archivos:** `_BalanceEconomico.cshtml`, `reporte-balance.{js,css}`, `ClasificacionVentaBalance.cs`, `PeriodosBalance.cs` (nuevos); `ReportesController.cs`, `ReportesViewModel.cs`, `Views/Reportes/{Index,_FiltrosSecundarios}.cshtml`, `reportes.js`.
+- **Verificado:** `WebCore.Tests` 1300/1300; Node 559/565 (los 6 que fallan son los de Mercado Pago Point que ya fallaban). En el navegador contra la base local en solo lectura: importes iguales a los de la base, dos sucursales, períodos comparativos, ventas sin forma de pago, usuario con días limitados, celular y modo oscuro.
+- **PENDIENTE:** probar contra SQL Server; publicar.
+
+---
+
 ## 2026-12-26 (b) - Historial de pesadas de la balanza y su uso en Analizar faltantes
 
 - **Cambio:** cada pesada de la balanza queda registrada y unida a su venta. Pantalla nueva **Pesadas de la balanza** (administradores) con lo que se pesó y no se vendió, y bloque «Qué dicen las pesadas» en Analizar faltantes. Todas las marcas que lee el agente. El cajero no ve cambios. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-26 (b)).

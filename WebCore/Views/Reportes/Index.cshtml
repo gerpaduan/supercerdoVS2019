@@ -35,9 +35,6 @@
         : esReporteProyeccion
             ? Model.FilasProyeccionVentasStock.Count
             : Model.Totales.CantidadRegistros;
-    var balancePrincipal = (Model.PeriodosBalance ?? new System.Collections.Generic.List<WebCore.Models.ReporteBalancePeriodoVm>())
-        .FirstOrDefault(x => x.EsPrincipal)
-        ?? (Model.PeriodosBalance ?? new System.Collections.Generic.List<WebCore.Models.ReporteBalancePeriodoVm>()).FirstOrDefault();
     var cierresJson = System.Text.Json.JsonSerializer.Serialize((Model.CierresDisponibles ?? new System.Collections.Generic.List<WebCore.Models.ReporteCierreOptionVm>())
         .Select(x => new
         {
@@ -56,32 +53,6 @@
             fechaHasta = x.FechaHastaValor,
             titulo = x.Titulo
         }));
-    var balanceChartsJson = System.Text.Json.JsonSerializer.Serialize(new
-    {
-        periodos = (Model.PeriodosBalance ?? new System.Collections.Generic.List<WebCore.Models.ReporteBalancePeriodoVm>())
-            .Select(x => new
-            {
-                titulo = x.Titulo,
-                rango = x.RangoTexto,
-                ventas = x.VentasConsideradasGrafico,
-                kilosVendidos = x.KilosVendidosGrafico,
-                kilosVendidosPesables = x.KilosVendidosPesablesGrafico,
-                cantidadVentas = x.CantidadVentasGrafico,
-                compras = x.Compras,
-                gastos = x.Gastos,
-                balance = x.BalanceEconomico,
-                cobros = x.Cobros,
-                pagos = x.Pagos,
-                diferencia = x.DiferenciaCobrosPagos
-            }),
-        gastos = (Model.GastosBalanceCategorias ?? new System.Collections.Generic.List<WebCore.Models.ReporteBalanceGastoCategoriaVm>())
-            .Where(x => balancePrincipal != null && string.Equals(x.PeriodoId, balancePrincipal.PeriodoId, StringComparison.OrdinalIgnoreCase))
-            .Select(x => new
-            {
-                categoria = x.Categoria,
-                total = x.Total
-            })
-    });
 }
 
 @* reportes-filtros-plegados: ver el comentario "Filtros plegados" mas abajo. *@
@@ -214,7 +185,7 @@
     @* .fc-contents: en escritorio este renglon se disuelve y "Mostrar totales" + botones pasan a ser items de la barra fc-top;
        por debajo de 1200 px es el renglon de siempre. *@
     <div class="d-flex flex-wrap align-items-center mb-3 fc-contents">
-        <div class="d-flex align-items-center reportes-vista">
+        <div class="@(esReporteBalance ? "d-none" : "d-flex") align-items-center reportes-vista">
             <div class="custom-control custom-switch">
                 <input type="checkbox" class="custom-control-input" id="switchMostrarTotalesReporte" />
                 <label class="custom-control-label" for="switchMostrarTotalesReporte">Mostrar totales</label>
@@ -245,57 +216,8 @@
         </div>
     </div>
 
-    @if (esReporteBalance)
-    {
-        if ((Model.PeriodosBalance ?? new System.Collections.Generic.List<WebCore.Models.ReporteBalancePeriodoVm>()).Count <= 1)
-        {
-            <div class="reportes-totales-grid reportes-totales-grid-balance fc-totales mb-3 d-none">
-                <div class="card shadow-sm">
-                    <div class="card-body">
-                        <div class="text-muted small">Total ventas<span class="fc-oculto-escritorio"> periodo principal</span></div>
-                        <div class="h4 mb-0 font-weight-bold">@((balancePrincipal != null ? (Model.IncluirVentasCuentaCorrienteBalance ? balancePrincipal.TotalVentas : balancePrincipal.VentasConsumidorFinal) : 0m).ToString("C2", CultureInfo.GetCultureInfo("es-AR")))</div>
-                    </div>
-                </div>
-                <div class="card shadow-sm">
-                    <div class="card-body">
-                        <div class="text-muted small">Total compras<span class="fc-oculto-escritorio"> periodo principal</span></div>
-                        <div class="h4 mb-0 font-weight-bold">@((balancePrincipal != null ? balancePrincipal.Compras : 0m).ToString("C2", CultureInfo.GetCultureInfo("es-AR")))</div>
-                    </div>
-                </div>
-                <div class="card shadow-sm">
-                    <div class="card-body">
-                        <div class="text-muted small">Total gastos<span class="fc-oculto-escritorio"> periodo principal</span></div>
-                        <div class="h4 mb-0 font-weight-bold">@((balancePrincipal != null ? balancePrincipal.Gastos : 0m).ToString("C2", CultureInfo.GetCultureInfo("es-AR")))</div>
-                    </div>
-                </div>
-                <div class="card shadow-sm">
-                    <div class="card-body">
-                        <div class="text-muted small">Balance economico<span class="fc-oculto-escritorio"> periodo principal</span></div>
-                        <div class="h4 mb-0 font-weight-bold @((balancePrincipal != null && balancePrincipal.BalanceEconomico < 0) ? "text-danger" : "text-success")">@((balancePrincipal != null ? balancePrincipal.BalanceEconomico : 0m).ToString("C2", CultureInfo.GetCultureInfo("es-AR")))</div>
-                    </div>
-                </div>
-                <div class="card shadow-sm">
-                    <div class="card-body">
-                        <div class="text-muted small">Total cobros<span class="fc-oculto-escritorio"> periodo principal</span></div>
-                        <div class="h4 mb-0 font-weight-bold">@((balancePrincipal != null ? balancePrincipal.Cobros : 0m).ToString("C2", CultureInfo.GetCultureInfo("es-AR")))</div>
-                    </div>
-                </div>
-                <div class="card shadow-sm">
-                    <div class="card-body">
-                        <div class="text-muted small">Total pagos<span class="fc-oculto-escritorio"> periodo principal</span></div>
-                        <div class="h4 mb-0 font-weight-bold">@((balancePrincipal != null ? balancePrincipal.Pagos : 0m).ToString("C2", CultureInfo.GetCultureInfo("es-AR")))</div>
-                    </div>
-                </div>
-                <div class="card shadow-sm">
-                    <div class="card-body">
-                        <div class="text-muted small">Dif. cobros/pagos<span class="fc-oculto-escritorio"> principal</span></div>
-                        <div class="h4 mb-0 font-weight-bold @((balancePrincipal != null && balancePrincipal.DiferenciaCobrosPagos < 0) ? "text-danger" : "text-success")">@((balancePrincipal != null ? balancePrincipal.DiferenciaCobrosPagos : 0m).ToString("C2", CultureInfo.GetCultureInfo("es-AR")))</div>
-                    </div>
-                </div>
-            </div>
-        }
-    }
-    else
+    @* El Balance trae su propio resumen (_BalanceEconomico). *@
+    @if (!esReporteBalance)
     {
         <div class="reportes-totales-grid @(esCierreStock ? "reportes-totales-grid-cierre" : "") fc-totales mb-3 d-none">
             @if (esCierreStock)
@@ -891,190 +813,7 @@
                 }
                 else
                 {
-                    var periodosBalance = Model.PeriodosBalance ?? new System.Collections.Generic.List<WebCore.Models.ReporteBalancePeriodoVm>();
-                    <div class="p-3 border-bottom bg-light">
-                        <div class="font-weight-semibold">Comparacion por periodos</div>
-                        <div class="text-muted small">
-                            Balance economico = @(Model.IncluirVentasCuentaCorrienteBalance ? "ventas totales" : "ventas consumidor final") - compras - gastos.
-                        </div>
-                    </div>
-                    <div class="p-3 border-bottom">
-                        <div class="row">
-                            <div class="col-lg-6 mb-3">
-                                <div class="card shadow-sm h-100">
-                                    <div class="card-header bg-white"><strong>Resultado economico por periodo</strong></div>
-                                    <div class="card-body">
-                                        <div class="reporte-balance-chart-wrap">
-                                            <canvas id="graficoBalanceEconomico"></canvas>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-lg-6 mb-3">
-                                <div class="card shadow-sm h-100">
-                                    <div class="card-header bg-white"><strong>Evolucion del balance</strong></div>
-                                    <div class="card-body">
-                                        <div class="reporte-balance-chart-wrap">
-                                            <canvas id="graficoBalanceLinea"></canvas>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-lg-6 mb-3">
-                                <div class="card shadow-sm h-100">
-                                    <div class="card-header bg-white"><strong>Evolucion de Cantidades Vendidas</strong></div>
-                                    <div class="card-body">
-                                        <div class="reporte-balance-chart-wrap">
-                                            <canvas id="graficoBalanceKilos"></canvas>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-lg-6 mb-3">
-                                <div class="card shadow-sm h-100">
-                                    <div class="card-header bg-white"><strong>Cantidad Tickets</strong></div>
-                                    <div class="card-body">
-                                        <div class="reporte-balance-chart-wrap">
-                                            <canvas id="graficoBalanceCantidadVentas"></canvas>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-lg-6 mb-3">
-                                <div class="card shadow-sm h-100">
-                                    <div class="card-header bg-white"><strong>Evolucion de Cantidades Vendidas de Productos Pesables</strong></div>
-                                    <div class="card-body">
-                                        <div class="reporte-balance-chart-wrap">
-                                            <canvas id="graficoBalanceKilosPesables"></canvas>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-lg-6 mb-3">
-                                <div class="card shadow-sm h-100">
-                                    <div class="card-header bg-white"><strong>Liquidez por periodo</strong></div>
-                                    <div class="card-body">
-                                        <div class="reporte-balance-chart-wrap">
-                                            <canvas id="graficoBalanceLiquidez"></canvas>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-lg-6 mb-3">
-                                <div class="card shadow-sm h-100">
-                                    <div class="card-header bg-white"><strong>Gastos por categoria del periodo principal</strong></div>
-                                    <div class="card-body">
-                                        <div class="reporte-balance-chart-wrap">
-                                            <canvas id="graficoBalanceGastos"></canvas>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="table-responsive js-sync-scroll-body">
-                        <table class="table table-bordered table-hover mb-0 reportes-tabla" id="tablaReporteBalanceEconomico">
-                            <thead class="thead-light">
-                                @* data-rs: tipo de columna redimensionable (tabla-anchos.js); todos los periodos comparten ancho. *@
-                                <tr>
-                                    <th data-rs="concepto">Concepto</th>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <th class="text-right" data-rs="periodo">
-                                            @periodo.Titulo
-                                            <div class="small text-muted font-weight-normal">@periodo.RangoTexto</div>
-                                        </th>
-                                    }
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="reporte-balance-row-metrica">
-                                    <td>Cantidad Tickets</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right font-weight-bold">@periodo.CantidadVentas.ToString("N0", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                                <tr>
-                                    <td>Ventas consumidor final</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right">@periodo.VentasConsumidorFinal.ToString("C2", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                                <tr>
-                                    <td>Ventas cuenta corriente</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right">@periodo.VentasCuentaCorriente.ToString("C2", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                                <tr>
-                                    <td>Ventas efectivo</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right">@periodo.VentasEfectivo.ToString("C2", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                                <tr>
-                                    <td>Ventas bancarizadas</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right">@periodo.VentasBancarizadas.ToString("C2", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                                <tr class="table-active">
-                                    <td>Total ventas</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right font-weight-bold">@periodo.TotalVentas.ToString("C2", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                                <tr>
-                                    <td>Total compras</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right">@periodo.Compras.ToString("C2", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                                <tr>
-                                    <td>Total gastos</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right">@periodo.Gastos.ToString("C2", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                                <tr class="table-active">
-                                    <td>Balance economico</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right font-weight-bold @(periodo.BalanceEconomico < 0 ? "text-danger" : "text-success")">@periodo.BalanceEconomico.ToString("C2", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                                <tr>
-                                    <td>Total cobros</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right">@periodo.Cobros.ToString("C2", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                                <tr>
-                                    <td>Total pagos</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right">@periodo.Pagos.ToString("C2", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                                <tr class="table-active">
-                                    <td>Dif. cobros/pagos</td>
-                                    @foreach (var periodo in periodosBalance)
-                                    {
-                                        <td class="text-right font-weight-bold @(periodo.DiferenciaCobrosPagos < 0 ? "text-danger" : "text-success")">@periodo.DiferenciaCobrosPagos.ToString("C2", CultureInfo.GetCultureInfo("es-AR"))</td>
-                                    }
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                    @await Html.PartialAsync("_BalanceEconomico", Model)
                 }
             }
             else
@@ -1185,6 +924,10 @@
 
 @Html.Partial("~/Views/Shared/_FiltrosCompactosStyles.cshtml")
 @Html.Partial("~/Views/Shared/_HoraCelular.cshtml")
+@if (esReporteBalance)
+{
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/reporte-balance.css")" asp-append-version="true" />
+}
 <style>
     .reportes-page .card-body {
         padding: .85rem 1rem;
@@ -1490,20 +1233,17 @@
         align-items: end;
     }
 
-    .reportes-totales-grid .card-body,
-    .reportes-page .reportes-totales-grid-balance .card-body {
+    .reportes-totales-grid .card-body {
         padding: .6rem .8rem;
     }
 
-    .reportes-totales-grid .text-muted.small,
-    .reportes-page .reportes-totales-grid-balance .text-muted.small {
+    .reportes-totales-grid .text-muted.small {
         font-size: .68rem !important;
         line-height: 1.05;
         margin-bottom: .12rem !important;
     }
 
-    .reportes-totales-grid .h4,
-    .reportes-page .reportes-totales-grid-balance .h4 {
+    .reportes-totales-grid .h4 {
         font-size: 1rem;
         line-height: 1.05;
     }
@@ -1782,26 +1522,6 @@
         width: var(--rs-totalperiodo, 15ch);
         min-width: var(--rs-totalperiodo, 15ch);
         max-width: var(--rs-totalperiodo, 15ch);
-    }
-
-    /* Balance (layout automatico, se estira a todo el ancho): sin ancho elegido "var()" queda invalido y todo queda como siempre.
-       Con algun ancho elegido deja de estirarse, porque estirada un ancho mas angosto no se notaria (lo absorberian las demas). */
-    #tablaReporteBalanceEconomico.tabla-rs-con-anchos {
-        width: auto;
-    }
-
-    #tablaReporteBalanceEconomico th[data-rs="concepto"],
-    #tablaReporteBalanceEconomico td:first-child {
-        width: var(--rs-concepto);
-        min-width: var(--rs-concepto, 240px);
-        max-width: var(--rs-concepto);
-    }
-
-    #tablaReporteBalanceEconomico th[data-rs="periodo"],
-    #tablaReporteBalanceEconomico td:not(:first-child) {
-        width: var(--rs-periodo);
-        min-width: var(--rs-periodo);
-        max-width: var(--rs-periodo);
     }
 
     /* Encabezado de sucursal (colspan, varias sucursales): sin ancho propio, mide lo que suman sus columnas. Antes llevaba un ancho
@@ -2257,11 +1977,6 @@
         background: rgba(79, 121, 166, .16);
     }
 
-    .reporte-balance-row-metrica > td,
-    .reporte-balance-row-metrica > th {
-        background: #eaf7fb;
-    }
-
     .reportes-periodo-grid {
         display: grid;
         grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
@@ -2294,10 +2009,6 @@
     .reporte-ventas-resumen-grid {
         display: grid;
         gap: .75rem;
-        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    }
-
-    .reportes-totales-grid-balance {
         grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     }
 
@@ -2371,20 +2082,6 @@
     html.dark-mode .reporte-ventas-resumen-card .text-muted,
     html.dark-mode .reporte-ventas-resumen-card .small.text-muted {
         color: #97a7bd !important;
-    }
-
-    html.dark-mode #tablaReporteBalanceEconomico tbody tr.reporte-balance-row-metrica > td,
-    html.dark-mode #tablaReporteBalanceEconomico tbody tr.reporte-balance-row-metrica > th,
-    body.dark-mode #tablaReporteBalanceEconomico tbody tr.reporte-balance-row-metrica > td,
-    body.dark-mode #tablaReporteBalanceEconomico tbody tr.reporte-balance-row-metrica > th {
-        background: rgba(8, 145, 178, 0.18) !important;
-        color: #e6faff !important;
-        border-color: rgba(56, 189, 248, 0.22) !important;
-    }
-
-    .reporte-balance-chart-wrap {
-        position: relative;
-        min-height: 280px;
     }
 
     .reportes-floating-zone {
@@ -2652,8 +2349,7 @@
             padding: .28rem .56rem;
         }
 
-        .reportes-totales-grid .card-body,
-        .reportes-page .reportes-totales-grid-balance .card-body {
+        .reportes-totales-grid .card-body {
             padding: .5rem .72rem;
         }
 
@@ -2666,8 +2362,7 @@
         #tablaReporteStockActual thead .reporte-stock-resumen-col,
         .reportes-proyeccion-head-metrics th,
         .reportes-tabla-proyeccion-multi thead th,
-        #tablaReporteVentasProducto thead th,
-        #tablaReporteBalanceEconomico thead th {
+        #tablaReporteVentasProducto thead th {
             font-size: .69rem !important;
         }
     }
@@ -3050,7 +2745,7 @@
 </style>
 
 @section Scripts {
-    @if (!esReporteStockDetalle)
+    @if (!esReporteStockDetalle && !esReporteBalance)
     {
         <script src="@Url.Content("~/Content/vendor/chart.js/Chart.bundle.min.js")"></script>
     }
@@ -3070,7 +2765,6 @@
             agrupacionTemporalActual: "@Model.AgrupacionTemporal",
             periodosComparativos: @Html.Raw(periodosComparativosJson),
             incluirVentasCuentaCorrienteBalance: @Model.IncluirVentasCuentaCorrienteBalance.ToString().ToLowerInvariant(),
-            balanceCharts: @Html.Raw(balanceChartsJson),
             ventasPorProductoSerieUrl: "@Url.Action("VentasPorProductoSerie", "Reportes")",
             filtrosSecundariosUrl: "@Url.Action("FiltrosSecundarios", "Reportes")"
         };
@@ -3078,6 +2772,11 @@
     <script src="@Url.Content("~/Scripts/app/ventana-independiente.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/tabla-anchos.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/reportes-periodos.js")" asp-append-version="true"></script>
+    @if (esReporteBalance)
+    {
+        @* Antes de reportes.js: dibuja la tabla a la que reportes.js le activa los anchos. *@
+        <script src="@Url.Content("~/Scripts/app/reporte-balance.js")" asp-append-version="true"></script>
+    }
     <script src="@Url.Content("~/Scripts/app/reportes.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/reportes-marcas.js")" asp-append-version="true"></script>
 }
