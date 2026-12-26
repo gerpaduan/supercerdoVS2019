@@ -68,7 +68,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Nuevo Elaborado (carga manual) | Elaborados | `pantallas/Elaborados.Carga.md` | 2026-12-26 |
 | pantallas | Preguntas frecuentes de Lectores Point | Facturación | `pantallas/MercadoPagoAyuda.Preguntas.md` | 2026-12-18 |
 | pantallas | Cheques | Finanzas | `pantallas/Finanzas.Cheques.md` | 2026-12-25 |
-| pantallas | Cuenta corriente de una persona | Finanzas | `pantallas/Finanzas.CtaCtePersona.md` | 2026-12-23 |
+| pantallas | Cuenta corriente de una persona | Finanzas | `pantallas/Finanzas.CtaCtePersona.md` | 2026-12-26 |
 | pantallas | Cuentas corrientes | Finanzas | `pantallas/Finanzas.CtasCtes.md` | 2026-12-26 |
 | pantallas | Pago / Cobro | Finanzas | `pantallas/Finanzas.AddOrEditPago.md` | 2026-12-25 |
 | pantallas | Pagos y cobros | Finanzas | `pantallas/Finanzas.Pagos.md` | 2026-12-25 |

@@ -1,3 +1,10 @@
+## 2026-12-26 (k) - Cuenta corriente de una persona: filtros en un renglón y botones en el encabezado
+
+- **Pedido (usuario, con mockup aprobado):** ordenar los filtros en computadora y quitar «Desde el inicio» (de 2026-11-09, punto 8). Para ver todo se escribe una fecha más vieja en Desde.
+- **Filtrar en gris hasta que se cambia la fecha:** el campo podía decir una fecha y los saldos ser de otra, sin aviso. **Descartado** aplicar la fecha sola: el campo cambia con cada cifra que se escribe.
+- **Los botones se mueven, no se repiten:** un script los pasa al encabezado desde 768 px; en celular quedan debajo de los filtros. Repetirlos duplicaría los `id` que usan Alt+Enter, el mail y los tests.
+- **POS sin cambios:** todo cuelga de `.ctacte-pagina`, que solo lleva la página.
+
 ## 2026-12-26 (j) - Corte de internet mientras se carga: la pantalla dice hasta qué producto llegó la copia
 
 - **Pedido (usuario):** si se corta internet con 60 productos cargados, avisar que se guardó la copia de seguridad, **verificada** hasta ese producto, y que se recupera desde «… sin guardar».

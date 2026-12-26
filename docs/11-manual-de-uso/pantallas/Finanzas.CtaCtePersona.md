@@ -6,7 +6,7 @@ modulo: Finanzas
 orden: 2
 permiso: desde el menú, Finanza.VerCtasCtes (Cuentas corrientes); desde el POS, Finanza.VerCtaCtePersona del operador
 alias: Finanzas.AutorizarModuloCtaCte
-revisada: 2026-12-23
+revisada: 2026-12-26
 ---
 
 ## Para qué sirve
@@ -21,19 +21,19 @@ Si la sesión es la **cuenta compartida de producción**, al abrir una cuenta co
 - **Cancelar** vuelve a la pantalla de donde venías. Abierta desde el POS (F2) no pide esto: el POS ya tiene su propio operador, y el permiso que cuenta es **POS - Ctas.Ctes Persona** de ese operador (sin él, «No tenés permiso para ver cuentas corrientes (POS - Ctas.Ctes Persona).»; los días atrás que ves son sus **Días ver**). Si falta el permiso, el POS ofrece **Autorizar con otro usuario** (vale hasta cerrar la cuenta corriente). Ver [POS](Ventas.POS.md).
 
 ## Filtros y acciones
-- **Desde** + **Filtrar**: muestra los movimientos a partir de esa fecha. **Mostrar anulados** suma los registros anulados.
+- **Desde** + **Filtrar**: muestra los movimientos a partir de esa fecha. En la computadora **Filtrar** está en gris y se pone **azul** cuando cambiaste la fecha y todavía no la aplicaste. **Mostrar anulados** suma los registros anulados.
 - **Buscar comprobante o detalle**: filtra mientras escribís y resalta todas las coincidencias. Busca en el comprobante, el detalle y la línea gris (número de registro, kilos, sucursal), sin importar mayúsculas ni acentos; con varias palabras muestra los movimientos que las tienen todas. Solo busca en el período cargado: para ir más atrás cambiá **Desde**. **Escape** o la **×** borran la búsqueda.
 - **Ordenar**: tocá el encabezado **Fecha**, **Operación**, **Comprobante** o **Detalle**; otro toque invierte el orden. En el celular está la lista **Ordenar**.
 - **El saldo de cada fila se ve solo con la lista completa y ordenada por fecha** (en cualquier sentido). Con otro orden o buscando se oculta, porque no se podría seguir de una fila a la otra; un aviso ofrece **Volver al orden por fecha**. Las tarjetas de arriba no cambian: siempre son del período completo.
 - **PDF**, **Excel** y el mail salen siempre completos y por fecha, sin importar el orden ni la búsqueda.
 - **Agregar Pago / Cobro** abre la carga de un pago (también con **Alt+Enter**).
-- **PDF**, **Excel** y **Enviar por mail** solo aparecen si tu usuario puede exportar la cuenta corriente.
+- **PDF**, **Excel** y **Mail** (enviar por mail) solo aparecen si tu usuario puede exportar la cuenta corriente.
 - **Tocar un movimiento lo despliega** (también con la flecha de la derecha): muestra los **ítems** de la venta o de la compra, o cómo se pagó un cobro o pago, y a un costado la sucursal, quién lo creó y modificó y las observaciones. Pueden quedar varios abiertos. Seleccionar texto de una fila (para copiarlo) no la despliega.
 - Para ir al registro de origen está el botón del panel: **Abrir venta** (pantalla de la venta), **Abrir compra** (se abre en una ventana) o **Abrir pago / cobro** (el formulario de edición).
 - Etiquetas: **Modificado**, **Versión anterior**, **ELIMINADO** y **Anulado por eliminación** marcan las distintas versiones de un registro.
 
 ## En la computadora
-- El encabezado, el buscador **Desde / Filtrar**, el interruptor y los botones (**Agregar Pago / Cobro**, **PDF**, **Excel**, **Enviar por mail**) tienen el tamaño compacto del resto de las pantallas; el panel desplegado usa la misma letra chica. En el celular se mantienen los tamaños grandes para tocar.
+- Los botones (**Agregar Pago / Cobro**, **PDF**, **Excel**, **Mail**) están arriba, entre el nombre y el saldo; debajo, en un renglón, van **Desde / Filtrar**, **Titular** (si corresponde), **Mostrar anulados** y el buscador. Si la ventana es angosta pueden pasar a otro renglón. Todos tienen el tamaño compacto del resto de las pantallas; el panel desplegado usa la misma letra chica. En el celular se mantienen los tamaños grandes para tocar.
 - Arriba de la tabla hay un **resumen del período**: saldo anterior a la fecha del filtro, **Débitos** y **Créditos** (con la cantidad de movimientos) y **Saldo actual**. Si hay versiones anteriores o anulaciones que no se muestran y cambian la cuenta, aparece **Ajustes ocultos**: saldo anterior − débitos + créditos + ajustes = saldo actual. Se ven con **Mostrar anulados**. Si tu usuario no puede ver saldos (o la cuenta es reservada), las tarjetas de saldo no se muestran y el saldo de cada fila es `***`.
 - Columnas: **Fecha**, **Operación** (etiqueta con ícono: **Venta**, **Compra**, **Cobro** o **Pago**; un pago que suma a la cuenta es un Cobro y uno que resta es un Pago), **Comprobante**, **Detalle**, **Débito** (en rojo, lo que la persona paga o se le descuenta), **Crédito** (en verde, lo que se le suma) y **Saldo** (en rojo si es negativo). El importe se muestra sin signo en la columna que corresponde.
 - Debajo del detalle, en gris, van el número de registro, **cuántos ítems y kilos** tiene una venta o compra, y la **sucursal** (`#192973 · 2 artículos · 101,3 kg · San Martín`; una compra de media res dice `5 medias · 444 kg`). Si el registro tiene observaciones se ve un ícono de comentario junto al detalle (al pasar el mouse se leen). La primera fila, **Saldo Anterior**, va sombreada y no suma a los totales.
@@ -43,7 +43,7 @@ Si la sesión es la **cuenta compartida de producción**, al abrir una cuenta co
 - Una fila marcada **Versión anterior** o **ELIMINADO** no trae ítems: avisa que están en la versión vigente del registro. Los movimientos que no son ventas, compras ni pagos (por ejemplo una liquidación) se despliegan sin ítems.
 - Si el panel no puede cargar, muestra el motivo (sesión vencida, sin permiso, cuenta reservada) y se vuelve a intentar al cerrar y abrir la fila.
 - El estado (**Versión anterior**, **ELIMINADO**…) aparece debajo de la etiqueta de la operación.
-- Se ve igual abierta desde el POS (F2).
+- La tabla se ve igual abierta desde el POS (F2); ahí los botones siguen junto a los filtros.
 - Si la ventana es angosta y la tabla se desplaza hacia el costado, el panel queda siempre dentro de la parte visible.
 
 ## En el celular
@@ -63,7 +63,7 @@ PENDIENTE: documentar el uso desde el POS (no verificado contra el código en es
 
 ## Titulares y control fiscal del proveedor (desde 2026-11-09; solo bases Postgres, solo con 2 o más titulares)
 - **Titular** (filtro): deja solo los movimientos de ese titular; el **saldo anterior y el saldo acumulado** se calculan solo con lo filtrado. Cada compra y cada pago muestran su titular en la línea gris. Pensado para proveedores: una venta cuenta como del titular principal.
-- **Desde el inicio:** pone la fecha de la primera compra de la persona (el control fiscal usa el mismo período que *Desde*; si la factura llega en otro mes que el pago, conviene mirar más).
+- **Período del control fiscal:** es el mismo que *Desde*. Si la factura llega en otro mes que el pago conviene mirar más: poné una fecha más vieja en **Desde** (el atajo *Desde el inicio* se quitó el 2026-12-26).
 - **Deuda por titular** (personas con compras): saldo anterior, comprado, pagado y saldo de cada titular, con el **total**. Los saldos por titular pueden no cerrar en cero si se pagó con un titular lo comprado con otro; **el total es la deuda real** y coincide con el saldo de arriba.
 - **Control fiscal:** solo lo ven el **administrador** y quien tiene *Cuentas corrientes → Ver y modificar* (el permiso «POS - Ctas.Ctes Persona» no alcanza). Por titular: *Facturado neto* (facturas + notas de débito − notas de crédito), *Pagado bancarizado* (transferencia, débito, crédito, QR y cheques), *Facturado − bancarizado* (**en rojo con ⚠** si lo pagado bancarizado supera lo facturado; solo avisa, no bloquea nada), *Pagado en efectivo* (efectivo y «Otro») y *Sin factura* (comprado − facturado).
 - **Agregar Pago/Cobro** (fuera del POS) aparece solo con *Cuentas corrientes → Ver y modificar*.

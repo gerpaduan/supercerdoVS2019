@@ -1,5 +1,14 @@
 # Bitacora de cambios
 
+## 2026-12-26 (k) - Cuenta corriente de una persona: filtros en un renglón y botones en el encabezado
+
+- **Cambio:** en computadora los botones van en el encabezado y los filtros en un renglón; se quita «Desde el inicio» (también en celular). Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-26 (k)).
+- **Archivos:** `Views/Finanzas/CtaCtePersona.cshtml`, `FinanzasController.cs`, `CtaCteTitularesVm.cs`.
+- **Verificado:** WebCore.Tests 1321/1321. En el navegador, con la base local en solo lectura, de 390 a 1920 px: filtros en un renglón desde 1366 px con el menú abierto (dos en 1200 y 1000, tres en 800), claro y oscuro, Filtrar, Alt+Enter y la ventana de mail (sin enviar). El POS se midió fuera de su ventana. No se corrieron los E2E.
+- **PENDIENTE:** publicar.
+
+---
+
 ## 2026-12-26 (j) - Corte de internet: aviso con la copia de seguridad y fin de la falsa alarma en San Lorenzo
 
 - **Cambio:** en Movimientos, Stock, Compras y Elaborados el aviso de corte dice hasta qué producto llegó la copia y dónde recuperarla. Se corrige el «Sin conexión» falso de SL y que Stock pisara la copia de la PC al volver a entrar. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-26 (j)) e `incidencias-frecuentes.md`.

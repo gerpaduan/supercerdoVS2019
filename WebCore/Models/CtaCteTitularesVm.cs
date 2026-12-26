@@ -18,7 +18,5 @@ namespace WebCore.Models
         // Bloque "Control fiscal" (facturado vs pagado bancarizado/efectivo): solo para quien puede editar Pagos del menu (ver
         // FinanzasController.ArmarTitularesCtaCte). Sin permiso, esos numeros ni siquiera se calculan.
         public bool PuedeVerControlFiscal { get; set; }
-        // Fecha de la primera compra de la persona: atajo "Desde el inicio" del filtro.
-        public DateTime? PrimeraCompra { get; set; }
     }
 }

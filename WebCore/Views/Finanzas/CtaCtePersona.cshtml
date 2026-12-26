@@ -115,7 +115,8 @@
     }
 }
 
-<div id="ctactePersonaContainer" class="container-fluid px-2 px-md-3 ctacte-page ctacte-form-compact">
+@* ctacte-pagina: diseño de la pagina en computadora (2026-12-26, filtros en un renglon y botones en el encabezado). En el POS no va. *@
+<div id="ctactePersonaContainer" class="container-fluid px-2 px-md-3 ctacte-page ctacte-form-compact @(desdePos ? "" : "ctacte-pagina")">
     <div class="alert alert-primary d-flex justify-content-between align-items-center ctacte-header-box">
         <div class="d-flex align-items-center">
             @if (mostrarBotonVolver)
@@ -132,6 +133,11 @@
                 }
             </div>
         </div>
+        @if (!desdePos)
+        {
+            @* Lugar de los botones en computadora: los mueve aca el script que sigue a los filtros. *@
+            <div id="ctacteAccionesEncabezado"></div>
+        }
         <div class="ctacte-header-saldo">
             @if (!ocultarSaldo)
             {
@@ -198,12 +204,6 @@
                                     }
                                 </select>
                             </div>
-                            @if (titularesCtaCte.PrimeraCompra.HasValue)
-                            {
-                                @* Atajo para el control fiscal: factura y pago pueden caer en meses distintos, conviene mirar todo el periodo. *@
-                                <a class="btn btn-link btn-sm mb-2 mb-md-0 me-md-3" id="lnkDesdeInicioCtaCte"
-                                   href="@Url.Action("CtaCtePersona", "Finanzas", new { idPersona = ViewBag.IdPersona, fechaDesde = titularesCtaCte.PrimeraCompra.Value.Date.ToString("yyyy-MM-dd"), mostrarAnulados, returnUrl = returnUrlCtaCte, idTitular = idTitularFiltro })">Desde el inicio</a>
-                            }
                         }
 
                         <div class="custom-control custom-switch ctacte-anulados-switch mb-2 mb-md-0">
@@ -242,7 +242,7 @@
                         }
                     </div>
 
-                    <div class="d-flex justify-content-end align-items-center ctacte-acciones-row">
+                    <div class="d-flex justify-content-end align-items-center ctacte-acciones-row" id="ctacteAcciones">
                         @* Boton "Agregar Pago / Cobro" (Batch 10 de la quinta ronda, 2026-09-10,
                            ver docs/DECISIONS.md) -- SIN condicionar a puedeExportarCuentaCorriente
                            (antes vivia adentro de ese mismo @if, acoplado sin necesidad a un
@@ -281,8 +281,8 @@
                                class="btn btn-outline-success mr-2">
                                 <i class="fas fa-file-excel"></i> Excel
                             </a>
-                            <button type="button" class="btn btn-outline-primary ctacte-btn-mail" id="btnEnviarMailCtaCte">
-                                <i class="fas fa-envelope"></i> <span class="ctacte-solo-desktop">Enviar por mail</span><span class="ctacte-solo-movil">Mail</span>
+                            <button type="button" class="btn btn-outline-primary ctacte-btn-mail" id="btnEnviarMailCtaCte" title="Enviar por mail">
+                                <i class="fas fa-envelope"></i> <span class="ctacte-solo-desktop">@(desdePos ? "Enviar por mail" : "Mail")</span><span class="ctacte-solo-movil">Mail</span>
                             </button>
                         }
                     </div>
@@ -290,6 +290,31 @@
             </form>
         </div>
     </div>
+
+    @if (!desdePos)
+    {
+        @* Va aca y no al final para que los botones no se vean saltar al cargar. Sin este script quedan junto a los filtros, donde funcionan igual. *@
+        <script>
+            (function () {
+                // Botones en el encabezado en computadora y debajo de los filtros en celular. Se mueven en vez de repetirse: cada id es unico.
+                var acciones = document.getElementById('ctacteAcciones');
+                var enCelular = acciones.parentNode;
+                var enEncabezado = document.getElementById('ctacteAccionesEncabezado');
+                var computadora = window.matchMedia('(min-width: 768px)');
+                function ubicarAcciones() { (computadora.matches ? enEncabezado : enCelular).appendChild(acciones); }
+                computadora.addEventListener('change', ubicarAcciones);
+                ubicarAcciones();
+
+                // «Filtrar» se resalta solo si la fecha escrita no es la que esta aplicada (defaultValue = la que mando el servidor).
+                // pageshow: al volver con «atras» el navegador puede reponer una fecha que se escribio y no se aplico.
+                var fecha = document.getElementById('ctacteFechaDesde');
+                var filtrar = document.getElementById('btnFiltrarCtaCte');
+                function marcarPendiente() { filtrar.classList.toggle('ctacte-fecha-pendiente', fecha.value !== fecha.defaultValue); }
+                fecha.addEventListener('input', marcarPendiente);
+                window.addEventListener('pageshow', marcarPendiente);
+            })();
+        </script>
+    }
 
     @* Resumen del periodo, solo escritorio (en celular el saldo ya esta arriba y los movimientos son una lista). Con el saldo
        oculto (cuenta reservada / usuario sin permiso) se omiten las tarjetas de saldo. Mismo diseno en la pagina y en el modal del
@@ -416,10 +441,6 @@
                     <div class="text-muted">
                         Bancarizado = transferencias, tarjetas, QR y cheques; efectivo incluye el efectivo y "Otro". Si la factura llega en otro mes que el pago,
                         mirá un período más largo.
-                        @if (titularesCtaCte.PrimeraCompra.HasValue && titularesCtaCte.PrimeraCompra.Value.Date < (DateTime.TryParse(fechaDesde, out var fechaDesdeResumen) ? fechaDesdeResumen.Date : DateTime.MinValue))
-                        {
-                            <span>El atajo <strong>Desde el inicio</strong> trae todo.</span>
-                        }
                     </div>
                 }
             </div>
@@ -801,7 +822,7 @@
     .ctacte-page .ctacte-solo-movil { display: none; }
 
     /* Orden por columna y buscador (2026-12-23). Colores con --ui-* (fallback claro: el modal del POS no carga ui-refresh.css). */
-    /* Con el menu lateral y el filtro Titular no entra todo en un renglon: bajan los botones, no se aplasta el buscador. */
+    /* Si no entra todo en un renglon baja un control, no se aplasta el buscador. */
     .ctacte-page .ctacte-filtros-group { flex: 1 1 auto; }
     .ctacte-page .ctacte-titular-group { flex: 0 0 auto; max-width: min(100%, 15rem); }
     .ctacte-page .ctacte-buscador { position: relative; flex: 1 1 13rem; min-width: 13rem; max-width: 24rem; }
@@ -877,13 +898,32 @@
         #ctactePersonaContainer .ctacte-toolbar-row .input-group-prepend .input-group-text { border-radius: .5rem 0 0 .5rem; }
         #ctactePersonaContainer .ctacte-toolbar-row .input-group-append .btn { border-radius: 0 .5rem .5rem 0; }
         #ctactePersonaContainer .ctacte-toolbar-row .ctacte-fecha-group { max-width: 17rem; flex: 0 0 auto; }
-        /* Puede partirse en dos renglones (2026-12-23): con Titular, "Desde el inicio" y el buscador no entra todo en uno. Cada control queda entero. */
+        /* Si la ventana es angosta puede partirse en dos renglones (2026-12-23). Cada control queda entero. */
         #ctactePersonaContainer .ctacte-toolbar-row .ctacte-filtros-group { white-space: nowrap; }
         #ctactePersonaContainer .ctacte-toolbar-row .ctacte-acciones-row .btn.mr-2 { margin-right: .35rem !important; }
         #ctactePersonaContainer .ctacte-toolbar-row .custom-switch { font-size: .84rem; padding-top: .1rem; }
         #ctactePersonaContainer .ctacte-resumen { gap: .4rem; margin-bottom: .5rem; }
         #ctactePersonaContainer .ctacte-resumen-item { padding: .28rem .6rem; }
         #ctactePersonaContainer .ctacte-resumen-valor { font-size: .92rem; }
+    }
+
+    /* Pagina en computadora (2026-12-26, mockup aprobado): botones en el encabezado y filtros en un renglon. No aplica al POS ni al celular. */
+    @@media (min-width: 768px) {
+        #ctactePersonaContainer.ctacte-pagina .ctacte-header-box { flex-wrap: wrap; gap: .4rem .85rem; }
+        #ctactePersonaContainer.ctacte-pagina .ctacte-header-box > div:first-child { flex: 1 1 18rem; min-width: 0; gap: .6rem; }
+        #ctactePersonaContainer.ctacte-pagina .ctacte-acciones-row { gap: .35rem; }
+        #ctactePersonaContainer.ctacte-pagina .ctacte-acciones-row .btn { display: inline-flex; align-items: center; gap: .35rem; margin: 0 !important; font-size: .84rem; line-height: 1.2; white-space: nowrap; }
+        #ctactePersonaContainer.ctacte-pagina .ctacte-acciones-row .btn:not(.btn-success):not(:hover) { background-color: var(--ui-surface, #fff); }
+        #ctactePersonaContainer.ctacte-pagina .ctacte-header-saldo { padding-left: .85rem; border-left: 1px solid var(--ui-border-strong, #ced4da); text-align: right; white-space: nowrap; }
+        #ctactePersonaContainer.ctacte-pagina .ctacte-header-saldo:not(:has(h5)) { display: none; } /* saldo oculto: sin linea suelta */
+        #ctactePersonaContainer.ctacte-pagina .ctacte-header-saldo h5 { font-size: .72rem; font-weight: 400; }
+        #ctactePersonaContainer.ctacte-pagina .ctacte-header-saldo h5 > span { display: block; font-size: 1.05rem; }
+
+        #ctactePersonaContainer.ctacte-pagina .ctacte-filtros-group { gap: .4rem 1rem; }
+        #ctactePersonaContainer.ctacte-pagina .ctacte-titular-group { margin: 0 !important; }
+        #ctactePersonaContainer.ctacte-pagina #ctacteTitular { appearance: auto; min-width: 8rem; } /* con flecha: sin ella parece un campo de texto */
+        #ctactePersonaContainer.ctacte-pagina .ctacte-buscador { max-width: none; }
+        #ctactePersonaContainer.ctacte-pagina #btnFiltrarCtaCte:not(.ctacte-fecha-pendiente) { background: var(--ui-surface-alt, #f1f3f5); border-color: var(--ui-border-strong, #ced4da); color: var(--ui-text, #212529); }
     }
 
     /* Resumen del periodo (solo escritorio, 2026-10-28): va ANTES del bloque de celular para que su .ctacte-solo-desktop lo oculte alla. */

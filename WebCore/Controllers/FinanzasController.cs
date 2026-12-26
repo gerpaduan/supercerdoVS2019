@@ -2602,7 +2602,6 @@ namespace WebCore.Controllers
             // Sin compras la persona no es proveedor: no hay resumen que mostrar.
             if (compras.Count == 0) return vm;
 
-            vm.PrimeraCompra = compras.Min(m => m.Fecha);
             var pagos = puedeControl ? repo.ObtenerPagos(idPersona, desde) : new List<Entidades.PagoResumen>();
             var facturado = puedeControl ? repo.ObtenerFacturado(idPersona, desde) : new List<Entidades.FacturadoResumen>();
             var resumen = Negocio.ResumenCtaCtePorTitular.Armar(movimientos, pagos, facturado, desde, vm.Nombres, idTitular);
