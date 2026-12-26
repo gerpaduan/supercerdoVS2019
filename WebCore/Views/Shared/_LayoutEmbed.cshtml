@@ -123,5 +123,8 @@
     @* Titulo del sistema «Seccion · Pantalla» en la ventana independiente (sin franja: este layout no tiene #content-wrapper). *@
     <script src="~/Scripts/app/titulo-ventana.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
+
+    @* Historial de pesadas de la balanza (2026-12-26): quien opera y, en Ventas/POS, la subida al servidor. *@
+    <partial name="_BalanzaPesadas" />
 </body>
 </html>

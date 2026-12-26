@@ -15,6 +15,7 @@ namespace Carnisys.Balanza.Agent
 
         private readonly NotifyIcon _notifyIcon;
         private readonly BalanzaReaderService _reader;
+        private readonly RegistradorPesadas _pesadas;
         private readonly bool _abrirConfiguracionAlInicio;
         private readonly System.Windows.Forms.Timer _timerIcono = new System.Windows.Forms.Timer { Interval = RefrescoIconoMs };
         private readonly Control _hiloUi = new Control();
@@ -34,7 +35,8 @@ namespace Carnisys.Balanza.Agent
             StartupRegistration.EnsureRegistered();
             _restosPendientes = !InstalacionRemota.LimpiarRestos(AgentPaths.Carpeta);
             _config = ConfigStore.Load();
-            _reader = new BalanzaReaderService(_config);
+            _pesadas = new RegistradorPesadas(AgentPaths.CarpetaPesadas, AgentLog.Warn);
+            _reader = new BalanzaReaderService(_config, _pesadas);
             _reader.Start();
 
             // Handle creado ya, para poder hacer BeginInvoke desde los hilos que esperan los eventos.
@@ -182,7 +184,8 @@ namespace Carnisys.Balanza.Agent
                 () => _reader.GetPuertos(),
                 cfg => _reader.Probar(cfg),
                 ShowBalloon,
-                desde => _reader.GetRecientes(desde));
+                desde => _reader.GetRecientes(desde),
+                _pesadas);
             _server.Start();
         }
 
@@ -308,6 +311,7 @@ namespace Carnisys.Balanza.Agent
             }
 
             _reader.Dispose();
+            _pesadas.Dispose();
             _notifyIcon.Visible = false;
             _notifyIcon.Dispose();
             _eventoConfigurar.Dispose();

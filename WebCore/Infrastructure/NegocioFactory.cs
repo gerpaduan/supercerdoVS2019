@@ -473,6 +473,19 @@ namespace WebCore.Infrastructure
             return new DatosPostgres.PosInstalacionPg(PgConnString, empresa.IdEmpresa);
         }
 
+        // Historial de pesadas de la balanza (pesadabalanza + pesadaventa). Solo Postgres: quien la llame debe haber chequeado antes
+        // PesadasSettings.Disponible.
+        public static Negocio.PesadaBalanza CrearPesadaBalanza(IEmpresaContext empresa)
+        {
+            return new Negocio.PesadaBalanza(CrearPesadaBalanzaRepository(empresa));
+        }
+
+        public static Contratos.IPesadaBalanzaRepository CrearPesadaBalanzaRepository(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) throw new InvalidOperationException("Las pesadas de la balanza solo se registran con Postgres.");
+            return new DatosPostgres.PesadaBalanzaPg(PgConnString, empresa.IdEmpresa);
+        }
+
         // Presupuestos de un cliente para el historial de precios (2026-10-04, ver
         // docs/DECISIONS.md). Solo Postgres: en SQL Server devuelve null y quien lo usa lo trata
         // como "sin presupuestos" (el historial sigue mostrando solo Compras).

@@ -784,6 +784,7 @@
         var ultimoPeso = null;
 
         window.CarnisysBalanza.start({
+            pantalla: 'inicio',
             onStatus: function (status) {
                 ultimoStatus = status || null;
                 renderEstadoBalanza(ultimoStatus, ultimoPeso);

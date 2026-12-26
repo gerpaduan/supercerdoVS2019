@@ -55,5 +55,7 @@ namespace WebCore.Models
         public string Sucursal { get; set; } = "";
         public DateTime Desde { get; set; }
         public DateTime Hasta { get; set; }
+        // No se pudo leer el historial de pesadas (el resto del análisis está bien).
+        public bool PesadasConError { get; set; }
     }
 }

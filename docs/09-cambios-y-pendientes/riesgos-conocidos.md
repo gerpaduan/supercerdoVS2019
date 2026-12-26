@@ -9,7 +9,7 @@ Concentrar puntos sensibles que requieren especial cuidado antes de cualquier aj
 - Riesgo: la venta sin conexión que no se termina se registra al volver la conexión (`docs/DECISIONS.md` 2026-12-25 (n)), pero hasta entonces vive solo en la PC. Borrar los datos del navegador antes, o vender en un navegador privado, la elimina. En SQL Server (SM y SL) no se registra nunca.
 - Area afectada: `WebCore/wwwroot/Scripts/app/pos-offline-borrador.js`, `pos-offline-sync.js`.
 - Posible impacto: faltante de efectivo sin evidencia de qué se vendió.
-- Mitigacion: arqueo de caja. Desde 2026-12-26, con Postgres, la campana avisa que la PC perdió los datos y el cierre muestra el tiempo sin conexión (`docs/DECISIONS.md` 2026-12-26): se sabe que hubo un rato sin información, no qué se vendió. Una PC que no vuelve a conectarse solo da aviso «posible», y solo si apareció otra.
+- Mitigacion: arqueo de caja. Desde 2026-12-26, con Postgres, la campana avisa que la PC perdió los datos y el cierre muestra el tiempo sin conexión (`docs/DECISIONS.md` 2026-12-26): se sabe que hubo un rato sin información, no qué se vendió. Una PC que no vuelve a conectarse solo da aviso «posible», y solo si apareció otra. Si en la PC hay balanza con el agente 2.4.0, las pesadas hechas en ese rato quedan guardadas en la PC y se ven en **Pesadas de la balanza** como «sin venta» (2026-12-26 (b)).
 
 ## 2026-08-04 - `a_CierreStock` (SP compartido con WinForms) tiene 2 bugs reales de calculo
 

@@ -803,6 +803,9 @@
                         baseUrl: options.baseUrl,
                         statusIntervalMs: options.statusIntervalMs,
                         pesoIntervalMs: options.pesoIntervalMs,
+                        // Historial de pesadas (2026-12-26): en que pantalla se pesa y con que producto elegido.
+                        pantalla: options.pantallaPesadas || 'ventas',
+                        producto: function () { return esPesable(state.productoActual) ? state.productoActual.codigo : null; },
                         onStatus: onStatus,
                         onPeso: onPeso,
                         onPesoFondo: onPesoFondo,

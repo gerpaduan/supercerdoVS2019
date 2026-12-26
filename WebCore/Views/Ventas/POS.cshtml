@@ -135,6 +135,7 @@
             .GroupBy(l => l.IndexAnulado)
             .ToDictionary(g => g.Key, g => g.First())
         : new Dictionary<int, Entidades.LineaVenta>();
+    var pesadasPorLinea = ViewBag.PesadasPorLinea as Dictionary<int, Guid> ?? new Dictionary<int, Guid>();
     var lineasEdicionPos = new List<object>();
     var listaExpendiosEdicionPos = new List<int>();
     if (esEdicionVenta)
@@ -170,6 +171,7 @@
                 anulado = lineasAnuladasPorLineaEdicion.ContainsKey(linea.IdLineaVenta),
                 indexAnulado = -1,
                 balanza = linea.PesoBalanza,
+                idPesada = pesadasPorLinea.TryGetValue(linea.IdLineaVenta, out var idPesada) ? idPesada.ToString() : null,
                 pesable = linea.Corte.Pesable,
                 idExpendio = linea.IdExpendio,
                 esHistorica = true

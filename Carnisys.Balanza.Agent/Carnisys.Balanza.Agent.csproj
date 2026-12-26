@@ -76,6 +76,8 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="ConfigStore.cs" />
+    <Compile Include="DetectorPesadas.cs" />
+    <Compile Include="HistorialPesadas.cs" />
     <Compile Include="IBalanzaDriver.cs" />
     <Compile Include="InstallerForm.cs">
       <SubType>Form</SubType>
@@ -85,6 +87,7 @@
     <Compile Include="LocalBalanzaServer.cs" />
     <Compile Include="PesoHelper.cs" />
     <Compile Include="Program.cs" />
+    <Compile Include="RegistradorPesadas.cs" />
     <Compile Include="StartupRegistration.cs" />
     <Compile Include="SystelDriver.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

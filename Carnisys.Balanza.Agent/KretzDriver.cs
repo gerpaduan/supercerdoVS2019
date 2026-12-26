@@ -11,6 +11,9 @@ namespace Carnisys.Balanza.Agent
         // Sin balanza Kretz para probar: se lee como siempre (espera y pausa de IntervaloLecturaMs).
         public bool LecturaRapida => false;
 
+        // ParsearRespuesta no distingue un peso en movimiento: siempre devuelve la lectura como estable.
+        public bool InformaEstable => false;
+
         public void PrepararPuerto(SerialPort port, BalanzaConfig config)
         {
             port.StopBits = StopBits.Two;

@@ -23,6 +23,9 @@ namespace Carnisys.Balanza.Agent
         // La Systel responde en ~100 ms y aguanta un pedido cada ~110 ms (el CarniSys de escritorio de SL la lee cada 100 ms).
         public bool LecturaRapida => true;
 
+        // La trama trae 'e' (estable) o 'i' (inestable).
+        public bool InformaEstable => true;
+
         // Trama Systel: [-]PPPPPP (gramos) + estado (e = estable, i = inestable) + checksum (XOR de los caracteres anteriores).
         // Verificado en 5.102 tramas de tres capturas reales (SL 2026-12-08, notebook 2026-12-12).
         private static readonly Regex Trama = new Regex(@"(-?)(\d{6})([ei])(.)", RegexOptions.Compiled);

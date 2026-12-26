@@ -383,6 +383,11 @@
                 formaPagoAplicada: formaPagoPreseleccionada ? formaPagoPreseleccionada.tipo : ''
             };
 
+            // Historial de pesadas (2026-12-26): la linea se queda con el codigo de la pesada, para saber cuales se vendieron.
+            if (linea.balanza && window.CarnisysBalanza && window.CarnisysBalanza.tomarPesada) {
+                linea.idPesada = window.CarnisysBalanza.tomarPesada();
+            }
+
             POSState.addLinea(linea);
             // Taras de balanza (2026-12-09): la linea pesada en balanza consume la tara del detector y guarda con que tara se
             // peso (viaja a lineaventa.tarakg / lineaexpendio.tarakg). taraAdvertida = se registro igual pese a una advertencia

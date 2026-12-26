@@ -846,6 +846,16 @@
                         <span>Actividades</span>
                     </a>
                 </li>
+                @* Pesadas de la balanza (2026-12-26): solo si este servidor tiene el historial. *@
+                @if (WebCore.Helpers.PesadasSettings.Disponible(Sesion.Empresa))
+                {
+                    <li class="nav-item">
+                        <a class="nav-link @(controller == "Pesadas" ? "active" : "")" href="@Url.Action("Index", "Pesadas")">
+                            <i class="fas fa-fw fa-balance-scale"></i>
+                            <span>Pesadas de la balanza</span>
+                        </a>
+                    </li>
+                }
             }
             @* Configuracion la ve TODO usuario (2026-10-22, ver docs/DECISIONS.md): los no admin (incluido el usuario de
                produccion compartido) ven solo "Dispositivos seguros" (pide el login de un administrador al entrar) y
@@ -1689,6 +1699,9 @@
     </script>
 
     @await RenderSectionAsync("Scripts", required: false)
+
+    @* Historial de pesadas de la balanza (2026-12-26): quien opera y, en Ventas/POS, la subida al servidor. *@
+    <partial name="_BalanzaPesadas" />
 
     @* POS sin conexion (2026-11-27): prepara la PC y sube lo pendiente en cualquier pantalla con sesion. *@
     <partial name="_PosOffline" />

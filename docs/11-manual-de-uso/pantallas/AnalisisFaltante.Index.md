@@ -5,7 +5,7 @@ rol: admin
 modulo: Stock
 orden: 8
 permiso: Stock.VerStock (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-12-25
+revisada: 2026-12-26
 alias: con qué código se vendió, faltante, balance, vendido de más, código equivocado
 ---
 ## Para qué sirve
@@ -42,6 +42,18 @@ Tocá una fila (o Enter) para ver sus **ventas sospechosas** (la primera viene a
 - **≈ faltante**: la venta pesa lo que faltó.
 - **= N piezas de X**: el peso coincide con 1, 2 o 3 piezas promedio del producto que faltó.
 - **fuera de su promedio**: el peso no corresponde a piezas del producto con que se cobró.
+
+### Qué dicen las pesadas (desde 2026-12-26, solo administradores)
+Debajo de los candidatos, para productos por kilo, compara el faltante con lo que **pesó la balanza** en esa sucursal y ese período. Va de lo más firme a lo más débil, con los kilos que suma cada grupo:
+1. **Se pesó con ese corte en pantalla y no se vendió** (o se quitó de la venta). Puede incluir repesadas: el mismo corte pesado de nuevo y después vendido.
+2. **Se pesó con ese corte en pantalla y se cobró con otro código**, con el producto cobrado y la venta.
+3. **Se vendió ese corte con menos kilos de los que marcó la balanza**, con la diferencia.
+4. **Posibles**: pesadas sin venta y sin producto en pantalla cuyo peso se parece al faltante o a piezas de ese corte. No se suman a lo anterior.
+
+Una pesada nunca se cuenta en dos grupos. En las ventas sospechosas se agregan las marcas **balanza N** (lo que marcó la balanza) y **X en pantalla** (el corte que falta estaba elegido al pesar).
+- **El puntaje de los candidatos no cambia** por las pesadas.
+- Si el período empieza antes que las pesadas guardadas, avisa desde cuándo hay: lo anterior no se puede verificar. Se guardan 60 días.
+- Que no aparezca nada no prueba que no pasó: hace falta el agente de balanza 2.4.0 en cada PC. Ver [Pesadas de la balanza](ayuda:pantalla/Pesadas.Index).
 
 ### Reparto de sobrantes entre los faltantes del período
 Con balance, **debajo de los candidatos y plegado** (se abre tocando el título, que ya dice cuántos faltantes hay, cuántos quedaron explicados y qué pasó con el producto analizado) se listan **todos los faltantes** del período y, para cada uno, el **vendido de más** de otro producto que mejor lo explica: de la misma unidad (kilos con kilos, unidades con unidades), dentro del margen **y proporcional** (la cantidad menor tiene que ser al menos la mitad de la mayor: 1 g vendido de más no explica 55 g que faltaron aunque entre en el margen de 200 g). Si en *Faltó* se eligió *Solo ver el reparto*, viene abierto. Cada vendido de más se usa **una sola vez**, empezando por los pares más parecidos: así un mismo sobrante no "explica" dos faltantes.

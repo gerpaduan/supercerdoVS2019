@@ -323,3 +323,62 @@ test('agente viejo (sin secuencia): /peso nunca lleva ?desde= y normalize no inv
     assert.equal(datos.recientes, null);
     assert.equal(datos.secuencia, null);
 });
+
+// ---- Historial de pesadas (2026-12-26) ----
+
+const parametros = (url) => Object.fromEntries(new globalThis.URL(url).searchParams);
+const conPesada = (reloj, pesada) => () => ({ ok: true, conectada: true, peso: 2, inestable: false, edadMs: 50, secuencia: 1, fechaHora: fechaAgente(reloj.ahora), error: null, pesada });
+
+test('cuenta quien opera, la pantalla y el producto elegido; sin alguno de los dos primeros no manda nada', async () => {
+    const e = crearEntorno();
+    let codigo = 16;
+    e.window.CarnisysPesadas = { quien: '9.19.7' };
+    e.window.document = { hidden: false };
+    e.api.start({ pantalla: 'ventas', producto: () => codigo });
+    e.api.activar();
+    await e.responderTodo();
+    const p = () => parametros(e.agente.pedidos.filter(u => u.includes('/peso')).at(-1));
+    assert.deepEqual([p().quien, p().pantalla, p().producto, p().visible], ['9.19.7', 'ventas', '16', undefined]);
+
+    codigo = null; e.window.document.hidden = true;
+    e.api.leerAhora(); await e.responderTodo();
+    assert.deepEqual([p().producto, p().visible], [undefined, '0']);
+
+    e.window.CarnisysPesadas = undefined;
+    e.api.leerAhora(); await e.responderTodo();
+    assert.deepEqual([p().quien, p().pantalla], [undefined, undefined]);
+});
+
+test('un error al leer el producto no deja a la pantalla sin peso', async () => {
+    const e = crearEntorno();
+    e.window.CarnisysPesadas = { quien: '9.19.7' };
+    e.api.start({ pantalla: 'ventas', producto: () => { throw new Error('x'); } });
+    e.api.activar();
+    await e.responderTodo();
+    assert.equal(e.api.lecturaVigente().peso, 2);
+});
+
+test('la linea se queda con la pesada en curso y el agente se entera', async () => {
+    const e = crearEntorno();
+    e.agente.responder = conPesada(e.reloj, 'abc');
+    e.api.start({ pantalla: 'ventas', quien: () => '9.19.7' });
+    e.api.activar();
+    await e.responderTodo();
+    assert.equal(e.api.guardaPesadas(), true);
+    assert.equal(e.api.tomarPesada(), 'abc');
+    e.api.leerAhora(); await e.responderTodo();
+    assert.equal(parametros(e.agente.pedidos.at(-1)).usada, 'abc');
+    // Lectura vencida: no se toma la pesada de un peso que ya no vale.
+    e.reloj.ahora += 5000;
+    assert.equal(e.api.tomarPesada(), null);
+});
+
+test('plato vacio y agente viejo: linea sin pesada', async () => {
+    const e = crearEntorno();
+    e.agente.responder = conPesada(e.reloj, null);
+    e.api.start({}); e.api.activar(); await e.responderTodo();
+    assert.deepEqual([e.api.guardaPesadas(), e.api.tomarPesada()], [true, null]);
+    const viejo = crearEntorno();
+    viejo.api.start({}); viejo.api.activar(); await viejo.responderTodo();
+    assert.deepEqual([viejo.api.guardaPesadas(), viejo.api.tomarPesada()], [false, null]);
+});

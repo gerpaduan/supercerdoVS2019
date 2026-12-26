@@ -113,6 +113,37 @@ namespace Negocio
             return resultado;
         }
 
+        // Agrega a un análisis ya hecho lo que dicen las pesadas de la balanza (Pesadas y lo que marcó la balanza en cada línea
+        // sospechosa). Va aparte para que un error acá no tire el resto del análisis. No cambia el puntaje.
+        public void AgregarPesadas(AnalisisFaltanteResultadoVm resultado, AnalisisFaltanteFiltro filtro, PesadaBalanza pesadasN)
+        {
+            if (resultado == null) throw new ArgumentNullException(nameof(resultado));
+            if (filtro == null) throw new ArgumentNullException(nameof(filtro));
+            if (pesadasN == null) throw new ArgumentNullException(nameof(pesadasN));
+            var faltante = resultado.ProductoFaltante;
+            if (faltante == null || !faltante.Pesable) return;
+
+            // Códigos que cuentan como el producto que faltó: él mismo y los que descuentan de su stock.
+            var idsDelFaltante = new HashSet<int>(_repo.ObtenerMapaCorteStock(filtro.IdSucursal)
+                .Where(m => m.Value == faltante.IdCorte).Select(m => m.Key)) { faltante.IdCorte };
+            var codigos = new HashSet<long>(ObtenerProductos().Where(x => idsDelFaltante.Contains(x.IdCorte)).Select(x => x.Codigo));
+
+            // Desde un rato antes: una venta del comienzo del período pudo pesarse antes.
+            var pesadas = pesadasN.Listar(new PesadasFiltro
+            {
+                IdSucursal = filtro.IdSucursal,
+                Desde = filtro.Desde.AddHours(-AnalisisFaltantePesadas.HorasPreviasVenta),
+                Hasta = filtro.Hasta
+            });
+            var lineas = resultado.Candidatos.SelectMany(c => c.LineasSospechosas).ToList();
+            AnalisisFaltantePesadas.MarcarLineas(lineas, pesadas, codigos);
+            var grupos = AnalisisFaltantePesadas.Agrupar(pesadas.Where(x => x.Desde >= filtro.Desde), codigos, faltante, filtro.Cantidad,
+                filtro.Parametros ?? new AnalisisFaltanteParametros());
+            grupos.PrimeraPesada = pesadasN.PrimeraPesada(filtro.IdSucursal);
+            grupos.Parcial = !grupos.PrimeraPesada.HasValue || grupos.PrimeraPesada.Value > filtro.Desde;
+            resultado.Pesadas = grupos;
+        }
+
         // Filas del CierreStockWeb -> BalanceCorteVm (Faltante con signo, como en la tabla de Reportes).
         private static List<BalanceCorteVm> LeerBalance(DataTable dt)
         {

@@ -1112,7 +1112,9 @@
             cantKg: redondearCantidad(cantidad),
             precioBase: r.precioKg,
             origenPrecio: r.origenPrecio,
-            balanza: deBalanza
+            balanza: deBalanza,
+            // Historial de pesadas (2026-12-26): la venta sube con el codigo de la pesada de cada linea.
+            idPesada: deBalanza ? window.CarnisysBalanza.tomarPesada() : null
         });
         cambioElCarrito();
         anotar('agregado', r.nombre + ' ' + redondearCantidad(cantidad) + (deBalanza ? ' (balanza)' : ''));
@@ -1124,6 +1126,12 @@
         irACodigo();
         avisarQueYaSePuede(r.nombre + ' agregado.');
         return true;
+    }
+
+    // Para el historial de pesadas: 'empresa.sucursal.usuario', o null antes de elegir vendedor.
+    function quienPesa() {
+        return estado.sesion && estado.catalogo && estado.catalogo.idEmpresa
+            ? [estado.catalogo.idEmpresa, idSucursal(), estado.sesion.idUsuario].join('.') : null;
     }
 
     function redondearCantidad(n) { return Math.round(n * 1000) / 1000; }
@@ -1794,7 +1802,13 @@
         Db.pedirPersistencia();
         pintarBalanza();
         if (window.CarnisysBalanza) {
-            window.CarnisysBalanza.start({ onPeso: function (data) { alimentarDetectorTara(data); alLeerPeso(); }, onStatus: alLeerPeso });
+            window.CarnisysBalanza.start({
+                onPeso: function (data) { alimentarDetectorTara(data); alLeerPeso(); },
+                onStatus: alLeerPeso,
+                pantalla: 'ventas-sin-conexion',
+                quien: quienPesa,
+                producto: function () { return estado.seleccion && estado.seleccion.resultado.pesable ? estado.seleccion.resultado.codigo : null; }
+            });
             window.CarnisysBalanza.activar();
         }
         // Antes la sesion sin conexion quedaba 12 h en la PC (IndexedDB 'sesion'): ahora es de la pestaña. Se borra la vieja.

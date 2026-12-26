@@ -845,6 +845,8 @@ function finalizarVenta(data) {
         Balanza: l.balanza,
         // Tara de balanza con que se peso (2026-12-09, docs/DECISIONS.md "Taras de balanza"); null sin tara.
         TaraKg: Number(l.taraKg) > 0 ? Number(l.taraKg) : null,
+        // Pesada de la balanza de la que salio (historial de pesadas, 2026-12-26).
+        IdPesada: l.idPesada || null,
         IdExpendio: parseInt(l.idExpendio, 10) || 0
     }));
 

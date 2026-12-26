@@ -32,7 +32,7 @@ test('venta comun a Consumidor Final: pasa sin avisos, con el mismo clientId y p
     assert.deepEqual(r.avisos, []);
     assert.equal(r.clientId, 'abc-123');
     assert.equal(r.lineas.length, 2);
-    assert.deepEqual(r.lineas[0], { codigo: 101, nombre: 'Asado', cantKg: 1.25, precioBase: 12000, origenPrecio: 'catalogo', balanza: true });
+    assert.deepEqual(r.lineas[0], { codigo: 101, nombre: 'Asado', cantKg: 1.25, precioBase: 12000, origenPrecio: 'catalogo', balanza: true, idPesada: null });
     assert.equal(r.totalEfectivo, 20000);
     assert.equal(r.totalAntes, 20000);
 });
@@ -41,7 +41,7 @@ test('las lineas vacias no pasan; las anuladas pasan como anuladas y no cuentan 
     const r = Traspaso.convertir(snapshot([null, linea(101, 1, 12000, { anulado: true }), linea(501, 1, 2500)]), catalogo());
     assert.equal(r.lineas.length, 2);
     assert.equal(r.cantActivas, 1);
-    assert.deepEqual(r.lineas[0], { codigo: 101, nombre: 'Asado', cantKg: 1, precioBase: 12000, origenPrecio: 'catalogo', balanza: false, anulado: true });
+    assert.deepEqual(r.lineas[0], { codigo: 101, nombre: 'Asado', cantKg: 1, precioBase: 12000, origenPrecio: 'catalogo', balanza: false, idPesada: null, anulado: true });
     assert.equal(r.lineas[1].codigo, 501);
     assert.equal(r.lineas[1].anulado, undefined);
     assert.equal(r.totalEfectivo, 2500);

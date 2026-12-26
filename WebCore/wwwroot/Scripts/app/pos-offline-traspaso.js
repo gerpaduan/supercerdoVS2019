@@ -78,6 +78,7 @@
                     precioBase: precioAnulada,
                     origenPrecio: 'catalogo',
                     balanza: esVerdadero(l.balanza),
+                    idPesada: l.idPesada || null,
                     anulado: true
                 });
                 return;
@@ -112,7 +113,8 @@
                 cantKg: Math.round(cant * 1000) / 1000,
                 precioBase: precioBase,
                 origenPrecio: origen,
-                balanza: esVerdadero(l.balanza)
+                balanza: esVerdadero(l.balanza),
+                idPesada: l.idPesada || null
             });
         });
 

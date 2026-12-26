@@ -57,6 +57,7 @@
                 anulado: !!l.anulado,
                 indexAnulado: -1,
                 balanza: !!l.balanza,
+                idPesada: l.idPesada || null,
                 esHistorica: false
             };
         });

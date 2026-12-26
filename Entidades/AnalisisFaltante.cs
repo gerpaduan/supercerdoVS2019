@@ -116,6 +116,38 @@ namespace Entidades
         public int PiezasDelFaltante { get; set; }
         // Plata perdida si en realidad era el producto que faltó: kg × (precio del faltante − precio cobrado). Positivo = se cobró de menos.
         public double ImpactoPesos { get; set; }
+        // Lo que marcó la balanza al pesar esta línea (null: sin historial de pesadas o cargada a mano).
+        public decimal? KgBalanza { get; set; }
+        // Mientras se pesaba, el producto que faltó estuvo en pantalla.
+        public bool FaltanteEnPantalla { get; set; }
+    }
+
+    // Una pesada que tiene que ver con el faltante.
+    public class PesadaFaltanteVm
+    {
+        public PesadaBalanza Pesada { get; set; }
+        // Kilos que aporta a su grupo: lo pesado, lo cobrado con otro código o la diferencia, según el grupo.
+        public decimal Kg { get; set; }
+        // Piezas del producto que faltó que pesa (solo en Posibles; 0 = entró por parecerse a la cantidad).
+        public int Piezas { get; set; }
+    }
+
+    // «Qué dicen las pesadas» (2026-12-26): las pesadas del período en cuatro grupos, de lo más firme a lo más débil. Una pesada
+    // está en un solo grupo. Es información para revisar: no cambia el puntaje de los candidatos.
+    public class PesadasFaltanteVm
+    {
+        // Se pesó con el producto en pantalla y no se vendió, o se quitó de la venta.
+        public List<PesadaFaltanteVm> SinVender { get; set; } = new List<PesadaFaltanteVm>();
+        // Se pesó con el producto en pantalla y se cobró con otro código.
+        public List<PesadaFaltanteVm> OtroCodigo { get; set; } = new List<PesadaFaltanteVm>();
+        // Se vendió el producto con menos kilos que los que marcó la balanza.
+        public List<PesadaFaltanteVm> DeMenos { get; set; } = new List<PesadaFaltanteVm>();
+        // Sin venta y sin producto en pantalla; por el peso podría ser.
+        public List<PesadaFaltanteVm> Posibles { get; set; } = new List<PesadaFaltanteVm>();
+        // Primera pesada guardada de la sucursal; null = todavía no hay ninguna.
+        public DateTime? PrimeraPesada { get; set; }
+        // El período empieza antes de la primera pesada guardada.
+        public bool Parcial { get; set; }
     }
 
     // Un producto candidato a haber absorbido el faltante, con el puntaje y el aporte de cada señal (0..1).
@@ -157,6 +189,8 @@ namespace Entidades
         public List<RepartoFaltanteVm> Reparto { get; set; } = new List<RepartoFaltanteVm>();
         public List<CandidatoFaltanteVm> Candidatos { get; set; } = new List<CandidatoFaltanteVm>();
         public List<string> Avisos { get; set; } = new List<string>();
+        // null: no corresponde mostrarlo (usuario no administrador, producto por unidad o sin historial de pesadas).
+        public PesadasFaltanteVm Pesadas { get; set; }
     }
 
     // Filtro que llega de la pantalla (ya validado por el controller contra la empresa).

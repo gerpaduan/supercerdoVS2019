@@ -1,0 +1,120 @@
+@model WebCore.Models.AnalisisFaltanteResultadoPantallaVm
+@using System.Globalization
+@using System.Linq
+@using Entidades
+@*
+    «Qué dicen las pesadas» (2026-12-26): las pesadas de la balanza del período que tienen que ver con el producto que faltó, en
+    cuatro grupos de lo más firme a lo más débil. Solo administradores (lo decide el controller). No cambia el puntaje.
+    Cómo leerlo: docs/11-manual-de-uso/pantallas/AnalisisFaltante.Index.md.
+*@
+@{
+    var ar = CultureInfo.GetCultureInfo("es-AR");
+    var pesadas = Model.Resultado?.Pesadas;
+    var pf = Model.Resultado?.ProductoFaltante;
+}
+@if (Model.PesadasConError)
+{
+    <div class="af-titulo-seccion">Qué dicen las pesadas</div>
+    <div class="alert alert-warning py-2 mb-0">No se pudieron leer las pesadas de la balanza. El resto del análisis está completo.</div>
+}
+@if (pesadas == null || pf == null)
+{
+    return;
+}
+@{
+    Func<decimal, string> kg = v => v.ToString("N3", ar);
+    Func<List<PesadaFaltanteVm>, decimal> suma = g => g.Sum(x => x.Kg);
+    decimal faltan = (decimal)Model.Resultado!.Cantidad;
+    bool hayAlgo = pesadas.SinVender.Count + pesadas.OtroCodigo.Count + pesadas.DeMenos.Count > 0;
+    var grupos = new[]
+    {
+        (Titulo: "Se pesó con " + pf.Corte + " en pantalla y no se vendió", Nota: "Puede incluir repesadas: el mismo corte pesado de nuevo y después vendido.", Filas: pesadas.SinVender, ColumnaKg: "Kg"),
+        (Titulo: "Se pesó con " + pf.Corte + " en pantalla y se cobró con otro código", Nota: "", Filas: pesadas.OtroCodigo, ColumnaKg: "Kg cobrados"),
+        (Titulo: "Se vendió " + pf.Corte + " con menos kilos de los que marcó la balanza", Nota: "", Filas: pesadas.DeMenos, ColumnaKg: "Kg de menos"),
+        (Titulo: "Posibles: sin venta y sin producto en pantalla, pero el peso encaja", Nota: "No se suman a lo anterior: puede haber sido cualquier cosa.", Filas: pesadas.Posibles, ColumnaKg: "Kg")
+    };
+}
+<div class="af-titulo-seccion">Qué dicen las pesadas</div>
+@if (pesadas.PrimeraPesada == null)
+{
+    <div class="text-muted">Todavía no hay pesadas de la balanza guardadas en esta sucursal.</div>
+    return;
+}
+@if (pesadas.Parcial)
+{
+    <div class="alert alert-warning py-2 mb-2">Hay pesadas guardadas recién desde el @pesadas.PrimeraPesada.Value.ToString("dd/MM/yyyy HH:mm", ar): lo anterior de este período no se puede verificar.</div>
+}
+<div class="af-pesadas-resumen">
+    @if (hayAlgo)
+    {
+        <div>Faltan <b>@kg(faltan) kg</b>.</div>
+        @if (pesadas.SinVender.Count > 0)
+        {
+            <div>Con @pf.Corte en pantalla se pesaron <b>@kg(suma(pesadas.SinVender)) kg</b> que no se vendieron.</div>
+        }
+        @if (pesadas.OtroCodigo.Count > 0)
+        {
+            <div>Con @pf.Corte en pantalla se pesaron y se cobraron con otro código <b>@kg(suma(pesadas.OtroCodigo)) kg</b>.</div>
+        }
+        @if (pesadas.DeMenos.Count > 0)
+        {
+            <div>Se vendieron <b>@kg(suma(pesadas.DeMenos)) kg</b> menos de los que marcó la balanza.</div>
+        }
+    }
+    else
+    {
+        <text>Ninguna pesada con @pf.Corte en pantalla quedó sin vender ni se cobró con otro código. No prueba que no pasó: lo que no se pesa en una balanza conectada no queda anotado.</text>
+    }
+</div>
+@foreach (var g in grupos.Where(g => g.Filas.Count > 0))
+{
+    <div class="af-pesadas-grupo">
+        <div class="af-pesadas-titulo">@g.Titulo · @kg(suma(g.Filas)) kg en @g.Filas.Count @(g.Filas.Count == 1 ? "pesada" : "pesadas")</div>
+        @if (g.Nota.Length > 0)
+        {
+            <div class="af-periodo">@g.Nota</div>
+        }
+        <div class="table-responsive">
+            <table class="table table-sm af-tabla">
+                <thead><tr><th>Fecha</th><th class="af-num">Balanza</th><th class="af-num">@g.ColumnaKg</th><th>Detalle</th><th>Quién</th><th>PC</th></tr></thead>
+                <tbody>
+                    @foreach (var f in g.Filas)
+                    {
+                        var p = f.Pesada;
+                        <tr>
+                            <td class="text-nowrap">@p.Desde.ToString("dd/MM HH:mm", ar)</td>
+                            <td class="af-num">@kg(p.Peso)</td>
+                            <td class="af-num"><b>@kg(f.Kg)</b></td>
+                            <td>
+                                @if (g.Filas == pesadas.Posibles)
+                                {
+                                    <span class="af-pill">@(f.Piezas == 0 ? "≈ faltante" : "= " + f.Piezas + (f.Piezas == 1 ? " pieza" : " piezas") + " de " + pf.Corte)</span>
+                                }
+                                else if (p.Ventas.Count == 0)
+                                {
+                                    <text>Sin venta</text>
+                                }
+                                @foreach (var v in p.Ventas.Where(v => g.Filas == pesadas.SinVender || !v.Anulada))
+                                {
+                                    <span class="mr-2">
+                                        @(v.Anulada ? "Quitada de la venta" : "Cobrada como " + (v.Producto.Length > 0 ? v.Producto : v.Codigo.ToString()) + " en la venta")
+                                        @if (v.VentaExiste)
+                                        {
+                                            <a href="@Url.Action("DetalleVenta", "Ventas", new { id = v.IdVenta })" target="_blank" rel="noopener">#@v.IdVenta</a>
+                                        }
+                                        else
+                                        {
+                                            <text>#@v.IdVenta</text>
+                                        }
+                                    </span>
+                                }
+                            </td>
+                            <td>@(p.Operador.Length > 0 ? p.Operador : "Sin pantalla abierta")</td>
+                            <td>@p.Equipo</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

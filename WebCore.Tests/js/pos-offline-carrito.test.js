@@ -24,7 +24,7 @@ test('el pedido lleva TODAS las lineas: activas con estado 0 y anuladas con esta
     const carrito = [linea(1, 2, 1000), linea(2, 1, 500, { anulado: true, balanza: true })];
     const lineas = Carrito.armarLineasPedido(carrito, precio);
     assert.equal(lineas.length, 2);
-    assert.deepEqual(lineas[0], { codigo: 1, cantKg: 2, precioKg: 1000, bonificacion: 0, balanza: false, estado: 0, indexAnulado: -1, origenPrecio: 'catalogo' });
+    assert.deepEqual(lineas[0], { codigo: 1, cantKg: 2, precioKg: 1000, bonificacion: 0, balanza: false, estado: 0, indexAnulado: -1, origenPrecio: 'catalogo', idPesada: null });
     assert.equal(lineas[1].estado, 1);
     assert.equal(lineas[1].indexAnulado, -1);
     assert.equal(lineas[1].balanza, true);

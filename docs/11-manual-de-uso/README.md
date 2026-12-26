@@ -20,7 +20,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 
 **Regla**: toda vista o comportamiento nuevo/modificado actualiza su `.md` y, si hay una configuracion nueva, `referencia/configuraciones.md`, en el mismo commit. Lo no verificado contra el codigo se marca `PENDIENTE`; si la doc contradice al codigo, manda el codigo. Control: `powershell -File scripts\check-ayuda.ps1`.
 
-## Cobertura (87 de 117 pantallas)
+## Cobertura (88 de 118 pantallas)
 
 ## Manual del usuario
 
@@ -115,7 +115,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Mi Empresa | Mi empresa | `pantallas/Empresa.Index.md` | 2026-10-03 |
 | pantallas | Parámetros | Mi empresa | `pantallas/Parametros.Index.md` | 2026-12-03 |
 | pantallas | Reportes | Reportes | `pantallas/Reportes.Index.md` | 2026-12-25 |
-| pantallas | Analizar faltantes | Stock | `pantallas/AnalisisFaltante.Index.md` | 2026-12-25 |
+| pantallas | Analizar faltantes | Stock | `pantallas/AnalisisFaltante.Index.md` | 2026-12-26 |
 | pantallas | Existencia por sucursales | Stock | `pantallas/Stock.ExistenciaPorSucursales.md` | 2026-12-22 |
 | pantallas | Modificar pedido | Stock | `pantallas/Pedidos.Editar.md` | 2026-10-20 |
 | pantallas | Pedido (detalle) | Stock | `pantallas/Pedidos.Detalle.md` | 2026-10-20 |
@@ -127,7 +127,8 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Permisos del usuario | Usuarios | `pantallas/Usuarios.Permisos.md` | 2026-12-22 |
 | pantallas | Usuarios | Usuarios | `pantallas/Usuarios.Index.md` | 2026-11-10 |
 | pantallas | Actividades | Ventas | `pantallas/Actividades.Index.md` | 2026-12-12 |
-| referencia | Mapa de configuraciones de la empresa | Referencia | `referencia/configuraciones.md` | 2026-12-15 |
+| pantallas | Pesadas de la balanza | Ventas | `pantallas/Pesadas.Index.md` | 2026-12-26 |
+| referencia | Mapa de configuraciones de la empresa | Referencia | `referencia/configuraciones.md` | 2026-12-26 |
 
 ## Manual del super administrador
 

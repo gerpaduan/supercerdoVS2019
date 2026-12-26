@@ -302,6 +302,7 @@
 
         posBalanza = window.POSBalanza.create({
             baseUrl: 'http://127.0.0.1:5100',
+            pantallaPesadas: 'expendios',
             statusIntervalMs: 2500,
             pesoIntervalMs: 250,
             calculateSubtotal: function () { return posCart ? posCart.calculateSubtotal() : null; },

@@ -3543,6 +3543,33 @@ namespace DatosPostgres
                 });
         }
 
+        public List<KeyValuePair<int, int>> ObtenerMapaCorteStock(int idSucursal)
+        {
+            if (idSucursal <= 0) throw new ArgumentOutOfRangeException(nameof(idSucursal), "Hay que indicar una sucursal.");
+
+            var sentenciasPreparacion = new[]
+            {
+                @"CREATE TEMP TABLE sucursales ON COMMIT DROP AS (
+                    SELECT s.idsucursal, s.sucursal, '1900-01-01'::timestamp AS fechaultimocierre
+                    FROM sucursal s
+                    WHERE s.idsucursal = @idSucursal AND s.idempresa = @idEmpresa
+                )",
+                SqlPrepCorteEfectivoPorSucursal,
+                "ANALYZE corteefectivoporsucursal",
+                SqlPrepMapaCorte
+            };
+            return DbPg.ReaderConPreparacion(_connectionString, _idEmpresa, sentenciasPreparacion,
+                "SELECT idcorteorigen, idcortestock FROM mapacorte;",
+                dr => new KeyValuePair<int, int>(Convert.ToInt32(dr["idcorteorigen"]), Convert.ToInt32(dr["idcortestock"])),
+                p =>
+                {
+                    p.AddWithValue("idSucursal", idSucursal);
+                    p.AddWithValue("idEmpresa", _idEmpresa);
+                    // 0 = sin filtro de corte: SqlPrepMapaCorte lo espera.
+                    p.AddWithValue("idCorte", 0);
+                });
+        }
+
         // Un proveedor por producto: el de la compra mas reciente (corteproveedor.fechaultimacompra; sin fecha, el ultimo
         // vinculo cargado). Un producto puede tener varios proveedores; para armar el pedido se usa el habitual.
         // Los productos sin ningun proveedor cargado no aparecen (la pantalla los junta en "Sin proveedor").

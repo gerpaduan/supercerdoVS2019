@@ -55,9 +55,12 @@ namespace Carnisys.Balanza.Agent
         private int _recuperacionEnCurso;
         // Pausas pedidas por quien prueba puertos (ventana de configuracion, instalador): con _pausas > 0 el lector suelta el COM.
         private int _pausas;
+        // Historial de pesadas (2026-12-26): recibe cada lectura del hilo lector. null = sin historial (instalador, pruebas).
+        private readonly RegistradorPesadas _pesadas;
 
-        public BalanzaReaderService(AgentConfig config)
+        public BalanzaReaderService(AgentConfig config, RegistradorPesadas pesadas = null)
         {
+            _pesadas = pesadas;
             _registry = new BalanzaDriverRegistry();
             _config = ConfigStore.Normalize(config);
             GuardarLectura(LecturaPeso.CrearError("Sin lectura disponible.", _config.Balanza));
@@ -275,6 +278,7 @@ namespace Carnisys.Balanza.Agent
                 bool puertoUsado;
                 var lectura = LeerUnaVez(config, rapida, out puertoUsado);
                 GuardarLectura(lectura);
+                RegistrarPesada(lectura, config.Balanza);
                 LoguearCambioDeEstado(lectura);
 
                 // La pausa corta solo con el puerto abierto y consultado: si no se pudo abrir (balanza desenchufada, COM
@@ -303,6 +307,21 @@ namespace Carnisys.Balanza.Agent
                     AgentLog.Info("La lectura volvio a actualizarse (secuencia " + lectura.Secuencia + ").");
                 }
             }
+        }
+
+        // Pasa la lectura al historial de pesadas, igual para todas las marcas. No toca el disco (lo hace un hilo aparte).
+        private void RegistrarPesada(LecturaPeso lectura, BalanzaConfig balanza)
+        {
+            if (_pesadas == null) return;
+            var driver = _registry.Create(ConfigStore.NormalizeBalanza(balanza).Marca);
+            _pesadas.Procesar(lectura.Ok, lectura.Peso, lectura.Estable, driver != null && driver.InformaEstable, lectura.Marca,
+                RelojMs(), lectura.FechaHora);
+        }
+
+        // Milisegundos de un reloj que no retrocede aunque cambien la hora de Windows.
+        public static long RelojMs()
+        {
+            return (long)(Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency);
         }
 
         // Loguea solo los cambios (error nuevo o recuperacion), no cada lectura: el hilo lee ~3 veces por segundo.

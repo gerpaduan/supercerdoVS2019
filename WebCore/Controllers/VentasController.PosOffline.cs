@@ -474,6 +474,7 @@ namespace WebCore.Controllers
                 }
 
                 clave.IdRegistro = resultado.IdVenta;
+                WebCore.Services.PesadasVentaService.Registrar(_empresa, resultado.IdVenta, lineasDto);
                 MarcarVentaEnCursoFinalizada(request.ClientId, resultado.IdVenta, request.BorradorId);
                 if (motivoVendedor != null)
                 {

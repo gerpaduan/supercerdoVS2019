@@ -77,6 +77,9 @@ namespace WebCore.Models.DTO
         public bool Balanza { get; set; }
         // Tara de balanza con que se peso la linea (2026-12-09, docs/DECISIONS.md "Taras de balanza"); null = sin tara.
         public decimal? TaraKg { get; set; }
+        // Pesada de la balanza de donde salieron los kilos (2026-12-26, docs/DECISIONS.md "Historial de pesadas"); null si no se peso.
+        // Texto y no Guid: un valor mal formado no puede hacer rechazar la venta.
+        public string? IdPesada { get; set; }
         public int IndexAnulado { get; set; } = -1;
         public int IdExpendio { get; set; }
     }

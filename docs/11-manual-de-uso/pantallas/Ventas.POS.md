@@ -310,6 +310,9 @@ Igual en el POS de Ventas y en el de los puntos de expendio, con la balanza cone
 - Las advertencias quedan para el administrador en **Actividades** (filtro «Solo taras de balanza»; no va a la campanita). Configuración: [Tara de la balanza](ayuda:referencia/configuraciones). Detalle técnico: `docs/DECISIONS.md` (2026-12-09).
 - Verificado el 2026-12-09 en la pantalla real con una balanza simulada. PENDIENTE: probarlo con una balanza Systel real.
 
+## Historial de pesadas (desde 2026-12-26)
+Con el agente de balanza 2.4.0, cada pesada queda registrada y unida a su renglón de la venta, con o sin conexión. En el POS no cambia nada. El administrador las ve en [Pesadas de la balanza](ayuda:pantalla/Pesadas.Index).
+
 ## Apertura de caja: datos que se muestran (2026-11-12)
 - **Ventana «Apertura de Caja»** (aparece al entrar al POS sin caja abierta): muestra **Usuario operador**, **Sucursal**, **Fecha y hora** y el campo **Caja inicial** para cargar el monto. El operador es quien queda como responsable de la caja (con la cuenta de producción, el operador elegido, no la cuenta compartida).
 - **Ventana «Caja abierta»** (después de tocar **Abrir Caja**): repite como resumen **Usuario operador**, **Sucursal**, **Fecha y hora** y **Caja inicial**, y ofrece imprimir el ticket de apertura.

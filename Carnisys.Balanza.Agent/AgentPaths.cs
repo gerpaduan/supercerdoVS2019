@@ -47,6 +47,12 @@ namespace Carnisys.Balanza.Agent
             get { return Path.Combine(Carpeta, "logs"); }
         }
 
+        // Historial de pesadas (ver HistorialPesadas).
+        public static string CarpetaPesadas
+        {
+            get { return Path.Combine(Carpeta, "pesadas"); }
+        }
+
         // Donde el agente deja el .exe nuevo que bajo para actualizarse (se borra al arrancar la version instalada).
         public static string CarpetaActualizacion
         {

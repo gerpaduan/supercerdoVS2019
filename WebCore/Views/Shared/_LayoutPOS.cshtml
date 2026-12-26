@@ -624,6 +624,9 @@
 
     @await RenderSectionAsync("Scripts", required: false)
 
+    @* Historial de pesadas de la balanza (2026-12-26): quien opera y, en Ventas/POS, la subida al servidor. *@
+    <partial name="_BalanzaPesadas" />
+
     @* POS sin conexion (2026-11-27): prepara la PC, sube lo pendiente y, en Ventas/POS, indicador y aviso de corte. *@
     <partial name="_PosOffline" />
 

@@ -1,3 +1,17 @@
+## 2026-12-26 (b) - Historial de pesadas de la balanza y su uso en Analizar faltantes
+
+- **Pedido (usuario):** ver lo que se pesó y nunca se cobró; guardar **todas** las pesadas estables durante 60 días, de **todas las balanzas sin importar la marca**, y usarlas en Analizar faltantes. Sin aviso en la campana. **Descartado por el usuario:** mínimo de 3 segundos y avisarle al cajero.
+- **Qué es una pesada:** de cero a cero, con algún peso ≥ 20 g quieto (dos lecturas iguales ±5 g): 0,28 s si la marca informa si está estable (Systel), 0,5 s si no (Kretz y cualquier otra). Mira solo kilos y tiempo: una marca nueva declara `IBalanzaDriver.InformaEstable` y nada más. Cinco capturas reales de Systel dan 16 pesadas, también leídas como otra marca.
+- **La guarda el agente, no el navegador:** queda aunque el POS esté cerrado o se borren los datos del navegador. Cada una tiene código único y número correlativo: un salto avisa que faltan.
+- **Se une a la venta por el código de la pesada**, que viaja en la línea (`idPesada`), con o sin conexión. **Descartado** comparar por peso y hora: daría errores.
+- **Tablas aparte** (`pesadabalanza`, `pesadaventa`), sin tocar `lineaventa`. `pesadaventa` no tiene clave foránea: la venta llega antes que la pesada, que sube una vez por minuto. Se graba **después** de la venta y si falla no la frena.
+- **La caja y los nombres de producto se completan en memoria** (`PesadaBalanzaPg.CompletarCajas` / `CompletarNombres`), no con subconsultas por fila: con 60.000 pesadas pasó de 9 s a 0,5 s (7 días) y de más de 50 s a 1,1 s (60 días).
+- **Una duración rara se acorta (de 0 a 24 h), no se descarta:** descartada dejaría un hueco en la numeración y un aviso falso de que faltan pesadas.
+- **El producto en pantalla es una pista, no una prueba**; sin producto, no se adivina. Las pesadas de Stock, Movimientos, Elaborados y Expendios se guardan pero no cuentan como «sin venta».
+- **Analizar faltantes:** cuatro grupos sin contar dos veces una pesada (`Negocio.AnalisisFaltantePesadas`). **El puntaje no cambia:** está calibrado con un caso real y las pesadas no cubren todas las PC ni todos los días. Se decidirá con casos reales.
+- **Seguridad:** `/pesadas` del agente responde solo a los sitios permitidos (los mismos que `/actualizar`). La pantalla y el bloque del análisis son solo para administradores.
+- **Límites:** solo Postgres. En SL la balanza la lee el CarniSys de escritorio, sin agente. Una balanza por PC. Las pesadas suben solo con `Ventas/POS` abierto y con conexión. Si con el producto en la balanza se escribe el peso a mano, figura «sin venta». En una PC usada por dos empresas, las pesadas sin pantalla van a la primera que se conecte, y a la otra puede salirle un aviso de números que faltan. Kretz: PENDIENTE probar con una balanza real.
+
 ## 2026-12-26 - PC que perdió los datos del POS y tiempo sin conexión en el cierre de caja
 
 - **Pedido (usuario):** si alguien borra los datos del navegador antes de que vuelva internet, que se note. Aprobó esta parte de la etapa 2; el historial de pesadas queda para otra.

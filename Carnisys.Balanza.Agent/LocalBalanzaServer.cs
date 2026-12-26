@@ -11,7 +11,7 @@ using CarniSys.Agentes.Comun;
 namespace Carnisys.Balanza.Agent
 {
     // Servidor HTTP minimo en 127.0.0.1 (puerto de config, 5100 por defecto) que consumen las pantallas web: /status, /peso,
-    // /config, /puertos, /probar. 2026-11-20: cada conexion se atiende en el ThreadPool con timeouts de lectura/escritura, asi
+    // /config, /puertos, /probar, y desde 2.4.0 /pesadas (historial de pesadas). 2026-11-20: cada conexion se atiende en el ThreadPool con timeouts de lectura/escritura, asi
     // un cliente que abre el socket y no manda nada ya no deja colgado al agente entero (todas las pantallas sin peso nuevo).
     internal sealed class LocalBalanzaServer : IDisposable
     {
@@ -26,6 +26,8 @@ namespace Carnisys.Balanza.Agent
         private readonly Func<BalanzaConfig, LecturaPeso> _probarLectura;
         // Lecturas guardadas posteriores a una secuencia (/peso?desde=, 2026-12-12). Puede ser null: /peso responde como siempre.
         private readonly Func<long, LecturaPeso[]> _getRecientes;
+        // Historial de pesadas (2026-12-26). null: /peso responde como siempre y /pesadas no existe.
+        private readonly RegistradorPesadas _pesadas;
         private readonly Action<string> _notify;
         private readonly int _port;
         private TcpListener _listener;
@@ -40,8 +42,10 @@ namespace Carnisys.Balanza.Agent
             Func<string[]> getPuertos,
             Func<BalanzaConfig, LecturaPeso> probarLectura,
             Action<string> notify,
-            Func<long, LecturaPeso[]> getRecientes = null)
+            Func<long, LecturaPeso[]> getRecientes = null,
+            RegistradorPesadas pesadas = null)
         {
+            _pesadas = pesadas;
             _port = port;
             _getConfig = getConfig;
             _saveConfig = saveConfig;
@@ -268,6 +272,7 @@ namespace Carnisys.Balanza.Agent
             if (path == "/peso")
             {
                 long desde;
+                AnotarContexto(query, origin);
                 var lectura = _getLectura();
                 if (_getRecientes != null && TryParseDesde(query, out desde))
                 {
@@ -277,6 +282,53 @@ namespace Carnisys.Balanza.Agent
                 {
                     WriteJson(stream, ToPesoPayload(lectura));
                 }
+                return;
+            }
+
+            // GET /pesadas?empresa=9 y POST /pesadas/entregadas?empresa=9 {ids:[...]} (2026-12-26): la web sube al servidor las pesadas
+            // que faltan y confirma cuales llegaron. Solo desde los sitios permitidos (la misma lista que /actualizar).
+            if (_pesadas != null && (path == "/pesadas" && method == "GET" || path == "/pesadas/entregadas" && method == "POST"))
+            {
+                string sitio = OrigenPermitido(origin);
+                string empresa;
+                Parametros(query).TryGetValue("empresa", out empresa);
+                string destino = ContextoPesada.ClaveDestino(sitio, empresa);
+                if (destino == null)
+                {
+                    WriteJson(stream, new { ok = false, error = "Este sitio no está autorizado para leer las pesadas." }, 403);
+                    return;
+                }
+
+                if (method == "POST")
+                {
+                    var pedido = Deserialize<EntregadasRequest>(body);
+                    WriteJson(stream, new { ok = true, marcadas = _pesadas.MarcarEntregadas(pedido != null ? pedido.Ids : null, destino) });
+                    return;
+                }
+
+                WriteJson(stream, new
+                {
+                    ok = true,
+                    instalacion = _pesadas.Instalacion,
+                    equipo = Environment.MachineName,
+                    // Hora de esta PC: el servidor la compara con la suya para corregir un reloj mal puesto.
+                    ahora = DateTime.Now.ToString(RegistroPesada.FormatoHora, System.Globalization.CultureInfo.InvariantCulture),
+                    pesadas = _pesadas.Pendientes(destino).Select(p => new
+                    {
+                        id = p.Id,
+                        numero = p.Numero,
+                        conPantalla = p.ConPantalla,
+                        desde = p.Desde,
+                        hasta = p.Hasta,
+                        peso = p.Peso,
+                        tramos = p.Tramos,
+                        marca = p.Marca,
+                        pantalla = p.Pantalla,
+                        idSucursal = p.IdSucursal,
+                        idUsuario = p.IdUsuario,
+                        productos = p.Productos
+                    }).ToArray()
+                });
                 return;
             }
 
@@ -366,7 +418,35 @@ namespace Carnisys.Balanza.Agent
             WriteJson(stream, new { ok = false, error = "Operación no soportada." }, 404);
         }
 
-        // Parametro "desde" de la query (entero >= 0); cualquier otra cosa se ignora y /peso responde como siempre.
+        // La pantalla cuenta en /peso quien opera y que producto tiene elegido. De un sitio que no esta permitido se ignora: podria
+        // anotar una pesada a nombre de otro. El peso se le responde igual que siempre.
+        private void AnotarContexto(string query, string origin)
+        {
+            if (_pesadas == null || query.IndexOf("quien=", StringComparison.Ordinal) < 0) return;
+            string sitio = OrigenPermitido(origin);
+            if (sitio != null) _pesadas.ActualizarContexto(ContextoPesada.Leer(sitio, Parametros(query)), BalanzaReaderService.RelojMs());
+        }
+
+        // Sitio del pedido normalizado, o null si no vino o no esta permitido.
+        private string OrigenPermitido(string origin)
+        {
+            string sitio, motivo;
+            return !string.IsNullOrWhiteSpace(origin) && VerificacionAgentes.ResolverOrigen(origin, OrigenesPermitidos(), out sitio, out motivo)
+                ? sitio
+                : null;
+        }
+
+        private static System.Collections.Generic.Dictionary<string, string> Parametros(string query)
+        {
+            var parametros = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string par in (query ?? string.Empty).Split('&'))
+            {
+                int igual = par.IndexOf('=');
+                if (igual > 0) parametros[par.Substring(0, igual)] = Uri.UnescapeDataString(par.Substring(igual + 1));
+            }
+            return parametros;
+        }
+
         // Sitios autorizados a pedir /actualizar e /instalar-agente (config.json -> actualizacion.origenesPermitidos).
         private System.Collections.Generic.IEnumerable<string> OrigenesPermitidos()
         {
@@ -374,6 +454,7 @@ namespace Carnisys.Balanza.Agent
             return config != null && config.Actualizacion != null ? config.Actualizacion.OrigenesPermitidos : null;
         }
 
+        // Parametro "desde" de la query (entero >= 0); cualquier otra cosa se ignora y /peso responde como siempre.
         private static bool TryParseDesde(string query, out long desde)
         {
             desde = 0;
@@ -431,7 +512,9 @@ namespace Carnisys.Balanza.Agent
                 secuencia = lectura.Secuencia,
                 error = lectura.Error,
                 // Codigo de error de la balanza ("E3") o null (agente 2.2+).
-                codigo = lectura.Codigo
+                codigo = lectura.Codigo,
+                // Codigo de la pesada en curso (agente 2.4+) o null con el plato vacio: la pantalla lo guarda con la linea.
+                pesada = _pesadas != null ? _pesadas.IdActual : null
             };
         }
 
@@ -494,6 +577,11 @@ namespace Carnisys.Balanza.Agent
             public string Parity { get; set; }
             public string StopBits { get; set; }
             public int IntervaloLecturaMs { get; set; }
+        }
+
+        private sealed class EntregadasRequest
+        {
+            public string[] Ids { get; set; }
         }
 
         private sealed class ProbeRequest

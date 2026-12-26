@@ -1,5 +1,16 @@
 # Bitacora de cambios
 
+## 2026-12-26 (b) - Historial de pesadas de la balanza y su uso en Analizar faltantes
+
+- **Cambio:** cada pesada de la balanza queda registrada y unida a su venta. Pantalla nueva **Pesadas de la balanza** (administradores) con lo que se pesó y no se vendió, y bloque «Qué dicen las pesadas» en Analizar faltantes. Todas las marcas que lee el agente. El cajero no ve cambios. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-26 (b)).
+- **Base:** `DatosPostgres/DB-Migrations/20261227-Create_pesadabalanza.sql`, **antes** del código. Sin correr en ninguna base real.
+- **Agente:** `Carnisys.Balanza.Agent` 2.4.0, sin firmar ni publicar.
+- **Archivos:** lista por capa en `docs/06-datos-e-integraciones/balanzas-e-impresoras.md` («Historial de pesadas»).
+- **Verificado:** `WebCore.Tests` 1282/1282; Node 555/561 (los 6 que fallan son los de Mercado Pago Point que ya fallaban); agente y `Negocio` compilan en net472. Contra una copia descartable de la base: migración dos veces, aislamiento entre empresas y servidor sin las tablas (POS, modificar venta, Movimientos y Expendios abren igual). En Chrome con el POS real y una balanza simulada como Systel y como Kretz: vender, quitar de la venta, no vender, cobrar con otro código o con menos kilos, pesar con el POS cerrado, vender sin conexión y modificar una venta; Analizar faltantes con los cuatro grupos, y sin ellos para un usuario que no es administrador. Con 60.000 pesadas cargadas en la copia, la consulta de 7 días tarda menos de 0,5 s y la de 60 días 1,1 s.
+- **PENDIENTE:** probar con balanzas reales; correr la migración; firmar y publicar el agente; publicar en la VPS.
+
+---
+
 ## 2026-12-26 - POS sin conexión: aviso si una PC perdió sus datos y tiempo sin conexión en el cierre de caja
 
 - **Cambio:** si se borran los datos del navegador de una PC que vende, el administrador lo ve en la campana (seguro o posible). Al cerrar la caja se muestra cuánto tiempo estuvo sin conexión y cuántas ventas entraron de ese rato. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-26).

@@ -186,6 +186,7 @@ namespace WebCore.Controllers
                 };
 
                 model.Resultado = _oAnalisisN.Analizar(filtro);
+                AgregarPesadas(model, filtro);
                 model.Sucursal = sucursal.Nombre;
                 model.Desde = fDesde;
                 model.Hasta = fHasta;
@@ -205,6 +206,22 @@ namespace WebCore.Controllers
         }
 
         // ---- internos ----
+
+        // «Qué dicen las pesadas» (2026-12-26): solo administradores, igual que la pantalla de pesadas, y si este servidor tiene el
+        // historial. Un error acá se avisa y no afecta al resto del análisis.
+        private void AgregarPesadas(AnalisisFaltanteResultadoPantallaVm model, Entidades.AnalisisFaltanteFiltro filtro)
+        {
+            if (_usuarioActual?.Admin != true || !PesadasSettings.Disponible(_empresa)) return;
+            try
+            {
+                _oAnalisisN!.AgregarPesadas(model.Resultado, filtro, WebCore.Infrastructure.NegocioFactory.CrearPesadaBalanza(_empresa));
+            }
+            catch (Exception ex)
+            {
+                _log.LogError(ex, "Análisis de faltantes: no se pudieron leer las pesadas (empresa {IdEmpresa}, sucursal {IdSucursal}).", _empresa.IdEmpresa, filtro.IdSucursal);
+                model.PesadasConError = true;
+            }
+        }
 
         // Mismo permiso que Reportes (Stock.VerStock); la pantalla solo lee.
         private bool TienePermiso(Entidades.Usuario? user)

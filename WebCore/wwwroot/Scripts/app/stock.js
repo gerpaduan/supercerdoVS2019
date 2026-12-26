@@ -2682,6 +2682,7 @@
         state.balanzaClientStarted = true;
         window.CarnisysBalanza.start({
             baseUrl: 'http://127.0.0.1:5100',
+            pantalla: 'stock',
             statusIntervalMs: 3000,
             pesoIntervalMs: 250,
             onStatus: function (data) {

@@ -41,6 +41,11 @@
 .af-estado-ok { background: #1e7b45; color: #fff; }
 .af-estado-no { background: #ffc107; color: #212529; }
 
+/* «Qué dicen las pesadas»: un bloque por grupo. */
+.af-pesadas-grupo { margin-top: .7rem; }
+.af-pesadas-grupo > .af-pesadas-titulo { font-weight: 700; font-size: .82rem; margin-bottom: .15rem; }
+.af-pesadas-resumen { font-size: .86rem; margin-bottom: .3rem; }
+
 /* Tabla de candidatos y de líneas */
 .analisis-faltante-page .af-tabla { width: 100%; font-size: .84rem; margin-bottom: 0; }
 .analisis-faltante-page .af-tabla th,

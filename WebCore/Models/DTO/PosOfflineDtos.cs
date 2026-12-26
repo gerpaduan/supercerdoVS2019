@@ -66,6 +66,8 @@ namespace WebCore.Models.DTO
         public decimal PrecioKg { get; set; }
         public decimal Bonificacion { get; set; }
         public bool Balanza { get; set; }
+        // Igual que LineaVentaDto.IdPesada.
+        public string? IdPesada { get; set; }
 
         // Linea anulada en el carrito (misma convencion que LineaVentaDto.Estado / IndexAnulado del POS online).
         public int Estado { get; set; }

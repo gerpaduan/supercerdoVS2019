@@ -25,7 +25,13 @@
         // Lectura de fondo (2026-12-11, POS): con la lectura apagada (carga manual, producto por unidad) se sigue pidiendo
         // /peso y se entrega SOLO a este callback, para que la pantalla no pierda una tara que se pone o se quita en ese
         // momento. No toca la ultima lectura ni su vigencia: nunca llega a Cantidad. null = sin lectura de fondo.
-        onPesoFondo: null
+        onPesoFondo: null,
+        // Historial de pesadas (2026-12-26, agente 2.4+): lo que se le cuenta al agente en cada /peso para que lo anote en la
+        // pesada. pantalla: nombre corto. quien: 'empresa.sucursal.usuario' o funcion; sin ella, el de la pagina
+        // (window.CarnisysPesadas, Views/Shared/_BalanzaPesadas.cshtml). producto: funcion que devuelve el codigo elegido, si pesa.
+        pantalla: null,
+        quien: null,
+        producto: null
     };
 
     var mensajes = {
@@ -56,7 +62,11 @@
         fondoEnVuelo: false,
         // Ultima secuencia del agente entregada a la pantalla: los pedidos siguientes van como /peso?desde=<secuencia> y el
         // agente 2.2+ agrega "recientes" (las lecturas intermedias, para la tara). Un agente viejo ignora el parametro.
-        secuenciaAgente: null
+        secuenciaAgente: null,
+        // El agente guarda pesadas (mando "pesada" en /peso, aunque sea null).
+        conPesadas: false,
+        // Ultima pesada cargada en una linea: el agente deja de anotarle productos (el que sigue es de otro cliente).
+        pesadaUsada: null
     };
 
     function normalizeOptions(options) {
@@ -224,6 +234,8 @@
             // Codigo de error que informo la balanza ("E3", agente 2.2+): la tara que se reconozca despues es aproximada.
             codigo: payload.codigo ? String(payload.codigo) : null,
             recientes: Array.isArray(payload.recientes) ? payload.recientes.map(normalizarReciente) : null,
+            // Codigo de la pesada en curso (agente 2.4+), para guardarlo con la linea.
+            pesada: payload.pesada ? String(payload.pesada) : null,
             raw: payload
         };
     }
@@ -243,14 +255,50 @@
         };
     }
 
-    // URL de /peso: con la ultima secuencia vista pide tambien las lecturas intermedias (?desde=).
+    // URL de /peso: con la ultima secuencia vista pide tambien las lecturas intermedias (?desde=). Suma quien esta y que producto
+    // tiene elegido para el historial de pesadas; un agente viejo ignora esos datos.
     function urlPeso() {
-        var url = state.options.baseUrl + '/peso';
-        return state.secuenciaAgente === null ? url : url + '?desde=' + state.secuenciaAgente;
+        var partes = state.secuenciaAgente === null ? [] : ['desde=' + state.secuenciaAgente];
+        partes = partes.concat(contextoPesada());
+        return state.options.baseUrl + '/peso' + (partes.length ? '?' + partes.join('&') : '');
     }
 
-    // Recuerda la secuencia de la respuesta que se le entrega a la pantalla (si el agente la manda).
+    function valorDe(opcion) {
+        return typeof opcion === 'function' ? opcion() : opcion;
+    }
+
+    // Partes de la URL con el contexto de la pesada; vacio si la pantalla o quien opera no se conocen. Un error al leerlos no puede
+    // dejar a la pantalla sin peso: se pide igual, sin contexto.
+    function contextoPesada() {
+        var o = state.options;
+        try {
+            var quien = valorDe(o.quien) || (window.CarnisysPesadas && window.CarnisysPesadas.quien);
+            if (!o.pantalla || !quien) return [];
+            var partes = ['quien=' + encodeURIComponent(quien), 'pantalla=' + encodeURIComponent(o.pantalla)];
+            var producto = parseInt(valorDe(o.producto), 10);
+            if (producto > 0) partes.push('producto=' + producto);
+            if (state.pesadaUsada) partes.push('usada=' + encodeURIComponent(state.pesadaUsada));
+            if (window.document && window.document.hidden) partes.push('visible=0');
+            return partes;
+        } catch (err) {
+            if (window.console) window.console.warn('Balanza: no se pudo leer quién opera o el producto para la pesada', err);
+            return [];
+        }
+    }
+
+    // La linea que se agrega con el peso de la balanza se queda con la pesada en curso. Devuelve su codigo, o null sin lectura
+    // vigente o con un agente que no guarda pesadas.
+    function tomarPesada() {
+        var lectura = lecturaVigente();
+        var pesada = lectura && lectura.pesada;
+        if (!pesada) return null;
+        state.pesadaUsada = pesada;
+        return pesada;
+    }
+
+    // Recuerda la secuencia de la respuesta que se le entrega a la pantalla (si el agente la manda) y si guarda pesadas.
     function recordarSecuencia(data) {
+        if (data) state.conPesadas = data.pesada !== undefined;
         if (data && typeof data.secuencia === 'number' && data.secuencia >= 0) state.secuenciaAgente = data.secuencia;
     }
 
@@ -533,6 +581,10 @@
         },
         lecturaVigente: lecturaVigente,
         validarParaAgregar: validarParaAgregar,
+        tomarPesada: tomarPesada,
+        // El agente en uso guarda el historial de pesadas.
+        guardaPesadas: function () { return state.conPesadas; },
+        urlAgente: function () { return state.options ? state.options.baseUrl : defaults.baseUrl; },
         activar: function () {
             state.active = true;
             if (state.started && !state.pesoEnVuelo) {

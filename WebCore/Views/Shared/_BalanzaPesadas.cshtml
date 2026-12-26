@@ -1,0 +1,28 @@
+@*
+    Historial de pesadas de la balanza (2026-12-26), incluido por _Layout, _LayoutPOS y _LayoutEmbed. Deja en
+    window.CarnisysPesadas quien opera (lo usa Scripts/carnisys.balanza.js en cada lectura) y, en Ventas/POS, carga la subida
+    de las pesadas que guardo el agente. Sin las tablas o con SQL Server no agrega nada. Ver docs/DECISIONS.md "Historial de pesadas".
+*@
+@inject WebCore.Services.IUsuarioSesionService Sesion
+@{
+    var usuario = User?.Identity?.IsAuthenticated == true && Sesion.EstaAutenticado ? Sesion.UsuarioActual : null;
+    if (usuario == null || usuario.IdSucursal <= 0 || !WebCore.Helpers.PesadasSettings.Disponible(Sesion.Empresa))
+    {
+        return;
+    }
+    // En los POS puede operar un usuario distinto del que inicio sesion.
+    int operador = ViewBag.IdUsuarioPOS is int deLaPantalla && deLaPantalla > 0 ? deLaPantalla : usuario.Id;
+    int sucursal = ViewBag.IdSucursalPOS is int sucursalPantalla && sucursalPantalla > 0 ? sucursalPantalla : usuario.IdSucursal;
+    bool esPos = string.Equals(ViewContext.RouteData.Values["controller"] as string, "Ventas", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(ViewContext.RouteData.Values["action"] as string, "POS", StringComparison.OrdinalIgnoreCase);
+}
+<script>
+    window.CarnisysPesadas = { quien: '@(Sesion.Empresa.IdEmpresa).@(sucursal).@(operador)' };
+</script>
+@if (esPos)
+{
+    <script src="~/Scripts/app/balanza-pesadas.js" asp-append-version="true"
+            data-url="@Url.Action("RegistrarPesadas", "Ventas")"
+            data-empresa="@Sesion.Empresa.IdEmpresa"
+            data-segundos="@WebCore.Helpers.PesadasSettings.SegundosSubida"></script>
+}

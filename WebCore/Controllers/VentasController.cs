@@ -4308,6 +4308,8 @@ namespace WebCore.Controllers
 
                 ViewBag.EsEdicionVenta = true;
                 ViewBag.IdVentaEditar = idVentaEditar;
+                ViewBag.PesadasPorLinea = WebCore.Services.PesadasVentaService.DeLineas(_empresa, idVentaEditar,
+                    ventaEditar.LineasVenta ?? new List<Entidades.LineaVenta>());
                 ViewBag.SoloFormaPago = soloFormaPago;
                 ViewBag.IdCierreActividadPOS = cierreEditar?.Id ?? 0;
 
@@ -4748,6 +4750,9 @@ namespace WebCore.Controllers
                     idVenta = _oVentaN.agregarVenta(venta);
                 }
 
+                // Que pesada de la balanza termino en cada linea (mejor esfuerzo: nunca frena la venta).
+                WebCore.Services.PesadasVentaService.Registrar(_empresa, idVenta, request.LineasVenta);
+
                 // Ventas en curso: la venta ya quedo guardada, se marca el borrador como FINALIZADA. Mejor
                 // esfuerzo: si esto falla NO se le avisa al cajero (la venta esta bien); solo queda el
                 // borrador ACTIVA, que luego aparece como "interrumpida" y el admin lo ve.
@@ -5093,6 +5098,8 @@ namespace WebCore.Controllers
                 }
 
                 _oVentaN.modificarVenta(venta, venta.Sucursal.idSucursal, !soloFormaPago, null);
+                if (!soloFormaPago)
+                    WebCore.Services.PesadasVentaService.Registrar(_empresa, venta.IdVenta, request.LineasVenta);
 
                 // Aviso en el cierre de cada caja afectada (cualquier modificacion, aunque no haya pedido confirmacion:
                 // p. ej. solo observaciones). Fuera de la transaccion de la venta: si falla solo se loguea.

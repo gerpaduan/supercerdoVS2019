@@ -35,4 +35,12 @@
     <Compile Include="..\AgentesComun\VerificacionAgentes.cs" Link="AgentesComun\VerificacionAgentes.cs" />
   </ItemGroup>
 
+  <!-- Historial de pesadas del agente de balanza (net472), 2026-12-26: sin puerto serie ni ventanas, compilado aca para probarlo con las
+       capturas reales de la Systel (PesadasAgenteTests). -->
+  <ItemGroup>
+    <Compile Include="..\Carnisys.Balanza.Agent\DetectorPesadas.cs" Link="BalanzaAgent\DetectorPesadas.cs" />
+    <Compile Include="..\Carnisys.Balanza.Agent\HistorialPesadas.cs" Link="BalanzaAgent\HistorialPesadas.cs" />
+    <Compile Include="..\Carnisys.Balanza.Agent\RegistradorPesadas.cs" Link="BalanzaAgent\RegistradorPesadas.cs" />
+  </ItemGroup>
+
 </Project>

@@ -154,6 +154,14 @@
                                                                 {
                                                                     <span class="af-pill af-pill-aviso">fuera de su promedio</span>
                                                                 }
+                                                                @if (s.KgBalanza.HasValue)
+                                                                {
+                                                                    <span class="af-pill" title="Lo que marcó la balanza al pesar esta línea">balanza @s.KgBalanza.Value.ToString("N3", ar)</span>
+                                                                }
+                                                                @if (s.FaltanteEnPantalla)
+                                                                {
+                                                                    <span class="af-pill af-pill-fuerte" title="Mientras se pesaba, ese producto estuvo en pantalla">@pf.Corte en pantalla</span>
+                                                                }
                                                             </td>
                                                             <td class="af-num @(s.ImpactoPesos > 0 ? "af-impacto-perdida" : "")">@(s.ImpactoPesos > 0 ? "−" + pesos(s.ImpactoPesos) : "+" + pesos(-s.ImpactoPesos))</td>
                                                             <td class="text-nowrap">
@@ -172,6 +180,8 @@
                 </div>
             }
         }
+
+        @await Html.PartialAsync("~/Views/AnalisisFaltante/_ResultadoPesadas.cshtml", Model)
 
         @* ---- Reparto de sobrantes entre los faltantes del período ----
            Va debajo de los candidatos y plegado (prueba del 2026-12-08: con 20 faltantes las tarjetas tapaban la respuesta).

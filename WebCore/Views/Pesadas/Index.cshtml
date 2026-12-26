@@ -1,0 +1,267 @@
+@model WebCore.Models.PesadasViewModel
+@using System.Globalization
+@using System.Linq
+@using Entidades
+@*
+    "Pesadas de la balanza" (solo administradores): por defecto, lo que se peso y no termino en una venta; "Ver todas" suma el
+    resto. Las filas pasan a tarjetas en celular. Como leerla: docs/11-manual-de-uso/pantallas/Pesadas.Index.md.
+*@
+@{
+    ViewData["Title"] = "Pesadas de la balanza";
+    ViewBag.Seccion = "Pesadas de la balanza";
+    var ar = CultureInfo.GetCultureInfo("es-AR");
+    var r = Model.Resultado;
+    Func<decimal, string> kg = v => v.ToString("N3", ar) + " kg";
+    Func<int, string> pesadas = n => n == 1 ? "1 pesada" : n.ToString("N0", ar) + " pesadas";
+    Func<PesadaBalanza, string> producto = p => string.Join(", ", p.Productos.Select(x => x.Codigo + " " + (x.Nombre.Length > 0 ? x.Nombre : "(ya no existe)")));
+    Func<string, string> pantalla = p => p switch
+    {
+        PesadaBalanza.PantallaVentas => "Punto de venta",
+        PesadaBalanza.PantallaVentasSinConexion => "Punto de venta sin conexión",
+        PesadaBalanza.PantallaInicio => "Inicio",
+        PesadaBalanza.PantallaExpendios => "Puntos de expendio",
+        PesadaBalanza.PantallaElaborados => "Elaborados",
+        PesadaBalanza.PantallaMovimientos => "Movimientos",
+        PesadaBalanza.PantallaStock => "Stock",
+        null => "Sin pantalla abierta",
+        _ => p
+    };
+    bool variosDias = Model.FechaDesde != Model.FechaHasta;
+    Func<bool, string> url = todas => Url.Action("Index", "Pesadas", new
+    {
+        fechaDesde = Model.FechaDesde.ToString("yyyy-MM-dd"),
+        fechaHasta = Model.FechaHasta.ToString("yyyy-MM-dd"),
+        idSucursal = Model.IdSucursal,
+        idVendedor = Model.IdVendedor,
+        equipo = Model.Equipo,
+        verTodas = todas
+    })!;
+}
+<style>
+    .pesadas-page { font-size: .87rem; }
+    .pesadas-page h4 { font-size: 1.1rem; }
+    .pesadas-page .form-control, .pesadas-page .btn { font-size: .84rem; }
+    .pesadas-page label { font-size: .76rem; margin-bottom: .15rem; }
+    .pesadas-page .pes-filtros { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; }
+    .pesadas-page .pes-nota, .pesadas-page .alert { font-size: .8rem; }
+    .pesadas-page .pes-nota { color: var(--ui-text-soft, #5f6772); }
+    .pesadas-page .pes-totales { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; }
+    .pesadas-page .pes-total b { font-size: 1.05rem; }
+    .pesadas-page table { width: 100%; font-size: .84rem; margin-bottom: 0; }
+    .pesadas-page th { font-size: .72rem !important; text-transform: uppercase; white-space: nowrap; }
+    .pesadas-page th, .pesadas-page td { padding: .4rem .55rem !important; vertical-align: middle; }
+    .pesadas-page .pes-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .pesadas-page .pes-tramos { font-size: .74rem; color: var(--ui-text-soft, #5f6772); }
+    .pes-estado { display: inline-block; font-size: .72rem; font-weight: 700; padding: .1em .5em; border-radius: .3rem; white-space: nowrap;
+                  background: var(--ui-surface-strong, #e9edf2); color: var(--ui-text, #1f2937); }
+    .pes-estado-sinventa { background: #fff4d6; color: #5c3d00; }
+    .pes-estado-anulada { background: #fbe3e4; color: #8a1c26; }
+    .pes-estado-vendida { background: #e3efe7; color: #14532d; }
+    html.dark-mode .pes-estado-sinventa { background: #4a3a10; color: #ffe39a; }
+    html.dark-mode .pes-estado-anulada { background: #4d1f25; color: #ffc2c7; }
+    html.dark-mode .pes-estado-vendida { background: #173d27; color: #b9ecc9; }
+    @@media (max-width: 767.98px) {
+        .pesadas-page .pes-sucursal, .pesadas-page .pes-filas thead { display: none; }
+        .pesadas-page .pes-filas tr { display: grid; grid-template-columns: 1fr auto; gap: .1rem .6rem; padding: .5rem .6rem; border-bottom: 1px solid var(--ui-border, #e3e6ec); }
+        .pesadas-page .pes-filas td { display: block; border: 0; padding: 0 !important; }
+        .pesadas-page .pes-filas .pes-ancha { grid-column: 1 / -1; }
+        .pesadas-page .pes-filas td:empty { display: none; }
+    }
+</style>
+
+<div class="container-fluid p-0 pesadas-page">
+    <h4 class="mb-3">Pesadas de la balanza</h4>
+
+    @if (Model.Mensaje.Length > 0)
+    {
+        <div class="alert alert-warning">@Model.Mensaje</div>
+        return;
+    }
+
+    <div class="card mb-3 shadow-sm p-3" data-filtros-celular>
+        <form method="get" action="@Url.Action("Index", "Pesadas")">
+            <div class="pes-filtros fc-grid">
+                <div>
+                    <label for="fechaDesde">Desde</label>
+                    <input type="date" id="fechaDesde" name="fechaDesde" class="form-control" value="@Model.FechaDesde.ToString("yyyy-MM-dd")" />
+                </div>
+                <div>
+                    <label for="fechaHasta">Hasta</label>
+                    <input type="date" id="fechaHasta" name="fechaHasta" class="form-control" value="@Model.FechaHasta.ToString("yyyy-MM-dd")" />
+                </div>
+                <div>
+                    <label for="idSucursal">Sucursal</label>
+                    <select id="idSucursal" name="idSucursal" class="form-control">
+                        <option value="0">Todas</option>
+                        @foreach (var s in Model.Sucursales)
+                        {
+                            <option value="@s.Key" selected="@(s.Key == Model.IdSucursal)">@s.Value</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label for="idVendedor">Vendedor</label>
+                    <select id="idVendedor" name="idVendedor" class="form-control">
+                        <option value="0">Todos</option>
+                        @foreach (var v in Model.Vendedores)
+                        {
+                            <option value="@v.Key" selected="@(v.Key == Model.IdVendedor)">@v.Value</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label for="equipo">Balanza</label>
+                    <select id="equipo" name="equipo" class="form-control">
+                        <option value="">Todas</option>
+                        @foreach (var e in Model.Equipos)
+                        {
+                            <option value="@e.Key" selected="@(e.Key == Model.Equipo)">@e.Key · @e.Value</option>
+                        }
+                    </select>
+                </div>
+                <div class="d-flex flex-wrap" style="gap:.4rem">
+                    <input type="hidden" name="verTodas" value="@(Model.VerTodas ? "true" : "false")" />
+                    <button type="submit" class="btn btn-primary">Buscar</button>
+                    <a class="btn btn-outline-secondary" href="@url(!Model.VerTodas)">@(Model.VerTodas ? "Ver solo sin venta" : "Ver todas")</a>
+                </div>
+            </div>
+        </form>
+        <div class="pes-nota mt-2">Hasta @Model.DiasMaximos días por vez. Se guardan @Model.DiasRetencion días.</div>
+    </div>
+
+    <div class="alert alert-info">
+        <b>Sin venta no significa que falte plata.</b> También quedan así las pruebas, tapas, bolsas y repesadas, y las ventas que todavía no se terminaron
+        o no se subieron. Las pesadas llegan mientras el punto de venta está abierto y con conexión.
+    </div>
+
+    @foreach (var aviso in r.Avisos)
+    {
+        <div class="alert alert-warning py-2">@aviso</div>
+    }
+
+    @if (r.TotalPesadas == 0)
+    {
+        <div class="card shadow-sm p-3">
+            @if (r.PrimeraPesada == null)
+            {
+                <span>Todavía no hay pesadas guardadas. Hace falta el agente de balanza 2.4.0 o más nuevo en la PC de la balanza.</span>
+            }
+            else
+            {
+                <span>No hay pesadas con esos filtros. La primera guardada es del @r.PrimeraPesada.Value.ToString("dd/MM/yyyy HH:mm", ar).</span>
+            }
+        </div>
+        return;
+    }
+
+    <div class="card mb-3 shadow-sm p-3">
+        <div class="pes-totales">
+            <div class="pes-total">Sin venta: <b>@kg(r.SinVenta.Kg)</b> en @pesadas(r.SinVenta.Cantidad)</div>
+            <div class="pes-total">Anuladas en la venta: <b>@kg(r.Anuladas.Kg)</b> en @pesadas(r.Anuladas.Cantidad)</div>
+            <div class="pes-total pes-nota">De @pesadas(r.TotalPesadas) en total</div>
+        </div>
+        @if (r.SinVenta.Cantidad > 0)
+        {
+            <details class="mt-2" open="@(r.PorCaja.Count <= 6)">
+                <summary>Sin venta por caja@(variosDias ? " y por día" : "")</summary>
+                <div class="pes-totales mt-2">
+                    <table class="table table-sm w-auto">
+                        <thead><tr><th>Caja</th><th>Quién</th><th class="pes-sucursal">Sucursal</th><th class="pes-num">Pesadas</th><th class="pes-num">Kilos</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in r.PorCaja)
+                            {
+                                <tr>
+                                    <td>@(c.IdCierreCaja.HasValue ? "#" + c.IdCierreCaja : "Sin caja · " + c.Dia.ToString("dd/MM", ar))</td>
+                                    <td>@(c.Operador.Length > 0 ? c.Operador : "Sin pantalla abierta")</td>
+                                    <td class="pes-sucursal">@c.Sucursal</td>
+                                    <td class="pes-num">@c.Cantidad.ToString("N0", ar)</td>
+                                    <td class="pes-num">@c.Kg.ToString("N3", ar)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    @if (variosDias)
+                    {
+                        <table class="table table-sm w-auto">
+                            <thead><tr><th>Día</th><th class="pes-num">Pesadas</th><th class="pes-num">Kilos</th></tr></thead>
+                            <tbody>
+                                @foreach (var d in r.PorDia)
+                                {
+                                    <tr><td>@d.Dia.ToString("ddd dd/MM", ar)</td><td class="pes-num">@d.Cantidad.ToString("N0", ar)</td><td class="pes-num">@d.Kg.ToString("N3", ar)</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </details>
+        }
+    </div>
+
+    <div class="card shadow-sm">
+        @if (r.Filas.Count == 0)
+        {
+            <div class="p-3">Todas las pesadas terminaron en una venta.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover table-sm pes-filas">
+                    <thead>
+                        <tr><th>Hora</th><th class="pes-num">Kilos</th><th>Producto en pantalla</th><th>Resultado</th><th>Quién</th><th>Pantalla</th><th>Balanza</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in r.Filas)
+                        {
+                            decimal deMenos = Negocio.PesadaBalanza.KgDeMenos(p);
+                            <tr>
+                                <td class="text-nowrap">@p.Desde.ToString(variosDias ? "dd/MM HH:mm:ss" : "HH:mm:ss", ar)</td>
+                                <td class="pes-num">
+                                    <b>@kg(p.Peso)</b>
+                                    @if (p.Tramos.Count > 1)
+                                    {
+                                        <div class="pes-tramos" title="Pesos quietos, en orden">@string.Join(" → ", p.Tramos.Take(6).Select(t => t.ToString("N3", ar)))@(p.Tramos.Count > 6 ? "…" : "")</div>
+                                    }
+                                </td>
+                                <td class="pes-ancha">@(p.Productos.Count > 0 ? producto(p) : "Ninguno")</td>
+                                <td class="pes-ancha">
+                                    @switch (p.Resultado)
+                                    {
+                                        case ResultadoPesada.Vendida: <span class="pes-estado pes-estado-vendida">Vendida</span> break;
+                                        case ResultadoPesada.Anulada: <span class="pes-estado pes-estado-anulada">Anulada en la venta</span> break;
+                                        case ResultadoPesada.SinVenta: <span class="pes-estado pes-estado-sinventa">Sin venta</span> break;
+                                        default: <span class="pes-estado">No es de una venta</span> break;
+                                    }
+                                    @foreach (var v in p.Ventas.Where(v => p.Resultado != ResultadoPesada.Vendida || !v.Anulada))
+                                    {
+                                        <span class="ml-1">
+                                            @if (v.VentaExiste)
+                                            {
+                                                <a href="@Url.Action("DetalleVenta", "Ventas", new { id = v.IdVenta })" target="_blank" rel="noopener">#@v.IdVenta</a>
+                                            }
+                                            else
+                                            {
+                                                <text>#@v.IdVenta (borrada)</text>
+                                            }
+                                            @kg(v.Kg) @(v.Producto.Length > 0 ? v.Producto : v.Codigo.ToString())
+                                        </span>
+                                    }
+                                    @if (deMenos > 0)
+                                    {
+                                        <div class="pes-tramos">Se vendieron @kg(deMenos) menos de lo que marcó la balanza</div>
+                                    }
+                                </td>
+                                <td>@(p.Operador.Length > 0 ? p.Operador : "")</td>
+                                <td>@pantalla(p.Pantalla)</td>
+                                <td class="pes-ancha">@p.Equipo · @p.Marca@(Model.IdSucursal == 0 && Model.Sucursales.Count > 1 ? " · " + p.Sucursal : "")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (r.FilasOmitidas > 0)
+            {
+                <div class="p-2 pes-nota">Se muestran las @r.Filas.Count más nuevas; quedaron afuera @r.FilasOmitidas. Los totales cuentan todas.</div>
+            }
+        }
+    </div>
+</div>

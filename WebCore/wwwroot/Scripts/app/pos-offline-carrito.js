@@ -36,7 +36,9 @@
                 balanza: !!l.balanza,
                 estado: l.anulado ? 1 : 0,
                 indexAnulado: -1,
-                origenPrecio: l.origenPrecio
+                origenPrecio: l.origenPrecio,
+                // Pesada de la balanza de la que salio (historial de pesadas, 2026-12-26).
+                idPesada: l.idPesada || null
             };
         });
     }

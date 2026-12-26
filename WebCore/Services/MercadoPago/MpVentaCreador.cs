@@ -74,6 +74,8 @@ namespace WebCore.Services.MercadoPago
                 FechaLocal = venta.FechaVenta
             });
 
+            PesadasVentaService.Registrar(empresa, resultado.IdVenta, s.Request.LineasVenta);
+
             // Ventas en curso: igual que FinalizarVenta, mejor esfuerzo (si falla queda como "interrumpida", la venta esta bien).
             if (Helpers.PosBorradorSettings.Habilitado)
             {
