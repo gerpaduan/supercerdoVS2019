@@ -181,16 +181,108 @@ namespace WebCore.Controllers
         // Venta en curso del POS normal que se termino sin conexion (2026-11-27): llega con el clientId de su borrador. Se lo
         // marca FINALIZADA (como hace FinalizarVenta) para que no figure como "venta sin guardar" y el POS normal no la vuelva
         // a ofrecer. Mejor esfuerzo: si falla, la venta igual quedo bien; solo queda el borrador como interrumpido.
-        private void MarcarVentaEnCursoFinalizada(Guid clientId, int idVenta)
+        // borradorId (2026-12-25): codigo del borrador que la PC subio mientras armaba esta venta sin conexion (ver
+        // SincronizarBorradorOffline); si llego antes que la venta, queda FINALIZADA con ella y deja de figurar abandonada.
+        private void MarcarVentaEnCursoFinalizada(Guid clientId, int idVenta, Guid? borradorId = null)
         {
             if (!WebCore.Helpers.PosBorradorSettings.Habilitado || idVenta <= 0) return;
             try
             {
-                CrearVentaBorradorN().MarcarFinalizada(clientId, idVenta);
+                var negocio = CrearVentaBorradorN();
+                negocio.MarcarFinalizada(clientId, idVenta);
+                if (borradorId.HasValue && borradorId.Value != Guid.Empty && borradorId.Value != clientId)
+                    negocio.MarcarFinalizada(borradorId.Value, idVenta);
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceWarning("No se pudo marcar como finalizada la venta en curso de la venta sin conexión #" + idVenta + ": " + ex.Message);
+            }
+        }
+
+        // Venta sin conexion armada y NO terminada (2026-12-25): la PC la sube como "venta sin cerrar" (tabla ventaborrador)
+        // para que quede rastro en el servidor aunque el cajero cierre la ventana, borre los datos o corte internet. Respuestas:
+        //  ok=true: guardada (o cerrado=true: ya estaba finalizada/descartada, la PC la saca de la cola).
+        //  ok=true, deshabilitado=true: la funcion esta apagada (SQL Server o PosBorrador:Habilitado=false): la PC la descarta.
+        //  ok=false, rechazada=true (msg): no se puede guardar tal cual; la PC la deja apartada.
+        //  ok=false, otraSucursal: la sube alguien de esa sucursal.
+        //  ok=false (sin rechazada) o error HTTP: transitorio, la PC reintenta.
+        // Las horas de la base son las de recepcion; las de la PC viajan en el payload y en el detalle del evento.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult SincronizarBorradorOffline([FromBody] SincronizarBorradorOfflineRequest request)
+        {
+            try
+            {
+                var user = _usuarioActual;
+                if (!PosOfflineRige(user))
+                    return PosOfflineDeshabilitado();
+                // Sin la funcion de ventas en curso no hay donde guardarlo: la PC lo descarta (no se acumula para siempre).
+                if (!WebCore.Helpers.PosBorradorSettings.Habilitado)
+                    return Json(new { ok = true, deshabilitado = true });
+                if (request == null || request.ClientId == Guid.Empty)
+                    return Json(new { ok = false, rechazada = true, msg = "El borrador llegó sin código." });
+                if (request.IdSucursalPOS != user.IdSucursal)
+                    return Json(new { ok = false, otraSucursal = true, msg = "La venta es de otra sucursal: la sube un usuario trabajando en esa sucursal." });
+
+                var vendedor = ResolverVendedorOffline(request.IdVendedor, user);
+                if (vendedor == null)
+                    return Json(new { ok = false, rechazada = true, msg = "El vendedor de la venta no existe en esta empresa." });
+
+                // Mismos limites de sanidad que el guardado del POS normal (GuardarBorradorPOS).
+                string crudo = request.Payload.ValueKind == System.Text.Json.JsonValueKind.Undefined ? "" : request.Payload.GetRawText();
+                if (crudo.Length == 0)
+                    return Json(new { ok = false, rechazada = true, msg = "Falta el carrito." });
+                if (crudo.Length > WebCore.Helpers.PosBorradorSettings.MaxPayloadKb * 1024)
+                    return Json(new { ok = false, rechazada = true, msg = "El carrito es demasiado grande para guardarlo." });
+                if (!WebCore.Services.BorradorPosPayload.TryResumir(request.Payload, out var resumen))
+                    return Json(new { ok = false, rechazada = true, msg = "El carrito no tiene el formato esperado." });
+                if (resumen.LineasTotales > WebCore.Helpers.PosBorradorSettings.MaxLineas)
+                    return Json(new { ok = false, rechazada = true, msg = "El carrito tiene demasiadas líneas." });
+
+                var negocio = CrearVentaBorradorN();
+                var borrador = new Entidades.VentaBorrador
+                {
+                    ClientId = request.ClientId,
+                    IdSucursal = user.IdSucursal,
+                    IdOperador = vendedor.Id,
+                    IdUsuarioSesion = user.Id,
+                    PosInstanceId = string.IsNullOrWhiteSpace(request.PosInstanceId) ? null : request.PosInstanceId,
+                    IdPersona = resumen.IdPersona,
+                    RazonSocial = resumen.RazonSocial,
+                    CantLineas = resumen.LineasActivas,
+                    Total = resumen.Total,
+                    Payload = crudo
+                };
+
+                switch (negocio.Guardar(borrador))
+                {
+                    case Entidades.ResultadoGuardarBorrador.Guardado:
+                        break;
+                    case Entidades.ResultadoGuardarBorrador.YaCerrado:
+                        // Ya se finalizo (llego su venta) o se descarto: la PC la saca de la cola.
+                        return Json(new { ok = true, cerrado = true });
+                    default:
+                        return Json(new { ok = false, rechazada = true, msg = "Ese carrito ya existe a nombre de otro vendedor." });
+                }
+
+                // Evento posterior al guardado: la venta queda interrumpida de inmediato. El detalle lleva las horas reales de la PC.
+                var datosPc = WebCore.Services.BorradorPosPayload.LeerSinConexion(request.Payload);
+                DateTime? inicioPc = datosPc?.InicioPc, senalPc = datosPc?.UltimaSenalPc;
+                bool todoQuitado = resumen.LineasActivas == 0 && resumen.LineasQuitadas > 0;
+                string detalle = "Venta hecha sin conexión que no se terminó."
+                    + (todoQuitado ? " Se quitaron todos los productos (" + resumen.LineasQuitadas + " por $ " + resumen.TotalQuitado.ToString("N2", CulturaAr) + ")." : "")
+                    + (inicioPc.HasValue ? " Empezó en la PC el " + inicioPc.Value.ToString("dd/MM/yyyy HH:mm:ss", CulturaAr) + "." : "")
+                    + (senalPc.HasValue ? " Última señal en la PC: " + senalPc.Value.ToString("dd/MM/yyyy HH:mm:ss", CulturaAr) + "." : "")
+                    + " Se supo al volver la conexión (" + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss", CulturaAr) + ").";
+                negocio.RegistrarAbandonoSinConexion(request.ClientId, vendedor.Id, user.IdSucursal, user.Id, Recortar(detalle, 500) ?? detalle,
+                    resumen.LineasQuitadas, resumen.TotalQuitado, senalPc);
+                return Json(new { ok = true });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("SincronizarBorradorOffline " + request?.ClientId + ": " + ex);
+                Response.StatusCode = 500;
+                return Json(new { ok = false, msg = "Error al subir la venta sin terminar", error = ex.Message });
             }
         }
 
@@ -222,7 +314,7 @@ namespace WebCore.Controllers
                 {
                     if (!string.Equals(existente.Tipo, Entidades.PosClaveUnica.TipoVenta, StringComparison.Ordinal))
                         return Json(new { ok = false, rechazada = true, msg = "El código de la venta ya se usó para otra operación." });
-                    MarcarVentaEnCursoFinalizada(request.ClientId, existente.IdRegistro);
+                    MarcarVentaEnCursoFinalizada(request.ClientId, existente.IdRegistro, request.BorradorId);
                     return Json(RespuestaVentaOffline(existente, yaRegistrada: true));
                 }
 
@@ -379,7 +471,7 @@ namespace WebCore.Controllers
                 }
 
                 clave.IdRegistro = resultado.IdVenta;
-                MarcarVentaEnCursoFinalizada(request.ClientId, resultado.IdVenta);
+                MarcarVentaEnCursoFinalizada(request.ClientId, resultado.IdVenta, request.BorradorId);
                 if (motivoVendedor != null)
                 {
                     AvisarVendedorNoHabilitado(Entidades.Notificacion.TipoVentaSinConexionVendedor, user.IdSucursal, resultado.IdVenta,

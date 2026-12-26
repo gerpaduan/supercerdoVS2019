@@ -25,7 +25,8 @@
 
     var SEGUNDOS_CHEQUEO_RED = 30;
     // Mientras hay corte se mira mas seguido, para avisar y liberar el guardado apenas vuelve.
-    var SEGUNDOS_CHEQUEO_CORTE = 5;
+    // 2 s (2026-12-25): el ping es un archivo estatico chico; con 5 s la banda tardaba en irse cuando volvia la conexion.
+    var SEGUNDOS_CHEQUEO_CORTE = 2;
     var MINUTOS_REFRESCO_DEFAULT = 10;
     // Cada cuanto se mira si ya toca volver a preparar la PC.
     var SEGUNDOS_REVISION = 60;
@@ -228,14 +229,18 @@
         cont.hidden = false;
     }
 
-    // Sube lo pendiente. Solo consulta al servidor si hay algo en la cola.
+    // Sube lo pendiente. Solo consulta al servidor si hay algo en la cola o algun borrador de venta sin terminar (2026-12-25).
     function subir() {
-        return Db.cola().then(function (cola) {
-            if (!cola.some(function (i) { return i.estado === 'pendiente'; })) return null;
+        var borradores = Db.borradores ? Db.borradores().catch(function () { return []; }) : Promise.resolve([]);
+        return Promise.all([Db.cola(), borradores]).then(function (v) {
+            var cola = v[0];
+            var hayBorradores = v[1].some(function (b) { return !b.rechazada; });
+            if (!hayBorradores && !cola.some(function (i) { return i.estado === 'pendiente'; })) return null;
             return Sync.subirCola({ posInstanceId: posInstanceId }).then(function (r) {
                 if (!r || r.enCurso || r.deshabilitado) return r;
                 var partes = [];
                 if (r.subidas > 0) partes.push((r.subidas === 1 ? 'Se subió 1 operación hecha' : 'Se subieron ' + r.subidas + ' operaciones hechas') + ' sin conexión.');
+                if (r.borradoresSubidos > 0) partes.push(r.borradoresSubidos === 1 ? 'Se registró 1 venta hecha sin conexión que no se terminó.' : 'Se registraron ' + r.borradoresSubidos + ' ventas hechas sin conexión que no se terminaron.');
                 if (r.rechazadasTotal > 0) partes.push(r.rechazadasTotal + ' para revisar (ver en el modo sin conexión).');
                 if (r.pendientes > 0) partes.push(r.pendientes + ' pendientes de subir' + (r.deOtraSucursal ? ' (de otra sucursal)' : '') + '.');
                 (r.avisos || []).forEach(function (a) { partes.push(a); });
@@ -283,36 +288,103 @@
     var bandaCorte = null;
     var temporizadorBanda = 0;
 
+    var textoEstadoBanda = null;
+    var textoTituloBanda = null;
+    var textoDetalleBanda = null;
+    var botonesBanda = null;
+
+    // Arma la banda UNA vez (los textos se actualizan sin recrearla: si se rehiciera en cada chequeo, un clic en un boton
+    // podia perderse justo cuando se redibujaba). Lleva los botones "Reintentar ahora" y "Recargar la página".
     function crearBandaCorte() {
         var b = document.createElement('div');
         b.id = 'posOfflineCorteGeneral';
         b.setAttribute('role', 'alert');
         b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2000;padding:8px 14px;font-size:.9rem;color:#fff;' +
-            'background:#b02a37;display:flex;gap:12px;align-items:center;flex-wrap:wrap;';
+            'background:#b02a37;display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;';
+
+        var texto = document.createElement('div');
+        texto.style.cssText = 'flex:1 1 360px;min-width:0;line-height:1.3;';
+        textoTituloBanda = document.createElement('strong');
+        textoDetalleBanda = document.createElement('span');
+        textoEstadoBanda = document.createElement('span');
+        textoEstadoBanda.style.cssText = 'display:block;opacity:.85;font-size:.8rem;margin-top:2px;';
+        texto.appendChild(textoTituloBanda);
+        texto.appendChild(document.createTextNode(' '));
+        texto.appendChild(textoDetalleBanda);
+        texto.appendChild(textoEstadoBanda);
+
+        botonesBanda = document.createElement('div');
+        botonesBanda.style.cssText = 'display:flex;gap:8px;flex:0 0 auto;';
+        var reintentar = crearBotonBanda('Reintentar ahora', true);
+        reintentar.addEventListener('click', reintentarAhora);
+        var recargar = crearBotonBanda('Recargar la página', false);
+        recargar.addEventListener('click', recargarPagina);
+        botonesBanda.appendChild(reintentar);
+        botonesBanda.appendChild(recargar);
+
+        b.appendChild(texto);
+        b.appendChild(botonesBanda);
         document.body.appendChild(b);
         return b;
     }
 
-    function mostrarBandaGeneral(r) {
+    function crearBotonBanda(texto, principal) {
+        var boton = document.createElement('button');
+        boton.type = 'button';
+        boton.textContent = texto;
+        boton.style.cssText = 'font:inherit;font-size:.85rem;padding:4px 12px;border-radius:6px;cursor:pointer;border:1px solid #fff;' +
+            (principal ? 'background:#fff;color:#b02a37;font-weight:600;' : 'background:transparent;color:#fff;');
+        return boton;
+    }
+
+    function horaCorte() {
+        return new Date(desdeCorte).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // Muestra la banda con el estado del chequeo: r = resultado del ultimo chequeo; comprobando = hay uno en curso.
+    function mostrarBandaGeneral(r, comprobando) {
         if (avisoCorte || !document.body) return; // en el POS manda su propio aviso
         clearTimeout(temporizadorBanda);
         if (!r.online) {
             if (!bandaCorte) bandaCorte = crearBandaCorte();
             bandaCorte.style.background = '#b02a37';
-            var desde = new Date(desdeCorte).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-            bandaCorte.textContent = '';
-            var t = document.createElement('strong');
-            t.textContent = 'SIN CONEXIÓN desde las ' + desde + '. ';
-            var c = document.createElement('span');
-            c.textContent = Red.textoCausa(r.causa) + ' Lo que cargaste sigue en pantalla: no la cierres ni la recargues y esperá a que vuelva antes de guardar. Se reintenta sola.';
-            bandaCorte.appendChild(t);
-            bandaCorte.appendChild(c);
+            botonesBanda.style.display = 'flex';
+            // Sin punto final: la hora ya termina en "p. m." y la causa (que empieza con "Sin conexión con el servidor." si no se sabe) va aparte.
+            textoTituloBanda.textContent = 'Sin conexión desde las ' + horaCorte() + ' —';
+            textoDetalleBanda.textContent = Red.textoCausa(r.causa) +
+                ' Lo que cargaste sigue en pantalla: no cierres ni recargues esta página y no guardes hasta que vuelva la conexión.';
+            textoEstadoBanda.textContent = comprobando
+                ? 'Comprobando la conexión…'
+                : 'Se vuelve a comprobar cada ' + SEGUNDOS_CHEQUEO_CORTE + ' segundos, o tocá «Reintentar ahora».';
         } else if (bandaCorte) {
             // Volvio: se avisa unos segundos y se saca.
             bandaCorte.style.background = '#198754';
-            bandaCorte.textContent = 'Volvió la conexión. Ya podés guardar.';
+            botonesBanda.style.display = 'none';
+            textoTituloBanda.textContent = 'Volvió la conexión.';
+            textoDetalleBanda.textContent = 'Ya podés guardar.';
+            textoEstadoBanda.textContent = '';
             var banda = bandaCorte;
             temporizadorBanda = setTimeout(function () { banda.remove(); if (bandaCorte === banda) bandaCorte = null; }, 4000);
+        }
+    }
+
+    // "Reintentar ahora": comprueba la conexion ya, sin esperar al proximo ciclo.
+    function reintentarAhora() {
+        if (bandaCorte && !avisoCorte) mostrarBandaGeneral({ online: false, causa: ultimaCausa }, true);
+        return chequearRed();
+    }
+
+    // "Recargar la página": con el corte vigente se pierde lo cargado, asi que antes se pide confirmacion; si la conexion
+    // ya volvio (la banda quedo de mas) se recarga directo.
+    function recargarPagina() {
+        function recargar() { window.location.reload(); }
+        if (!enCorte) { recargar(); return; }
+        var texto = 'Sigue sin conexión: si recargás ahora, lo que cargaste y no guardaste se pierde.';
+        if (window.Swal) {
+            window.Swal.fire({ icon: 'warning', title: '¿Recargar igual?', text: texto, showCancelButton: true, confirmButtonText: 'Recargar', cancelButtonText: 'Quedarme' })
+                .then(function (res) { if (res.isConfirmed) recargar(); });
+        } else if (window.confirm(texto)) {
+            recargar();
         }
     }
 
@@ -326,11 +398,22 @@
         else window.alert(texto);
     }
 
+    // El resultado mas nuevo manda: si un chequeo viejo (por ejemplo uno colgado hasta su tiempo maximo) termina despues de uno
+    // mas reciente, se descarta, para que un "sin conexion" atrasado no vuelva a prender la banda recien apagada.
+    var secuenciaChequeo = 0;
+    var ultimaAplicada = 0;
+    var ultimaCausa = null;
+
     function chequearRed() {
+        var numero = ++secuenciaChequeo;
+        if (enCorte && bandaCorte && !avisoCorte) mostrarBandaGeneral({ online: false, causa: ultimaCausa }, true);
         return Red.chequear({ segundosTimeout: config.segundosTimeoutPing, urlChequeoInternet: config.urlChequeoInternet }).then(function (r) {
+            if (numero < ultimaAplicada) return r;
+            ultimaAplicada = numero;
             var volvio = enCorte && r.online;
             if (!r.online && !enCorte) desdeCorte = Date.now();
             enCorte = !r.online;
+            ultimaCausa = r.causa;
             if (avisoCorte) {
                 avisoCorte.hidden = r.online;
                 var causa = avisoCorte.querySelector('[data-causa]');
@@ -338,7 +421,7 @@
                 var boton = avisoCorte.querySelector('[data-ir-offline]');
                 if (boton) boton.hidden = !preparado;
             } else {
-                mostrarBandaGeneral(r);
+                mostrarBandaGeneral(r, false);
             }
             if (volvio) ciclo();
             return r;
@@ -372,6 +455,9 @@
         // El chequeo de red corre en toda pantalla con sesion: en el POS muestra su aviso; en el resto, la banda general.
         programarChequeo();
         window.addEventListener('offline', chequearRed);
+        // Con el corte vigente, volver a la ventana o tocar la pagina comprueba ya (sin esperar al ciclo): la banda se va apenas hay red.
+        document.addEventListener('visibilitychange', function () { if (enCorte && !document.hidden) chequearRed(); });
+        window.addEventListener('focus', function () { if (enCorte) chequearRed(); });
         document.addEventListener('submit', frenarEnvioSinConexion, true);
         window.addEventListener('online', function () { chequearRed().then(function (r) { if (r.online) ciclo(); }); });
     }

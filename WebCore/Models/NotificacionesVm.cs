@@ -9,6 +9,9 @@ namespace WebCore.Models
         public List<WebCore.Services.BorradorPosPayload.Item> Items { get; set; } = new();
         public List<Entidades.VentaBorradorEvento> Eventos { get; set; } = new();
 
+        // Solo si la venta se armo con el POS sin conexion: horas y bitacora de esa PC (2026-12-25).
+        public WebCore.Services.BorradorPosPayload.DatosSinConexion? SinConexion { get; set; }
+
         // Texto del estado actual: "En curso", "Interrumpida (sin señal hace X)", "Finalizada como venta #N", "Descartada".
         public string EstadoTexto { get; set; } = "";
 

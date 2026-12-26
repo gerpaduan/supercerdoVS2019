@@ -236,6 +236,7 @@
     var api = {
         buscarProducto: buscarProducto,
         buscarPorTexto: buscarPorTexto,
+        porCodigo: buscarPorCodigo,
         interpretar: interpretar,
         interpretarCodigoGenerico: interpretarCodigoGenerico,
         esEan13Valido: esEan13Valido,

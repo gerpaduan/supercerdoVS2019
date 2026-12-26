@@ -38,3 +38,20 @@ test('si ya volvio sola hace menos de la ventana, no repite; pasada la ventana, 
 test('la ventana en cero deja volver siempre', () => {
     assert.equal(Red.puedeVolverSolo(ctx({ ultimaVueltaMs: 999999, ventanaMs: 0 })), true);
 });
+
+// Aviso al cerrar o recargar (2026-12-25): mismas reglas que el POS normal.
+test('aviso al salir: con venta en curso pide "Cancelar Venta" (aunque solo haya lineas anuladas)', () => {
+    assert.equal(Red.textoAvisoSalida({ ventaEnCurso: true }), 'Debe presionar "Cancelar Venta".');
+    assert.equal(Red.textoAvisoSalida({ ventaEnCurso: true, dialogo: true }), 'Debe presionar "Cancelar Venta".');
+});
+
+test('aviso al salir: con una ventana abierta avisa; sin nada, sale sin preguntar', () => {
+    assert.equal(Red.textoAvisoSalida({ dialogo: true }), 'Hay una ventana abierta en el POS.');
+    assert.equal(Red.textoAvisoSalida({ cuadroAbierto: true }), 'Hay una ventana abierta en el POS.');
+    assert.equal(Red.textoAvisoSalida({}), null);
+    assert.equal(Red.textoAvisoSalida(null), null);
+});
+
+test('aviso al salir: mientras se registra la venta no pregunta (como el POS normal al finalizar)', () => {
+    assert.equal(Red.textoAvisoSalida({ ventaEnCurso: true, registrando: true }), null);
+});

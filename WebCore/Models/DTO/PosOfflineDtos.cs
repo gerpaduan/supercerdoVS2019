@@ -35,7 +35,28 @@ namespace WebCore.Models.DTO
         // Version del catalogo con la que se vendio (para revisar diferencias de precio).
         public string? VersionCatalogo { get; set; }
 
+        // Codigo del borrador que la PC subio mientras armaba esta venta (ver SincronizarBorradorOfflineRequest): al
+        // registrarse la venta ese borrador queda FINALIZADO y deja de figurar como venta abandonada.
+        public Guid? BorradorId { get; set; }
+
         public List<LineaVentaOfflineDto>? Lineas { get; set; }
+    }
+
+    // Venta sin conexion que se armo y NO se termino (abandonada, o recien en curso al cerrarse la pagina): la PC la sube
+    // como "venta sin cerrar" para que quede rastro en el servidor (2026-12-25, ver docs/DECISIONS.md). Solo Postgres.
+    // Todo es dato del navegador: el servidor valida tamano y forma, y las horas de la base son las de recepcion; las de
+    // la PC viajan dentro de Payload (inicioPc, ultimaSenalPc, eventosPc) y se muestran como tales.
+    public class SincronizarBorradorOfflineRequest
+    {
+        // Codigo estable del carrito en la PC (no es el de la venta): idempotente, cada subida pisa la anterior.
+        public Guid ClientId { get; set; }
+        public string? PosInstanceId { get; set; }
+        public int IdVendedor { get; set; }
+        public int IdSucursalPOS { get; set; }
+
+        // Carrito con la misma forma que POSDraft (lineas[], idPersona, razonSocial, observaciones) mas origen,
+        // inicioPc, ultimaSenalPc y eventosPc.
+        public System.Text.Json.JsonElement Payload { get; set; }
     }
 
     public class LineaVentaOfflineDto

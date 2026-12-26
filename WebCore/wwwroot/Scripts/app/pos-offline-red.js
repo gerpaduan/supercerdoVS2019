@@ -83,7 +83,20 @@
         return true;
     }
 
-    var api = { base: base, chequear: chequear, textoCausa: textoCausa, conTimeout: conTimeout, puedeVolverSolo: puedeVolverSolo };
+    // Aviso al cerrar o recargar la pagina (2026-12-25, pedido del usuario: "la misma advertencia que tiene el POS normal").
+    // Devuelve el texto para el aviso del navegador, o null si se puede salir sin preguntar. Mismas reglas que el POS normal
+    // (pos-cart.js): venta en curso (cualquier linea, aunque este anulada) -> 'Debe presionar "Cancelar Venta".'; ventana
+    // abierta (aviso o cuadro de busqueda/comentario) -> 'Hay una ventana abierta en el POS.'; sin nada de eso o mientras se
+    // esta registrando la venta -> null. El navegador muestra su propio texto generico; este solo se usa en los que lo permiten.
+    // ctx: { ventaEnCurso, dialogo, cuadroAbierto, registrando }
+    function textoAvisoSalida(ctx) {
+        if (!ctx || ctx.registrando) return null;
+        if (ctx.ventaEnCurso) return 'Debe presionar "Cancelar Venta".';
+        if (ctx.dialogo || ctx.cuadroAbierto) return 'Hay una ventana abierta en el POS.';
+        return null;
+    }
+
+    var api = { base: base, chequear: chequear, textoCausa: textoCausa, conTimeout: conTimeout, puedeVolverSolo: puedeVolverSolo, textoAvisoSalida: textoAvisoSalida };
     root.PosOfflineRed = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

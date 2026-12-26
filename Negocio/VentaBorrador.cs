@@ -73,6 +73,48 @@ namespace Negocio
             return true;
         }
 
+        // Venta hecha sin conexion que la PC subio al volver la red sin haberla terminado (2026-12-25). Se usa el mismo
+        // evento que el cierre de pestana: asi la venta figura interrumpida de inmediato (el evento es posterior al
+        // ultimo guardado) y el aviso al admin sale por el mismo camino. El detalle lleva las horas reales de la PC.
+        // Con TODOS los productos quitados (CantLineas = 0, quitados > 0) ese camino la saltea, asi que el aviso se crea aca
+        // (2026-12-26): cargar, quitar todo y cerrar es una forma de esconder una venta. Solo sin conexion: en el POS normal un
+        // carrito vaciado deja de latir con la pantalla abierta y daria avisos falsos (ver docs/DECISIONS.md 2026-12-25 (n)).
+        public bool RegistrarAbandonoSinConexion(Guid clientId, int idOperador, int idSucursal, int idUsuarioActor, string detalle,
+            int quitados, decimal importeQuitado, DateTime? ultimaSenalPc)
+        {
+            var borrador = oBorradorD.ObtenerPorClientId(clientId);
+            if (borrador == null || borrador.Estado != Entidades.VentaBorrador.EstadoActiva) return false;
+            if (borrador.IdOperador != idOperador || borrador.IdSucursal != idSucursal) return false;
+
+            oBorradorD.AgregarEvento(new Entidades.VentaBorradorEvento
+            {
+                IdBorrador = borrador.Id,
+                Tipo = Entidades.VentaBorradorEvento.TipoCierrePestana,
+                IdUsuario = idUsuarioActor,
+                Detalle = detalle
+            });
+
+            if (borrador.CantLineas <= 0 && quitados > 0)
+            {
+                var es = new CultureInfo("es-AR");
+                oBorradorD.UpsertNotificacion(new Entidades.Notificacion
+                {
+                    IdSucursal = borrador.IdSucursal,
+                    Tipo = Entidades.Notificacion.TipoVentaInterrumpida,
+                    Severidad = Entidades.Notificacion.SeveridadAdvertencia,
+                    Titulo = "Venta sin conexión con todo quitado",
+                    // El final ", última señal ..." lo recorta la campana (CampanaNotificaciones.UltimaSenal): no cambiar la forma.
+                    Mensaje = (string.IsNullOrWhiteSpace(borrador.NombreOperador) ? "Un cajero" : borrador.NombreOperador)
+                        + " quitó todos los productos de una venta hecha sin conexión y no la terminó: "
+                        + quitados.ToString(CultureInfo.InvariantCulture) + (quitados == 1 ? " producto" : " productos")
+                        + " por $ " + importeQuitado.ToString("N2", es)
+                        + ", última señal " + (ultimaSenalPc ?? borrador.UltimoLatido).ToString("dd/MM/yyyy HH:mm:ss", es) + ".",
+                    RefId = borrador.Id
+                }, true);
+            }
+            return true;
+        }
+
         // Idempotencia de Finalizar: si este carrito ya se convirtio en una venta real, devuelve su id
         // (un reintento tras un timeout no debe duplicar la venta). null si no.
         public int? ObtenerIdVentaSiYaFinalizada(Guid clientId)

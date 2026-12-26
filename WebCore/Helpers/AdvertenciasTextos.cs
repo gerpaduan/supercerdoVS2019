@@ -47,6 +47,23 @@ namespace WebCore.Helpers
             }
         }
 
+        // Tipo de evento de la bitacora que guarda la PC con el POS sin conexion (Scripts/app/pos-offline-app.js, anotar).
+        public static string EventoSinConexion(string tipo)
+        {
+            switch (tipo)
+            {
+                case "agregado": return "Agregó";
+                case "quitado": return "Quitó";
+                case "cierre": return "Cerró o recargó la pantalla.";
+                case "salir": return "Tocó «Salir».";
+                case "reabierta": return "Volvió a abrir la venta.";
+                case "continuada": return "Eligió continuar la venta.";
+                case "cancelada": return "Canceló la venta.";
+                case "traspaso": return "Trajo la venta del POS normal.";
+                default: return tipo ?? "";
+            }
+        }
+
         // Que paso en un episodio de tara de balanza (ver docs/DECISIONS.md "Taras de balanza"), para Actividades y el detalle.
         public static string TipoTaraBalanza(string tipo)
         {

@@ -1,5 +1,27 @@
 # Bitacora de cambios
 
+## 2026-12-25 - POS sin conexión: la venta que no se termina queda registrada
+
+- **Cambio:** una venta sin conexión que se deja sin terminar se sube sola al volver internet y aparece en F1 → «Ver ventas sin guardar» (marca **sin conexión**) y en la campana del administrador, con lo cargado, lo anulado y qué pasó en la PC con su hora. Al reabrir el POS sin conexión, la venta propia pendiente pide **Continuar** o **Cancelar venta**. Si se quitaron todos los productos, la campana avisa «Venta sin conexión con todo quitado». Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-25 (n)).
+- **Archivos:** `pos-offline-borrador.js` (nuevo), `pos-offline-{app,db,sync,online,buscar}.js`, `pos-borrador.js`, `sw-pos.js`, `pos-offline.html`, `_PosOffline.cshtml`, `VentasController.{PosOffline,Borradores}.cs`, `NotificacionesController.cs`, `BorradorPosPayload.cs`, `Negocio/VentaBorrador.cs`, `VentaBorradorPg.cs`, `_DetalleBorradorVenta.cshtml`.
+- **Verificado:** `WebCore.Tests` 1205/1205; Node 526/532 (los 6 que fallan son de Mercado Pago Point y no son de este cambio); en el navegador con servidor simulado, cerrar, reabrir, continuar, cancelar, entrar con otro vendedor y subir; los endpoints reales contra una copia descartable de la base Postgres (incluido el aviso de todo quitado: sale una sola vez aunque la PC reintente, abre el detalle y se marca atendido). En Chrome con el POS real sobre una copia descartable de la base, apagando el servidor en medio de una venta: pasarla a sin conexión, abandonarla, que se suba sola al volver, verla en F1 y cargarla al carrito. **Pendiente:** probarlo en una caja real sobre HTTPS, y publicar.
+
+---
+
+## 2026-12-25 - Banda de corte: Reintentar ahora, Recargar y desaparece más rápido al volver la conexión
+
+- **Cambio:** la banda roja «Sin conexión» de las pantallas con sesión tiene los botones **Reintentar ahora** y **Recargar la página**, un mensaje más claro y se comprueba cada 2 s durante el corte (antes 5 s); al volver a la ventana comprueba al instante. Detalle: `docs/DECISIONS.md` (2026-12-25 (m)). Archivo: `pos-offline-online.js`. Sin migración.
+- **Verificado:** en el navegador con una página de prueba y un servidor que simulo caído: la banda verde sale ~1,4 s después de volver, «Reintentar ahora» la apaga al instante, el envío de formularios se frena durante el corte. **Pendiente:** probar en una pantalla real con login y publicar.
+
+---
+
+## 2026-12-25 - POS sin conexión: aviso al cerrar o recargar la ventana
+
+- **Cambio:** con una venta en curso (aunque tenga solo líneas anuladas) o una ventana abierta, cerrar o recargar el POS sin conexión hace que el navegador pregunte antes, como el POS normal. Con el carrito vacío cierra sin preguntar. Detalle: `docs/DECISIONS.md` (2026-12-25 (l)). Archivos: `pos-offline-app.js`, `pos-offline-red.js`. Sin migración.
+- **Verificado:** 65 tests Node del POS sin conexión; en el navegador, el evento de cierre se frena con un cuadro abierto y no con la pantalla limpia. **Pendiente:** probarlo con una venta real cargada y publicar.
+
+---
+
 ## 2026-12-25 - Movimientos: aviso de kilos con «Permitir ingreso» adentro y hora de la línea en celular
 
 - **Cambio:** el aviso «Los kilos no coinciden» lleva el botón **Permitir ingreso** adentro, en celular y escritorio, y marca en ámbar unidades y kilos. En celular la hora ya no se superpone con los iconos en las líneas sin unidades; mismo ajuste en el detalle del movimiento. Detalle: `docs/DECISIONS.md` (2026-12-25 (k)). Sin migración.

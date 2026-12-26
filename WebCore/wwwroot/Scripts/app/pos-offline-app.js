@@ -12,6 +12,10 @@
  * 2026-12-01: "Quitar" deja la linea anulada y tachada (no la borra) y viaja en la venta para que quede el registro
  * (pos-offline-carrito.js); "Cancelar venta" anula todo y guarda la venta en cero; comentario de la venta (F3, 200
  * caracteres como el POS normal); al volver la conexion, vuelve solo al POS normal si no hay nada en curso (cuenta de 5 s).
+ * 2026-12-25: la venta en curso tambien queda como "borrador" en la PC (pos-offline-borrador.js) con la
+ * bitacora de lo que se cargo y quito; si se abandona (cierra la ventana, sale, cambia el vendedor, se queda sin senal) se
+ * sube al servidor como "venta sin cerrar" al volver la red. Al reabrir con una venta sin terminar se obliga a elegir
+ * Continuar o Cancelar venta.
  * Nada de esto toca el servidor mientras no hay conexion. Detalle: docs/03-modulos/ventas-y-pos.md "POS sin conexion".
  */
 (function (window, document) {
@@ -25,6 +29,7 @@
     var Ticket = window.PosOfflineTicket;
     var Vig = window.PosOfflineVigencia;
     var Carrito = window.PosOfflineCarrito;
+    var Borrador = window.PosOfflineBorrador;
 
     // Sesion offline: vence a las 12 h, igual que la cookie del servidor.
     var HORAS_SESION = 12;
@@ -71,6 +76,15 @@
         clientIdCarrito: null,
         // Comentario de la venta en curso (se guarda junto con el carrito).
         observaciones: '',
+        // Borrador de la venta en curso (2026-12-25): codigo estable del carrito (no es el de la venta), hora de inicio en la PC y
+        // bitacora de eventos. Se crean al cargar el primer producto y se borran al registrar la venta.
+        idBorrador: null,
+        inicioBorrador: 0,
+        eventos: [],
+        // true si la venta vino del POS normal y despues se le agrego o quito algo.
+        traspasoCambiado: false,
+        // true si el carrito se recupero al abrir la pagina (venta sin terminar de otra vez): obliga a elegir Continuar o Cancelar.
+        carritoRecuperado: false,
         // Paso del teclado: 'codigo' | 'cantidad' | 'pago'.
         paso: 'codigo',
         // Producto leido que espera la cantidad: { resultado, codigo }.
@@ -369,7 +383,7 @@
     function irA(vista) {
         ['vistaNoPreparada', 'vistaLogin', 'vistaCaja', 'vistaVenta'].forEach(function (v) { mostrar(v, v === vista); });
         actualizarFranja();
-        if (vista === 'vistaVenta') { renderCarrito(); irACodigo(); }
+        if (vista === 'vistaVenta') { renderCarrito(); irACodigo(); window.setTimeout(avisarVentaRecuperada, 0); }
         if (vista === 'vistaCaja') $('inputCajaInicio').focus();
     }
 
@@ -427,10 +441,20 @@
 
     // "Salir": tambien se descarta el relevo, asi un F5 no vuelve a entrar solo con el usuario anterior.
     function salir() {
+        // Con una venta sin terminar, "Salir" la deja como borrador cerrado: se sube al servidor, no se pierde en silencio.
+        if (estado.idBorrador && estado.carrito.length > 0) {
+            anotar('salir', '');
+            guardarCarrito(true);
+        }
         estado.sesion = null;
         estado.carrito = [];
         estado.clientIdCarrito = null;
         estado.observaciones = '';
+        estado.idBorrador = null;
+        estado.inicioBorrador = 0;
+        estado.eventos = [];
+        estado.traspasoCambiado = false;
+        estado.carritoRecuperado = false;
         borrarSesion(true);
         irA('vistaLogin');
         renderUsuarios();
@@ -461,6 +485,12 @@
             }
             estado.carrito = Array.isArray(t.lineas) ? t.lineas : [];
             estado.clientIdCarrito = t.clientId || null;
+            // Mismo codigo que la venta en curso del POS normal: si el servidor ya la tenia, el borrador la actualiza en vez de duplicarla.
+            estado.idBorrador = t.clientId || null;
+            estado.inicioBorrador = Date.now();
+            estado.eventos = [];
+            estado.traspasoCambiado = false;
+            anotar('traspaso', '');
             estado.observaciones = String(t.observaciones || '').substring(0, MAX_COMENTARIO);
             return Db.borrar('traspaso').then(function () {
                 pintarComentario();
@@ -564,6 +594,7 @@
             if (!si) { irACodigo(); return; }
             linea.anulado = true;
             cambioElCarrito();
+            anotar('quitado', linea.nombre + ' ' + linea.cantKg);
             renderCarrito();
             irACodigo();
             evaluarVueltaSola();
@@ -576,12 +607,18 @@
         if (!estado.carrito.length || estado.registrando) return;
         confirmar('¿Cancelar la venta?', 'Se guarda con todos los productos anulados y total ' + dinero(0) + '.', 'Sí, cancelar', { cancelar: 'No', atajoNo: true }).then(function (si) {
             if (!si) { irACodigo(); return; }
-            estado.carrito = Carrito.anularTodas(estado.carrito);
-            // Cambio el contenido: si era una venta traida del POS normal ya guardada alla, esta lleva otro identificador.
-            cambioElCarrito();
-            renderCarrito();
-            registrarVenta('Efectivo', false, 0, 0, { cancelada: true });
+            anotar('cancelada', '');
+            ejecutarCancelacion();
         });
+    }
+
+    // Anula todas las lineas y guarda la venta en cero (sin preguntar: la confirmacion ya la dio quien llama).
+    function ejecutarCancelacion() {
+        estado.carrito = Carrito.anularTodas(estado.carrito);
+        // Cambio el contenido: si era una venta traida del POS normal ya guardada alla, esta lleva otro identificador.
+        cambioElCarrito();
+        renderCarrito();
+        registrarVenta('Efectivo', false, 0, 0, { cancelada: true });
     }
 
     // ---------------------------------------------------------------- comentario de la venta (F3)
@@ -629,10 +666,16 @@
 
     // El carrito en curso se guarda en la PC en cada cambio: un corte de luz o una recarga no lo pierde (mismo criterio
     // que el borrador del POS normal). Se recupera solo para el mismo vendedor, con su clientId (venta traida del POS normal).
-    function guardarCarrito() {
+    // cerrado=true: se deja la venta sin terminar (cierre de la pagina o «Salir»); ver guardarBorradorEnPc.
+    function guardarCarrito(cerrado) {
         if (!estado.sesion) return;
-        Db.guardar('carrito', { idVendedor: estado.sesion.idUsuario, lineas: estado.carrito, clientId: estado.clientIdCarrito, observaciones: estado.observaciones })
-            .catch(function (e) { console.warn('No se pudo guardar el carrito sin conexión', e); });
+        asegurarBorrador();
+        Db.guardar('carrito', {
+            idVendedor: estado.sesion.idUsuario, lineas: estado.carrito, clientId: estado.clientIdCarrito, observaciones: estado.observaciones,
+            idBorrador: estado.idBorrador, inicioBorrador: estado.inicioBorrador, eventos: estado.eventos,
+            traspasoCambiado: estado.traspasoCambiado
+        }).catch(function (e) { console.warn('No se pudo guardar el carrito sin conexión', e); });
+        guardarBorradorEnPc(cerrado === true);
     }
 
     function recuperarCarrito() {
@@ -641,7 +684,101 @@
             estado.carrito = propio ? c.lineas : [];
             estado.clientIdCarrito = propio && c.lineas.length ? (c.clientId || null) : null;
             estado.observaciones = propio && c.lineas.length ? normalizarComentario(c.observaciones) : '';
-        }).catch(function () { estado.carrito = []; estado.clientIdCarrito = null; estado.observaciones = ''; });
+            var conVenta = propio && c.lineas.length > 0;
+            estado.idBorrador = conVenta ? (c.idBorrador || null) : null;
+            estado.inicioBorrador = conVenta ? (Number(c.inicioBorrador) || 0) : 0;
+            estado.eventos = conVenta && Array.isArray(c.eventos) ? c.eventos : [];
+            estado.traspasoCambiado = conVenta && c.traspasoCambiado === true;
+            estado.carritoRecuperado = conVenta;
+            // Cierre de la pagina anotado en pagehide (ver cerrarBorradorAlSalir): pasa a la bitacora con su hora real.
+            var cierre = conVenta && estado.idBorrador && Borrador ? Borrador.leerCierre(window.localStorage, estado.idBorrador) : 0;
+            if (cierre) {
+                estado.eventos = Borrador.agregarEvento(estado.eventos, 'cierre', '', cierre);
+                Borrador.borrarCierre(window.localStorage, estado.idBorrador);
+            }
+            if (conVenta) anotar('reabierta', '');
+            // El carrito guardado era de otro vendedor: queda como borrador cerrado para que se suba al servidor, no se pierde.
+            if (c && Array.isArray(c.lineas) && c.lineas.length && !propio && c.idBorrador) cerrarBorradorEnPc(c.idBorrador);
+        }).catch(function () { estado.carrito = []; estado.clientIdCarrito = null; estado.observaciones = ''; estado.idBorrador = null; estado.eventos = []; estado.carritoRecuperado = false; });
+    }
+
+    // ---------------------------------------------------------------- borrador de la venta en curso (2026-12-25)
+
+    // Anota un hecho en la bitacora del carrito (se guarda con el proximo guardarCarrito).
+    function anotar(tipo, detalle) {
+        if (!Borrador) return;
+        estado.eventos = Borrador.agregarEvento(estado.eventos, tipo, detalle, Date.now());
+    }
+
+    // El carrito con productos siempre tiene su codigo de borrador; uno vacio no.
+    function asegurarBorrador() {
+        if (estado.carrito.length === 0) return;
+        if (!estado.idBorrador) { estado.idBorrador = uuid(); estado.inicioBorrador = Date.now(); }
+        if (!estado.inicioBorrador) estado.inicioBorrador = Date.now();
+    }
+
+    // Guarda en la PC lo que hay que subir si esta venta queda abandonada. cerrado=true: la pagina se cierra / se sale / cambia
+    // el vendedor, se puede subir ya; si no, se renueva la senal (cada cambio y cada 15 s) y solo se sube si deja de llegar.
+    function guardarBorradorEnPc(cerrado) {
+        if (!Borrador || !estado.sesion || !estado.idBorrador || estado.carrito.length === 0 || !estado.catalogo) return Promise.resolve();
+        var ahora = Date.now();
+        var idSuc = idSucursal();
+        var precio = function (l) { return precioLinea(l, 'Efectivo'); };
+        var idCorte = function (codigo) { var pr = Buscar && Buscar.porCodigo ? Buscar.porCodigo(estado.catalogo, codigo) : null; return pr ? pr.id : 0; };
+        var item = {
+            clientId: estado.idBorrador,
+            idSucursal: idSuc,
+            idVendedor: estado.sesion.idUsuario,
+            nombreVendedor: estado.sesion.nombre,
+            orden: estado.inicioBorrador,
+            ultimaSenal: ahora,
+            cerrado: !!cerrado,
+            traspasoCambiado: estado.traspasoCambiado,
+            pedido: {
+                clientId: estado.idBorrador,
+                idVendedor: estado.sesion.idUsuario,
+                idSucursalPOS: idSuc,
+                payload: Borrador.armarPayload({
+                    lineas: Borrador.armarLineas(estado.carrito, precio, idCorte),
+                    idSucursal: idSuc,
+                    idVendedor: estado.sesion.idUsuario,
+                    idPersona: estado.catalogo.idConsumidorFinal,
+                    observaciones: normalizarComentario(estado.observaciones).trim(),
+                    inicioMs: estado.inicioBorrador,
+                    ultimaSenalMs: ahora,
+                    eventos: estado.eventos
+                })
+            }
+        };
+        return Db.guardarBorrador(item).catch(function (e) { console.warn('No se pudo guardar el borrador de la venta sin conexión', e); });
+    }
+
+    // Marca como cerrado un borrador guardado (por su codigo) para que se suba ya.
+    function cerrarBorradorEnPc(idBorrador) {
+        return Db.leerBorrador(idBorrador).then(function (b) {
+            if (!b || b.cerrado) return null;
+            b.cerrado = true;
+            return Db.guardarBorrador(b);
+        }).catch(function (e) { console.warn('No se pudo cerrar el borrador de la venta sin conexión', e); });
+    }
+
+    // La pagina se cierra, se recarga o se va a otro lado con una venta sin terminar: queda cerrada para subirse.
+    function cerrarBorradorAlSalir() {
+        if (!estado.idBorrador || estado.carrito.length === 0 || estado.registrando) return;
+        if (Borrador) Borrador.marcarCierre(window.localStorage, estado.idBorrador, Date.now());
+    }
+
+    // Venta recuperada al abrir: el cajero elige Continuar o Cancelar venta (sin Esc ni clic afuera). Hasta elegir no se puede
+    // empezar otra venta: el aviso tapa la pantalla.
+    function avisarVentaRecuperada() {
+        if (!estado.carritoRecuperado || estado.carrito.length === 0 || !Borrador) return;
+        estado.carritoRecuperado = false;
+        var texto = Borrador.textoVentaSinTerminar(estado.inicioBorrador || Date.now(), Carrito.activas(estado.carrito).length, dinero(totalCon('Efectivo')));
+        confirmar('Venta sin terminar', texto + ' ¿La continuás o la cancelás?', 'Continuar', { cancelar: 'Cancelar venta', obligatorio: true }).then(function (continuar) {
+            if (continuar) { anotar('continuada', ''); guardarCarrito(); irACodigo(); return; }
+            anotar('cancelada', '');
+            ejecutarCancelacion();
+        });
     }
 
     // "Cobrar con": un boton por forma con su tecla y el total con esa forma. La elegida queda resaltada y mas grande.
@@ -961,7 +1098,11 @@
     // Una venta traida del POS normal conserva su identificador mientras no se toque: si el servidor ya la habia guardado, al
     // subirla no se duplica. Si se agrega o quita algo ya es otra venta y lleva uno nuevo; con el viejo el servidor la tomaria
     // por la ya guardada y lo agregado se perderia sin aviso (2026-11-28).
-    function cambioElCarrito() { estado.clientIdCarrito = null; }
+    // El borrador conserva su codigo, pero anota que ya no es la misma venta (ver subirBorradores en pos-offline-sync.js).
+    function cambioElCarrito() {
+        if (estado.clientIdCarrito) estado.traspasoCambiado = true;
+        estado.clientIdCarrito = null;
+    }
 
     function agregarLinea(r, cantidad, deBalanza) {
         if (estado.carrito.length >= (estado.config.maxLineas || 300)) { mensaje('mensajeVenta', 'La venta llegó al máximo de líneas.'); return false; }
@@ -974,6 +1115,7 @@
             balanza: deBalanza
         });
         cambioElCarrito();
+        anotar('agregado', r.nombre + ' ' + redondearCantidad(cantidad) + (deBalanza ? ' (balanza)' : ''));
         mensaje('mensajeVenta', '');
         $('inputCodigo').value = '';
         $('chkPrecioManual').checked = false;
@@ -1086,6 +1228,8 @@
             return conDialogo(window.Swal.fire({
                 icon: 'question', title: titulo, text: texto, showCancelButton: true, confirmButtonText: boton,
                 cancelButtonText: opciones.cancelar || 'Cancelar', returnFocus: false,
+                // obligatorio: hay que elegir una de las dos (Esc y clic afuera no cierran).
+                allowEscapeKey: !opciones.obligatorio, allowOutsideClick: !opciones.obligatorio,
                 didOpen: function () { if (opciones.atajoNo) document.addEventListener('keydown', teclaNo, true); },
                 willClose: function () { document.removeEventListener('keydown', teclaNo, true); }
             })).then(function (r) { return r.isConfirmed; });
@@ -1283,16 +1427,26 @@
                 esPagoMixto: esMixto,
                 efectivo: esMixto ? efectivoMixto : 0,
                 observaciones: normalizarComentario(estado.observaciones).trim(),
+                // Borrador que se pudo haber subido mientras se armaba: al registrarse la venta queda finalizado en el servidor.
+                borradorId: estado.idBorrador || null,
                 causaCorte: estado.causa,
                 versionCatalogo: estado.catalogo.version,
                 lineas: lineasPedido
             }
         };
+        var borradorDeLaVenta = estado.idBorrador;
         Db.encolar(item).then(function () {
             estado.registrando = false;
             estado.carrito = [];
             estado.clientIdCarrito = null;
             estado.observaciones = '';
+            // La venta ya esta a salvo en la cola (lleva borradorId): el borrador local sobra.
+            estado.idBorrador = null;
+            estado.inicioBorrador = 0;
+            estado.eventos = [];
+            estado.traspasoCambiado = false;
+            estado.carritoRecuperado = false;
+            if (borradorDeLaVenta) Db.quitarBorrador(borradorDeLaVenta).catch(function (e) { console.warn('No se pudo quitar el borrador local', e); });
             estado.recien = clientId;
             renderCarrito();
             irACodigo();
@@ -1429,7 +1583,7 @@
 
     // Con conexion, intenta subir la cola sin sacar al cajero de la venta. Si falta la sesion, lo indica.
     function subirEnSegundoPlano() {
-        return Sync.subirCola({}).then(function (r) {
+        return Sync.subirCola({ borradorVivo: estado.idBorrador || '' }).then(function (r) {
             if (r.sinSesion) {
                 mostrarAviso('Volvió la conexión. Tocá "Volver al POS normal" e iniciá sesión para subir las ventas.');
             } else if (r.subidas > 0 || r.rechazadas > 0) {
@@ -1526,7 +1680,29 @@
         window.location.href = Red.base() + 'Ventas/POS';
     }
 
+    // Cerrar la ventana o recargar con una venta en curso o una ventana abierta: el navegador pregunta antes (igual que el POS
+    // normal, pos-cart.js). La venta en curso igual queda guardada en la PC, pero asi no se cierra sin querer. Las salidas
+    // propias de esta pagina (volver al POS normal) ya se bloquean con venta en curso, asi que no pasan por este aviso.
+    function avisarAlSalir(e) {
+        var texto = Red.textoAvisoSalida({
+            ventaEnCurso: estado.carrito.length > 0,
+            dialogo: hayDialogo(),
+            cuadroAbierto: !$('capaBuscar').hidden || comentarioAbierto(),
+            registrando: estado.registrando === true
+        });
+        if (!texto) return;
+        e.preventDefault();
+        e.returnValue = texto;
+    }
+
     function enlazar() {
+        window.addEventListener('beforeunload', avisarAlSalir);
+        // Venta sin terminar al cerrar la pagina: queda cerrada para subirse (pagehide corre tambien cuando beforeunload no avisa).
+        window.addEventListener('pagehide', cerrarBorradorAlSalir);
+        // Si el navegador la trae de vuelta tal cual estaba (boton Atras), no se habia cerrado.
+        window.addEventListener('pageshow', function (e) { if (e.persisted && estado.idBorrador && Borrador) Borrador.borrarCierre(window.localStorage, estado.idBorrador); });
+        // Mientras la pagina esta viva (tambien minimizada) y hay venta en curso, renueva la senal: asi otra pestana no la sube como abandonada.
+        window.setInterval(function () { if (estado.sesion && estado.idBorrador && estado.carrito.length > 0) guardarBorradorEnPc(false); }, 15000);
         $('formPin').addEventListener('submit', entrar);
         $('inputFiltroUsuario').addEventListener('input', renderUsuarios);
         $('formCaja').addEventListener('submit', abrirCaja);

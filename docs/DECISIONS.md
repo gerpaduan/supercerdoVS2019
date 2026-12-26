@@ -1,3 +1,28 @@
+## 2026-12-25 (n) - POS sin conexión: la venta que no se termina queda registrada
+
+- **Pedido (usuario):** en el POS sin conexión un cajero podía pesar, cobrar y cerrar la ventana (o cortar internet a propósito) y no quedaba rastro. Aprobó la etapa 1 del diseño.
+- **Decidido:** cada cambio del carrito guarda en la PC un borrador con sus líneas (anuladas incluidas) y una bitácora. Si queda abandonado (página cerrada, «Salir», otro vendedor o 90 s sin señal) se sube al volver la conexión, antes que las ventas, a `Ventas/SincronizarBorradorOffline`. Reusa `ventaborrador` / `ventaborradorevento` (evento `CIERRE_PESTANA`), así aparece en F1 → «Ver ventas sin guardar» y en la campana del administrador sin tablas nuevas. Descartado un registro aparte: habría que mirar dos lugares.
+- **Horas:** `ventaborrador` guarda la de recepción; las reales de la PC viajan en el payload (`inicioPc`, `ultimaSenalPc`, `eventosPc`) y son las que se muestran. El reloj de la PC no es confiable: se muestra, no decide nada.
+- **Al reabrir** con una venta propia sin terminar hay que elegir **Continuar** o **Cancelar venta**; no se puede empezar otra antes.
+- **Subida la venta, se borra el carrito de esa PC:** si quedara en los dos lados se podría cobrar dos veces.
+- **El cierre se marca en `localStorage`:** lo que se escribe en IndexedDB durante `pagehide` el navegador lo corta y se perdía.
+- **Borradores en el almacén `kv`, sin subir la versión de IndexedDB:** con una versión nueva, una pestaña vieja abierta o un rollback dejarían a la PC sin poder abrir la base, con sus ventas pendientes adentro.
+- **Nunca frena las ventas:** si un borrador falla al subir, queda para la próxima vuelta y las ventas se suben igual.
+- **Venta traída del POS normal que el servidor ya había guardado:** si sin conexión se le cambió algo y se abandonó, el borrador se sube con otro código (`traspasoCambiado`); con el original el servidor lo da por cerrado y se perdía lo agregado.
+- **Todo quitado también avisa (pedido del usuario, 2026-12-26):** si se quitaron todos los productos y se abandonó, la campana muestra «Venta sin conexión con todo quitado», con cantidad, importe y hora de la PC (`Negocio.VentaBorrador.RegistrarAbandonoSinConexion`). No sale en «Ver ventas sin guardar»: no hay nada para cobrar. Descartado aplicarlo al POS normal: ahí un carrito vaciado deja de latir con la pantalla abierta y cada producto mal cargado y quitado podría dar un aviso falso.
+- **Límites:** solo Postgres (en SQL Server el servidor responde `deshabilitado` y la PC descarta el borrador, no el carrito). Si se borran los datos del navegador antes de volver la conexión, no hay registro (etapa 2, `mejoras-futuras.md`). Si se pierde la respuesta del servidor, el reintento repite el evento de cierre. El feed de Actividades muestra la hora de recepción. Al descartar o finalizar se vacía el payload (regla anterior) y la bitácora deja de verse.
+
+## 2026-12-25 (m) - Banda de corte en pantallas con sesión: botones Reintentar/Recargar y detección más rápida
+
+- **Pedido (usuario):** la banda «SIN CONEXIÓN» seguía varios segundos después de volver internet, y no tenía forma de reintentar ni recargar desde ahí. `pos-offline-online.js`: la banda se arma una sola vez con **Reintentar ahora** y **Recargar la página** (con corte vigente pide confirmación, porque se pierde lo no guardado); mientras hay corte se comprueba cada **2 s** (antes 5 s; el ping es un archivo estático chico); al volver a la ventana (`focus`/`visibilitychange`) se comprueba al instante; y el resultado de un chequeo viejo ya no pisa a uno más nuevo (un «sin conexión» atrasado re-prendía la banda recién apagada). Mensaje más claro y sin duplicar «Sin conexión con el servidor».
+- **Alternativa descartada:** recargar sola la página al volver la conexión (se perdería lo que el usuario dejó escrito).
+- **Límite conocido:** la detección de un corte nuevo sigue siendo cada 30 s con conexión (o al instante si el navegador avisa `offline`); la banda del POS (`#posOfflineCorte`) conserva su aviso propio y solo gana la velocidad de chequeo.
+
+## 2026-12-25 (l) - POS sin conexión: aviso al cerrar o recargar, igual que el POS normal
+
+- **Decidido (pedido del usuario: cerró la ventana y se cerró sin advertencia):** `pos-offline-app.js` (`avisarAlSalir`) engancha `beforeunload` con las mismas reglas de `pos-cart.js`: venta en curso (cualquier línea, aunque esté anulada) o una ventana abierta (aviso, búsqueda, comentario) → el navegador pregunta antes de cerrar o recargar; sin nada de eso, o mientras se registra la venta, sale sin preguntar. La decisión vive en `PosOfflineRed.textoAvisoSalida` (función pura con tests). El texto es el del POS normal; los navegadores actuales muestran su propio mensaje genérico.
+- **Límite:** no avisa con el carrito vacío (como el POS normal). La venta en curso igual queda guardada en la PC, así que no se pierde: el aviso evita el cierre sin querer. «Volver al POS normal» y la vuelta automática ya estaban bloqueados con venta en curso.
+
 ## 2026-12-25 (k) - Movimientos: «Permitir ingreso» dentro del aviso, y hora de la línea sin pisar los iconos
 
 - **Pedido (usuario):** en celular la hora se superponía con los iconos en las líneas sin unidades, y mejorar cómo se muestra **Permitir ingreso**. Aprobó el mockup para celular y escritorio.

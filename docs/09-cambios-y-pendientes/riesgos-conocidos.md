@@ -4,6 +4,13 @@
 
 Concentrar puntos sensibles que requieren especial cuidado antes de cualquier ajuste.
 
+## 2026-12-25 - POS sin conexión: una venta abandonada puede no dejar registro si se borran los datos del navegador
+
+- Riesgo: la venta sin conexión que no se termina se registra al volver la conexión (`docs/DECISIONS.md` 2026-12-25 (n)), pero hasta entonces vive solo en la PC. Borrar los datos del navegador antes, o vender en un navegador privado, la elimina. En SQL Server (SM y SL) no se registra nunca.
+- Area afectada: `WebCore/wwwroot/Scripts/app/pos-offline-borrador.js`, `pos-offline-sync.js`.
+- Posible impacto: faltante de efectivo sin evidencia de qué se vendió.
+- Mitigacion: arqueo de caja. La detección del borrado está agendada en `docs/09-cambios-y-pendientes/mejoras-futuras.md` (etapa 2).
+
 ## 2026-08-04 - `a_CierreStock` (SP compartido con WinForms) tiene 2 bugs reales de calculo
 
 - Riesgo: `dbo.a_CierreStock` (usado por Stock Actual/Cierre Stock, ver `docs/DECISIONS.md` 2026-08-05 para el detalle completo) tiene 2 bugs de comportamiento encontrados al escribir su reemplazo `a_CierreStockWeb`: (1) arma la sucursal via `CROSS APPLY (SELECT TOP 1 * FROM Sucursal WHERE idSucursal=@idSucursal) s`, que sin coincidencias se comporta como `INNER JOIN` -- con `@idSucursal=0` (el default cuando el usuario ve el reporte sin filtrar por una sucursal puntual) el SP devuelve **0 filas sin error**, no un error visible; (2) el filtro `enCierreStock=1` no se aplica en el mismo punto segun si hay `@texto` o no -- buscar un producto por texto se saltea ese filtro, mostrando productos que no deberian entrar en el cierre de stock.

@@ -15,7 +15,7 @@
 
 <div class="mb-3">
     <h5 class="mb-1"><i class="fas fa-cart-shopping text-warning mr-1"></i> Venta en curso — @(string.IsNullOrWhiteSpace(b.NombreOperador) ? "Usuario #" + b.IdOperador : b.NombreOperador)</h5>
-    <div class="small text-muted">Iniciada el @b.Creado.ToString("dd/MM/yyyy HH:mm:ss", es) · última señal @b.UltimoLatido.ToString("dd/MM/yyyy HH:mm:ss", es)</div>
+    <div class="small text-muted">Iniciada el @((Model.SinConexion?.InicioPc ?? b.Creado).ToString("dd/MM/yyyy HH:mm:ss", es)) · última señal @((Model.SinConexion?.UltimaSenalPc ?? b.UltimoLatido).ToString("dd/MM/yyyy HH:mm:ss", es))@(Model.SinConexion != null ? " (horas de la PC, sin conexión)" : "")</div>
 </div>
 
 <div class="alert @(b.Estado == "ACTIVA" ? "alert-warning" : "alert-secondary") py-2">
@@ -53,6 +53,21 @@
 else
 {
     <div class="text-muted small mb-3">El detalle de ítems ya no está disponible (la venta se finalizó o se descartó).</div>
+}
+
+@* Bitácora que guardó la PC mientras no había conexión: qué se cargó, qué se quitó y cómo se abandonó. *@
+@if (Model.SinConexion != null && Model.SinConexion.Eventos.Count > 0)
+{
+    <h6>Lo que pasó en la PC sin conexión</h6>
+    <ul class="list-unstyled small mb-3">
+        @foreach (var ev in Model.SinConexion.Eventos)
+        {
+            <li class="mb-1">
+                <span class="text-nowrap">@(ev.Hora.HasValue ? ev.Hora.Value.ToString("dd/MM/yyyy HH:mm:ss", es) : "—")</span> —
+                @AdvertenciasTextos.EventoSinConexion(ev.Tipo)<span class="text-muted"> @ev.Detalle</span>
+            </li>
+        }
+    </ul>
 }
 
 <h6>Línea de tiempo</h6>

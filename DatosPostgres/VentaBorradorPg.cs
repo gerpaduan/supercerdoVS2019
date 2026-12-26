@@ -690,12 +690,19 @@ namespace DatosPostgres
         {
             // Una sola notificacion por venta en curso (tipo + refid unico): si la venta ya tiene una
             // de cualquier tipo relacionado (descartada, cierre de caja) no se duplica la alerta.
+            // Hecha sin conexion (2026-12-25): el titulo lo dice y la ultima senal es la de la PC. Esa hora es texto del
+            // navegador: se reacomoda sin convertirla a fecha, asi un valor raro no puede romper los avisos de todos.
             return DbPg.NonQuery(_connectionString, _idEmpresa, @"
                 INSERT INTO notificaciones (idempresa, idsucursal, tipo, severidad, titulo, mensaje, refid, creado, actualizado)
                 SELECT b.idempresa, b.idsucursal, 'VENTA_INTERRUMPIDA', 'ADVERTENCIA',
-                       'Venta en curso interrumpida',
-                       COALESCE(u.nombre, 'Un cajero') || ' dejó una venta sin cerrar de $ ' || to_char(b.total, 'FM999G999G990D00')
-                           || ' (' || b.cantlineas || ' ítem(s)), última señal ' || to_char(COALESCE(cp.fecha, b.ultimolatido), 'DD/MM/YYYY HH24:MI:SS') || '.',
+                       CASE WHEN b.payload->>'origen' = 'sinconexion' THEN 'Venta sin conexión sin terminar' ELSE 'Venta en curso interrumpida' END,
+                       COALESCE(u.nombre, 'Un cajero')
+                           || CASE WHEN b.payload->>'origen' = 'sinconexion' THEN ' dejó sin terminar una venta hecha sin conexión de $ ' ELSE ' dejó una venta sin cerrar de $ ' END || to_char(b.total, 'FM999G999G990D00')
+                           || ' (' || b.cantlineas || ' ítem(s)), última señal '
+                           || CASE WHEN b.payload->>'origen' = 'sinconexion' AND b.payload->>'ultimaSenalPc' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$'
+                                   THEN substr(b.payload->>'ultimaSenalPc', 9, 2) || '/' || substr(b.payload->>'ultimaSenalPc', 6, 2) || '/' || substr(b.payload->>'ultimaSenalPc', 1, 4)
+                                        || ' ' || substr(b.payload->>'ultimaSenalPc', 12, 8)
+                                   ELSE to_char(COALESCE(cp.fecha, b.ultimolatido), 'DD/MM/YYYY HH24:MI:SS') END || '.',
                        b.id, now(), COALESCE(cp.fecha, b.ultimolatido)
                 FROM ventaborrador b
                 LEFT JOIN usuarios u ON u.id = b.idoperador

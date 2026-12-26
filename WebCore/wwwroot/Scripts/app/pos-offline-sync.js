@@ -8,6 +8,8 @@
  *    sucursal se saltean y esperan.
  *  - ok -> se quita de la cola. rechazada -> queda marcada para revisar (nunca se borra sola).
  *    Error de red o del servidor -> se corta y se reintenta despues.
+ *  - Antes de las ventas se suben los borradores abandonados (ventas sin conexion armadas y no terminadas, 2026-12-25): asi
+ *    una venta que llego despues puede cerrar su borrador. No cuentan como operacion pendiente.
  *  - Sin sesion (la cookie vencio) el servidor redirige al login: se informa sinSesion y no se toca la cola.
  *  - Una sola subida a la vez entre pestanas (navigator.locks).
  *  - Actualizar el catalogo con sesion renueva la vigencia de la PC (ver pos-offline-vigencia.js).
@@ -121,6 +123,73 @@
             .then(function (r) { subiendo = false; return r; }, function (e) { subiendo = false; throw e; });
     }
 
+    // Sube los borradores abandonados (ver pos-offline-borrador.js puedeSubir). Nunca frena las ventas:
+    // si uno falla se deja para la proxima vuelta y se sigue con la cola. Un borrador solo se quita de la PC cuando el servidor lo guardo
+    // (o confirmo que ya no hace falta); si la PC lo volvio a tocar mientras subia, se conserva.
+    function subirBorradores(base, estado, opciones, resumen) {
+        var Borrador = root.PosOfflineBorrador;
+        if (!Borrador) return Promise.resolve();
+        var idSucursal = estado.sucursal ? estado.sucursal.id : 0;
+        return Db().borradores().then(function (todos) {
+            var ahora = Date.now();
+            // Cierre de pagina marcado en localStorage: se anota en la bitacora y se puede subir ya (sin esperar los 90 s).
+            todos = todos.map(function (b) { return Borrador.conCierre(b, Borrador.leerCierre(root.localStorage, b.clientId)); });
+            var lista = todos.filter(function (b) { return Borrador.puedeSubir(b, ahora, opciones.borradorVivo || ''); })
+                .sort(function (a, b) { return a.orden - b.orden; });
+
+            function siguiente(i) {
+                if (i >= lista.length) return Promise.resolve();
+                var item = lista[i];
+                if (item.idSucursal !== idSucursal) return siguiente(i + 1);
+                var cuerpo = Object.assign({}, item.pedido, { posInstanceId: opciones.posInstanceId || '' });
+                return postJson(base + 'Ventas/SincronizarBorradorOffline', cuerpo, estado.token).then(function (r) {
+                    if (r && r.ok && r.cerrado && item.traspasoCambiado) {
+                        // El servidor ya habia guardado la venta traida del POS normal, sin lo que se cambio despues: va con otro codigo.
+                        var nuevo = Borrador.conCodigoNuevo(item, nuevoCodigo());
+                        return Db().guardarBorrador(nuevo).then(function () { return quitarSiNoCambio(item, true); })
+                            .then(function () { lista[i] = nuevo; return siguiente(i); });
+                    }
+                    if (r && r.ok) {
+                        // cerrado: el servidor ya la tenia vendida o descartada, no es una venta que se registre ahora.
+                        resumen.borradoresSubidos = (resumen.borradoresSubidos || 0) + (r.deshabilitado || r.cerrado ? 0 : 1);
+                        return quitarSiNoCambio(item, !r.deshabilitado).then(function () { return siguiente(i + 1); });
+                    }
+                    if (r && r.rechazada) {
+                        // No se reintenta (el servidor no lo acepta tal cual); queda guardado en la PC con el motivo.
+                        item.rechazada = r.msg || 'Rechazado por el servidor.';
+                        return Db().guardarBorrador(item).then(function () { return siguiente(i + 1); });
+                    }
+                    if (r && r.otraSucursal) return siguiente(i + 1);
+                    // Este borrador fallo en el servidor: queda para la proxima vuelta, sin frenar a los demas ni a las ventas.
+                    console.warn('POS sin conexión: el servidor no pudo guardar una venta sin terminar', r);
+                    return siguiente(i + 1);
+                });
+            }
+            return siguiente(0);
+        }).catch(function (e) {
+            // Ni un corte de red ni un problema del almacenamiento local con los borradores puede frenar la subida de las ventas.
+            console.warn('POS sin conexión: no se pudieron subir las ventas sin terminar', e);
+        });
+    }
+
+    function nuevoCodigo() { return root.crypto.randomUUID(); }
+
+    // Quita el borrador subido salvo que la PC lo haya modificado mientras se subia (otra pestana retomo el carrito).
+    // enServidor: la venta ya vive en el servidor ("Ver ventas sin cerrar"), asi que tambien se quita el carrito guardado en la
+    // PC: si quedara en los dos lados se podria cobrar dos veces. Con la funcion apagada (SQL Server) el carrito local queda.
+    function quitarSiNoCambio(item, enServidor) {
+        return Db().leerBorrador(item.clientId).then(function (actual) {
+            if (actual && actual.ultimaSenal !== item.ultimaSenal) return null;
+            return Db().quitarBorrador(item.clientId).then(function () {
+                root.PosOfflineBorrador.borrarCierre(root.localStorage, item.clientId);
+                if (!enServidor) return null;
+                return Db().leer('carrito').then(function (c) {
+                    return c && c.idBorrador === item.clientId ? Db().borrar('carrito') : null;
+                });
+            });
+        });
+    }
+
     function subirSinCandado(opciones) {
         var base = Red().base();
         var resumen = { subidas: 0, rechazadas: 0, pendientes: 0, deOtraSucursal: 0, avisos: [], corte: null };
@@ -131,7 +200,9 @@
                 if (estado.deshabilitado) { resumen.deshabilitado = true; return resumen; }
                 if (estado.errorHttp || estado.ok === false) { resumen.corte = 'error'; return resumen; }
 
-                return recordarCaja(estado).then(function () { return Db().cola(); }).then(function (cola) {
+                return recordarCaja(estado).then(function () { return subirBorradores(base, estado, opciones, resumen); }).then(function () {
+                    return Db().cola();
+                }).then(function (cola) {
                     var pendientes = cola.filter(function (i) { return i.estado === 'pendiente'; });
                     // Aperturas primero (orden de alta dentro de cada tipo).
                     pendientes.sort(function (a, b) {

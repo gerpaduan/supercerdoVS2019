@@ -250,12 +250,16 @@ namespace WebCore.Controllers
             if (borrador == null) return NotFound();
 
             int minutos = WebCore.Helpers.PosBorradorSettings.MinutosSinLatidoInterrumpida;
+            var sinConexion = WebCore.Services.BorradorPosPayload.LeerSinConexion(borrador.Payload);
 
             string estado;
             if (borrador.Estado == Entidades.VentaBorrador.EstadoFinalizada)
                 estado = "Finalizada como venta #" + (borrador.IdVenta?.ToString(CultureInfo.InvariantCulture) ?? "?");
             else if (borrador.Estado == Entidades.VentaBorrador.EstadoDescartada)
                 estado = "Descartada";
+            else if (borrador.EstaInterrumpida(minutos) && sinConexion != null)
+                estado = "Hecha sin conexión y no terminada: última señal de esa PC el "
+                    + (sinConexion.UltimaSenalPc ?? borrador.UltimoLatido).ToString("dd/MM/yyyy HH:mm:ss", CulturaAr);
             else if (borrador.EstaInterrumpida(minutos))
                 estado = "Interrumpida: sin señal desde el " + borrador.UltimoLatido.ToString("dd/MM/yyyy HH:mm:ss", CulturaAr) + " (posible corte de luz o de red)";
             else
@@ -266,6 +270,7 @@ namespace WebCore.Controllers
                 Borrador = borrador,
                 Items = WebCore.Services.BorradorPosPayload.ConstruirItems(borrador.Payload ?? ""),
                 Eventos = negocio.ListarEventosPorBorrador(id),
+                SinConexion = sinConexion,
                 EstadoTexto = estado,
                 Notificacion = idNotificacion > 0 ? negocio.ObtenerNotificacion(idNotificacion) : null,
                 MinutosSinLatido = minutos

@@ -375,9 +375,13 @@ namespace WebCore.Controllers
                         }
                     }
 
+                    // Venta hecha sin conexion que no se termino (2026-12-25): se muestran las horas de la PC, no las de recepcion.
+                    var datosPc = WebCore.Services.BorradorPosPayload.LeerSinConexion(borrador.Payload);
+
                     pendientes.Add(new
                     {
                         id = borrador.Id,
+                        sinConexion = datosPc != null,
                         operador = string.IsNullOrWhiteSpace(borrador.NombreOperador) ? ("Usuario #" + borrador.IdOperador) : borrador.NombreOperador,
                         esMia,
                         tomableSinSupervisor,
@@ -385,8 +389,8 @@ namespace WebCore.Controllers
                         puedeCargar = !enUso,
                         // Propia y "en uso": se puede cargar igual con confirmacion (corte de luz/cuelgue, sin esperar el umbral).
                         puedeForzar = enUso && borrador.IdOperador == operador.Id,
-                        inicio = borrador.Creado.ToString("dd/MM/yyyy HH:mm:ss", CulturaAr),
-                        ultimoLatido = borrador.UltimoLatido.ToString("dd/MM/yyyy HH:mm:ss", CulturaAr),
+                        inicio = (datosPc?.InicioPc ?? borrador.Creado).ToString("dd/MM/yyyy HH:mm:ss", CulturaAr),
+                        ultimoLatido = (datosPc?.UltimaSenalPc ?? borrador.UltimoLatido).ToString("dd/MM/yyyy HH:mm:ss", CulturaAr),
                         sinLatido = TextoSinLatido(borrador.SegundosSinLatido),
                         cliente = string.IsNullOrWhiteSpace(borrador.RazonSocial) ? "Consumidor Final" : borrador.RazonSocial,
                         total = "$ " + borrador.Total.ToString("N2", CulturaAr),

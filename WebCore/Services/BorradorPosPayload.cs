@@ -16,6 +16,9 @@ namespace WebCore.Services
             public int LineasActivas { get; set; }
             public int LineasTotales { get; set; }
             public decimal Total { get; set; }
+            // Lineas quitadas (anuladas) y su importe: no suman al total, pero dicen que se habia cargado.
+            public int LineasQuitadas { get; set; }
+            public decimal TotalQuitado { get; set; }
             public int? IdPersona { get; set; }
             public string RazonSocial { get; set; } = "";
         }
@@ -44,13 +47,19 @@ namespace WebCore.Services
                 if (linea.ValueKind != JsonValueKind.Object) continue;
 
                 resumen.LineasTotales++;
-                if (LeerBool(linea, "anulado")) continue;
+                if (LeerBool(linea, "anulado"))
+                {
+                    resumen.LineasQuitadas++;
+                    resumen.TotalQuitado += ImporteDeLinea(linea);
+                    continue;
+                }
 
                 resumen.LineasActivas++;
                 resumen.Total += ImporteDeLinea(linea);
             }
 
             resumen.Total = Math.Round(resumen.Total, 2, MidpointRounding.AwayFromZero);
+            resumen.TotalQuitado = Math.Round(resumen.TotalQuitado, 2, MidpointRounding.AwayFromZero);
 
             if (payload.TryGetProperty("idPersona", out JsonElement idPersona))
             {
@@ -138,6 +147,72 @@ namespace WebCore.Services
         private static string LeerTextoDe(JsonElement obj, string propiedad)
         {
             return obj.TryGetProperty(propiedad, out JsonElement valor) ? LeerTexto(valor) : "";
+        }
+
+        // Datos propios de un carrito que subio el POS sin conexion (2026-12-25, ver Scripts/app/pos-offline-borrador.js).
+        public sealed class DatosSinConexion
+        {
+            // Horas del reloj de la PC (las de la base son las de recepcion). null si no vienen o no se entienden.
+            public DateTime? InicioPc { get; set; }
+            public DateTime? UltimaSenalPc { get; set; }
+            // Bitacora de la PC: que se cargo, que se quito y como se abandono.
+            public List<EventoPc> Eventos { get; } = new List<EventoPc>();
+        }
+
+        public sealed class EventoPc
+        {
+            public DateTime? Hora { get; set; }
+            public string Tipo { get; set; } = "";
+            public string Detalle { get; set; } = "";
+        }
+
+        // null si el carrito no es del POS sin conexion (o no se puede leer: se muestra con las horas de recepcion).
+        public static DatosSinConexion? LeerSinConexion(string? payloadJson)
+        {
+            if (string.IsNullOrWhiteSpace(payloadJson)) return null;
+            try
+            {
+                using (JsonDocument doc = JsonDocument.Parse(payloadJson))
+                {
+                    return LeerSinConexion(doc.RootElement);
+                }
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        public static DatosSinConexion? LeerSinConexion(JsonElement payload)
+        {
+            if (payload.ValueKind != JsonValueKind.Object || LeerTextoDe(payload, "origen") != "sinconexion") return null;
+
+            var resultado = new DatosSinConexion
+            {
+                InicioPc = LeerHora(payload, "inicioPc"),
+                UltimaSenalPc = LeerHora(payload, "ultimaSenalPc")
+            };
+            if (payload.TryGetProperty("eventosPc", out JsonElement eventos) && eventos.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement evento in eventos.EnumerateArray())
+                {
+                    if (evento.ValueKind != JsonValueKind.Object) continue;
+                    resultado.Eventos.Add(new EventoPc
+                    {
+                        Hora = LeerHora(evento, "t"),
+                        Tipo = LeerTextoDe(evento, "tipo"),
+                        Detalle = LeerTextoDe(evento, "detalle")
+                    });
+                }
+            }
+            return resultado;
+        }
+
+        // Hora local ISO sin zona, exactamente como la escribe la PC ("2026-12-25T14:32:10").
+        private static DateTime? LeerHora(JsonElement obj, string propiedad)
+        {
+            return DateTime.TryParseExact(LeerTextoDe(obj, propiedad), "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateTime hora) ? hora : (DateTime?)null;
         }
 
         private static string LeerTexto(JsonElement valor)

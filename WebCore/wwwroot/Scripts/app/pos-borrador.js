@@ -426,6 +426,12 @@
 
             var tdUsuario = el('td', null, p.operador);
             if (p.esMia) tdUsuario.appendChild(el('span', 'badge badge-info ml-1', 'mía'));
+            // Venta que se armó con el POS sin conexión y no se terminó (2026-12-25): inicio y última señal son las horas de esa PC.
+            if (p.sinConexion) {
+                var marcaSinConexion = el('span', 'badge badge-dark ml-1', 'sin conexión');
+                marcaSinConexion.title = 'Se armó sin conexión y no se terminó. Las horas son las de esa PC.';
+                tdUsuario.appendChild(marcaSinConexion);
+            }
             // Cambio de turno: la caja de su dueño ya está cerrada, así que quien tiene caja abierta la toma sin supervisor.
             if (p.tomableSinSupervisor) {
                 var marcaTraspaso = el('span', 'badge badge-light border ml-1', 'caja cerrada');

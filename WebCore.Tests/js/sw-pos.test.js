@@ -112,6 +112,7 @@ test('pantalla de espera: respeta la ruta base, carga los scripts de diagnostico
 test('el carrito esta entre los archivos que se guardan para trabajar sin conexion', () => {
     const { ARCHIVOS } = cargarSw('/');
     assert.ok(ARCHIVOS.indexOf('/Scripts/app/pos-offline-carrito.js') >= 0);
+    assert.ok(ARCHIVOS.indexOf('/Scripts/app/pos-offline-borrador.js') >= 0);
     assert.ok(ARCHIVOS.indexOf('/Content/img/CarniSys_Login.png') >= 0);
     assert.ok(ARCHIVOS.indexOf('/Scripts/app/pos-offline-pdf.js') >= 0);
     assert.ok(ARCHIVOS.indexOf('/pos-offline.html') >= 0);

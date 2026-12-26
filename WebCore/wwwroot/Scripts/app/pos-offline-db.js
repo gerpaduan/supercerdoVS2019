@@ -8,6 +8,10 @@
  *          la pestaña (sessionStorage, ver pos-offline-app.js).
  *  - cola: operaciones hechas sin conexion que faltan subir, por clientId. tipo 'caja' (apertura) o 'venta'.
  *          estado 'pendiente' o 'rechazada' (el servidor no la acepto tal cual: queda para revisar, nunca se borra sola).
+ *  - borradores (en kv, clave 'borrador:<codigo del carrito>'): la venta en curso con lo cargado y la bitacora, que se sube al
+ *          servidor como "venta sin cerrar" si queda abandonada (2026-12-25, ver pos-offline-borrador.js). No van en la cola
+ *          para no contar como operacion pendiente, ni en un almacen propio: eso obligaria a subir VERSION_BASE, y con una
+ *          pestana vieja abierta o al volver a una version anterior la PC no podria abrir la base (ni sus ventas pendientes).
  * Si IndexedDB no esta disponible (navegador privado, datos bloqueados) todas las operaciones rechazan con un Error:
  * quien llama muestra "esta PC no puede trabajar sin conexion".
  */
@@ -16,6 +20,8 @@
 
     var NOMBRE_BASE = 'carnisys-pos-offline';
     var VERSION_BASE = 1;
+    // Prefijo de las claves de kv con los borradores de venta (ver cabecera).
+    var PREFIJO_BORRADOR = 'borrador:';
     var basePromesa = null;
 
     function abrir() {
@@ -86,6 +92,22 @@
         // Toda la cola, en orden de alta.
         cola: function () {
             return enTransaccion('cola', 'readonly', function (s) { return s.index('orden').getAll(); })
+                .then(function (items) { return items || []; });
+        },
+
+        // Borradores de venta en curso (clave = codigo del carrito). guardarBorrador pisa el anterior con el mismo codigo.
+        guardarBorrador: function (item) {
+            if (!item || !item.clientId) return Promise.reject(new Error('Borrador sin código.'));
+            return enTransaccion('kv', 'readwrite', function (s) { return s.put(item, PREFIJO_BORRADOR + item.clientId); });
+        },
+        leerBorrador: function (clientId) {
+            return enTransaccion('kv', 'readonly', function (s) { return s.get(PREFIJO_BORRADOR + clientId); });
+        },
+        quitarBorrador: function (clientId) {
+            return enTransaccion('kv', 'readwrite', function (s) { return s.delete(PREFIJO_BORRADOR + clientId); });
+        },
+        borradores: function () {
+            return enTransaccion('kv', 'readonly', function (s) { return s.getAll(root.IDBKeyRange.bound(PREFIJO_BORRADOR, PREFIJO_BORRADOR + '\uffff')); })
                 .then(function (items) { return items || []; });
         },
 
