@@ -1,3 +1,10 @@
+## 2026-12-25 (k) - Movimientos: «Permitir ingreso» dentro del aviso, y hora de la línea sin pisar los iconos
+
+- **Pedido (usuario):** en celular la hora se superponía con los iconos en las líneas sin unidades, y mejorar cómo se muestra **Permitir ingreso**. Aprobó el mockup para celular y escritorio.
+- **Aviso:** un solo bloque con título, lo cargado, lo esperado y el botón. Reemplaza la posición del 2026-11-12 (e) (botón flotante sobre Cant.Un.) y su cálculo de ancho por JS (`ajustarAnchoCartel`). No cambian la regla, la tecla `+` ni lo que se guarda. El texto ya no muestra el promedio.
+- **Hora:** `contain: inline-size` se conserva (la hora no le saca ancho al producto) y se suma `justify-content: flex-end`: si no entra, sobresale hacia el código y no sobre los iconos. Descartado sacar el `contain`: volvía a achicar el nombre del producto.
+- **Sin tocar:** el panel del lápiz (**Corregir línea**) conserva su casilla y su texto.
+
 ## 2026-12-25 (j) - Productos: stock general y por sucursal en el alta y la edición, con un solo guardado
 
 - **Pedido (usuario):** cambiar el punto de stock también desde la ficha (antes solo desde el botón del depósito) y poder configurar cada sucursal en el alta. Aprobó el mockup antes de programar.

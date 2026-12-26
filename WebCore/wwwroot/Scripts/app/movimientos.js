@@ -242,6 +242,7 @@
         var $permitirWrap = $('#wrapPermitirIngreso');
         var $permitir = $('#chkPermitirIngreso');
         var $warning = $('#movimientoWarning');
+        var $warningTexto = $('#movimientoWarningTexto');
         var $btnImprimirMovimiento = $('#btnImprimirMovimiento');
         var $observaciones = $('#Observaciones');
         var balanzaDisponible = false;
@@ -459,12 +460,15 @@
             });
         }
 
+        // El texto va en su propio span: el boton Permitir ingreso vive dentro del mismo aviso y no hay que pisarlo.
         function showWarning(text) {
-            $warning.text(text).removeClass('d-none');
+            $warningTexto.text(text);
+            $warning.removeClass('d-none');
         }
 
         function clearWarning() {
-            $warning.addClass('d-none').text('');
+            $warning.addClass('d-none');
+            $warningTexto.text('');
         }
 
         // ---- Hora de carga de cada linea y tiempo de envio (2026-11-11, ver docs/DECISIONS.md "Movimientos: tiempo de envio, llegada y
@@ -1289,17 +1293,6 @@
             $('#tbodyAcumuladosMovimiento').html(html);
         }
 
-        // En escritorio el boton "Permitir ingreso" flota arriba de Cant.Un. (CSS, position:absolute) sobre el renglon del cartel: el cartel se
-        // angosta hasta el borde izquierdo del boton para no quedar tapado. Fuera de escritorio el boton va en la columna y el cartel usa todo el ancho.
-        function ajustarAnchoCartel() {
-            $warning.css('max-width', '');
-            if ($permitirWrap.hasClass('d-none') || $warning.hasClass('d-none')) return;
-            if ($permitirWrap.css('position') !== 'absolute') return;
-            var limite = $permitirWrap[0].getBoundingClientRect().left - $warning[0].getBoundingClientRect().left - 8;
-            if (limite > 160) $warning.css('max-width', limite + 'px');
-        }
-        $(window).on('resize', ajustarAnchoCartel);
-
         function validarRelacionCantidadKilos() {
             var promedio = toFloat($productoPromedio.val());
             var cantUnidad = toInt($cantUnidad.val());
@@ -1314,12 +1307,10 @@
             var limitSuperior = promedio * (cantUnidad + 1);
             if (!(limitInferior < cantKg && cantKg < limitSuperior)) {
                 $permitirWrap.removeClass('d-none');
-                // 2026-11-12: el cartel dice cuanto deberia pesar (mismo rango de la regla de arriba) y que hacer, en vez del aviso generico.
+                // El cartel dice que se cargo y cuanto deberia pesar (mismo rango de la regla de arriba); el titulo y el boton estan en la vista (2026-12-25).
                 var kg = function (valor) { return valor.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); };
-                showWarning(cantUnidad + (cantUnidad === 1 ? ' un. debería' : ' un. deberían') + ' pesar entre ' + kg(Math.max(limitInferior, 0)) + ' y '
-                    + kg(limitSuperior) + ' kg (promedio ' + kg(promedio) + ' c/u) y cargaste ' + kg(cantKg)
-                    + ' kg. Corregí uno o tocá «Permitir ingreso».');
-                ajustarAnchoCartel();
+                showWarning('Cargaste ' + kg(cantKg) + ' kg. Para ' + cantUnidad + ' un. se esperan entre ' + kg(Math.max(limitInferior, 0)) + ' y '
+                    + kg(limitSuperior) + ' kg.');
                 return false;
             }
 

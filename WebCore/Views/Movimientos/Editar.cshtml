@@ -198,7 +198,25 @@
                                 </div>
                             </div>
 
-                            <div id="movimientoWarning" class="alert alert-warning py-2 px-3 mb-3 d-none"></div>
+                            @* Aviso "Los kilos no coinciden" con el boton Permitir ingreso adentro (2026-12-25; antes el boton iba suelto sobre Cant.Un.). Aparece solo si la
+                               cantidad no coincide con los kilos (movimientos.js, validarRelacionCantidadKilos). El clic, o la tecla +, registra la linea igual.
+                               #chkPermitirIngreso sigue siendo el dato (borrador, payload de la linea) pero queda oculto. En celular el bloque va arriba de Cant.Un. *@
+                            <div id="movimientoWarning" class="alert alert-warning mov-aviso d-none">
+                                <i class="fas fa-exclamation-triangle mov-aviso-ico" aria-hidden="true"></i>
+                                <div class="mov-aviso-txt">
+                                    <strong>Los kilos no coinciden.</strong>
+                                    <span id="movimientoWarningTexto"></span>
+                                </div>
+                                <div class="mov-permitir d-none" id="wrapPermitirIngreso">
+                                    <input type="checkbox" class="d-none" id="chkPermitirIngreso" tabindex="-1" aria-hidden="true" />
+                                    <button type="button" class="btn btn-warning btn-sm mov-permitir-btn" id="btnPermitirIngreso"
+                                            title="Registrar la línea igual, con estos valores (clic o tecla +)">
+                                        <i class="fas fa-check" aria-hidden="true"></i>
+                                        <span>Permitir ingreso</span>
+                                        <kbd class="mov-permitir-tecla" aria-hidden="true">+</kbd>
+                                    </button>
+                                </div>
+                            </div>
 
                             @Html.Partial("~/Views/Shared/_ScannerCodigoBarra.cshtml")
 
@@ -240,18 +258,6 @@
                                         <div class="col-6 col-md-3 col-lg-2 movimiento-col-cantidad movimiento-col-cantun">
                                             <div class="form-group">
                                                 <label for="txtCantUnidad">Cant.Un.</label>
-                                                @* Permitir ingreso (2026-11-12): boton de un clic arriba de Cant.Un. (antes un checkbox aparte + apretar "+"). Aparece solo si la
-                                                   cantidad no coincide con los kilos (movimientos.js, validarRelacionCantidadKilos). El clic, o la tecla +, registra la linea
-                                                   igual. #chkPermitirIngreso sigue siendo el dato (borrador, payload de la linea) pero queda oculto. *@
-                                                <div class="mov-permitir d-none" id="wrapPermitirIngreso">
-                                                    <input type="checkbox" class="d-none" id="chkPermitirIngreso" tabindex="-1" aria-hidden="true" />
-                                                    <button type="button" class="btn btn-warning btn-sm mov-permitir-btn" id="btnPermitirIngreso"
-                                                            title="Registrar la línea igual, con estos valores (clic o tecla +)">
-                                                        <i class="fas fa-check" aria-hidden="true"></i>
-                                                        <span class="mov-permitir-txt">Permitir ingreso</span>
-                                                        <kbd class="mov-permitir-tecla" aria-hidden="true">+</kbd>
-                                                    </button>
-                                                </div>
                                                 <input type="number" id="txtCantUnidad" class="form-control movimiento-input-cantidad" min="0" step="1" enterkeyhint="go" />
                                             </div>
                                         </div>

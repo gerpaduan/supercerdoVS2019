@@ -1,5 +1,12 @@
 # Bitacora de cambios
 
+## 2026-12-25 - Movimientos: aviso de kilos con «Permitir ingreso» adentro y hora de la línea en celular
+
+- **Cambio:** el aviso «Los kilos no coinciden» lleva el botón **Permitir ingreso** adentro, en celular y escritorio, y marca en ámbar unidades y kilos. En celular la hora ya no se superpone con los iconos en las líneas sin unidades; mismo ajuste en el detalle del movimiento. Detalle: `docs/DECISIONS.md` (2026-12-25 (k)). Sin migración.
+- **Verificado:** en el navegador a 320, 375, 1000 y 1366 px, en claro y oscuro, con el teclado digital y con el Stock destino; botón y tecla `+` registran la línea. **Pendiente:** la ventana independiente angosta, un teléfono real, y publicar.
+
+---
+
 ## 2026-12-25 - Productos: punto de stock y stock por sucursal en el alta y la edición
 
 - **Cambio:** la ficha tiene un stock general y, con dos o más sucursales, una tabla para cambiar solo la distinta (punto de stock, dónde se lleva y si va al cierre), con **Usar en todas** y **Volver al general**. En el alta se abre con un interruptor. Todo se guarda con un solo botón. Detalle: `docs/DECISIONS.md` (2026-12-25 (j)). Sin migración.

@@ -468,10 +468,17 @@ html.dark-mode body.app-shell .movimiento-page #tablaLineasMovimiento td.cc-l-ac
 
 @media (max-width: 767.98px) {
     /* contain: inline-size -> la hora no ensancha las columnas de la tarjeta (sin esto el nombre del producto perdia ~4 px y bajaba un renglon
-       mas); usa el ancho que ya dejan Cant. + Kilos del renglon de arriba. Reloj + hora entre el codigo y los iconos. */
+       mas); usa el ancho que ya dejan Cant. + Kilos del renglon de arriba. Reloj + hora entre el codigo y los iconos.
+       flex-end: sin unidades (o sin kilos) esas columnas quedan mas angostas que la hora; lo que no entra sobresale hacia el codigo (lugar libre) y
+       nunca sobre los iconos de balanza y Permitir ingreso (con text-align: right sobresalia hacia los iconos, 2026-12-25). */
     table.tabla-cards.tabla-cards-lista-edicion#tablaLineasMovimiento > tbody > tr > td.cc-l-hora {
         grid-area: 2 / 2 / 3 / 4;
         contain: inline-size;
+    }
+
+    table.tabla-cards.tabla-cards-lista-edicion#tablaLineasMovimiento > tbody > tr > td.cc-l-hora:not(.cc-vacio) {
+        display: flex;
+        justify-content: flex-end;
     }
 }
 
@@ -687,9 +694,9 @@ body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-balanza-chk:disabled + .mov
     }
 }
 
-/* Boton Permitir ingreso (2026-11-12): reemplaza al checkbox + "Presione + para registrar". Vive dentro de la columna de Cant.Un., arriba del input, y
-   aparece solo cuando la cantidad no coincide con los kilos. Un clic (o la tecla +) registra la linea igual. En escritorio (etiquetas ocultas) flota
-   sobre el input con position:absolute para no agregar alto a la fila de campos; el cartel se angosta hasta el boton (movimientos.js, ajustarAnchoCartel). */
+/* Aviso "Los kilos no coinciden" con el boton Permitir ingreso adentro (2026-12-25): un solo bloque, icono + texto + boton. Aparece solo cuando la
+   cantidad no coincide con los kilos. Un clic (o la tecla +) registra la linea igual. Ancho: el boton a la derecha del texto; si no entra (celular,
+   Stock destino abierto, ventana angosta) baja a su propio renglon, a todo el ancho. */
 .pantalla-trabajo[data-pt="mov"] {
     --perm-fondo: #f5a623;
     --perm-fondo-hover: #e8970f;
@@ -704,8 +711,33 @@ html.dark-mode .pantalla-trabajo[data-pt="mov"] {
     --perm-texto: #1d1300;
 }
 
+body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-box-agregar .mov-aviso {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem .55rem;
+    padding: .4rem .5rem .4rem .7rem !important;
+    font-size: .82rem;
+    line-height: 1.3;
+}
+
+body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-aviso-ico {
+    flex: 0 0 auto;
+    font-size: 1rem;
+}
+
+body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-aviso-txt {
+    flex: 1 1 13rem;
+    min-width: 0;
+}
+
 body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-permitir {
-    margin: 0 0 .25rem;
+    flex: 0 1 auto;
+}
+
+/* Unidades y kilos en ambar mientras el aviso esta a la vista: son los dos datos a revisar. Solo cambia el color del borde. */
+body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-box-agregar:has(.mov-permitir:not(.d-none)) .movimiento-input-cantidad:not(:focus) {
+    border-color: var(--perm-borde);
 }
 
 body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-permitir-btn {
@@ -751,55 +783,43 @@ body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-permitir-tecla {
     line-height: 1;
 }
 
-@media (max-width: 1199.98px) {
-    /* Menos de 1200 px (y celular): la columna de Cant.Un. es angosta (~100 px) y el boton va en el flujo sobre el input: el atajo no se muestra
-       y el texto puede partirse en dos renglones en vez de salirse de la columna. */
-    body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-permitir-tecla {
-        display: none;
+@media (max-width: 767.98px) {
+    /* Celular: titulo y detalle en dos renglones y el boton a todo el ancho, alto para el dedo; sin teclado fisico no se muestra la tecla. */
+    body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-box-agregar .mov-aviso {
+        padding: .5rem .6rem !important;
+    }
+
+    body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-aviso-ico {
+        align-self: flex-start;
+        margin-top: .1rem;
+    }
+
+    body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-aviso-txt {
+        flex: 1 1 0;
+    }
+
+    body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-aviso-txt strong {
+        display: block;
+    }
+
+    body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-permitir {
+        flex: 0 0 100%;
     }
 
     body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-permitir-btn {
-        white-space: normal;
-        font-size: .72rem;
-        line-height: 1.1;
+        min-height: 2.5rem;
+        font-size: .88rem;
+    }
+
+    body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-permitir-tecla {
+        display: none;
     }
 }
 
 @media (min-width: 1200px) {
-    body.app-shell .pantalla-trabajo[data-pt="mov"] .pt-box-agregar:not(:has(.teclado-desplegado)) .movimiento-col-cantidad .form-group {
-        position: relative;
-    }
-
-    body.app-shell .pantalla-trabajo[data-pt="mov"] .pt-box-agregar:not(:has(.teclado-desplegado)) .mov-permitir {
-        position: absolute;
-        bottom: 100%;
-        left: 0;
-        z-index: 2;
-        margin: 0 0 .3rem;
-    }
-
-    body.app-shell .pantalla-trabajo[data-pt="mov"] .pt-box-agregar:not(:has(.teclado-desplegado)) .mov-permitir-btn {
-        width: auto;
-        min-width: 10.5rem;
-    }
-
-    /* Con el boton a la vista el renglon del cartel mide lo que el boton, para que no se salga del cuadro por arriba. */
-    body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-layout:not(.mov-con-stock) .pt-box-agregar:not(:has(.teclado-desplegado)):has(.mov-permitir:not(.d-none)) > .alert {
-        display: flex;
-        align-items: center;
-        min-height: 2.2rem;
-    }
-
-    /* Con el Stock destino abierto el cuadro de carga es angosto y reparte los campos en dos renglones: el boton flotante taparia los iconos del
-       renglon de arriba. Ahi va en el flujo, sobre Cant.Un., sin partirse y dejando que sobresalga hacia la derecha; la fila crece solo mientras se ve. */
-    body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-layout.mov-con-stock .pt-box-agregar:not(:has(.teclado-desplegado)) .mov-permitir {
-        position: static;
-        margin: 0 0 .25rem;
-    }
-
-    body.app-shell .pantalla-trabajo[data-pt="mov"] .mov-layout.mov-con-stock .pt-box-agregar:not(:has(.teclado-desplegado)) .mov-permitir-btn {
-        width: max-content;
-        min-width: 0;
+    /* La etiqueta invisible de arriba del "+" deja ~18 px libres sobre los campos: con el aviso a la vista se veia como un hueco entre los dos. */
+    body.app-shell .pantalla-trabajo[data-pt="mov"] .pt-box-agregar:not(:has(.teclado-desplegado)):has(.mov-permitir:not(.d-none)) .movimiento-col-accion label.invisible {
+        display: none !important;
     }
 }
 

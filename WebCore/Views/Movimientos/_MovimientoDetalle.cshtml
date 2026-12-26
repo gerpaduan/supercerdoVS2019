@@ -130,10 +130,16 @@
     /* Celular: la franja de chips se oculta (el id ya va junto a la fecha del movimiento). Las observaciones, si hay, salen arriba de las lineas. */
     @@media (max-width: 767.98px) {
         /* La hora de carga va en el renglon de abajo de la tarjeta, entre el codigo y los iconos (con dos iconos, Balanza y Permitir ingreso,
-           el area por defecto de .cc-l-hora de tabla-cards.css pisaria al de balanza). contain: la hora no ensancha las columnas de la tarjeta. */
+           el area por defecto de .cc-l-hora de tabla-cards.css pisaria al de balanza). contain: la hora no ensancha las columnas de la tarjeta.
+           flex-end: si no entra, sobresale hacia el codigo y nunca sobre los iconos (igual que en Movimientos/Editar). */
         .movimiento-detalle-lineas table.tabla-cards.tabla-cards-lista > tbody > tr > td.cc-l-hora {
             grid-area: 2 / 2 / 3 / 4;
             contain: inline-size;
+        }
+
+        .movimiento-detalle-lineas table.tabla-cards.tabla-cards-lista > tbody > tr > td.cc-l-hora:not(.cc-vacio) {
+            display: flex;
+            justify-content: flex-end;
         }
 
         .movimiento-detalle-obs i {
