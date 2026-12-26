@@ -55,6 +55,7 @@ Documentar aperturas, cierres, movimientos de caja y controles asociados.
 - **Observación:** `cierrecaja.observacioncierre` (interruptor `#switchObservacionCierre`; máximo `CierreCaja.ObservacionLargoMaximo`). `ObtenerDatosCierre` entrega el texto solo a quien puede cerrar cajas. Reabrir la borra y la deja en el detalle de la `REAPERTURA`.
 - **Guardado:** `CerrarCaja` usa `guardarCierreDelEncargado`: cierre, observación y registro en una transacción. `addOrEditCierreCaja` (apertura, escritorio) no toca la observación.
 - **Migración:** `DatosPostgres/DB-Migrations/20261228-Alter_cierrecaja_observacion_y_correccion.sql`, **antes** del código. En SQL Server no hay observación ni registro (`SoportaObservacionCierre`, `SoportaAuditoriaCierre` = false).
+- **Importes escritos a mano:** los tres campos del modal se leen con `importe-tipeado.js` (el punto puede ser de miles); `toFloat` queda para los números del servidor. Tests: `WebCore.Tests/js/importe-tipeado.test.js`.
 - **Límites:** el campo trabaja al minuto (sin cambios se conservan los segundos); no se registran los cambios de los demás importes ni de la observación.
 - **Tests:** `Negocio.Tests/CierreNuevaAperturaTests.cs`, `CierreCorreccionTests.cs`, `WebCore.Tests/AperturaCajaParserTests.cs`.
 

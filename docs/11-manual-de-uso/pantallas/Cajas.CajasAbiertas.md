@@ -20,6 +20,7 @@ Ver las **cajas que están abiertas** (una por cajero), **cerrarlas** y consulta
 2. En la caja del cajero tocá **Cerrar**. Se abre **Cerrar Caja** con la caja inicial, las ventas y los egresos hasta ese momento.
 3. Cargá **Caja Cierre** (el efectivo que hay en la caja) e **Importe Retirado**. Se calculan solos la **Diferencia** (verde hasta ±100, amarillo hasta ±300, rojo más allá) y **Queda en Caja**.
    **Los dos campos tienen que tener un número** (si no se retiró nada, poné `0` en Importe Retirado). Si alguno está vacío o no es un número, **Cerrar Caja** no guarda: avisa cuál es y deja el cursor ahí. El servidor lo controla también.
+   Podés escribirlos con o sin punto de miles: `50000`, `50.000` y `50.000,00` son lo mismo. Los decimales van con coma.
 4. Con el botón de flechas junto a **Fecha Cierre** (**Actualizar importes**) se vuelven a traer ventas, egresos y la fecha hasta ahora.
 5. **Cerrar Caja** confirma. Si el cajero tiene ventas sin finalizar, el sistema avisa y hay que confirmar.
    Para salir sin cerrar la caja: **Cancelar**, la **X** o la tecla **Esc**. Un clic fuera de la ventana no la cierra, así no se pierde lo cargado.

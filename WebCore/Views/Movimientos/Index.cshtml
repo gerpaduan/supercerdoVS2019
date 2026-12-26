@@ -197,6 +197,73 @@
         line-height: 1.15;
     }
 
+    /* Columna Creado en una linea (>=768px). Cada parte no se corta (partir el nombre sube la fila); si falta ancho, el modificado baja entero. */
+    .mov-creado-linea {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .1rem .4rem;
+    }
+
+    .mov-creado-parte,
+    .mov-modificado {
+        overflow-wrap: normal;
+        white-space: nowrap;
+    }
+
+    .mov-creado-usuario {
+        color: var(--ui-text-muted, #6c757d);
+    }
+
+    .mov-modificado {
+        padding: .08rem .42rem;
+        border-radius: 999px;
+        background: var(--tc-mod-bg);
+        color: var(--tc-mod-fg);
+        font-size: .72rem;
+    }
+
+    .mov-modificado i {
+        margin-right: .25rem;
+        font-size: .62rem;
+    }
+
+    /* Se cargó en un año distinto al de la fecha del movimiento: posible fecha mal escrita. */
+    .mov-anio-distinto {
+        padding: .08rem .42rem;
+        border: 1px solid currentColor;
+        border-radius: .35rem;
+        background: var(--tc-out-bg);
+        color: var(--tc-out);
+        font-weight: 700;
+    }
+
+    .mov-anio-distinto i {
+        margin-right: .25rem;
+    }
+
+    /* En la tarjeta de celular. !important: ui-refresh.css fuerza con !important el color de .font-weight-bold. */
+    body.app-shell .mov-creado-otro-anio > .celda-creado-fecha {
+        color: var(--tc-out) !important;
+    }
+
+    @@media (min-width: 768px) {
+        .mov-creado-tarjeta {
+            display: none;
+        }
+
+        /* La fecha del movimiento tampoco se parte: con De origen y Estado a la vista falta ancho y subia la fila. */
+        #tablaMovimientos > tbody > tr > td.tc-fecha {
+            white-space: nowrap;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .mov-creado-linea {
+            display: none;
+        }
+    }
+
     @@media (min-width: 1200px) {
         .container-fluid[data-movimientos-index] .mb-3 {
             margin-bottom: .85rem !important;

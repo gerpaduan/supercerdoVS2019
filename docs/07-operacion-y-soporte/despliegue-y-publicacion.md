@@ -1248,6 +1248,17 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Verificar:** como en la sección de SM de abajo, sin el agente (en SL la balanza la toma el CarniSys de escritorio).
 - **Rollback:** el script vuelve solo si falla después de frenar el pool; a mano, el respaldo `CarniSysWeb-backup-<fecha>` que informe. La base queda con las columnas y tablas nuevas, sobrantes.
 
+## Paquete del 2026-12-26 para SL y SM (`473d7881` + arreglo del punto de miles; paquete `WebCore-sm-20261226.zip`; tags locales `pre-deploy-sl-20261226` = `c599fd70` y `pre-deploy-sm-20261226` = `dc22ee29`, lo que corría en cada uno; PUBLICADO el 2026-12-26 en SL a las 20:12 y en SM a las 20:15)
+
+- **Entra** (8 commits sobre `c599fd70` y el cambio de la bitácora 2026-12-26 (g), que al publicar estaba sin commitear): Balance Económico, caja inicial y apertura editables, punto de miles en el cierre, filtro «Sin tara» y avisos del POS sin conexión. Lo que depende de Postgres (observación y registro del cierre, historial de pesadas, PC que perdió datos) queda apagado.
+- **Sin base ni configuración:** se publicó sin `-AplicarSql`.
+- **Paquete:** `dotnet publish` win-x64 self-contained, sin `App.config`/`WebCore.dll.config`; 1362 archivos (18 más que el anterior, no falta ninguno), 125.734.212 bytes, SHA256 `DF45EDD6D4774CCF780D826F9F3326F3BF8EE2DF4FEBC69F720C4D4BB2524C92`, `WebCore.dll` `135CFEB843E4`, `web.config` `1A53F7CBEC6C` (sin cambios).
+- **Probado antes, contra una copia de la base SQL Server local:** pantallas principales, guardar un cierre, y Balance Económico con el mismo total y tickets que la base. La lista de cierres de stock que carga Reportes (consulta anterior, sin cambios) no terminó por falta de memoria en esa PC y se salteó en la prueba.
+- **Publicado (20:11-20:12)**, con el OK del usuario de que la PC estaba libre: `subir-y-publicar-sl.ps1 -Modo Publicar -DllVivoEsperado DA46AED20198`. Config `695A8D5BF47C` sin cambios, AFIP 4/4, los tres pools Started. Respaldo `C:\inetpub\wwwroot\web\CarniSysWeb-backup-20261226-2012`.
+- **Verificado desde afuera** en `https://sl.carnisys.com/CarniSysWeb/`: login y pantallas protegidas responden y los estáticos coinciden con el paquete. **PENDIENTE:** pantallas con sesión en SL, en especial cuánto tarda Reportes.
+- **Rollback SL:** el respaldo de arriba; en código, `WebCore-sm-20261225.zip`.
+- **SM (20:14-20:15)**, a pedido del usuario y con el mismo zip. Entra además lo que SL ya tenía desde el 25/12 (`dc22ee29..c599fd70`), sin scripts de base. Desde la LAN, `subir-y-publicar-sm.ps1` sin `-ArchivoHost`. Antes corría `D5CB85996881`; ahora `135CFEB843E4`; config `8BB65FBC3F02` y `web.config` sin cambios, AFIP 4 archivos. La sonda 1 no conectó (el sitio arrancaba) y el script terminó bien. Verificado en `https://sm.carnisys.com/`: login y pantallas protegidas responden y los estáticos coinciden. **PENDIENTE:** pantallas con sesión. **Rollback SM:** `C:\WebCore_backup_20261226-2015`; en código, `WebCore-sm-20261221.zip`.
+
 ## Paquete del 2026-12-25 para SL (commit `c599fd70`; paquete `WebCore-sm-20261225.zip`; tag local `pre-deploy-sl-20261225` = `71cca8c5`, lo que corría en SL; PUBLICADO en SL el 2026-12-25 a las 21:34; SM sigue con `WebCore-sm-20261221.zip`)
 
 - **Entra** (32 commits sobre `71cca8c5`): todo lo de `dc22ee29` a `c599fd70`; lo último es «Permitir ingreso» dentro del aviso y la hora de la línea en Movimientos. Lo que depende de Postgres (planilla de productos, control de stock provisorio, permisos por sector) queda apagado en SL.

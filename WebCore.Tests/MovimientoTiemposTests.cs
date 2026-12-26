@@ -98,6 +98,19 @@ namespace WebCore.Tests
             Assert.Null(MovimientoTiempos.ResolverCreadoLinea("", 123, Ahora));
         }
 
+        [Theory]
+        [InlineData("04/12/2026 11:52:16", "04/12 11:52", false)]
+        [InlineData("04/12/2025 11:52:16", "04/12/2025 11:52", true)]  // movimiento con un año de mas
+        [InlineData("04/12/2027 11:52:16", "04/12/2027 11:52", true)]  // movimiento con un año de menos
+        [InlineData("01/01/2027 00:00:00", "01/01/2027 00:00", true)]  // cuenta el año, no la distancia en dias
+        [InlineData("", "-", false)]
+        [InlineData(null, "-", false)]
+        [InlineData("sin fecha", "sin fecha", false)]
+        public void FechaParaListado_MuestraElAnioSoloSiEsDistintoAlDelMovimiento(string? texto, string esperado, bool anioDistinto)
+        {
+            Assert.Equal((esperado, anioDistinto), MovimientoTiempos.FechaParaListado(texto, new DateTime(2026, 12, 31, 23, 59, 0)));
+        }
+
         [Fact]
         public void CalcularInicio_EsLaHoraDeLaPrimeraLineaCargada()
         {

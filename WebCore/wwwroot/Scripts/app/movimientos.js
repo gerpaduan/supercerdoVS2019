@@ -229,6 +229,13 @@
         };
         state.borradorGenerico = crearBorradorGenerico(config.borradorGenerico);
         state.vigia = state.borradorGenerico ? crearVigiaCambios() : null;
+        // Sin borrador en servidor la copia es la de esta PC: se registra para poder verificarla si se corta la conexion.
+        state.copiaLocal = state.borradorGenerico || !window.BorradorGenerico ? null : window.BorradorGenerico.crearCopiaLocal({
+            modulo: 'MOVIMIENTO',
+            cantLineas: function () { return (state.lines || []).length; },
+            ultimo: function () { return state.lines.length ? (state.lines[state.lines.length - 1].Producto || '') : ''; },
+            registroGuardado: function () { return toInt($('#IdMovimiento').val()) > 0; }
+        });
 
         var $codigo = $('#txtCodigoProducto');
         var $productoId = $('#txtProductoId');
@@ -370,6 +377,7 @@
         function saveDraft() {
             var key = getDraftKey();
             if (!key || !window.localStorage || state.saving) return;
+            if (state.copiaLocal && state.copiaLocal.conservarAnterior(key)) return;
 
             if (!state.lines.length) {
                 clearDraft();
@@ -378,8 +386,12 @@
 
             try {
                 // guardadoEn: documento-abierto.js lo usa para elegir el borrador mas reciente que dejo una pestaña cerrada.
-                window.localStorage.setItem(key, JSON.stringify($.extend({}, buildDraft(), { guardadoEn: Date.now() })));
+                var texto = JSON.stringify($.extend({}, buildDraft(), { guardadoEn: Date.now() }));
+                window.localStorage.setItem(key, texto);
+                if (state.copiaLocal) state.copiaLocal.guardada(key, texto);
             } catch (err) {
+                console.warn('No se pudo guardar la copia local del movimiento', err);
+                if (state.copiaLocal) state.copiaLocal.fallo();
             }
         }
 
@@ -414,6 +426,8 @@
                 contenido: function () {
                     var contenido = buildDraft();
                     delete contenido.currentLine;
+                    // La llegada estimada avanza sola con el reloj (actualizarLlegadaEstimada): solo cuenta si se tipeo a mano.
+                    if (!contenido.fechaManual) delete contenido.fechaMovimiento;
                     contenido.lineas = $.map(contenido.lineas || [], function (l) {
                         return l ? [[toInt(l.IdCorte), toInt(l.CantUnidad), toFloat(l.CantKg), l.PesoBalanza === true, toInt(l.TaraGramos)]] : null;
                     });
@@ -438,6 +452,7 @@
                 obtenerNombreOperador: function () { return cfgBorrador.nombreOperador || ''; },
                 obtenerSnapshot: buildDraft,
                 hayCambios: function () { return state.vigia.hayCambios(); },
+                obtenerContenido: function () { return state.vigia.contenido(); },
                 obtenerCantLineas: function () { return (state.lines || []).length; },
                 obtenerResumen: function () {
                     var origen = $('#IdSucursalOrigen option:selected').text() || '';
@@ -1456,7 +1471,8 @@
                     $productoId.val('');
                     $productoTipo.val('');
                     $productoPromedio.val('');
-                    $productoNombre.val('No existe o sin coincidencia');
+                    // La consulta fallo (corte o error): el codigo puede estar bien.
+                    $productoNombre.val('No se pudo buscar');
                     if (preserveFocus) {
                         if (typeof callback === 'function') callback(false);
                         return;

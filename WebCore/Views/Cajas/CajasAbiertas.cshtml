@@ -1947,7 +1947,7 @@
 
             const hayValor = ($("#CajaCierre").val() || "").toString().trim() !== "";
             const distinto = conteoCajeroActual && hayValor && $("#ModoModificacion").val() !== "true"
-                && !importesIguales(toFloat($("#CajaCierre").val()), conteoCajeroActual.importe);
+                && !importesIguales(importeDelCampo("#CajaCierre"), conteoCajeroActual.importe);
             $aviso.toggleClass("d-none", !distinto);
             if (distinto) $aviso.text("El importe de Caja Cierre es distinto al que declaró el cajero.");
         }
@@ -2125,6 +2125,13 @@
             return isFinite(numero) ? numero : 0;
         }
 
+        // Importe escrito por el encargado en Caja Inicial, Caja Cierre o Importe Retirado: "50.000" son cincuenta mil
+        // (importe-tipeado.js). 0 si esta vacio o no se entiende; validarImportesCierre frena el guardado en ese caso.
+        // toFloat queda para los numeros del servidor, donde el punto es siempre decimal.
+        function importeDelCampo(selector) {
+            return ImporteTipeado.leer($(selector).val()) || 0;
+        }
+
         function formatNumberEsAr(value, permitirVacio) {
             if (value == null || value === "") {
                 return permitirVacio ? "" : "0,00";
@@ -2141,29 +2148,10 @@
             $(selector).val(formatNumberEsAr(value, !!permitirVacio));
         }
 
-        function toEditableNumberString(value) {
-            if (value == null) return "";
-
-            const texto = String(value).trim();
-            if (texto === "") return "";
-
-            return toFloat(texto).toFixed(2);
-        }
-
         function toPostNumberString(value) {
             const texto = value == null ? "" : String(value).trim();
             if (texto === "") return "";
             return toFloat(texto).toFixed(2);
-        }
-
-        // Lectura estricta de un importe tipeado (toFloat devuelve 0 ante vacio o basura y ocultaba el error).
-        // Acepta 1234.5, 1234,5 y el formato es-AR con miles (1.234,56) que deja el campo al perder el foco.
-        // Devuelve NaN si no es un numero.
-        function leerImporteEstricto(value) {
-            const v = String(value == null ? "" : value).trim().replace(/\$/g, "").replace(/\s+/g, "");
-            if (/^-?\d+([.,]\d+)?$/.test(v)) return Number(v.replace(",", "."));
-            if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) return Number(v.replace(/\./g, "").replace(",", "."));
-            return NaN;
         }
 
         // Caja Cierre e Importe Retirado (y Caja Inicial al modificar) deben tener un numero: si no, avisa y deja el cursor en el campo.
@@ -2178,7 +2166,7 @@
             }
 
             for (const campo of campos) {
-                if (!isNaN(leerImporteEstricto($(campo.selector).val()))) continue;
+                if (!isNaN(ImporteTipeado.leer($(campo.selector).val()))) continue;
 
                 $("#cerrarCajaError").removeClass("d-none").text(campo.nombre + " tiene que ser un número." + campo.ayuda);
                 $(campo.selector).trigger("focus").trigger("select");
@@ -2209,9 +2197,9 @@
 
             let data = {
                 Id: $("#Id").val(),
-                CajaCierre: toPostNumberString($("#CajaCierre").val()),
+                CajaCierre: importeDelCampo("#CajaCierre").toFixed(2),
                 Diferencia: toPostNumberString($("#Diferencia").val()),
-                ImporteRetirado: toPostNumberString($("#ImporteRetirado").val()),
+                ImporteRetirado: importeDelCampo("#ImporteRetirado").toFixed(2),
                 CajaInicioSiguiente: toPostNumberString($("#CajaInicioSiguiente").val()),
                 modoModificacion: $("#ModoModificacion").val() === "true",
                 confirmarVentaEnCurso: confirmarVentaEnCurso === true
@@ -2219,7 +2207,7 @@
             // Con el interruptor apagado el cierre queda sin observacion, aunque el cuadro oculto conserve el texto.
             if ($("#switchObservacionCierre").is(":checked")) data.Observacion = $("#ObservacionCierre").val();
             if (aperturaGuardada !== null) {
-                data.CajaInicial = toPostNumberString($("#CajaInicial").val());
+                data.CajaInicial = importeDelCampo("#CajaInicial").toFixed(2);
                 data.FechaApertura = $("#FechaAperturaEditable").val();
             }
 
@@ -2288,25 +2276,10 @@
             });
         }
 
+        // Mientras se escribe: solo saca letras y simbolos (si no hay nada que sacar no toca el campo, para no mover el cursor).
         function validarNumero(input) {
-            let v = input.value;
-            if (!v) {
-                input.value = "";
-                return;
-            }
-
-            v = v.replace(/[^\d,.\-]/g, "");
-            v = v.replace(/,/g, ".");
-
-            const signo = v.startsWith("-") ? "-" : "";
-            v = (signo ? v.substring(1) : v).replace(/-/g, "");
-
-            const partes = v.split(".");
-            if (partes.length > 2) {
-                v = partes.shift() + "." + partes.join("");
-            }
-
-            input.value = signo + v;
+            const limpio = ImporteTipeado.limpiar(input.value);
+            if (limpio !== input.value) input.value = limpio;
         }
 
         $(document).on('focus', '#CajaInicial, #CajaCierre, #ImporteRetirado', function () {
@@ -2314,7 +2287,9 @@
                 return;
             }
 
-            this.value = toEditableNumberString(this.value);
+            // Para editar: sin puntos de miles y con coma decimal. Un texto que no se entiende queda como esta.
+            const importe = ImporteTipeado.leer(this.value);
+            if (!isNaN(importe)) this.value = importe.toFixed(2).replace(".", ",");
         });
 
         $(document).on('blur', '#CajaInicial, #CajaCierre, #ImporteRetirado', function () {
@@ -2322,16 +2297,17 @@
                 return;
             }
 
-            this.value = formatNumberEsAr(this.value, false);
+            const importe = ImporteTipeado.leer(this.value);
+            if (!isNaN(importe)) this.value = formatNumberEsAr(importe, false);
             recalcularCierre();
         });
 
         function recalcularCierre() {
-            let cajaInicial = toFloat($("#CajaInicial").val());
+            let cajaInicial = importeDelCampo("#CajaInicial");
             let ventas = toFloat($("#Ventas").val());
             let gastos = toFloat($("#EgresosCaja").val());
-            let cajaCierre = toFloat($("#CajaCierre").val());
-            let importeRetirado = toFloat($("#ImporteRetirado").val());
+            let cajaCierre = importeDelCampo("#CajaCierre");
+            let importeRetirado = importeDelCampo("#ImporteRetirado");
 
             let diferencia = (gastos + cajaCierre) - (cajaInicial + ventas);
 
@@ -2365,6 +2341,7 @@
             }
         }
     </script>
+    <script src="@Url.Content("~/Scripts/app/importe-tipeado.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/money-input-mask.js")" asp-append-version="true"></script>
     <script src="@Url.Content("~/Scripts/app/egresos-caja.js")" asp-append-version="true"></script>
 }

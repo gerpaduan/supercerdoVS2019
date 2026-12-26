@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-12-22
+revisada: 2026-12-26
 ---
 ## Para qué sirve
 Ver los **movimientos de mercadería entre sucursales** de un período (origen, destino, totales) y abrir el detalle de cada uno.
@@ -29,7 +29,10 @@ Ver los **movimientos de mercadería entre sucursales** de un período (origen, 
 ## Lista
 - **De a 100 (desde 2026-12-21):** se muestran los primeros 100 movimientos y, al bajar, se cargan solos los siguientes (o con **Mostrar más**). Al pie dice cuántos se ven del total (*Mostrando 100 de 685*). Buscar con Ctrl+F del navegador encuentra solo lo ya cargado.
 
-Columnas: *Fecha movimiento*, *Origen*, *De origen* y *Estado* (solo donde corresponde), *Destino*, *Total unidad*, *Total kilos*, *Obs.* (una marca si tiene observaciones), *Creado* (fecha, hora y quién; con *Modificado* si se cambió) y *Acciones*.
+Columnas: *Fecha movimiento*, *Origen*, *De origen* y *Estado* (solo donde corresponde), *Destino*, *Total unidad*, *Total kilos*, *Obs.* (una marca si tiene observaciones), *Creado* y *Acciones*.
+
+**Creado (desde 2026-12-26):** en la computadora y la tablet va en **un solo renglón**, para que entren más movimientos: día, hora y quién lo cargó. Si se modificó, al lado aparece un **lápiz** con el nombre de quién lo hizo. Con el mouse encima se ven las fechas completas. En el celular se ve todo escrito, como antes.
+- **Año en rojo:** la fecha de carga va sin año. Si se cargó en un **año distinto** al de la *Fecha movimiento*, aparece con el año, **en rojo** y con un triángulo de aviso: revisá si la fecha del movimiento está mal. Un movimiento del 31/12 cargado el 1/1 también se marca, aunque esté bien.
 
 ## Notas
 - PENDIENTE: el permiso exacto para entrar y para ver eliminados, y el detalle de **Imprimir**, no se revisaron en esta versión.

@@ -11,6 +11,12 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - Verificaciones
 - Resolucion
 
+## 2026-12-26 - Cierre de caja: «50.000» escrito con punto de miles quedaba en $ 50
+- **Sintoma**: en Caja Cierre, Importe Retirado o Caja Inicial, escribir `50.000` o `50.000,00` dejaba 50,00 (`50000` andaba bien).
+- **Causa**: `CajasAbiertas.cshtml` tomaba cualquier punto como decimal mientras se escribía.
+- **Fix**: `Scripts/app/importe-tipeado.js`: puntos cada 3 cifras son de miles; un texto ambiguo (`1.50.000`) no se guarda. No usarlo con números del servidor.
+- **PENDIENTE**: el mismo problema en **Mi cierre** del cajero, en la apertura de caja y en `money-input-mask.js` (precios, egresos, pagos).
+
 ## 2026-12-25 - Ventas › Facturas trae facturas del día siguiente a «Hasta»
 - **Sintoma**: con *Hasta* 04/12 10:00 la lista y el total incluían hasta el 05/12 10:00.
 - **Causa**: `AgregarParametrosFacturas` (`VentaPg.cs` y `Datos/Venta.cs`) sumaba un día a la fecha elegida.

@@ -1,3 +1,9 @@
+## 2026-12-26 (i) - Cuentas corrientes: vuelve el ancho anterior y el saldo queda junto a la persona
+
+- **Pedido (usuario, con mockup):** el ancho completo del 2026-12-25 (b) dejaba el importe lejos del nombre. Vuelve el 60 % desde 1200 px, con tope de 920 px para que no crezca en monitores anchos. **Reemplaza** el «ancho completo» de esa entrada.
+- **Columnas:** Persona, Saldo, CUIT. El CUIT falta en muchas cuentas y en el medio separaba el nombre del importe. **Descartado** un ancho fijo de 720 px.
+- **POS y celular no cambian:** la clase `.ctactes-pagina` (ancho y reparto) y el orden nuevo se aplican solo fuera del POS.
+
 ## 2026-12-26 (f) - Observación del cierre de caja y registro de correcciones
 
 - **Pedido (usuario, con mockup aprobado):** un comentario en el cierre, detrás de un interruptor para que no ocupe alto, y registrar quién cambia la caja inicial o la apertura. Solo Postgres.

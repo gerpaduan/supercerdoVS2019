@@ -830,9 +830,14 @@
         var state = getState($form);
         var key = $form.find('#DraftKey').val();
         if (!key || !window.localStorage || state.saving) return;
+        if (state.copiaLocal && state.copiaLocal.conservarAnterior(key)) return;
         try {
-            window.localStorage.setItem(key, JSON.stringify(buildDraft($form)));
+            var texto = JSON.stringify(buildDraft($form));
+            window.localStorage.setItem(key, texto);
+            if (state.copiaLocal) state.copiaLocal.guardada(key, texto);
         } catch (err) {
+            console.warn('No se pudo guardar la copia local de la compra', err);
+            if (state.copiaLocal) state.copiaLocal.fallo();
         }
     }
 
@@ -2475,6 +2480,7 @@
             obtenerNombreOperador: function () { return cfgBorrador.nombreOperador || ''; },
             obtenerSnapshot: function () { return buildDraft($form); },
             hayCambios: function () { return getState($form).vigia.hayCambios(); },
+            obtenerContenido: function () { return getState($form).vigia.contenido(); },
             // Borrador de una compra ya guardada: se carga sobre esa compra. Embebida (POS, cuenta corriente) no se navega.
             urlRegistro: function (id) {
                 var config = getState($form).config;
@@ -2512,6 +2518,13 @@
         setState($form, state);
         state.borradorGenerico = crearBorradorGenerico($form, config.borradorGenerico);
         state.vigia = state.borradorGenerico ? crearVigiaCambios($form) : null;
+        // Sin borrador en servidor la copia es la de esta PC: se registra para poder verificarla si se corta la conexion.
+        state.copiaLocal = state.borradorGenerico || !window.BorradorGenerico ? null : window.BorradorGenerico.crearCopiaLocal({
+            modulo: 'COMPRA',
+            cantLineas: function () { return (state.lineas || []).filter(function (l) { return !!l; }).length; },
+            ultimo: function () { var l = (state.lineas || []).filter(function (x) { return !!x; }).pop(); return l ? (l.corteNombre || '') : ''; },
+            registroGuardado: function () { return state.config.esEdicion === true; }
+        });
         syncTipoPanels($form);
         syncPriceHelpers($form, 'init');
         syncContinuousProductState($form);

@@ -1,5 +1,32 @@
 # Bitacora de cambios
 
+## 2026-12-26 (i) - Cuentas corrientes: ancho anterior y saldo junto a la persona
+
+- **Cambio:** la lista vuelve al 60 % del ancho (tope 920 px) y las columnas quedan Persona, Saldo, CUIT. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-26 (i)).
+- **Archivos:** `Views/Finanzas/CtasCtes.cshtml`, `wwwroot/Content/css/ctasctes.css`.
+- **Verificado:** WebCore.Tests 1321/1321. En el navegador, con la base local en solo lectura, de 390 a 2560 px: tope de 920 px, sin scroll horizontal en la página, 109 cuentas; la vista del POS conserva orden y ancho (medida fuera de la ventana del POS).
+- **PENDIENTE:** publicar.
+
+---
+
+## 2026-12-26 (h) - Movimientos: filas más bajas y aviso de año distinto
+
+- **Cambio (mockup aprobado):** en computadora y tablet la columna **Creado** va en un renglón: día, hora, quién cargó y, si se modificó, un lápiz con quién lo hizo (fechas completas con el mouse encima). Si el año de carga no es el de la fecha del movimiento, sale con el año y en rojo (también en celular). Sin scripts de base. Stock y Egresos de caja no cambian.
+- **Archivos:** `Views/Movimientos/{Index,_MovimientosTabla}.cshtml`, `Helpers/MovimientoTiempos.cs`.
+- **Verificado:** `WebCore.Tests` 1321/1321; en el navegador con datos reales en solo lectura (1524, 1310, 1024 y celular, claro y oscuro). Las columnas *De origen* y *Estado* se midieron agregándolas a mano en la página.
+- **PENDIENTE:** publicar.
+
+---
+
+## 2026-12-26 (g) - Cierre de caja: el punto de miles ya no achica el importe
+
+- **Cambio:** en Caja Inicial, Caja Cierre e Importe Retirado, `50.000` se lee como cincuenta mil (antes 50). Sin scripts de base. Detalle: `incidencias-frecuentes.md` (2026-12-26).
+- **Archivos:** `importe-tipeado.js` (nuevo), `CajasAbiertas.cshtml`.
+- **Verificado:** 4 tests Node nuevos; el resto igual que antes (fallan los 6 de Mercado Pago Point que ya fallaban); `WebCore.Tests` 1314/1314. En el navegador, tecleando y guardando contra una copia descartable de la base (Postgres y SQL Server).
+- **Publicado** el 2026-12-26 en San Lorenzo (20:12) y Servidor SM (20:15). **PENDIENTE:** VPS.
+
+---
+
 ## 2026-12-26 (f) - Cierre de caja: observación y registro de cambios de caja inicial y apertura
 
 - **Cambio:** interruptor **Agregar observación** al cerrar o modificar, botón **Observación** en el historial, y registro de quién cambió la caja inicial o la apertura con el antes y el después. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-26 (f)).

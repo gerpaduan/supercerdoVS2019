@@ -37,6 +37,8 @@ Con `BorradorGenerico:Habilitado` (Postgres: prendido por defecto; SQL Server: o
 
 Los listados `Stock/Index` (`_StockTabla.cshtml`) y `Movimientos/Index` tienen una columna **Creado** antes de **Acciones**: fecha y hora de creación, debajo el usuario creador y, si el registro se modificó (`actualizado` con valor), la etiqueta **Modificado** con su fecha/hora y usuario. Celda compartida `Views/Shared/_CeldaCreadoModificado.cshtml`; datos de `CompraPg.obtenerCompras` y `CortePg.obtenerMovimientos` (Movimientos los vuelca en `MovimientoResumenVm` desde `ConstruirResumenes`). En Stock, `actualizado` también se toca al vincular un pesaje con su ajuste u observaciones (`actualizarIdPesajeAjustado`, `actualizarObservacionesCompra`). Ver `docs/DECISIONS.md` (2026-10-09).
 
+**Movimientos/Index desde 2026-12-26:** en >=768px la columna va en una línea (`.mov-creado-linea` en `_MovimientosTabla.cshtml`), sin año; si el año de carga difiere del de `FechaMovimiento` (`MovimientoTiempos.FechaParaListado`) sale con el año y en rojo. La celda compartida queda solo para la tarjeta de celular. Stock y Egresos de caja no cambian.
+
 ## Código sin agregar bloquea el guardado (2026-10-09)
 
 En `Stock/Editar` y `Movimientos/Editar` no se puede guardar mientras el campo **Código** del buscador tenga un valor que no se agregó a la tabla (se olvidó Enter / "+"): aviso "Validacion", beep y foco en Código; hay que agregarlo o borrarlo. La Cantidad no cuenta (la balanza la completa sola). Implementado en `WebCore/wwwroot/Scripts/app/producto-pendiente-guard.js`, llamado desde el `submit` de `stock.js` y `movimientos.js`. Los atajos de teclado no cambian. Ver `docs/DECISIONS.md` (2026-10-09).

@@ -177,6 +177,12 @@
         state.borradorGenerico = crearBorradorGenerico(config.borradorGenerico);
         // Si hay algo para resguardar (vigilarCambios, borrador-generico.js); null sin borrador en servidor.
         state.vigia = state.borradorGenerico ? crearVigiaCambios() : null;
+        // Sin borrador en servidor la copia es la de esta PC: se registra para poder verificarla si se corta la conexion.
+        state.copiaLocal = state.borradorGenerico || !window.BorradorGenerico ? null : window.BorradorGenerico.crearCopiaLocal({
+            modulo: 'EMBUTIDO_CARGA',
+            cantLineas: function () { return (state.lineas || []).length; },
+            registroGuardado: function () { return toInt($('#IdEmbutido').val()) > 0; }
+        });
 
         var $form = $('#formCargaElaborado');
         var $receta = $('#Receta');
@@ -338,10 +344,15 @@
         function saveDraft() {
             var key = getDraftKey();
             if (!key || !window.localStorage || state.guardando) return;
+            if (state.copiaLocal && state.copiaLocal.conservarAnterior(key)) return;
             try {
                 // guardadoEn: documento-abierto.js lo usa para elegir el borrador mas reciente que dejo una pestaña cerrada.
-                window.localStorage.setItem(key, JSON.stringify($.extend({}, buildDraft(), { guardadoEn: Date.now() })));
+                var texto = JSON.stringify($.extend({}, buildDraft(), { guardadoEn: Date.now() }));
+                window.localStorage.setItem(key, texto);
+                if (state.copiaLocal) state.copiaLocal.guardada(key, texto);
             } catch (err) {
+                console.warn('No se pudo guardar la copia local del elaborado', err);
+                if (state.copiaLocal) state.copiaLocal.fallo();
             }
         }
 
@@ -383,6 +394,7 @@
                 obtenerNombreOperador: function () { return cfgBorrador.nombreOperador || ''; },
                 obtenerSnapshot: buildDraft,
                 hayCambios: function () { return state.vigia.hayCambios(); },
+                obtenerContenido: function () { return state.vigia.contenido(); },
                 obtenerCantLineas: function () { return (state.lineas || []).length; },
                 obtenerResumen: function () {
                     var elaborado = ($elaboradoNombre.val() || '').trim();
@@ -1323,11 +1335,12 @@
                 .fail(function () {
                     if (requestSeq !== (esElaborado ? state.elaboradoRequestSeq : state.ingredienteRequestSeq)) return;
                     if (esElaborado) {
+                        // La consulta fallo (corte o error): el codigo puede estar bien.
                         clearElaboradoSeleccion(true);
-                        $elaboradoNombre.val('No existe o sin coincidencia');
+                        $elaboradoNombre.val('No se pudo buscar');
                     } else {
                         clearIngredienteSeleccion(true);
-                        $ingredienteNombre.val('No existe o sin coincidencia');
+                        $ingredienteNombre.val('No se pudo buscar');
                     }
                     if (typeof callback === 'function') callback(false);
                 });

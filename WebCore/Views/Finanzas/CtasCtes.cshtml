@@ -32,8 +32,18 @@
             indiceRazonSocial = i;
         }
     }
+
+    // Orden de columnas (2026-12-26): en la pagina el CUIT va al final, para que el saldo quede junto a la persona.
+    // Embebida en el POS se mantiene el orden de la consulta.
+    var ordenColumnas = Enumerable.Range(0, Model.Columns.Count).ToList();
+    if (!desdePos && indiceCuit >= 0)
+    {
+        ordenColumnas.Remove(indiceCuit);
+        ordenColumnas.Add(indiceCuit);
+    }
 }
-<div class="container-fluid ctactes-index-page">
+@* ctactes-pagina: ancho acotado y reparto de columnas (ctasctes.css); no aplica dentro del POS, cuya ventana ya es angosta. *@
+<div class="container-fluid ctactes-index-page @(desdePos ? "" : "ctactes-pagina")">
 
     @* Barra: buscador y cantidad de cuentas (en celular la cantidad va en la barra de abajo, junto al orden). *@
     <div class="ctactes-barra">
@@ -74,7 +84,7 @@
                     <thead class="thead-light">
                         <tr>
 
-                            @for (int i = 0; i < Model.Columns.Count; i++)
+                            @foreach (int i in ordenColumnas)
                             {
                                 var col = Model.Columns[i];
                                 bool combinarPersona = indiceNombreIdentif >= 0 && indiceRazonSocial >= 0;
@@ -86,7 +96,7 @@
 
                                 if (combinarPersona && i == indiceNombreIdentif)
                                 {
-                                    <th>Persona</th>
+                                    <th class="ctactes-col-persona">Persona</th>
                                 }
                                 else if (col.ColumnName.ToLower() == "saldo")
                                 {
@@ -108,7 +118,7 @@
                                 }
                                 else
                                 {
-                                    <th>@col.ColumnName</th>
+                                    <th class="@(i == indiceCuit ? "ctactes-cuit" : "")">@col.ColumnName</th>
                                 }
                             }
 
@@ -129,7 +139,7 @@
                             @* data-buscar: lo que filtra ctasctes.js (nombre, razon social y CUIT con y sin guiones). *@
                             var textoBuscar = string.Join(" ", nombreIdentif, razonSocial, cuit, cuit.Replace("-", ""));
                             <tr onclick="irACtaCte(this)" style="cursor:pointer;" data-id-persona="@idPersona" data-buscar="@textoBuscar">
-                                @for (int i = 0; i < Model.Columns.Count; i++)
+                                @foreach (int i in ordenColumnas)
                                 {
                                     var col = Model.Columns[i];
                                     bool combinarPersona = indiceNombreIdentif >= 0 && indiceRazonSocial >= 0;
@@ -161,7 +171,7 @@
                                     }
                                     else if (i == indiceCuit)
                                     {
-                                        <td class="cc-solo-tabla">@cuit</td>
+                                        <td class="cc-solo-tabla ctactes-cuit">@cuit</td>
                                     }
                                     else if (string.Equals(col.ColumnName, "Saldo", StringComparison.OrdinalIgnoreCase))
                                     {

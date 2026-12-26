@@ -5,7 +5,7 @@ rol: usuario
 modulo: Finanzas
 orden: 1
 permiso: Finanza.VerCtasCtes (Cuentas corrientes)
-revisada: 2026-12-25
+revisada: 2026-12-26
 ---
 ## Para qué sirve
 Ver las **cuentas corrientes** de todas las personas con su **saldo**, buscar una y abrirla. Tocar (o hacer clic en) una persona abre su [cuenta corriente](Finanzas.CtaCtePersona.md).
@@ -29,7 +29,7 @@ Las personas con **cuenta corriente reservada** figuran en la lista, pero quien 
 - El saldo se puede ordenar de mayor a menor o al revés. Si tu usuario no puede ver saldos, se muestra `***` y no se puede ordenar. Abierta desde el POS (F2), el orden se cambia dentro de la misma ventana, sin salir del POS.
 
 ## En el celular
-Las personas se muestran como una lista: arriba el nombre, debajo la razón social y el CUIT (si está cargado) en gris, y a la derecha el saldo, en **verde** si es positivo y en **rojo** si es negativo. Arriba de la lista se ven la cantidad de cuentas (cambia con la búsqueda) y el link para ordenar por saldo. En la computadora la tabla muestra una línea por persona (nombre y razón social), el CUIT y el saldo a la derecha, con los mismos colores; la cantidad de cuentas está a la derecha del buscador.
+Las personas se muestran como una lista: arriba el nombre, debajo la razón social y el CUIT (si está cargado) en gris, y a la derecha el saldo, en **verde** si es positivo y en **rojo** si es negativo. Arriba de la lista se ven la cantidad de cuentas (cambia con la búsqueda) y el link para ordenar por saldo. En la computadora la tabla muestra una línea por persona (nombre y razón social), al lado el **saldo**, con los mismos colores, y al final el **CUIT**; la cantidad de cuentas está a la derecha del buscador. En pantallas grandes la lista no ocupa todo el ancho, para que el saldo quede cerca del nombre. Abierta desde el POS, el CUIT va antes del saldo.
 
 ## Desde el POS
 La misma lista se ve en el celular al abrir las cuentas corrientes desde el POS (F2), en modo claro y oscuro.

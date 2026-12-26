@@ -284,6 +284,33 @@ html.dark-mode .ctactes-index-page #tablaCtasCtes td.ctactes-saldo-negativo {
     }
 }
 
+/* Pagina (no el POS): persona, saldo y CUIT; el saldo queda cerca del nombre y el sobrante va al final (2026-12-26). */
+@media (min-width: 768px) {
+    .ctactes-pagina #tablaCtasCtes .ctactes-col-persona {
+        width: 54%;
+    }
+
+    .ctactes-pagina #tablaCtasCtes th.ctactes-saldo {
+        width: 18%;
+    }
+
+    .ctactes-index-page.ctactes-pagina #tablaCtasCtes .ctactes-cuit {
+        padding-left: 2.75rem;
+    }
+}
+
+/* Ancho de siempre: 60 % desde 1200 px (se habia perdido el 2026-12-25), con tope para que no crezca en monitores anchos. */
+@media (min-width: 1200px) {
+    .ctactes-pagina {
+        --ctactes-ancho-maximo: 920px;
+    }
+
+    .ctactes-pagina .ctactes-barra,
+    .ctactes-pagina .ctactes-grid-card {
+        max-width: min(60%, var(--ctactes-ancho-maximo));
+    }
+}
+
 html.dark-mode .ctactes-index-page .ctacte-persona-principal {
     color: #e5edf7;
 }

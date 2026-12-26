@@ -2442,10 +2442,16 @@
     function saveDraft($form) {
         var key = getDraftKey($form);
         if (!key || !window.localStorage) return;
+        var copiaLocal = getState($form).copiaLocal;
+        if (copiaLocal && copiaLocal.conservarAnterior(key)) return;
         try {
             // guardadoEn: documento-abierto.js lo usa para elegir el borrador mas reciente que dejo una pestaña cerrada.
-            window.localStorage.setItem(key, JSON.stringify($.extend({}, buildDraft($form), { guardadoEn: Date.now() })));
+            var texto = JSON.stringify($.extend({}, buildDraft($form), { guardadoEn: Date.now() }));
+            window.localStorage.setItem(key, texto);
+            if (copiaLocal) copiaLocal.guardada(key, texto);
         } catch (err) {
+            console.warn('No se pudo guardar la copia local del stock', err);
+            if (copiaLocal) copiaLocal.fallo();
         }
     }
 
@@ -2861,7 +2867,8 @@
                     return;
                 }
                 clearProductoInputs($form, true);
-                $form.find('#txtProductoNombre').val('No existe o sin coincidencia');
+                // La consulta fallo (corte o error): el codigo puede estar bien.
+                $form.find('#txtProductoNombre').val('No se pudo buscar');
             });
     }
 
@@ -3827,6 +3834,7 @@
             if (!draft) return;
             applyDraft($form, draft);
             hideDraftBanner($form);
+            scheduleDraft($form);   // vuelve a guardar y confirma la copia: el aviso de corte la muestra al dia
         });
 
         $form.closest('.stock-page').on('click.stock', '[data-action="clear-draft"]', function () {
@@ -3978,6 +3986,7 @@
             obtenerNombreOperador: function () { return cfgBorrador.nombreOperador || ''; },
             obtenerSnapshot: function () { return buildDraft($form); },
             hayCambios: function () { return getState($form).vigia.hayCambios(); },
+            obtenerContenido: function () { return getState($form).vigia.contenido(); },
             // Borrador de un movimiento ya guardado: se carga sobre ese movimiento.
             urlRegistro: function (id) { return getState($form).config.urls.editar + '?id=' + id; },
             obtenerCantLineas: function () { return (getState($form).lineas || []).filter(function (l) { return !!l; }).length; },
@@ -4123,6 +4132,13 @@
             state.lineas = $.isArray(config.initialLines) ? $.map(config.initialLines, function (linea) { return normalizeLinea(linea); }) : [];
             state.borradorGenerico = crearBorradorGenerico($form, config.borradorGenerico);
             state.vigia = state.borradorGenerico ? crearVigiaCambios($form) : null;
+            // Sin borrador en servidor la copia es la de esta PC: se registra para poder verificarla si se corta la conexion.
+            state.copiaLocal = state.borradorGenerico || !window.BorradorGenerico ? null : window.BorradorGenerico.crearCopiaLocal({
+                modulo: 'STOCK',
+                cantLineas: function () { return (state.lineas || []).filter(function (l) { return !!l; }).length; },
+                ultimo: function () { var l = (state.lineas || []).filter(function (x) { return !!x; }).pop(); return l ? (l.producto || '') : ''; },
+                registroGuardado: function () { return (parseInt($form.find('#IdCompra').val(), 10) || 0) > 0; }
+            });
             setState($form, state);
             state.redibujarLineas = function () { renderLineas($form); }; // control-stock.js, al habilitar u ocultar la diferencia
             // Taras de balanza (app/tara-carga.js): aviso, advertencia antes de agregar y tara de cada linea pesada.

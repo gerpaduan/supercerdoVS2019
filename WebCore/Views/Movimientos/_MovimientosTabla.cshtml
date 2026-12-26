@@ -37,13 +37,16 @@
             {
                 foreach (var movimiento in Model.Movimientos)
                 {
+                    // Creado en una sola linea (2026-12-26): sin año, salvo que sea distinto al del movimiento (se resalta en rojo).
+                    var creadoCorto = WebCore.Helpers.MovimientoTiempos.FechaParaListado(movimiento.Creado, movimiento.FechaMovimiento);
+                    string avisoAnio = creadoCorto.AnioDistinto ? "Revisar: se cargó en un año distinto al de la fecha del movimiento. " : "";
                     <tr data-movimiento-row="@movimiento.IdMovimiento">
                         <td class="cc-titulo cc-titulo-flex col-clave tc-fecha">@movimiento.FechaMovimiento.ToString("dd/MM/yyyy HH:mm")@WebCore.Services.UltimosCargados.MarcaFecha(ViewBag.UltimosCargados as WebCore.Services.UltimosCargados, movimiento.IdMovimiento)<span class="cc-solo-card cc-titulo-extra" title="Número de movimiento">#@movimiento.IdMovimiento</span></td>
                         <td class="tc-suc" data-label="Origen"><span class="mov-origen" title="Sale mercadería de aquí"><i class="fas fa-sign-out-alt"></i>@movimiento.Origen</span></td>
                         @if (Model.MostrarColumnasInternas)
                         {
                             <td data-label="De origen">@(string.IsNullOrWhiteSpace(movimiento.DeOrigen) ? "-" : movimiento.DeOrigen)</td>
-                            <td data-label="Estado">@movimiento.Estado</td>
+                            <td class="text-nowrap" data-label="Estado">@movimiento.Estado</td>
                         }
                         <td class="tc-suc" data-label="Destino"><span class="mov-destino" title="Ingresa mercadería aquí"><i class="fas fa-sign-in-alt"></i>@movimiento.Destino</span></td>
                         <td class="text-right tc-cant tc-num" data-label="Total unidad">@movimiento.TotalUnidad.ToString("N0")</td>
@@ -55,7 +58,20 @@
                             }
                         </td>
                         <td class="cc-ancho" data-label="Creado">
-                            @* Creado: fecha/hora + usuario; si se modifico, etiqueta "Modificado" con fecha y usuario. *@
+                            @* Tablet y escritorio: una linea para que la fila quede baja; las fechas completas van en el title. *@
+                            <div class="mov-creado-linea">
+                                <span class="mov-creado-parte" title="@(avisoAnio)Creado @movimiento.Creado">
+                                    <span class="@(creadoCorto.AnioDistinto ? "mov-anio-distinto" : "")">@if (creadoCorto.AnioDistinto)
+                                    {<i class="fas fa-exclamation-triangle" aria-hidden="true"></i>}@creadoCorto.Texto</span>
+                                    <span class="mov-creado-usuario">@movimiento.CreadoPor</span>
+                                </span>
+                                @if (!string.IsNullOrWhiteSpace(movimiento.Actualizado))
+                                {
+                                    <span class="mov-modificado" title="Modificado @movimiento.Actualizado@(string.IsNullOrWhiteSpace(movimiento.ActualizadoPor) ? "" : " por " + movimiento.ActualizadoPor)"><i class="fas fa-pen" aria-hidden="true"></i><span class="sr-only">Modificado por </span>@(string.IsNullOrWhiteSpace(movimiento.ActualizadoPor) ? "Modificado" : movimiento.ActualizadoPor)</span>
+                                }
+                            </div>
+                            @* Celular (tarjeta): sin mouse no hay title, asi que sigue la celda compartida con todo a la vista. *@
+                            <div class="mov-creado-tarjeta @(creadoCorto.AnioDistinto ? "mov-creado-otro-anio" : "")">
                             @await Html.PartialAsync("~/Views/Shared/_CeldaCreadoModificado.cshtml", new WebCore.Models.CeldaCreadoModificadoVm
                             {
                                 Creado = movimiento.Creado,
@@ -63,6 +79,7 @@
                                 Actualizado = movimiento.Actualizado,
                                 ActualizadoPor = movimiento.ActualizadoPor
                             })
+                            </div>
                         </td>
                         <td class="cc-acciones">
                             <div class="btn-group btn-group-sm">

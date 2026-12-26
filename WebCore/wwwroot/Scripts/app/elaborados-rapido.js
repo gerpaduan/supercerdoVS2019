@@ -759,6 +759,7 @@
                 obtenerNombreOperador: function () { return cfgBorrador.nombreOperador || ''; },
                 obtenerSnapshot: buildDraft,
                 hayCambios: function () { return state.vigia.hayCambios(); },
+                obtenerContenido: function () { return state.vigia.contenido(); },
                 obtenerCantLineas: function () {
                     var parsed = parseDecimal($cantidad.val());
                     // Con formula secreta oculta no hay lineas en el cliente: cuenta como 1 para que el

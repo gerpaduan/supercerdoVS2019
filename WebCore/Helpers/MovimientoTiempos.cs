@@ -13,12 +13,30 @@ namespace WebCore.Helpers
         // Mismo formato que la hora de carga de las lineas de Stock (StockLineaVm.CreadoTexto).
         public const string FormatoCreado = "dd/MM/yyyy HH:mm";
 
+        // Formato de los textos Creado / Actualizado de MovimientoResumenVm (MovimientosController.ToDateTimeTexto).
+        public const string FormatoListado = "dd/MM/yyyy HH:mm:ss";
+
         // Minutos de envio dentro de [0, MinutosEnvioMaximo]; un negativo o un valor fuera de rango no rompe el guardado.
         public static int LimitarMinutos(int minutos)
         {
             if (minutos < 0) return 0;
             if (minutos > MinutosEnvioMaximo) return MinutosEnvioMaximo;
             return minutos;
+        }
+
+        // Fecha de carga o modificacion para la fila de una linea del listado (Movimientos/Index), a partir del texto
+        // "dd/MM/yyyy HH:mm:ss": sale "dd/MM HH:mm". Si el año NO es el de la fecha del movimiento sale con el año y
+        // AnioDistinto = true, para que la pantalla lo resalte (posible fecha mal escrita). Vacio -> "-"; un texto que no
+        // se puede leer se devuelve tal cual, sin aviso.
+        public static (string Texto, bool AnioDistinto) FechaParaListado(string? texto, DateTime fechaMovimiento)
+        {
+            string limpio = (texto ?? "").Trim();
+            if (limpio.Length == 0) return ("-", false);
+            if (!DateTime.TryParseExact(limpio, FormatoListado, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime fecha))
+                return (limpio, false);
+
+            bool anioDistinto = fecha.Year != fechaMovimiento.Year;
+            return (fecha.ToString(anioDistinto ? FormatoCreado : "dd/MM HH:mm", CultureInfo.InvariantCulture), anioDistinto);
         }
 
         // Llegada estimada de un movimiento NUEVO: hora de guardado (la del servidor) mas el tiempo de envio.

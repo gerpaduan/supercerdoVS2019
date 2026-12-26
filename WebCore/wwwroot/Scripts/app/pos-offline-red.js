@@ -14,10 +14,17 @@
     // Respuestas del proxy (Caddy/IIS) cuando la app no esta: cuentan como corte del servidor.
     var ESTADOS_PROXY_CAIDO = [502, 503, 504];
 
-    // Ruta base de la app (con / final), sacada de la URL del POS: '/', o '/CarniSysWeb/' detras de un PathBase.
-    // La pantalla de espera del service worker (sw-pos.js) no esta bajo /Ventas/POS: fija la base en PosOfflineBaseApp.
+    // Ruta base de la app (con / final): '/', o '/CarniSysWeb/' detras de un PathBase (San Lorenzo).
+    //  - La pantalla de espera del service worker (sw-pos.js) la fija en PosOfflineBaseApp.
+    //  - En las pantallas con sesion la informa el servidor (_PosOffline.cshtml, data-sw-scope). Antes se sacaba solo de la URL
+    //    del POS: en Stock, Movimientos, etc. daba '/' y en San Lorenzo el ping pedia un archivo que no existe (404), con un
+    //    "Sin conexión" falso que ademas frenaba el guardado (2026-12-26).
+    //  - La pagina sin conexion (estatica) la saca de su URL, que siempre es la del POS.
     function base() {
         if (root.PosOfflineBaseApp) return root.PosOfflineBaseApp;
+        var datos = root.document && root.document.getElementById ? root.document.getElementById('posOfflineDatos') : null;
+        var informada = datos ? datos.getAttribute('data-sw-scope') : '';
+        if (informada) return informada;
         var ruta = root.location ? root.location.pathname : '/';
         var i = ruta.toLowerCase().indexOf('/ventas/pos');
         return i >= 0 ? ruta.substring(0, i + 1) : '/';

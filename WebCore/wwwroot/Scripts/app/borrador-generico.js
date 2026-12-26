@@ -54,6 +54,91 @@
         });
     }
 
+    // ---- Verificacion de la copia de seguridad (2026-12-26, pedido del usuario) ----
+    // Si se corta la conexion, el aviso (pos-offline-online.js) dice hasta que producto quedo guardada la copia y desde donde se
+    // recupera. Cada pantalla deja aca su fuente: la copia del servidor (crear) o la de esta PC (crearCopiaLocal).
+    var fuentesCopia = [];
+    // boton: nombre del boton que lista los borradores en el servidor. unidad: como se cuentan las lineas ('' = no se cuentan).
+    var MODULOS_COPIA = {
+        MOVIMIENTO: { boton: 'Movimientos sin guardar', unidad: ['producto', 'productos'], ultimo: true },
+        STOCK: { boton: 'Stock sin guardar', unidad: ['producto', 'productos'], ultimo: true },
+        COMPRA: { boton: 'Compras sin guardar', unidad: ['producto', 'productos'], ultimo: true },
+        EMBUTIDO_CARGA: { boton: 'Elaborados sin guardar', unidad: ['ingrediente', 'ingredientes'] },
+        EMBUTIDO_RAPIDO: { boton: 'Elaborados sin guardar' },
+        PEDIDO_STOCK: { boton: 'Borradores sin guardar', unidad: ['línea', 'líneas'] }
+    };
+
+    // Estado de la copia del trabajo en pantalla, o null si no hay nada cargado que cuidar:
+    // { modulo, lugar: 'servidor' | 'pc', total, guardadas, ultimo, hora, alDia }. hora vacia = todavia no hay ninguna copia.
+    function estadoCopia() {
+        for (var i = fuentesCopia.length - 1; i >= 0; i--) {
+            // Un formulario embebido que ya se cerro puede fallar al consultarlo: se sigue con el resto, el aviso de corte no se pierde.
+            try {
+                var e = fuentesCopia[i].estado();
+                if (e) return e;
+            } catch (err) { console.warn('No se pudo consultar la copia de seguridad', err); }
+        }
+        return null;
+    }
+
+    // Vuelve la conexion: se copia ya lo que falte, sin esperar al proximo latido.
+    function copiarAhora() {
+        fuentesCopia.forEach(function (f) { if (f.copiar) f.copiar(); });
+    }
+
+    // Texto para el usuario. Dice "guardada" solo si lo que hay en pantalla es igual a lo que se confirmo como guardado.
+    function textoCopia(e) {
+        var m = MODULOS_COPIA[e.modulo] || {};
+        function cuantos(n) { return n + ' ' + (n === 1 ? m.unidad[0] : m.unidad[1]); }
+        var hasta = m.ultimo && e.ultimo ? ', hasta «' + e.ultimo + '»' : '';
+        if (!e.hora) return 'Todavía no hay copia de seguridad de lo que cargaste: no cierres esta pantalla.';
+        var donde = e.lugar === 'pc' ? 'en esta PC' : 'en el servidor';
+        if (e.alDia) {
+            return 'Copia de seguridad guardada ' + donde + ' a las ' + e.hora
+                + (m.unidad ? ': ' + cuantos(e.total) + hasta : '') + '. Cuando vuelva la conexión podés seguir desde acá. Si se cierra la pantalla, '
+                + (e.lugar === 'pc' ? 'volvé a entrar en esta PC y tocá «Recuperar».' : 'lo recuperás en «' + m.boton + '».');
+        }
+        return 'La copia de seguridad ' + donde + ' es de las ' + e.hora
+            + (m.unidad && e.guardadas < e.total ? ' y tiene ' + e.guardadas + ' de ' + cuantos(e.total) + hasta : ' y le falta lo último que cambiaste')
+            + '. No cierres esta pantalla: ' + (e.lugar === 'pc' ? 'lo que falta está solo acá.' : 'el resto se copia cuando vuelva la conexión.');
+    }
+
+    // Copia en esta PC (localStorage), para las pantallas sin borrador en servidor (SQL Server). La pantalla llama a guardada()
+    // despues de escribirla: se lee de vuelta para confirmar que quedo. cfg: { modulo, cantLineas(), ultimo(), registroGuardado() }.
+    function crearCopiaLocal(cfg) {
+        var copia = null;
+        var fallo = false;
+        fuentesCopia.push({
+            estado: function () {
+                var total = cfg.cantLineas();
+                // Mirar un registro ya guardado, sin tocarlo, no es trabajo que haya que copiar.
+                if (!(total > 0) || (!copia && !fallo && cfg.registroGuardado())) return null;
+                return {
+                    modulo: cfg.modulo, lugar: 'pc', total: total, guardadas: copia ? copia.cant : 0, ultimo: copia ? copia.ultimo : '',
+                    hora: copia ? copia.hora : '', alDia: !!copia && !fallo && copia.cant === total
+                };
+            }
+        });
+        return {
+            guardada: function (clave, texto) {
+                var leido = null;
+                try { leido = window.localStorage.getItem(clave); } catch (err) { console.warn('No se pudo verificar la copia local', err); }
+                fallo = leido !== texto;
+                if (!fallo) copia = { cant: cfg.cantLineas(), ultimo: cfg.ultimo ? cfg.ultimo() : '', hora: horaLocal().slice(0, 5) };
+            },
+            fallo: function () { fallo = true; },
+            // Al volver a entrar, la pantalla vacia no tiene que pisar la copia que se esta ofreciendo con «Recuperar» (2026-12-26: en Stock
+            // se perdia sola). true = no escribir ni borrar: hay una copia con lineas y en esta pantalla todavia no se cargo ninguna.
+            conservarAnterior: function (clave) {
+                if (copia || cfg.cantLineas() > 0) return false;
+                try {
+                    var anterior = JSON.parse(window.localStorage.getItem(clave));
+                    return !!anterior && Array.isArray(anterior.lineas) && anterior.lineas.length > 0;
+                } catch (err) { return false; }   // copia ilegible: no hay nada que conservar
+            }
+        };
+    }
+
     function el(tag, clase, texto) {
         var nodo = document.createElement(tag);
         if (clase) nodo.className = clase;
@@ -109,7 +194,8 @@
             enviando: false,
             reintentar: false,
             timerGuardado: null,
-            timerLatido: null
+            timerLatido: null,
+            copia: null   // lo ultimo que el servidor confirmo: { contenido, cant, ultimo, hora }
         };
 
         function idSucursal() { return (cfg.obtenerIdSucursal && cfg.obtenerIdSucursal()) || 0; }
@@ -123,6 +209,28 @@
 
         function cantLineasActual() {
             return typeof cfg.obtenerCantLineas === 'function' ? (cfg.obtenerCantLineas() || 0) : 0;
+        }
+
+        // Lo que cargo el usuario, para comparar la pantalla con la copia. cfg.obtenerContenido (opcional) deja afuera la linea a medio
+        // cargar; sin el gancho se compara el snapshot entero.
+        function contenidoActual(snap) {
+            return typeof cfg.obtenerContenido === 'function' ? cfg.obtenerContenido() : JSON.stringify(snap);
+        }
+
+        // Nombre de la ultima linea cargada (las lineas se agregan siempre al final).
+        function ultimoDe(snap) {
+            var lineas = typeof cfg.renderizarLineas === 'function' ? (cfg.renderizarLineas(snap) || []) : [];
+            return lineas.length ? (lineas[lineas.length - 1].producto || '') : '';
+        }
+
+        function estadoDeCopia() {
+            var total = cantLineasActual();
+            if (!habilitado || !(total > 0) || finalizando() || sinCambios()) return null;
+            var c = estado.copia;
+            return {
+                modulo: modulo, lugar: 'servidor', total: total, guardadas: c ? c.cant : 0, ultimo: c ? c.ultimo : '', hora: c ? c.hora : '',
+                alDia: !!c && c.contenido === contenidoActual(snapshotActual())
+            };
         }
 
         function resumenActual() {
@@ -152,6 +260,7 @@
             estado.clientId = clientId || nuevoGuid();
             estado.creadoEnServidor = false;
             estado.pendiente = true;
+            estado.copia = null;
         }
 
         // Nuevo formulario (tras guardar/descartar, o si el servidor ya cerro el anterior).
@@ -161,6 +270,7 @@
             estado.creadoEnServidor = false;
             estado.pendiente = false;
             estado.reintentar = false;
+            estado.copia = null;
             mostrarEstado('');
         }
 
@@ -192,6 +302,8 @@
             estado.enviando = true;
             estado.pendiente = false;
             estado.reintentar = false;
+            // Se toma ahora: es lo que viaja en este guardado, aunque el usuario siga cargando mientras tanto.
+            var enviado = { contenido: contenidoActual(snap), cant: cantLineasActual(), ultimo: ultimoDe(snap), hora: '' };
 
             post(urls.guardar, {
                 modulo: modulo,
@@ -215,15 +327,20 @@
                     if (finalizando()) return;
                     estado.clientId = nuevoGuid();
                     estado.creadoEnServidor = false;
+                    estado.copia = null;
                     if (cantLineasActual() > 0) programarGuardado();
                     return;
                 }
 
                 if (resp.ok) {
                     estado.creadoEnServidor = true;
+                    enviado.hora = horaLocal().slice(0, 5);
+                    estado.copia = enviado;
                     mostrarEstado(cantLineasActual() > 0 ? 'Borrador resguardado ' + horaLocal() : '');
                 } else {
                     estado.pendiente = true;
+                    // Primer indicio de un corte: se comprueba ya, para que el aviso no espere al proximo chequeo.
+                    if (resp.sinConexion && window.PosOfflineOnline && window.PosOfflineOnline.comprobar) window.PosOfflineOnline.comprobar();
                     mostrarEstado(resp.sinConexion || resp.httpStatus
                         ? 'Sin conexión con el servidor: el borrador solo está guardado en esta PC'
                         : '', true);
@@ -262,7 +379,7 @@
                 soloLatido: true
             }).then(function (resp) {
                 if (resp.deshabilitado) { deshabilitar(); return; }
-                if (resp.ok && resp.necesitaGuardar) { estado.creadoEnServidor = false; enviarSnapshot(); return; }
+                if (resp.ok && resp.necesitaGuardar) { estado.creadoEnServidor = false; estado.copia = null; enviarSnapshot(); return; }
                 if (!resp.ok && resp.sinConexion) mostrarEstado('Sin conexión con el servidor: el borrador solo está guardado en esta PC', true);
                 else if (resp.ok) mostrarEstado('Borrador resguardado ' + horaLocal());
             });
@@ -663,6 +780,7 @@
             clearInterval(estado.timerLatido);
             estado.timerLatido = setInterval(latido, (cfg.latidoSegundos || 20) * 1000);
             window.addEventListener('pagehide', alCerrarPestana);
+            fuentesCopia.push({ estado: estadoDeCopia, copiar: function () { if (estado.pendiente) enviarSnapshot(); } });
         }
 
         return {
@@ -697,6 +815,8 @@
         function foto() { return JSON.stringify(cfg.contenido()); }
 
         return {
+            // Lo cargado por el usuario, como texto comparable (verificacion de la copia, cfg.obtenerContenido de crear()).
+            contenido: foto,
             // Al terminar de armar la pantalla y al tocar "Modificar": lo que se acomodo solo hasta ahi no es un cambio del usuario.
             fotografiar: function () { inicial = foto(); },
             // Lo que hay en pantalla vino de un borrador o de otra pestaña: se resguarda aunque nadie lo toque.
@@ -712,5 +832,8 @@
         };
     }
 
-    window.BorradorGenerico = { crear: crear, vigilarCambios: vigilarCambios };
+    window.BorradorGenerico = {
+        crear: crear, vigilarCambios: vigilarCambios, crearCopiaLocal: crearCopiaLocal,
+        estadoCopia: estadoCopia, textoCopia: textoCopia, copiarAhora: copiarAhora
+    };
 })(window, window.jQuery);
