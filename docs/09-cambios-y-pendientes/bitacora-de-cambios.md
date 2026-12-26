@@ -7,6 +7,13 @@
 
 ---
 
+## 2026-12-25 - Dirección inexistente: página «Esta página no existe» y espera por corte desde cualquier URL
+
+- **Cambio:** una dirección que no existe muestra una página con el logo y el botón **Ir al inicio** (con o sin sesión). Y sin conexión, la pantalla de espera («No se pudo conectar con el servidor», reintentar / vender sin conexión) aparece al abrir **cualquier** pantalla de la app, no solo Inicio y Login; el POS sigue igual. La pantalla de espera y la franja del POS sin conexión llevan el logo de CARNISYS (se guarda en la caché del service worker para que se vea sin conexión). Detalle: `docs/DECISIONS.md` (2026-12-25 (i)). Archivos: `Controllers/ErrorController.cs`, `Views/Error/NoEncontrada.cshtml`, `Program.cs`, `wwwroot/sw-pos.js`. Sin migración.
+- **Verificado:** la página 404 en el navegador y por HTTP (navegación 404 con página, XHR/JSON 404 vacío, pantalla protegida sin sesión sigue yendo al login, raíz y Login 200); tests Node del worker (8). **Pendiente:** probar la espera desde otra pantalla con un corte real y login (HTTPS), y publicar.
+
+---
+
 ## 2026-12-25 - Elaborados: flecha en las pestañas cuando hay más opciones
 
 - **Cambio:** en celular, las pestañas de Elaborados muestran una flecha del lado donde quedan opciones ocultas; al tocarla, desplaza. Si entran todas no aparece. La pestaña actual arranca centrada en todas las pantallas (antes solo en Nuevo elaborado). Está en `Views/Elaborados/_Tabs.cshtml`. Sin migración.

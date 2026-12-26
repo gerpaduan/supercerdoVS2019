@@ -132,7 +132,30 @@ app.UseHttpsRedirection();
 // ni compresion de build -- mismo mecanismo que uso toda la migracion hasta ahora sin problemas.
 app.UseStaticFiles();
 
+// Direccion inexistente (2026-12-25): una navegacion del navegador (GET que acepta text/html) que termina en 404 sin cuerpo
+// se re-ejecuta en Error/Estado, que muestra "Esta pagina no existe" con el logo y «Ir al inicio». Va antes de UseRouting
+// (la re-ejecucion vuelve a rutear) y solo para navegaciones: los XHR/fetch, imagenes, scripts y APIs siguen con su 404 pelado.
+// El 404 original se conserva como codigo de respuesta. Los demas codigos que llegan a este middleware los resuelve el
+// mismo controlador devolviendolos vacios, o sea como antes.
+app.UseWhen(
+    contexto => HttpMethods.IsGet(contexto.Request.Method)
+                && contexto.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase),
+    rama => rama.UseStatusCodePagesWithReExecute("/Error/Estado", "?codigo={0}"));
+
 app.UseRouting();
+
+// Direccion que no corresponde a ninguna pantalla (2026-12-25): se responde 404 ACA, antes de la autenticacion. Sin esto el
+// FallbackPolicy (login obligatorio) la mandaba a /Login a quien no tenia sesion y nunca llegaba a la pagina "no existe".
+// Las pantallas reales protegidas siguen llevando al login (tienen endpoint). La pagina la arma el middleware de arriba.
+app.Use(async (contexto, siguiente) =>
+{
+    if (contexto.GetEndpoint() is null)
+    {
+        contexto.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await siguiente();
+});
 
 app.UseSession();
 app.UseAuthentication();

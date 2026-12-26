@@ -10,6 +10,13 @@
 - **Límite conocido:** producto, puntos y excepciones se guardan en pasos separados (igual que antes). Si falla uno, el producto queda guardado y se ve el error.
 - **Fuera de alcance:** el alta rápida del POS y la planilla.
 
+## 2026-12-25 (i) - Dirección inexistente: página «Esta página no existe»; pantalla de espera desde cualquier URL
+
+- **Decidido (pedido del usuario):** (1) cualquier dirección de la app que no corresponda a una pantalla muestra una página de la marca (logo, «404 · Esta página no existe», botón **Ir al inicio**) en vez de la página en blanco del navegador. `Program.cs`: un middleware después de `UseRouting` responde 404 si no hay endpoint (antes de la autenticación, para que el `FallbackPolicy` no mande a /Login a quien no tiene sesión), y `UseStatusCodePagesWithReExecute` hacia `Error/Estado` arma la página, **solo** para navegaciones (GET que acepta `text/html`): XHR, imágenes, scripts y APIs siguen con su 404 sin cuerpo. Los demás códigos que pasen por ahí salen vacíos como antes. «Ir al inicio» va a Inicio con sesión y a la portada pública sin sesión. (2) `sw-pos.js`: la pantalla de espera por corte de conexión ya no es solo para Inicio/Login: cubre **cualquier navegación** bajo el scope de la app (red caída o 502/503/504). Inicio/Login conservan el tope de 15 s; el resto no lleva tope (un informe lento no debe cortarse). El POS (`Ventas/POS`) sigue igual, directo al POS sin conexión.
+- **Alternativa descartada:** dejar la espera solo en Inicio/Login (el usuario pidió «desde cualquier URL»); `UseStatusCodePagesWithReExecute` para todos los pedidos (rompería las respuestas vacías de las APIs).
+- **Cambio de comportamiento aceptado:** quien no tiene sesión y abre una dirección que no existe ve el 404 en vez de pasar por el login. Las pantallas reales protegidas siguen llevando al login.
+- **Riesgo aceptado:** el service worker toma toda navegación de la app; si el sondeo falla sin que caiga el servidor, se ve la espera hasta el próximo reintento (3 s). Pasa tal cual con el servidor sano.
+
 ## 2026-12-25 (h) - Fecha y hora: calendario + botón de hora en Elaborados (todo ancho) y en las cargas (celular)
 
 - **Pedido (usuario):** en los filtros de Elaborados, el mismo calendario que Compras y la hora aparte. Consultado el alcance, eligió: Elaborados y sus líneas en **cualquier ancho**; las cargas y las marcaciones de jornada, **solo en celular**. Reemplaza el alcance de (e), que dejaba las cargas afuera.

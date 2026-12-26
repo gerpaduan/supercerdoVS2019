@@ -10,12 +10,14 @@
  *  - Entrada al POS (navegacion a <base>/Ventas/POS...): RED PRIMERO. Si la red falla, se pasa del tiempo o el proxy
  *    responde 502/503/504, devuelve pos-offline.html desde la cache (quien abre el POS esta por vender: pedido del
  *    usuario 2026-12-25, se queda como estaba). Con ?modo=offline la devuelve directo.
- *  - Entrada a la app (navegacion a <base>, <base>Home... o <base>Login...): red primero con el mismo criterio de corte;
- *    si falla, muestra la PANTALLA DE ESPERA (2026-12-25: antes redirigia directo al POS sin conexion, y quien no estaba
- *    vendiendo quedaba en una pantalla de venta por un microcorte). Reintenta sola, dice la causa probable y ofrece
- *    "Vender sin conexión" (va a ?modo=offline). Es lo que permite que la app CarniSys instalada ofrezca vender sin conexion.
+ *  - Cualquier otra navegacion de la app (Inicio, Login, Stock, Compras... cualquier URL bajo <base>): red primero; si la red
+ *    falla (o el proxy responde 502/503/504) muestra la PANTALLA DE ESPERA (2026-12-25: antes redirigia directo al POS sin
+ *    conexion, y quien no estaba vendiendo quedaba en una pantalla de venta por un microcorte; y hasta el mismo dia solo
+ *    cubria Inicio/Login). Reintenta sola, dice la causa probable y ofrece "Vender sin conexión" (va a ?modo=offline).
+ *    Inicio/Login ademas cortan por tiempo (15 s); el resto no, para no cortar un informe lento. Es lo que permite que la app
+ *    CarniSys instalada ofrezca vender sin conexion. Sin conexion de verdad: al volver el servidor recarga la misma URL.
  *  - Archivos de la pagina offline: red primero, cache si falla.
- *  - Todo lo demas (pedidos del POS, imagenes, otras pantallas): no lo toca, va a la red como siempre.
+ *  - Todo lo demas (pedidos del POS, imagenes, XHR, scripts): no lo toca, va a la red como siempre.
  *  - Freno de emergencia (PosOffline:Habilitado=false): las pantallas lo desregistran (ver _PosOffline.cshtml).
  */
 'use strict';
@@ -48,7 +50,9 @@ var ARCHIVOS = [
     'Scripts/carnisys-tara.js',
     'lib/bootstrap/dist/css/bootstrap.min.css',
     // Copia local de SweetAlert2 11.26.25 (aviso de venta registrada sin internet).
-    'lib/sweetalert2/sweetalert2.all.min.js'
+    'lib/sweetalert2/sweetalert2.all.min.js',
+    // Logo de la pantalla de espera (2026-12-25): para que se sepa en que sistema se esta aunque no haya conexion.
+    'Content/img/CarniSys_Login.png'
 ].map(function (a) { return BASE + a; });
 
 self.addEventListener('install', function (event) {
@@ -139,7 +143,9 @@ function htmlEspera(base) {
         '.caja{background:#fff;border:1px solid #dee2e6;border-radius:8px;padding:28px 32px;max-width:460px;text-align:center}' +
         'h1{font-size:1.25rem;margin:0 0 8px}p{margin:0 0 18px;color:#495057}' +
         'button,a{font:inherit;padding:8px 16px;border-radius:6px;border:1px solid #adb5bd;background:#fff;color:#212529;cursor:pointer;text-decoration:none;display:inline-block;margin:4px}' +
-        '.principal{background:#198754;border-color:#198754;color:#fff}</style></head><body><div class="caja">' +
+        '.principal{background:#198754;border-color:#198754;color:#fff}' +
+        '.logo{display:block;width:min(220px,70%);height:auto;margin:0 auto 18px}</style></head><body><div class="caja">' +
+        '<img class="logo" src="' + base + 'Content/img/CarniSys_Login.png" alt="CARNISYS" width="1087" height="241">' +
         '<h1>No se pudo conectar con el servidor</h1><p id="estado">Esperando que vuelva la conexión…</p>' +
         '<p id="diagnostico" style="font-size:.9rem;font-weight:500"></p>' +
         '<button id="reintentar" type="button">Reintentar ahora</button>' +
@@ -181,11 +187,15 @@ self.addEventListener('fetch', function (event) {
         return;
     }
 
-    // Entrada a la app sin internet: pantalla de espera (reintenta sola y ofrece ir al POS sin conexion). Con el servidor
-    // sano pasa tal cual (sin cache, sin tocar nada).
-    if (req.mode === 'navigate' && esEntradaApp(url.pathname, BASE)) {
+    // Cualquier otra pantalla de la app abierta sin internet (2026-12-25, pedido del usuario: "desde cualquier URL"): pantalla
+    // de espera (reintenta sola y ofrece ir al POS sin conexion). Con el servidor sano pasa tal cual (sin cache, sin tocar
+    // nada). La entrada a la app (Inicio/Login) corta ademas por tiempo (TIMEOUT_ENTRADA_APP_MS); el resto NO lleva tiempo
+    // maximo, para no cortar un informe lento: solo la red caida (fetch rechazado) o el 502/503/504 del proxy. Los archivos
+    // de la pagina sin conexion (ARCHIVOS) siguen su propio camino de abajo.
+    if (req.mode === 'navigate' && ARCHIVOS.indexOf(url.pathname) < 0) {
+        var pedido = esEntradaApp(url.pathname, BASE) ? conTimeout(fetch(req), TIMEOUT_ENTRADA_APP_MS) : fetch(req);
         event.respondWith(
-            conTimeout(fetch(req), TIMEOUT_ENTRADA_APP_MS)
+            pedido
                 .then(function (resp) { return ESTADOS_PROXY_CAIDO.indexOf(resp.status) >= 0 ? paginaEspera() : resp; })
                 .catch(function () { return paginaEspera(); })
         );

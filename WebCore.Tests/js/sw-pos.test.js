@@ -78,13 +78,23 @@ test('sin red: abrir Inicio o Login muestra la pantalla de espera, no el POS sin
         assert.ok(html.includes('Esperando que vuelva la conexión'), ruta);
         assert.ok(html.includes('href="/Ventas/POS?modo=offline"'), ruta);
         assert.ok(html.includes('id="reintentar"'), ruta);
+        assert.ok(html.includes('src="/Content/img/CarniSys_Login.png"'), ruta);
         assert.ok(!html.includes('PAGINA-OFFLINE'), ruta);
     }
 });
 
-test('sin red: otras pantallas (Stock, Compras) no las toma el service worker', async () => {
-    assert.equal(await navegar('/', '/Stock/Index'), null);
-    assert.equal(await navegar('/', '/Compras'), null);
+// 2026-12-25 (pedido del usuario: "desde cualquier URL"): antes solo Inicio/Login; ahora cualquier navegacion de la app.
+test('sin red: cualquier otra pantalla (Stock, Compras, una URL inexistente) muestra la pantalla de espera', async () => {
+    for (const ruta of ['/Stock/Index', '/Compras', '/Algo/Que/No/Existe']) {
+        const html = await navegar('/', ruta);
+        assert.ok(html && html.includes('No se pudo conectar con el servidor'), ruta);
+        assert.ok(!html.includes('PAGINA-OFFLINE'), ruta);
+    }
+});
+
+test('sin red: los archivos de la pagina sin conexion no pasan por la pantalla de espera', async () => {
+    const html = await navegar('/', '/pos-offline.html');
+    assert.ok(!html || !html.includes('No se pudo conectar con el servidor'));
 });
 
 test('pantalla de espera: respeta la ruta base, carga los scripts de diagnostico y su codigo es JS valido', async () => {
@@ -102,6 +112,7 @@ test('pantalla de espera: respeta la ruta base, carga los scripts de diagnostico
 test('el carrito esta entre los archivos que se guardan para trabajar sin conexion', () => {
     const { ARCHIVOS } = cargarSw('/');
     assert.ok(ARCHIVOS.indexOf('/Scripts/app/pos-offline-carrito.js') >= 0);
+    assert.ok(ARCHIVOS.indexOf('/Content/img/CarniSys_Login.png') >= 0);
     assert.ok(ARCHIVOS.indexOf('/Scripts/app/pos-offline-pdf.js') >= 0);
     assert.ok(ARCHIVOS.indexOf('/pos-offline.html') >= 0);
 });
