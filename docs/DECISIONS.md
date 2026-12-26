@@ -1,3 +1,11 @@
+## 2026-12-26 (j) - Corte de internet mientras se carga: la pantalla dice hasta qué producto llegó la copia
+
+- **Pedido (usuario):** si se corta internet con 60 productos cargados, avisar que se guardó la copia de seguridad, **verificada** hasta ese producto, y que se recupera desde «… sin guardar».
+- **«Guardada» se afirma solo con prueba:** en el servidor, cuando respondió que la guardó; en la PC (SQL Server), releyendo `localStorage`. Se compara con lo que hay en pantalla: si falta algo, el aviso es amarillo y lo dice. La fecha estimada de Movimientos, que avanza sola, no cuenta como cambio.
+- **Sin botón «Recargar la página»** en ese aviso: con algo cargado es lo único que puede perderlo. La banda roja de 2026-12-25 (m) sigue en las demás pantallas y cuando no hay nada cargado.
+- **Descartado** afirmar que hay copia por el tiempo transcurrido desde el último cambio.
+- **Sin hacer (no confirmado por el usuario):** quitar la banda roja de las otras pantallas; copia también en la PC cuando va al servidor; agregar productos sin conexión.
+
 ## 2026-12-26 (i) - Cuentas corrientes: vuelve el ancho anterior y el saldo queda junto a la persona
 
 - **Pedido (usuario, con mockup):** el ancho completo del 2026-12-25 (b) dejaba el importe lejos del nombre. Vuelve el 60 % desde 1200 px, con tope de 920 px para que no crezca en monitores anchos. **Reemplaza** el «ancho completo» de esa entrada.

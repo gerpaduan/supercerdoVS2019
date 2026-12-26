@@ -1,5 +1,15 @@
 # Bitacora de cambios
 
+## 2026-12-26 (j) - Corte de internet: aviso con la copia de seguridad y fin de la falsa alarma en San Lorenzo
+
+- **Cambio:** en Movimientos, Stock, Compras y Elaborados el aviso de corte dice hasta qué producto llegó la copia y dónde recuperarla. Se corrige el «Sin conexión» falso de SL y que Stock pisara la copia de la PC al volver a entrar. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-26 (j)) e `incidencias-frecuentes.md`.
+- **Archivos:** `Scripts/app/{pos-offline-red,pos-offline-online,borrador-generico,movimientos,stock,compras,elaborados-carga,elaborados-rapido}.js`.
+- **Verificado:** 9 tests Node nuevos (el resto igual: fallan los 6 de Mercado Pago Point que ya fallaban). En el navegador, bajo `/CarniSysWeb/` y sobre una copia descartable de la base Postgres, apagando el servidor de verdad: Movimientos, Stock y Elaborados con copia en el servidor; Movimientos, Stock, Compras y Elaborados con copia en la PC, cerrando y recuperando.
+- **Sin probar:** SQL Server real (el modo «copia en la PC» se probó con la opción apagada sobre Postgres) y Compras con copia en el servidor.
+- **PENDIENTE:** publicar. En **SL sigue la falsa alarma** hasta que se publique: el paquete del 2026-12-26 no incluye este arreglo.
+
+---
+
 ## 2026-12-26 (i) - Cuentas corrientes: ancho anterior y saldo junto a la persona
 
 - **Cambio:** la lista vuelve al 60 % del ancho (tope 920 px) y las columnas quedan Persona, Saldo, CUIT. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-26 (i)).

@@ -2551,6 +2551,7 @@
         });
 
         renderLineas($form);
+        scheduleDraft($form);   // vuelve a guardar y confirma la copia: el aviso de corte la muestra al dia
     }
 
     function hideDraftBanner($form) {
@@ -3834,7 +3835,6 @@
             if (!draft) return;
             applyDraft($form, draft);
             hideDraftBanner($form);
-            scheduleDraft($form);   // vuelve a guardar y confirma la copia: el aviso de corte la muestra al dia
         });
 
         $form.closest('.stock-page').on('click.stock', '[data-action="clear-draft"]', function () {

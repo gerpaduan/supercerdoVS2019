@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 2
 permiso: Compra.NuevaCompra (alta) y Compra.ModificarCompra (modificar y eliminar); a los usuarios de producción les pide elegir el operador de Compras antes de entrar
-revisada: 2026-12-25
+revisada: 2026-12-26
 alias: Compras.NuevaCompra, Compras.ModificarCompra
 ---
 ## Para qué sirve
@@ -118,6 +118,7 @@ El botón de la cámara exige **dos lecturas iguales seguidas** y ahora acepta t
 
 - **Mirar no deja nada pendiente (2026-12-24):** abrir un registro guardado, o tocar **Modificar** y salir sin cambiar nada, no genera el aviso «Quedó sin guardar» de la campana. Si cambiaste algo y salís sin guardar, sí.
 - **Aviso «Salir sin guardar» (desde 2026-11-20):** el foco arranca en «No, quedarme» con borde marcado; Enter solo activa el botón con foco y las flechas pasan a «Sí, salir». Ver [aviso «Salir sin guardar»](ayuda:concepto/aviso-salir-sin-guardar).
+- **Si se corta internet mientras cargás (desde 2026-12-26):** un aviso arriba dice hasta qué producto llegó la copia de seguridad y cómo recuperarla. Ver [Se cortó internet mientras cargaba](ayuda:concepto/corte-de-internet-al-cargar).
 
 ## Aviso «Revisá la fecha» (desde 2026-12-21)
 Si al guardar la fecha está a **un mes o más** de hoy, para atrás o para adelante, aparece *«Pusiste 21/12/2025 y hoy es 21/12/2026. ¿Es correcto?»*. **Corregir fecha** (también Enter o Esc) vuelve al campo Fecha sin guardar; **Guardar igual** la guarda con esa fecha. Al modificar una compra solo avisa si cambiaste el día.

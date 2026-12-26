@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 2
 permiso: Movimientos (PENDIENTE: documentar el permiso exacto; esta página describe solo el panel «Stock destino»)
-revisada: 2026-12-25
+revisada: 2026-12-26
 ---
 ## Para qué sirve
 Armar un movimiento de mercadería de una sucursal a otra. Esta página documenta por ahora el **asistente** de origen y destino, el panel **Stock destino** y los temas de abajo; el resto de la pantalla (fecha, agregar productos, guardar) no está documentado todavía (**PENDIENTE**).
@@ -212,6 +212,7 @@ El botón de la cámara exige **dos lecturas iguales seguidas** y ahora acepta t
 
 - **Mirar no deja nada pendiente (2026-12-24):** abrir un registro guardado, o tocar **Modificar** y salir sin cambiar nada, no genera el aviso «Quedó sin guardar» de la campana. Si cambiaste algo y salís sin guardar, sí.
 - **Aviso «Salir sin guardar» (desde 2026-11-20):** el foco arranca en «No, quedarme» con borde marcado; Enter solo activa el botón con foco y las flechas pasan a «Sí, salir». Ver [aviso «Salir sin guardar»](ayuda:concepto/aviso-salir-sin-guardar).
+- **Si se corta internet mientras cargás (desde 2026-12-26):** un aviso arriba dice hasta qué producto llegó la copia de seguridad y cómo recuperarla. Ver [Se cortó internet mientras cargaba](ayuda:concepto/corte-de-internet-al-cargar).
 
 ## Doble clic o Enter repetido al guardar (2026-11-26)
 Un doble clic en **Guardar**, varios **Enter** / **Alt + Enter** o un reintento con **los mismos datos** (por ejemplo, después de que se cortó la conexión) guardan **una sola vez**: no se crea otro registro. Si cambiás algo y volvés a guardar, sí se guarda. Ver [Un doble clic en Guardar no guarda dos veces](ayuda:concepto/guardado-unico).

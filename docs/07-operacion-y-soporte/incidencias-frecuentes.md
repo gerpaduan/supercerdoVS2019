@@ -11,6 +11,16 @@ Registrar fallas repetidas, sintomas, diagnostico y resolucion conocida.
 - Verificaciones
 - Resolucion
 
+## 2026-12-26 - «Sin conexión con el servidor» en San Lorenzo con internet andando
+- **Sintoma**: a los 30 s de abrir cualquier pantalla (menos el POS) salía la banda roja; «Reintentar» no la quitaba, cambiar de pantalla sí. Además frenaba el guardado en Compras, Movimientos y Stock. Desde la publicación del 2026-12-25.
+- **Causa**: `PosOfflineRed.base()` devolvía `/` fuera del POS; en SL la app vive en `/CarniSysWeb/` y la comprobación pedía `/pos-offline-ping.txt` (404). VPS y SM están en la raíz y no les pasaba.
+- **Fix**: `pos-offline-red.js` toma la base de `#posOfflineDatos` (`data-sw-scope`). Probar siempre bajo una subcarpeta.
+
+## 2026-12-26 - Stock: «Recuperar» de la copia local traía la pantalla vacía
+- **Sintoma**: con la copia en la PC (SL y SM), al volver a entrar a un stock a medio cargar y tocar «Recuperar», no aparecía ningún producto.
+- **Causa**: al abrir, la pantalla vacía se guardaba encima de la copia que se estaba ofreciendo.
+- **Fix**: `conservarAnterior` en `borrador-generico.js`, usado por Stock, Movimientos, Compras y Elaborados: no se pisa hasta cargar el primer producto.
+
 ## 2026-12-26 - Cierre de caja: «50.000» escrito con punto de miles quedaba en $ 50
 - **Sintoma**: en Caja Cierre, Importe Retirado o Caja Inicial, escribir `50.000` o `50.000,00` dejaba 50,00 (`50000` andaba bien).
 - **Causa**: `CajasAbiertas.cshtml` tomaba cualquier punto como decimal mientras se escribía.
