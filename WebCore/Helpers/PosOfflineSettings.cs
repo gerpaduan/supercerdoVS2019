@@ -18,6 +18,13 @@ namespace WebCore.Helpers
         private const int MinutosRefrescoCatalogoDefault = 10;
         private const int FallasSeguidasParaCorteDefault = 2;
         private const int SegundosTimeoutPingDefault = 4;
+        private const int MinutosContactoDefault = 5;
+        private const int SegundosMinimosCorteDefault = 60;
+        private const int DiasMaximosPerdidaDefault = 3;
+        private const int HorasInstalacionAusenteDefault = 24;
+        private const int DiasRetencionCortesDefault = 180;
+        // Contactos que se esperan antes de decidir que otra instalacion del mismo dispositivo ya no esta abierta.
+        private const int ContactosDeEspera = 3;
 
         // Freno de emergencia: prendido por defecto. Quien necesite saber si la funcion rige usa
         // PosOfflineDisponibilidad (que ademas mira que exista la tabla).
@@ -45,6 +52,30 @@ namespace WebCore.Helpers
         public static int FallasSeguidasParaCorte => LeerEntero("PosOffline:FallasSeguidasParaCorte", FallasSeguidasParaCorteDefault, 1, 10);
 
         public static int SegundosTimeoutPing => LeerEntero("PosOffline:SegundosTimeoutPing", SegundosTimeoutPingDefault, 1, 30);
+
+        // ----- PC que perdio los datos del POS y tiempo sin conexion (2026-12-26, ver Negocio.PosInstalacion) -----
+
+        // Cada cuantos minutos una PC con sesion le avisa al servidor que sigue ahi.
+        public static int MinutosContacto => LeerEntero("PosOffline:MinutosContacto", MinutosContactoDefault, 1, 60);
+
+        // Un corte mas corto que esto no se registra.
+        public static int SegundosMinimosCorte => LeerEntero("PosOffline:SegundosMinimosCorte", SegundosMinimosCorteDefault, 10, 3600);
+
+        // Dias sin contacto a partir de los cuales una PC que vuelve sin sus datos no genera aviso.
+        public static int DiasMaximosPerdida => LeerEntero("PosOffline:DiasMaximosPerdida", DiasMaximosPerdidaDefault, 1, 30);
+
+        // Horas que se espera a que una PC vuelva a aparecer antes del aviso "PC nueva en el POS, y otra que no volvio".
+        public static int HorasInstalacionAusente => LeerEntero("PosOffline:HorasInstalacionAusente", HorasInstalacionAusenteDefault, 1, 168);
+
+        // Dias que se conservan los cortes y las instalaciones sin contacto.
+        public static int DiasRetencionCortes => LeerEntero("PosOffline:DiasRetencionCortes", DiasRetencionCortesDefault, 30, 3650);
+
+        public static Negocio.PosInstalacionOpciones OpcionesInstalacion => new Negocio.PosInstalacionOpciones
+        {
+            DiasMaximosPerdida = DiasMaximosPerdida,
+            HorasAusente = HorasInstalacionAusente,
+            MinutosEspera = MinutosContacto * ContactosDeEspera
+        };
 
         // URL externa que el POS consulta (fetch no-cors) para distinguir "sin internet en el local" de "el servidor no
         // responde". Vacia = no se distingue (la franja dice "sin conexion" a secas). No se hardcodea ninguna.

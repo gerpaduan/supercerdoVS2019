@@ -568,11 +568,13 @@
                 @* POS sin conexion (2026-11-26, ver docs/DECISIONS.md "POS sin conexion"). Dos avisos que llena renderVentasSinConexion:
                    - ventas de esta caja que se hicieron sin conexion (data.ventasSinConexion): cuantas llegaron con la caja ya
                      cerrada, cuantas quedan para facturar y si hubo diferencias de precio. Solo advierte.
+                   - cuanto tiempo estuvo el POS sin conexion y si la PC perdio sus datos (data.tiempoSinConexion, 2026-12-26).
                    - ventas del vendedor que siguen en ESTA PC sin subir (cola local): no deja cerrar salvo "Cerrar igual". *@
                 <div id="avisoVentasSinConexion" class="alert alert-info d-none py-2 mb-2" role="alert">
                     <div id="avisoVentasSinConexionResumen"></div>
                     <a href="#" id="btnVerVentasSinConexion" class="small">ver detalle</a>
                     <ul id="avisoVentasSinConexionDetalle" class="small mb-0 mt-1 pl-3 d-none"></ul>
+                    <div id="avisoTiempoSinConexion" class="small"></div>
                 </div>
                 <div id="avisoColaSinSubir" class="alert alert-danger d-none py-2 mb-2" role="alert">
                     <div id="avisoColaSinSubirTexto"></div>
@@ -1509,7 +1511,7 @@
         // POS sin conexion (2026-11-26): avisos del cierre. Ver el comentario de #avisoVentasSinConexion.
         function renderVentasSinConexion(data) {
             $("#avisoVentasSinConexion").addClass("d-none");
-            $("#avisoVentasSinConexionResumen, #avisoVentasSinConexionDetalle").empty();
+            $("#avisoVentasSinConexionResumen, #avisoVentasSinConexionDetalle, #avisoTiempoSinConexion").empty();
             $("#avisoVentasSinConexionDetalle").addClass("d-none");
             $("#btnVerVentasSinConexion").text("ver detalle");
             $("#avisoColaSinSubir").addClass("d-none");
@@ -1517,6 +1519,11 @@
             if (!data || !data.posOfflineHabilitado) return;
 
             const ventas = data.ventasSinConexion || [];
+            $("#btnVerVentasSinConexion").toggleClass("d-none", !ventas.length);
+            // Textos redactados por el servidor (Negocio.PosInstalacion.TextosCierre).
+            const tiempos = data.modoModificacion ? [] : (data.tiempoSinConexion || []);
+            tiempos.forEach(function (texto) { $("#avisoTiempoSinConexion").append($("<div>").text(texto)); });
+            if (tiempos.length) $("#avisoVentasSinConexion").removeClass("d-none");
             if (ventas.length && !data.modoModificacion) {
                 const tarde = ventas.filter(function (v) { return v.llegoTarde; }).length;
                 const facturar = ventas.filter(function (v) { return v.pendienteFacturar; }).length;

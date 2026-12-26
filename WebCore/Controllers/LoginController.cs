@@ -1613,6 +1613,9 @@ namespace WebCore.Controllers
 
             // POS sin conexion (2026-11-26): ver SesionClaims.MomentoLogin.
             claims.Add(new Claim(SesionClaims.MomentoLogin, DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture)));
+            // POS sin conexion (2026-12-26): que PC es, para avisar si perdio sus datos. No da ni quita permisos.
+            if (dispositivo != null)
+                claims.Add(new Claim(SesionClaims.IdDispositivoSeguro, dispositivo.Id.ToString(CultureInfo.InvariantCulture)));
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             var principal = new ClaimsPrincipal(identity);

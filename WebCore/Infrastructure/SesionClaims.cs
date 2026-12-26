@@ -21,5 +21,8 @@ namespace WebCore.Infrastructure
         // POS sin conexion (2026-11-26): momento del inicio de sesion (ticks UTC). La PC lo usa para notar que alguien
         // volvio a iniciar sesion y actualizar enseguida los datos para vender sin conexion (renueva su vigencia).
         public const string MomentoLogin = "MomentoLogin";
+        // POS sin conexion (2026-12-26): id del dispositivo autorizado con el que se inicio sesion; no va si no se reconocio
+        // ninguno. Solo sirve para saber que PC es (Negocio.PosInstalacion): NO se usa para permitir ni negar nada.
+        public const string IdDispositivoSeguro = "IdDispositivoSeguro";
     }
 }

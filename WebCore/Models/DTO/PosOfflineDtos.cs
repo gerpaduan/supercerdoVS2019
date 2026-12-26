@@ -77,6 +77,33 @@ namespace WebCore.Models.DTO
         public string? OrigenPrecio { get; set; }
     }
 
+    // "Sigo aca" de una PC con sesion (2026-12-26, ver Negocio.PosInstalacion): el codigo de instalacion del navegador y los
+    // ratos que su POS estuvo sin conexion.
+    public class ContactoPosOfflineRequest
+    {
+        public Guid InstallId { get; set; }
+
+        // El POS se uso alguna vez en este navegador.
+        public bool UsadaEnPos { get; set; }
+
+        // Ultimo que opero el POS en esta PC (0: ninguno).
+        public int IdVendedor { get; set; }
+
+        public List<CortePosOfflineDto>? Cortes { get; set; }
+    }
+
+    public class CortePosOfflineDto
+    {
+        public Guid IdCorte { get; set; }
+        public int IdVendedor { get; set; }
+        public int IdSucursal { get; set; }
+
+        // Horas de la PC.
+        public DateTime Desde { get; set; }
+        public DateTime Hasta { get; set; }
+        public string? Causa { get; set; }
+    }
+
     // Apertura de caja hecha sin conexion.
     public class SincronizarAperturaCajaOfflineRequest
     {

@@ -48,6 +48,11 @@ namespace Entidades
         public const string TipoVentaSinConexionVendedor = "VENTA_SIN_CONEXION_VENDEDOR";
         public const string TipoCajaSinConexionVendedor = "CAJA_SIN_CONEXION_VENDEDOR";
 
+        // POS sin conexion (2026-12-26): una PC perdio los datos guardados del POS (seguro), o aparecio una PC nueva y otra
+        // dejo de aparecer (posible). RefId = id de la instalacion nueva (posinstalacion). Ver Negocio.PosInstalacion.
+        public const string TipoPosDatosPerdidos = "POS_DATOS_PERDIDOS";
+        public const string TipoPosDatosPerdidosPosible = "POS_DATOS_PERDIDOS_POSIBLE";
+
         // Presupuesto por vencer o vencido (2026-12-23). RefId = idexpendio + fecha de caducidad, misma cuenta que
         // RefIdOperadorDia. Lo ven tambien los no admin que pueden modificar presupuestos. Ver Contratos.IPresupuestoVencidoRepository.
         public const string TipoPresupuestoVencido = "PRESUPUESTO_VENCIDO";

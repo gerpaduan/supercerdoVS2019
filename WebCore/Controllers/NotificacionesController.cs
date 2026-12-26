@@ -197,6 +197,17 @@ namespace WebCore.Controllers
                 try { SincronizarPresupuestosVencidos(); }
                 catch (Exception ex) { System.Diagnostics.Trace.TraceError("No se pudieron evaluar los presupuestos vencidos: " + ex); }
 
+                // PC que perdio los datos del POS (2026-12-26): las que hay que esperar para saber se deciden aca. Mismo criterio.
+                try
+                {
+                    if (WebCore.Helpers.PosOfflineDisponibilidad.InstalacionesDisponibles(_sesion.Empresa))
+                    {
+                        WebCore.Infrastructure.NegocioFactory.CrearPosInstalacion(_sesion.Empresa).EvaluarPendientes(
+                            WebCore.Helpers.PosOfflineSettings.OpcionesInstalacion, aviso => CrearNegocio().RegistrarNotificacion(aviso, false));
+                    }
+                }
+                catch (Exception ex) { System.Diagnostics.Trace.TraceError("No se pudieron evaluar las PC del POS: " + ex); }
+
                 int pendientes = CrearNegocio().ResumenParaCampana(
                     WebCore.Helpers.PosBorradorSettings.MinutosSinLatidoInterrumpida, WebCore.Helpers.CampanaNotificaciones.MaximoLeidos, out var ultimas);
 

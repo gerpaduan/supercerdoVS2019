@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 0
 permiso: al menos uno de los cuatro permisos "POS - …"; para modificar una venta desde el menú Ventas alcanza Ventas en "Ver y modificar" (ver "Permisos del POS")
-revisada: 2026-12-25
+revisada: 2026-12-26
 ---
 ## Para qué sirve
 Registrar ventas en el mostrador. **Esta ayuda cubre solo lo que se agregó el 2026-10-19: el saldo de cuenta corriente del cliente y su opción en el ticket, y la opción de no imprimir el nombre de la empresa en el ticket no fiscal; y, desde el 2026-10-20, qué muestra **Mis ventas** (F6); y, desde el 2026-10-21, cobrar el saldo del cliente junto con la venta («El cliente paga ahora»). y, desde el 2026-10-29, el filtro «Persona» del modal Expendios; y, desde el 2026-11-02, el tema gris del POS; y, desde el 2026-11-03, el aviso «Tu sesión se cerró» del POS bloqueado; y, desde el 2026-11-09, la ventana «Venta completada», los atajos, la ventana «Línea de venta» (cantidad, eliminar, bonificar) y los videos tutoriales; y, desde el 2026-11-10, el aviso «Peso inestable» debajo de Cantidad; y, desde el 2026-11-11, qué pasa si te cierran la caja con el POS abierto, el tema gris más oscuro y el botón de brillo de pantalla; y, desde el 2026-11-13, el botón de tamaño de letra del carrito; y, desde el 2026-11-26, vender sin conexión; y, desde el 2026-12-03, la fecha al modificar una venta; y, desde el 2026-12-07, el aviso de tara de la balanza.** El resto del POS (formas de pago, apertura de caja, borradores) está pendiente de documentar.
@@ -510,7 +510,13 @@ Si se corta internet (o el servidor no responde), el punto de venta sigue vendie
 - Si nadie la termina, o entra otro vendedor en esa PC, cuando vuelve internet **se registra sola**: queda en **F1 → Ver ventas sin guardar** con la marca «sin conexión», y ya no en la pantalla sin conexión de esa PC. Desde ahí se puede cargar al carrito y cobrar, o descartar.
 - El **administrador** recibe en la campana «Venta sin conexión sin terminar». El detalle muestra los productos, los anulados y lo que pasó en la PC, con su hora.
 - Si se quitaron **todos** los productos y se abandonó la venta, el administrador recibe en la campana «Venta sin conexión con todo quitado», con cuántos productos eran y por cuánta plata. No aparece en **Ver ventas sin guardar**, porque no hay nada para cobrar. En el POS normal, una venta vaciada no avisa.
-- No queda registro si se borran los datos del navegador antes de que vuelva internet, ni en los servidores con SQL Server.
+- No queda registro de la venta si se borran los datos del navegador antes de que vuelva internet, ni en los servidores con SQL Server.
+
+**Si se borran los datos del navegador (desde 2026-12-26, solo con base Postgres):** las ventas sin subir se pierden, pero el **administrador** se entera por la campana:
+- **«Una PC perdió los datos del POS»:** es la misma PC. Dice cuándo se la vio por última vez, cuándo volvió y quién la usaba.
+- **«PC nueva en el POS, y otra que no volvió»:** apareció una PC o navegador nuevo y otro que se usaba lleva un día sin aparecer. Puede ser un simple cambio de PC. Si la otra vuelve, el aviso se cierra solo.
+- El sistema no sabe qué se vendió en ese rato: hay que controlarlo con el arqueo. El cierre de caja muestra el tiempo sin conexión (ver [Cajas abiertas](Cajas.CajasAbiertas.md)).
+- Para que reconozca la PC aunque se borre todo, tiene que estar autorizada con el agente de impresión.
 
 **Si venció el permiso o la fecha de la PC está mal:** la pantalla no deja vender y lo explica. Con internet, iniciando sesión se reactiva. Las ventas pendientes **no se borran**.
 

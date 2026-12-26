@@ -12,6 +12,8 @@
  *  - al pasar a sin conexion con una venta en curso, la lleva (pos-offline-traspaso.js) con su mismo clientId y limpia el
  *    carrito del POS normal; si algo cambia (cliente, descuentos, Cta. Cte., productos sin precio guardado) pregunta antes.
  *    window.PosOfflineOnline.pasarASinConexion() lo usa tambien forma-pago.js cuando Finalizar no llega al servidor.
+ *  - avisa cada PosOffline:MinutosContacto que esta PC sigue ahi y, en el POS, anota los ratos sin conexion (2026-12-26,
+ *    pos-offline-cortes.js): el servidor nota si la PC perdio sus datos y el cierre de caja muestra el tiempo sin conexion.
  * Sin HTTPS valido (contexto no seguro) no hace nada: el navegador no permite trabajar sin conexion y no se guardan claves.
  */
 (function (window, document) {
@@ -73,7 +75,7 @@
 
     // Quien opera: en el POS, el vendedor del POS (con la cuenta compartida de produccion es otro que el de la sesion);
     // en el resto, el usuario de la sesion. data-login = "idUsuario|idSucursal|momento del login".
-    function escribirRelevo() {
+    function operadorActual() {
         var partes = login.split('|');
         var idUsuario = Number(partes[0]) || 0;
         var idSucursal = Number(partes[1]) || 0;
@@ -82,9 +84,14 @@
             if (Number(snap.idUsuarioPOS) > 0) idUsuario = Number(snap.idUsuarioPOS);
             if (Number(snap.idSucursalPOS) > 0) idSucursal = Number(snap.idSucursalPOS);
         }
-        if (!(idUsuario > 0)) return;
+        return { idUsuario: idUsuario, idSucursal: idSucursal };
+    }
+
+    function escribirRelevo() {
+        var operador = operadorActual();
+        if (!(operador.idUsuario > 0)) return;
         try {
-            window.sessionStorage.setItem(CLAVE_RELEVO, JSON.stringify({ idUsuario: idUsuario, idSucursal: idSucursal, login: login, visto: Date.now() }));
+            window.sessionStorage.setItem(CLAVE_RELEVO, JSON.stringify({ idUsuario: operador.idUsuario, idSucursal: operador.idSucursal, login: login, visto: Date.now() }));
         } catch (e) {
             console.warn('POS sin conexión: no se pudo guardar quién opera en esta pestaña', e);
         }
@@ -276,6 +283,26 @@
         escribirRelevo();
         return subir().then(prepararSiToca).catch(function (e) {
             console.warn('POS sin conexión: no se pudo preparar la PC', e);
+        }).then(informarContacto);
+    }
+
+    // ---------------------------------------------------------------- "sigo aca" y tiempo sin conexion (2026-12-26)
+
+    // El POS se reconoce por su aviso de corte (solo lo dibuja Ventas/POS). En otra pantalla un corte no es tiempo de venta.
+    var esPos = !!avisoCorte;
+    var anotador = !esPos || !window.PosOfflineCortes ? null : window.PosOfflineCortes.crearAnotador({
+        db: Db,
+        datos: function () { var o = operadorActual(); return { idVendedor: o.idUsuario, idSucursal: o.idSucursal }; },
+        segundosMinimos: function () { return config.segundosMinimosCorte; }
+    });
+
+    function anotarConexion(r) {
+        if (anotador && config.minutosContacto > 0) anotador.anotar(r.online, r.causa);
+    }
+
+    function informarContacto() {
+        return (anotador ? anotador.listo() : Promise.resolve()).then(function () {
+            return Sync.contactar({ config: config, esPos: esPos, idVendedor: esPos ? operadorActual().idUsuario : 0, login: login, posInstanceId: posInstanceId });
         });
     }
 
@@ -414,6 +441,7 @@
             if (!r.online && !enCorte) desdeCorte = Date.now();
             enCorte = !r.online;
             ultimaCausa = r.causa;
+            anotarConexion(r);
             if (avisoCorte) {
                 avisoCorte.hidden = r.online;
                 var causa = avisoCorte.querySelector('[data-causa]');

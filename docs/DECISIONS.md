@@ -1,3 +1,16 @@
+## 2026-12-26 - PC que perdió los datos del POS y tiempo sin conexión en el cierre de caja
+
+- **Pedido (usuario):** si alguien borra los datos del navegador antes de que vuelva internet, que se note. Aprobó esta parte de la etapa 2; el historial de pesadas queda para otra.
+- **Decidido:** cada navegador genera un código (`installId`) guardado con los datos del POS; si se borran, cambia. La PC avisa «sigo acá» cada 5 min y, al volver la conexión, los ratos sin conexión que anotó. Tablas `posinstalacion` y `poscorte` (solo Postgres; con SQL Server o sin las tablas la función queda apagada). Reglas en `Negocio.PosInstalacion.Clasificar`.
+- **Aviso seguro** (`POS_DATOS_PERDIDOS`): código nuevo con la misma cookie `cs_dev` (enseguida), o el mismo dispositivo autorizado y el mismo tipo de navegador (se esperan 15 min, por si es otro perfil y el anterior sigue abierto). Solo si la otra instalación se usó en el POS y su último contacto fue hace 3 días o menos.
+- **Aviso posible** (`POS_DATOS_PERDIDOS_POSIBLE`): sin saber qué PC es, apareció una nueva que se usó en el POS y otra de esa sucursal, vista en las 24 h anteriores, no volvió en 24 h. El texto no acusa: puede ser un cambio de PC. Dos PC reconocidas por su agente no se confunden.
+- **No avisa:** otro navegador en la misma PC, la anterior sigue activa, o más de 3 días sin contacto (el iPhone borra solo a los 7). Si la otra PC vuelve a aparecer, el aviso se cierra solo.
+- **El cierre solo informa**, no impide cerrar. Los cortes de dos pestañas o PC del vendedor se unen, para no contar dos veces las ventas. No se cuentan los de menos de 60 s ni el rato con la PC apagada. Las horas del corte son las de la PC (se muestran, no deciden nada); las del contacto, las del servidor.
+- **Sesión:** dato nuevo `IdDispositivoSeguro`; no da permisos ni cambia quién entra.
+- **Nunca frena las ventas:** si esto falla, las ventas se suben igual. Todo se borra solo a los 180 días.
+- **Descartado:** contador de ventas por PC (borrar todo cambia el código igual) y exigir el agente de impresión (con él, borrar todo da aviso seguro; sin él, posible).
+- **Riesgo aceptado:** una PC que perdió los datos y no vuelve solo aparece como posible, y si apareció otra. Dice que hubo un rato sin información, no qué se vendió.
+
 ## 2026-12-25 (n) - POS sin conexión: la venta que no se termina queda registrada
 
 - **Pedido (usuario):** en el POS sin conexión un cajero podía pesar, cobrar y cerrar la ventana (o cortar internet a propósito) y no quedaba rastro. Aprobó la etapa 1 del diseño.

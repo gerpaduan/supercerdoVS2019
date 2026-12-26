@@ -1483,6 +1483,23 @@
 
     // ---------------------------------------------------------------- conexion y subida
 
+    // Anota los ratos sin conexion (2026-12-26, ver pos-offline-cortes.js). Sigue el corte que empezo a anotar el POS normal.
+    var anotador = !Db || !window.PosOfflineCortes ? null : window.PosOfflineCortes.crearAnotador({
+        db: Db,
+        datos: function () { return { idVendedor: vendedorActual(), idSucursal: estado.catalogo ? idSucursal() : 0 }; },
+        segundosMinimos: function () { return estado.config.segundosMinimosCorte; }
+    });
+
+    function vendedorActual() { return estado.sesion ? estado.sesion.idUsuario : 0; }
+
+    // Al volver la conexion informa el corte sin esperar a pasar al POS normal. Nunca frena la subida ni la vuelta.
+    function informarContacto() {
+        if (!anotador) return;
+        anotador.listo().then(function () {
+            return Sync.contactar({ config: estado.config, esPos: true, idVendedor: vendedorActual() });
+        });
+    }
+
     function chequearRed() {
         if (estado.sesion) revisarVigencia();
         return Red.chequear({ segundosTimeout: estado.config.segundosTimeoutPing, urlChequeoInternet: estado.config.urlChequeoInternet })
@@ -1495,7 +1512,13 @@
                     cancelarCuentaVuelta();
                 }
                 actualizarFranja();
-                if (r.online) return subirEnSegundoPlano().then(evaluarVueltaSola);
+                if (anotador && estado.config.minutosContacto > 0) anotador.anotar(r.online, r.causa);
+                if (r.online) {
+                    return subirEnSegundoPlano().then(function () {
+                        informarContacto();
+                        return evaluarVueltaSola();
+                    });
+                }
             });
     }
 

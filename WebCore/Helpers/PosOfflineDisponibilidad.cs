@@ -23,6 +23,17 @@ namespace WebCore.Helpers
                 () => NegocioFactory.CrearPosClaveUnicaRepository(empresa).TablaDisponible(), DateTime.UtcNow);
         }
 
+        private static readonly Cache _cacheInstalaciones = new Cache();
+
+        // PC que perdio los datos y tiempo sin conexion (2026-12-26): solo Postgres y con sus tablas. Sin eso no se pide ni
+        // se guarda nada, y el resto del POS sin conexion sigue igual.
+        public static bool InstalacionesDisponibles(IEmpresaContext empresa)
+        {
+            if (!NegocioFactory.UsarPostgres || !Disponible(empresa)) return false;
+            return _cacheInstalaciones.TablaDisponible(
+                () => NegocioFactory.CrearPosInstalacionRepository(empresa).TablaDisponible(), DateTime.UtcNow);
+        }
+
         // Recuerdo del chequeo de la tabla. Publica para poder probarla sin base.
         public sealed class Cache
         {
@@ -42,7 +53,7 @@ namespace WebCore.Helpers
                     }
                     catch (Exception ex)
                     {
-                        System.Diagnostics.Trace.TraceWarning("POS sin conexion: no se pudo comprobar la tabla posclaveunica: " + ex.Message);
+                        System.Diagnostics.Trace.TraceWarning("POS sin conexion: no se pudo comprobar si estan sus tablas: " + ex.Message);
                         _vista = false;
                     }
                     if (!_vista) _proximoIntento = ahora + ReintentoSinTabla;

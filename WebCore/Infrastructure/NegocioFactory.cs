@@ -460,6 +460,19 @@ namespace WebCore.Infrastructure
             return new DatosPostgres.PosClaveUnicaPg(PgConnString, empresa.IdEmpresa);
         }
 
+        // PC que perdio los datos del POS y cortes de conexion (posinstalacion + poscorte). Solo Postgres: quien la llame debe
+        // haber chequeado antes PosOfflineDisponibilidad.InstalacionesDisponibles.
+        public static Negocio.PosInstalacion CrearPosInstalacion(IEmpresaContext empresa)
+        {
+            return new Negocio.PosInstalacion(CrearPosInstalacionRepository(empresa));
+        }
+
+        public static Contratos.IPosInstalacionRepository CrearPosInstalacionRepository(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) throw new InvalidOperationException("Las instalaciones del POS solo se registran con Postgres.");
+            return new DatosPostgres.PosInstalacionPg(PgConnString, empresa.IdEmpresa);
+        }
+
         // Presupuestos de un cliente para el historial de precios (2026-10-04, ver
         // docs/DECISIONS.md). Solo Postgres: en SQL Server devuelve null y quien lo usa lo trata
         // como "sin presupuestos" (el historial sigue mostrando solo Compras).

@@ -74,6 +74,8 @@ namespace WebCore.Helpers
                 Notificacion.TipoPagoFechaDistinta => (GrupoControlar, "fa-calendar-alt"),
                 Notificacion.TipoVentaSinConexionVendedor => (GrupoControlar, "fa-wifi"),
                 Notificacion.TipoCajaSinConexionVendedor => (GrupoControlar, "fa-wifi"),
+                Notificacion.TipoPosDatosPerdidos => (GrupoControlar, "fa-desktop"),
+                Notificacion.TipoPosDatosPerdidosPosible => (GrupoControlar, "fa-desktop"),
                 _ => (GrupoControlar, "fa-bell")
             };
         }

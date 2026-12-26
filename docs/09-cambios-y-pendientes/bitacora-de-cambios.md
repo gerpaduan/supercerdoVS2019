@@ -1,5 +1,14 @@
 # Bitacora de cambios
 
+## 2026-12-26 - POS sin conexión: aviso si una PC perdió sus datos y tiempo sin conexión en el cierre de caja
+
+- **Cambio:** si se borran los datos del navegador de una PC que vende, el administrador lo ve en la campana (seguro o posible). Al cerrar la caja se muestra cuánto tiempo estuvo sin conexión y cuántas ventas entraron de ese rato. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-26).
+- **Base:** `DatosPostgres/DB-Migrations/20261226-Create_posinstalacion.sql` (tablas `posinstalacion` y `poscorte`), **antes** del código. Sin correr en ninguna base real.
+- **Archivos:** `Negocio/PosInstalacion.cs`, `PosInstalacionPg.cs`, `NavegadorUsado.cs` y `pos-offline-cortes.js` (nuevos); `pos-offline-{app,db,online,sync}.js`, `VentasController.PosOffline.cs`, `CajasController.cs`, `NotificacionesController.cs`, `LoginController.cs`, `CampanaNotificaciones.cs`, `PosOfflineSettings.cs`, `CajasAbiertas.cshtml`.
+- **Verificado:** `WebCore.Tests` 1235/1235; Node 539/545 (13 tests nuevos; los 6 que fallan son los de Mercado Pago Point que ya fallaban); `Negocio` compila en net472. Contra una copia descartable de la base: migración dos veces, aislamiento entre empresas, servidor sin las tablas (función apagada, todo igual) y los avisos seguro, posible y el que se cierra solo. En Chrome con el POS real, apagando el servidor: vender sin conexión, que suba solo, verlo en el cierre, borrar los datos del POS y ver el aviso. **Pendiente:** correr la migración, publicar y probarlo en una caja real; el borrado de todo el navegador (con cookies) y el uso de otro navegador se probaron simulados, no en un Chrome real.
+
+---
+
 ## 2026-12-25 - POS sin conexión: la venta que no se termina queda registrada
 
 - **Cambio:** una venta sin conexión que se deja sin terminar se sube sola al volver internet y aparece en F1 → «Ver ventas sin guardar» (marca **sin conexión**) y en la campana del administrador, con lo cargado, lo anulado y qué pasó en la PC con su hora. Al reabrir el POS sin conexión, la venta propia pendiente pide **Continuar** o **Cancelar venta**. Si se quitaron todos los productos, la campana avisa «Venta sin conexión con todo quitado». Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-25 (n)).

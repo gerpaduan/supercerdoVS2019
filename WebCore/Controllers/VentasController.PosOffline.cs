@@ -68,7 +68,10 @@ namespace WebCore.Controllers
                     fallasSeguidasParaCorte = PosOfflineSettings.FallasSeguidasParaCorte,
                     segundosTimeoutPing = PosOfflineSettings.SegundosTimeoutPing,
                     urlChequeoInternet = PosOfflineSettings.UrlChequeoInternet,
-                    maxLineas = PosOfflineSettings.MaxLineas
+                    maxLineas = PosOfflineSettings.MaxLineas,
+                    // PC que perdio los datos y tiempo sin conexion (2026-12-26): 0 = no se registra (SQL Server o sin tablas).
+                    minutosContacto = PosOfflineDisponibilidad.InstalacionesDisponibles(_empresa) ? PosOfflineSettings.MinutosContacto : 0,
+                    segundosMinimosCorte = PosOfflineSettings.SegundosMinimosCorte
                 }
             });
         }
@@ -612,6 +615,64 @@ namespace WebCore.Controllers
                 System.Diagnostics.Trace.TraceError("SincronizarAperturaCajaOffline " + request?.ClientId + ": " + ex);
                 Response.StatusCode = 500;
                 return Json(new { ok = false, msg = "Error al subir la apertura de caja", error = ex.Message });
+            }
+        }
+
+        // "Sigo aca" (2026-12-26): la PC informa su codigo de instalacion y los ratos que su POS estuvo sin conexion. Con eso
+        // se avisa al administrador si una PC perdio los datos guardados (Negocio.PosInstalacion) y el cierre de caja muestra
+        // el tiempo sin conexion. Responde los cortes que la PC ya puede borrar: los guardados y los que no se aceptan.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult ContactoPosOffline([FromBody] ContactoPosOfflineRequest request)
+        {
+            try
+            {
+                var user = _usuarioActual;
+                if (user == null || user.IdSucursal <= 0 || !PosOfflineDisponibilidad.InstalacionesDisponibles(_empresa))
+                    return PosOfflineDeshabilitado();
+                if (request == null || request.InstallId == Guid.Empty)
+                    return Json(new { ok = false, msg = "Falta el código de la instalación." });
+
+                // Solo los cortes de la sucursal de la sesion: los de otra esperan en la PC, igual que las ventas.
+                var recibidos = (request.Cortes ?? new List<CortePosOfflineDto>())
+                    .Where(c => c != null && c.IdSucursal == user.IdSucursal)
+                    .Take(Negocio.PosInstalacion.MaximoCortesPorEnvio).ToList();
+                // Cada vendedor se valida una vez; uno que no es de la empresa queda como "sin vendedor".
+                var vendedores = recibidos.Select(c => c.IdVendedor).Append(request.IdVendedor).Distinct()
+                    .ToDictionary(id => id, id => ResolverVendedorOffline(id, user)?.Id);
+
+                DateTime ahora = DateTime.Now;
+                var cortes = recibidos.Select(c => new Entidades.PosCorte
+                {
+                    IdCorte = c.IdCorte,
+                    IdSucursal = user.IdSucursal,
+                    IdVendedor = vendedores[c.IdVendedor],
+                    Desde = DateTime.SpecifyKind(c.Desde, DateTimeKind.Unspecified),
+                    Hasta = DateTime.SpecifyKind(c.Hasta, DateTimeKind.Unspecified),
+                    Causa = Negocio.PosInstalacion.NormalizarCausa(c.Causa)
+                }).Where(c => Negocio.PosInstalacion.CorteValido(c, ahora, PosOfflineSettings.SegundosMinimosCorte,
+                    PosOfflineSettings.MinutosToleranciaFuturo, PosOfflineSettings.DiasMaximosAntiguedad)).ToList();
+
+                string? cookie = Request.Cookies[DispositivoNavegador.CookieToken];
+                WebCore.Infrastructure.NegocioFactory.CrearPosInstalacion(_empresa).RegistrarContacto(new Entidades.PosInstalacion
+                {
+                    InstallId = request.InstallId,
+                    IdSucursal = user.IdSucursal,
+                    IdDispositivoSeguro = int.TryParse(User.FindFirst(WebCore.Infrastructure.SesionClaims.IdDispositivoSeguro)?.Value, out int idDispositivo) ? idDispositivo : null,
+                    HuellaCookie = string.IsNullOrWhiteSpace(cookie) ? null : Negocio.DispositivoSeguro.SerieDeToken(cookie),
+                    Navegador = NavegadorUsado.Describir(Request.Headers.UserAgent.ToString()),
+                    UsadaEnPos = request.UsadaEnPos,
+                    UltimoVendedor = vendedores[request.IdVendedor]
+                }, cortes, PosOfflineSettings.OpcionesInstalacion, PosOfflineSettings.DiasRetencionCortes,
+                    aviso => CrearVentaBorradorN().RegistrarNotificacion(aviso, false));
+
+                return Json(new { ok = true, cortes = recibidos.Select(c => c.IdCorte) });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("ContactoPosOffline " + request?.InstallId + ": " + ex);
+                Response.StatusCode = 500;
+                return Json(new { ok = false, msg = "No se pudo registrar el contacto de la PC." });
             }
         }
 

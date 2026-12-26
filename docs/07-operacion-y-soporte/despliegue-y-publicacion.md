@@ -1710,6 +1710,13 @@ Reemplaza para SM al paquete del 2026-12-08, que no se publicó (San Lorenzo: ve
 - **PENDIENTE de seguridad (sin tocar):** el puerto 22 de SM responde desde internet (`sm.carnisys.com:22`) con acceso por usuario administrador; el estándar de la flota pide SSH solo por clave y acceso limitado.
 - **Rollback de código:** igual que el 2026-11-27 (respaldo `C:\WebCore_backup_*` del script). La base no se tocó.
 
+## PC que perdió los datos del POS y tiempo sin conexión (2026-12-26) -- orden de despliegue en la VPS luden (NO desplegado)
+
+1. **Base, antes del código:** `DatosPostgres/DB-Migrations/20261226-Create_posinstalacion.sql` como `carnisys_admin`, con respaldo previo. Es aditiva y se puede correr dos veces. Si se publica sin ella no se rompe nada: la función queda apagada (la app vuelve a buscar las tablas sola; no hace falta reiniciarla).
+2. **Código:** el deploy de siempre. Sin configuración obligatoria (`PosOffline:MinutosContacto` y las otras cuatro tienen valor por defecto). Cambia la lista de archivos de `sw-pos.js`: cada PC la baja sola.
+3. **Verificar:** abrir el POS y ver una fila en `posinstalacion`; cortar internet más de un minuto, vender, volver y abrir **Cerrar Caja**. Las sesiones ya abiertas no traen el dispositivo hasta el próximo ingreso (mientras tanto se usa la cookie).
+4. **Rollback:** solo código; las dos tablas pueden quedar. **SM y SL (SQL Server):** no hay script, la función no rige.
+
 ## POS sin conexión -- orden de despliegue (2026-11-26; en VPS luden ACTIVO desde 2026-11-28 y actualizado el 2026-12-01; SM desplegado el 2026-11-27 y de nuevo el 2026-12-01; SL sin desplegar)
 
 Ver `docs/DECISIONS.md` 2026-11-26 (e) y `docs/03-modulos/ventas-y-pos.md` «POS sin conexión». **Orden obligatorio: migración primero, código después, interruptor al final.**

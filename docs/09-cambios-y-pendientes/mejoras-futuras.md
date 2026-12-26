@@ -11,19 +11,18 @@ Guardar ideas o necesidades detectadas que no forman parte del comportamiento ac
 - Impacto esperado
 - Prioridad
 
-## POS sin conexión: detectar que se borraron los datos del navegador (etapa 2, AGENDADA el 2026-12-25)
+## Balanza: historial de pesadas para detectar lo que no se vendió (segunda parte de la etapa 2 del POS sin conexión, AGENDADA el 2026-12-25)
 
-- **Contexto:** la etapa 1 (la venta sin conexión que no se termina queda registrada) está hecha: `docs/DECISIONS.md` 2026-12-25 (n). Queda un hueco: si se borran los datos del navegador **antes** de que vuelva la conexión, o se usa un navegador privado u otra PC, no hay registro.
-- El software no lo puede impedir (quien controla la PC puede borrar), solo **detectarlo después**:
-  - **Huella de la instalación:** al preparar la PC se genera un `installId` + contador de eventos y se registra en el servidor junto a la PC. Si la misma PC reaparece con `installId` nuevo o el contador en 0, alerta «esta PC perdió sus datos locales». El dispositivo seguro viaja en una cookie emitida por el servidor (`DispositivoNavegador.cs`), que también se borra; PENDIENTE confirmar si sirve de señal.
-  - **Identidad propia de la PC (agente, `IdentidadPc.cs`, agente 2.2.0):** vive fuera del navegador; sirve para saber que es la misma PC. PENDIENTE evaluar si el agente puede además guardar una **copia de la bitácora** en un archivo propio y entregarla al volver la conexión. Solo cubre las PCs con el agente instalado.
-  - **Ventana ciega:** en el cierre de caja, mostrar «esta PC estuvo sin conexión de A a B» y cuántas ventas llegaron de ese lapso. El arqueo de efectivo sigue siendo el control de último recurso.
-  - **Balanza (revisado el 2026-12-26):** cruzar pesadas contra líneas de venta. El agente (`Carnisys.Balanza.Agent`) hoy **no guarda historial**: solo unas lecturas recientes en memoria (`BalanzaReaderService`) y un log de errores de 14 días (`AgentLog`). Hay que agregarlo, y publicar una versión nueva del agente en cada PC.
-    - **Pedido (usuario):** guardar **todas** las pesadas estables (una por pesada, no cada lectura), con borrado automático a los **60 días** (confirmado el 2026-12-26). La pantalla muestra solo las que no terminaron en una venta, con un botón para ver todas, y el total por caja y por día; sin aviso en la campana por cada una (también quedan sin venta pruebas, tapas y repesadas).
-    - **Volumen medido (base local, últimos 90 días):** líneas pesadas por día, 132 de promedio y 349 de máximo en la sucursal 1; 38 y 192 en la 2. Suponiendo 3 pesadas por línea y 500 bytes por registro (lo que ocupa hoy `lineaventa` con índices): 0,25 MB por día, unos 4 MB en 15 días y 15 MB en 60. PENDIENTE medir las pesadas reales por línea.
-  - Ya se pide almacenamiento persistente (`navigator.storage.persist()` en `pos-offline-db.js`): evita que el navegador borre solo, no el borrado manual.
-- **También afuera de la etapa 1:** anotar en la bitácora el momento en que empezó el corte.
-
+- **Contexto:** la primera parte (aviso si una PC perdió sus datos y tiempo sin conexión en el cierre) está hecha: `docs/DECISIONS.md` 2026-12-26.
+- **Balanza (revisado el 2026-12-26):** cruzar pesadas contra líneas de venta. El agente (`Carnisys.Balanza.Agent`) hoy **no guarda historial**: solo unas lecturas recientes en memoria (`BalanzaReaderService`) y un log de errores de 14 días (`AgentLog`). Hay que agregarlo, y publicar una versión nueva del agente en cada PC.
+  - **Pedido (usuario):** guardar **todas** las pesadas estables (una por pesada, no cada lectura), con borrado automático a los **60 días** (confirmado el 2026-12-26). La pantalla muestra solo las que no terminaron en una venta, con un botón para ver todas, y el total por caja y por día; sin aviso en la campana por cada una (también quedan sin venta pruebas, tapas y repesadas).
+  - **Volumen medido (base local, últimos 90 días):** líneas pesadas por día, 132 de promedio y 349 de máximo en la sucursal 1; 38 y 192 en la 2. Suponiendo 3 pesadas por línea y 500 bytes por registro (lo que ocupa hoy `lineaventa` con índices): 0,25 MB por día, unos 4 MB en 15 días y 15 MB en 60. PENDIENTE medir las pesadas reales por línea.
+- **Estudio del 2026-12-26 (contra el código y la base local), lo que falta para empezar:**
+  - **Pesada y venta:** `lineaventa` no guarda hora ni PC, así que comparar después por peso daría errores. Propuesta: que el agente numere cada pesada y el POS (normal y sin conexión) guarde ese número en la línea al agregarla.
+  - **Agente de balanza:** no habla con el servidor (solo `127.0.0.1:5100`, CORS `*`): el historial lo tendría que subir el navegador, limitado a los orígenes permitidos. Si se cierra el agente o se borra su archivo, el salto en la numeración lo delata.
+  - **Qué es una pesada:** falta la regla (de 0 a peso estable a 0, mínimo de kg y de segundos). Se puede ajustar con las capturas de Systel de `WebCore.Tests/js/fixtures`; de Kretz no hay.
+  - **Dónde rige:** solo Postgres. En San Lorenzo, además, la balanza la lee el CarniSys de escritorio (COM3), sin agente (verificado el 2026-12-08).
+- **Sin evaluar:** que el agente guarde además una copia de la bitácora de ventas sin conexión en un archivo propio y la entregue al volver la conexión.
 ## Facturación en lote (agendado 2026-11-26)
 
 - **Mejora propuesta:** pantalla para facturar varias ventas juntas, a la que se llega desde el aviso que muestra el POS al subir las ventas hechas sin conexión y también desde Ventas / Facturas.

@@ -289,8 +289,30 @@ namespace WebCore.Controllers
                 // vendedor, para que el modal mire si en ESTA PC quedan ventas suyas sin subir.
                 idVendedor = caja.UsuarioInicio.Id,
                 posOfflineHabilitado = WebCore.Helpers.PosOfflineDisponibilidad.Disponible(_empresa),
-                ventasSinConexion = ObtenerVentasSinConexion(caja, fechaHastaVentas)
+                ventasSinConexion = ObtenerVentasSinConexion(caja, fechaHastaVentas),
+                // Tiempo sin conexion del POS durante la caja y, si la PC perdio sus datos, el rato sin informacion (2026-12-26).
+                tiempoSinConexion = ObtenerTiempoSinConexion(caja, fechaHastaVentas)
             });
+        }
+
+        // Renglones "El POS estuvo sin conexión de A a B..." ya redactados (Negocio.PosInstalacion). Vacio en SQL Server o sin
+        // las tablas. Si falla se registra y se devuelve vacio: es informativo, no debe impedir cerrar la caja.
+        private List<string> ObtenerTiempoSinConexion(Entidades.CierreCaja caja, DateTime fechaHasta)
+        {
+            if (caja?.FechaHoraInicio == null || caja.UsuarioInicio == null || !WebCore.Helpers.PosOfflineDisponibilidad.InstalacionesDisponibles(_empresa))
+                return new List<string>();
+            try
+            {
+                var ventas = WebCore.Infrastructure.NegocioFactory.CrearPosClaveUnicaRepository(_empresa)
+                    .ListarVentasOfflineEnRango(caja.UsuarioInicio.Id, caja.Sucursal.idSucursal, caja.FechaHoraInicio.Value, fechaHasta);
+                return WebCore.Infrastructure.NegocioFactory.CrearPosInstalacion(_empresa).ResumenCierre(caja.UsuarioInicio.Id, caja.Sucursal.idSucursal,
+                    caja.FechaHoraInicio.Value, fechaHasta, ventas.Select(v => v.FechaLocal).ToList());
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("ObtenerTiempoSinConexion caja " + caja.Id + ": " + ex);
+                return new List<string>();
+            }
         }
 
         // Ventas subidas desde el POS sin conexion que caen en la caja (vendedor + sucursal + fecha). Solo con la funcion

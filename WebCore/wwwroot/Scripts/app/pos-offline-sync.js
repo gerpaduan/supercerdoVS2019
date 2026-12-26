@@ -12,6 +12,8 @@
  *    una venta que llego despues puede cerrar su borrador. No cuentan como operacion pendiente.
  *  - Sin sesion (la cookie vencio) el servidor redirige al login: se informa sinSesion y no se toca la cola.
  *  - Una sola subida a la vez entre pestanas (navigator.locks).
+ *  - contactar (2026-12-26): "sigo aca" con el codigo de instalacion y los ratos sin conexion. Va aparte de la subida: si
+ *    falla no afecta a las ventas.
  *  - Actualizar el catalogo con sesion renueva la vigencia de la PC (ver pos-offline-vigencia.js).
  */
 (function (root) {
@@ -265,7 +267,52 @@
             });
     }
 
+    // Le avisa al servidor que esta PC sigue ahi y le manda los ratos sin conexion terminados. Asi el servidor nota si la PC
+    // perdio sus datos y el cierre de caja muestra el tiempo sin conexion (Negocio.PosInstalacion en el servidor).
+    // opciones: config (minutosContacto; 0 o ausente = la funcion no rige), esPos, idVendedor (quien opera el POS, 0 si no se
+    // sabe), login (sin dato: no se compara), posInstanceId. Resuelve true si informo, false si no tocaba o no se pudo.
+    function contactar(opciones) {
+        var minutos = Number(opciones.config && opciones.config.minutosContacto) || 0;
+        if (!(minutos > 0)) return Promise.resolve(false);
+        var Cortes = root.PosOfflineCortes;
+        var inicio = Date.now();
+        return Promise.all([Db().leer('contacto'), Db().cortes()]).then(function (v) {
+            var previo = v[0];
+            var cortes = v[1];
+            var toca = !previo || Math.abs(inicio - previo.fecha) >= minutos * 60000
+                || (opciones.login !== undefined && previo.login !== opciones.login)
+                || cortes.some(function (c) { return c.cerrado && c.hasta >= previo.fecha; });
+            if (!toca) return false;
+            return Db().instalacion(opciones.esPos).then(function (instalacion) {
+                return getJson(Red().base() + 'Ventas/EstadoPosOffline?posInstanceId=' + encodeURIComponent(opciones.posInstanceId || '')).then(function (estado) {
+                    if (!estado || estado.ok !== true) return false;
+                    var lista = Cortes.paraSubir(cortes, estado.sucursal ? estado.sucursal.id : 0);
+                    var hora = root.PosOfflineBorrador.horaLocalIso;
+                    return postJson(Red().base() + 'Ventas/ContactoPosOffline', {
+                        installId: instalacion.id,
+                        usadaEnPos: !!instalacion.usadaEnPos,
+                        idVendedor: opciones.idVendedor || 0,
+                        cortes: lista.map(function (c) {
+                            return { idCorte: c.id, idVendedor: c.idVendedor || 0, idSucursal: c.idSucursal, desde: hora(c.desde), hasta: hora(c.hasta), causa: c.causa || '' };
+                        })
+                    }, estado.token).then(function (r) {
+                        if (!r || (r.ok !== true && !r.deshabilitado)) return false;
+                        // Se borran de la PC los que el servidor confirmo y los que ya son demasiado viejos.
+                        var quitar = (r.cortes || []).concat(Cortes.vencidos(cortes, inicio).map(function (c) { return c.id; }));
+                        return Promise.all(quitar.map(Db().quitarCorte)).then(function () {
+                            return Db().guardar('contacto', { fecha: inicio, login: opciones.login !== undefined ? opciones.login : (previo && previo.login) });
+                        }).then(function () { return true; });
+                    });
+                });
+            });
+        }).catch(function (e) {
+            console.warn('POS sin conexión: no se pudo informar el estado de esta PC', e);
+            return false;
+        });
+    }
+
     root.PosOfflineSync = {
+        contactar: contactar,
         actualizarCatalogo: actualizarCatalogo,
         subirCola: subirCola,
         recordarEstado: recordarEstado,
