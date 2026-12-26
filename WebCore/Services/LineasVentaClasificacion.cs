@@ -25,6 +25,9 @@ namespace WebCore.Services
         // (lineaventa.tarakg, los dos motores, desde 2026-12-09); "posible" = filas viejas del registro 2026-12-07; "" = sin tara.
         public string Tara { get; set; } = "";
         public decimal TaraKg { get; set; }
+        // Peso de balanza y se sabe que no habia tara (BalanzaTaraSettings.SinTaraConfiable). Tara vacia sola no alcanza: tambien
+        // es una venta vieja, un peso a mano o un producto por unidad.
+        public bool SinTara { get; set; }
     }
 
     // Resultado de una venta completa.
@@ -62,8 +65,9 @@ namespace WebCore.Services
         public const string TaraConfirmada = "confirmada";
         public const string TaraPosible = "posible";
         public const string TaraLinea = "con";
-        // Valores del filtro "Tara de balanza": cualquier tara o solo las registradas con advertencia.
+        // Valores del filtro "Tara de balanza": cualquier tara, pesadas sin tara o solo las registradas con advertencia.
         public const string FiltroConTara = "con";
+        public const string FiltroSinTara = "sin";
         public const string FiltroTaraConfirmada = "confirmada";
 
         // Tolerancia para reconocer la linea de venta de una tara registrada (mismo producto y mismos kg).
@@ -117,15 +121,16 @@ namespace WebCore.Services
         public static string NormalizarFiltroTara(string? valor)
         {
             string limpio = (valor ?? "").Trim().ToLowerInvariant();
-            return limpio == FiltroConTara || limpio == FiltroTaraConfirmada ? limpio : "";
+            return limpio == FiltroConTara || limpio == FiltroSinTara || limpio == FiltroTaraConfirmada ? limpio : "";
         }
 
         // Recibe TODAS las lineas de la venta (antes de cualquier filtro): la anulacion se reconoce por la pareja.
         // marcaBalanzaConfiable: la venta es de cuando el POS ya guardaba bien si el peso vino de la balanza
         // (BalanzaTaraSettings.MarcaBalanzaConfiable); sin eso no hay marca de peso. taras: lineas registradas como
         // vendidas con tara para ESTA venta (ITaraBalanzaRepository.ListarLineasConVenta); se enlazan por producto y kg.
+        // sinTaraConfiable: la venta es de cuando ya se guardaba la tara de cada linea (BalanzaTaraSettings.SinTaraConfiable).
         public static VentaMarcas Clasificar(IReadOnlyCollection<LineaVenta> lineas, bool marcaBalanzaConfiable = false,
-            IReadOnlyCollection<TaraBalanzaLinea>? taras = null)
+            IReadOnlyCollection<TaraBalanzaLinea>? taras = null, bool sinTaraConfiable = false)
         {
             var resultado = new VentaMarcas();
             var ids = new HashSet<int>(lineas.Select(l => l.IdLineaVenta));
@@ -163,6 +168,8 @@ namespace WebCore.Services
                 marcas.TaraKg = linea.TaraKg.Value;
                 if (marcas.Tara == "") marcas.Tara = TaraLinea;
             }
+            foreach (var marcas in resultado.Lineas.Values)
+                marcas.SinTara = sinTaraConfiable && marcas.Peso == PesoBalanza && marcas.Tara == "";
 
             resultado.ConTara = resultado.Lineas.Values.Any(m => m.Tara != "");
             resultado.ConTaraConfirmada = resultado.Lineas.Values.Any(m => m.Tara == TaraConfirmada);
@@ -227,6 +234,7 @@ namespace WebCore.Services
             if (filtroDescuento != "" && linea.TipoDescuento != filtroDescuento) return false;
             if (filtroPeso != "" && linea.Peso != filtroPeso) return false;
             if (filtroTara == FiltroConTara && linea.Tara == "") return false;
+            if (filtroTara == FiltroSinTara && !linea.SinTara) return false;
             if (filtroTara == FiltroTaraConfirmada && linea.Tara != TaraConfirmada) return false;
             if (filtroAnulaciones == SoloAnulado) return linea.SoloAnulado;
             return filtroAnulaciones != VentasConAnulaciones || ventaConAnulacion;

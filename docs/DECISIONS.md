@@ -1,3 +1,10 @@
+## 2026-12-26 (d) - Líneas de venta: columnas Peso y Tara, y filtro «Sin tara»
+
+- **Pedido (usuario):** ver en el listado de líneas si se pesó en balanza y si tuvo tara. El dato ya estaba en `lineaventa` (`pesobalanza`, `tarakg`); «Ver solo líneas» no lo mostraba. Sin scripts de base.
+- **«Sin tara» se afirma solo si se sabe:** peso de balanza, sin tara guardada ni registrada y venta desde el 2026-12-12 (`BalanzaTaraSettings.SinTaraConfiable`), primer día completo con la tara por línea publicada en VPS, SM y SL. Antes, `tarakg` vacío puede ser «no se guardaba»: queda en blanco. **Descartado** mostrar «Sin tara» en todo lo vacío, y una clave de configuración más.
+- **Columnas y opción con la misma condición que los filtros:** sin `BalanzaTara:FechaInicioMarcaBalanza` y con SQL Server la pantalla queda igual que antes. **SM y SL: el usuario decidió no cargar la fecha.**
+- **Límite:** «A mano» incluye lo cargado con un código de balanza.
+
 ## 2026-12-26 (c) - Balance Económico: pantalla nueva, contado / efectivo / pago electrónico / cuenta corriente
 
 - **Pedido (usuario, con maqueta aprobada):** «Ventas consumidor final» pasa a «Ventas contado» (incluye facturas a responsables inscriptos), «Ventas bancarizadas» a «Pago electrónico», y un reporte que muestre primero cuánto quedó y después cómo se llega a ese número. Reemplaza los 7 gráficos y la tabla de antes.

@@ -149,6 +149,26 @@ namespace WebCore.Tests
         }
 
         [Fact]
+        public void SinTara_SoloPesadaEnBalanzaSinTaraYConDatoConfiable()
+        {
+            var sinTara = Pesada(1, 10, 0.3f, balanza: true);
+            var conTara = Pesada(2, 11, 0.8f, balanza: true);
+            conTara.TaraKg = 0.010m;
+            var advertida = Pesada(3, 12, 0.5f, balanza: true);
+            var mano = Pesada(4, 13, 0.4f, balanza: false);
+            var unidad = Pesada(5, 14, 2f, balanza: false, pesable: false);
+            var lineas = new List<LineaVenta> { sinTara, conTara, advertida, mano, unidad };
+            var taras = new List<TaraBalanzaLinea> { Tara(12, 0.5m, TaraBalanzaLinea.EstadoConfirmada) };
+
+            var marcas = LineasVentaClasificacion.Clasificar(lineas, true, taras, sinTaraConfiable: true);
+            Assert.Equal(new[] { sinTara }, lineas.Where(l => LineasVentaClasificacion.Coincide(marcas.Lineas[l], false, "", "", "", "sin")));
+
+            // Venta anterior a la tara por linea: no se puede afirmar que no hubo tara.
+            var vieja = LineasVentaClasificacion.Clasificar(lineas, true, taras);
+            Assert.DoesNotContain(vieja.Lineas.Values, m => m.SinTara);
+        }
+
+        [Fact]
         public void Tara_SeEnlazaPorProductoYKgPrefiriendoLaLineaDeBalanza()
         {
             var otra = Pesada(1, 10, 0.1f, balanza: false);
@@ -205,6 +225,7 @@ namespace WebCore.Tests
         [Theory]
         [InlineData("con", "con")]
         [InlineData("Confirmada", "confirmada")]
+        [InlineData("Sin", "sin")]
         [InlineData("posible", "")]
         public void NormalizarFiltroTara_SoloValoresConocidos(string valor, string esperado)
             => Assert.Equal(esperado, LineasVentaClasificacion.NormalizarFiltroTara(valor));

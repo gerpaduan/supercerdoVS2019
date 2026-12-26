@@ -9,7 +9,9 @@
 
 @* Escritorio angosto (< 1200 px con mouse, 2026-12-07): .lineas-angosto (filtros en renglones compactos; Shared/_LineasAgrupadasStyles).
    Tarjetas y totales conservan su estilo propio; los totales van en un renglon (ver "Escritorio angosto" en el <style>). *@
-<div class="container-fluid px-2 px-md-3 lineas-angosto" data-lineas-agrupadas-page="ventas">
+@* data-columna-*: columnas "Peso" y "Tara" de "Ver solo líneas", con la misma condicion que sus filtros (lineas-agrupadas.js). *@
+<div class="container-fluid px-2 px-md-3 lineas-angosto" data-lineas-agrupadas-page="ventas"
+     data-columna-peso="@(Model.MostrarFiltroPeso ? "1" : "0")" data-columna-tara="@(Model.MostrarFiltroTara ? "1" : "0")">
     <partial name="_AvisoReservadasListado" />
     @* Sin titulo propio: el nombre de la pantalla ya lo muestra la barra superior (2026-11-26, ver docs/DECISIONS.md). *@
     <div class="vl-acciones">
@@ -48,6 +50,14 @@
                     <label><input type="checkbox" value="codigo" data-control checked> Código</label>
                     <label><input type="checkbox" value="producto" data-control checked disabled> Producto <small>siempre</small></label>
                     <label><input type="checkbox" value="kg" data-control checked> Cantidad / kg</label>
+                    @if (Model.MostrarFiltroPeso)
+                    {
+                        <label><input type="checkbox" value="peso" checked> Peso</label>
+                    }
+                    @if (Model.MostrarFiltroTara)
+                    {
+                        <label><input type="checkbox" value="tara" checked> Tara</label>
+                    }
                     <label><input type="checkbox" value="precio" checked> Precio</label>
                     <label><input type="checkbox" value="descuento" checked> Desc./Rec.</label>
                     <label><input type="checkbox" value="total" checked> Total línea</label>
@@ -200,6 +210,10 @@
                             <select name="tara" id="filtroTaraVentasLineas" class="form-control js-filtro-vivo" data-live-filter="tara">
                                 <option value="">Todas</option>
                                 <option value="con" selected="@(Model.FiltroTara == "con" ? "selected" : null)">Con tara</option>
+                                @if (Model.MostrarFiltroPeso)
+                                {
+                                    <option value="sin" selected="@(Model.FiltroTara == "sin" ? "selected" : null)">Sin tara</option>
+                                }
                                 <option value="confirmada" selected="@(Model.FiltroTara == "confirmada" ? "selected" : null)">Con advertencia</option>
                             </select>
                         </div>
@@ -421,6 +435,9 @@
     [data-lineas-agrupadas-page="ventas"] .vl-peso { font-size: .78rem; margin-right: .25rem; }
     [data-lineas-agrupadas-page="ventas"] .vl-peso-bal { color: #15803d; }
     [data-lineas-agrupadas-page="ventas"] .vl-peso-mano { color: #a3abb5; }
+    [data-lineas-agrupadas-page="ventas"] .lineas-tabla-plana td.lc-peso,
+    [data-lineas-agrupadas-page="ventas"] .lineas-tabla-plana td.lc-tara { white-space: nowrap; }
+    [data-lineas-agrupadas-page="ventas"] .lc-tara .vl-marca { display: table; margin-left: 0; }
     [data-lineas-agrupadas-page="ventas"] .lc-producto .vl-dr { margin-left: .4rem; }
     /* El tachado va solo sobre los datos del item anulado; en "Solo lo anulado" (todo anulado) no se tacha. */
     [data-lineas-agrupadas-page="ventas"]:not(.vl-solo-anulado) tr.original-anulada .js-producto-nombre,

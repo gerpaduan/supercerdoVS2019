@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 3
 permiso: Venta.VerVentas (el mismo de Ventas; sin el permiso se muestra "Acceso denegado", también en PDF y Excel; a los usuarios de producción les pide elegir el operador de Ventas antes de entrar)
-revisada: 2026-12-25
+revisada: 2026-12-26
 ---
 ## Para qué sirve
 Ver **cada venta con sus líneas** (producto, cantidad en kilos, precio y total de cada línea) de un período, con una tarjeta por venta. Sirve para revisar qué se vendió producto por producto y para **exportarlo a PDF o Excel**.
@@ -44,11 +44,12 @@ Se aplican en el momento, junto con los demás filtros, y también en **PDF y Ex
 
 **Tara de balanza**
 - **Con tara**: líneas pesadas con la balanza tarada. Desde el 2026-12-09 cada línea guarda la tara con que se pesó (en SQL Server y en Postgres) y lleva la marca gris **tara 0,010**; si el vendedor la registró igual pese al aviso del POS, la marca es **Tara advertida**.
+- **Sin tara** (desde 2026-12-26): líneas pesadas en la balanza sin ninguna tara. Vale para ventas desde el **2026-12-12**: en las anteriores no se puede saber si hubo tara y no aparecen. Tampoco aparecen los pesos a mano ni los productos por unidad. La opción está solo si está cargada la fecha de la marca de balanza.
 - **Con advertencia**: solo las que se registraron igual pese al aviso de tara del POS (barra espaciadora o «Registrar igual»). Requiere la base Postgres; el detalle de cada caso está en **Actividades** (filtro «Solo taras de balanza»).
 - Las ventas del 2026-12-07 y 08 pueden traer la marca vieja **Tara posible** (del aviso anterior, que ya no existe).
 - Si en una venta hay dos líneas iguales (mismo producto y mismo peso), la marca de advertencia puede quedar en cualquiera de las dos.
 - En el **PDF y el Excel** la columna **TARA KG** muestra la tara de cada línea (vacía si se pesó sin tara o a mano).
-- En **Ver solo líneas** no se ve el dibujo de balanza (los filtros sí se aplican).
+- En **Ver solo líneas** son dos columnas, **Peso** y **Tara** (ver más abajo).
 
 ## Cantidad / kg (desde 2026-12-12)
 Dos campos, **Mínima** y **Máxima**: dejan solo las líneas cuya cantidad (la columna *Cantidad / kg*) está entre esos dos valores. Se aplica en el momento, junto con los demás filtros, y también en **PDF, Excel y Excel compacto** (el encabezado del archivo dice, por ejemplo, *Cantidad / kg: entre 1 y 5*).
@@ -74,7 +75,10 @@ Cuatro tarjetas: **Total Kg**, **Total pesos** (suma de todas las líneas que cu
 
 ## Ver solo líneas
 El botón **Ver solo líneas** (arriba a la derecha) cambia la pantalla de una tarjeta por venta a **una sola tabla con una fila por línea**; al tocarlo de nuevo (*Ver agrupado por venta*) volvés a las tarjetas.
-- Cada fila trae: **Fecha y hora**, nro/comprobante, sucursal, cliente, vendedor, forma de pago, código, producto, cantidad/kg, precio, desc./rec., total de la línea, **Creado** (cuándo se cargó el registro, con segundos) y un ojo para **abrir la venta**.
+- Cada fila trae: **Fecha y hora**, nro/comprobante, sucursal, cliente, vendedor, forma de pago, código, producto, cantidad/kg, peso, tara, precio, desc./rec., total de la línea, **Creado** (cuándo se cargó el registro, con segundos) y un ojo para **abrir la venta**.
+- **Peso** (desde 2026-12-26): *Balanza* o *A mano*; vacío en productos por unidad, en renglones de anulación y en ventas anteriores a la fecha de la marca de balanza.
+- **Tara** (desde 2026-12-26): los kg de tara (por ejemplo *0,010*), *Sin tara*, o los kg con *advertida* en rojo si se registró pese al aviso del POS. Vacía si se pesó a mano o si no se sabe (ventas anteriores al 2026-12-12 sin tara guardada).
+- **Peso** y **Tara** aparecen con las mismas condiciones que sus filtros.
 - **Ordenar**: tocá el título de una columna (Fecha, Creado, Código, Producto, Cliente, etc.); un segundo toque invierte el orden. La flecha ▲▼ marca la columna activa. Al abrir la vista viene ordenada por **Fecha**, de la más reciente a la más vieja. Las líneas sin código (*-*) quedan siempre al final.
 - Los **filtros en vivo y los totales** de arriba funcionan igual en las dos vistas. *Ver detalles* se oculta en la vista plana (ya se ven todos los datos).
 - **PDF y Excel** no cambian: exportan lo mismo en cualquiera de las dos vistas.

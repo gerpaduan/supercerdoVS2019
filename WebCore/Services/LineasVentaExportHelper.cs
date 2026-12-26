@@ -79,6 +79,7 @@ namespace WebCore.Services
             if (model.FiltroPeso == LineasVentaClasificacion.PesoBalanza) partes.Add("Peso: De balanza");
             else if (model.FiltroPeso == LineasVentaClasificacion.PesoAMano) partes.Add("Peso: A mano");
             if (model.FiltroTara == LineasVentaClasificacion.FiltroConTara) partes.Add("Tara de balanza: Con tara");
+            else if (model.FiltroTara == LineasVentaClasificacion.FiltroSinTara) partes.Add("Tara de balanza: Sin tara");
             else if (model.FiltroTara == LineasVentaClasificacion.FiltroTaraConfirmada) partes.Add("Tara de balanza: Con advertencia");
             string cantidad = TextoFiltroCantidad(model.CantidadMinima, model.CantidadMaxima);
             if (cantidad != "") partes.Add("Cantidad / kg: " + cantidad);

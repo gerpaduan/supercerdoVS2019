@@ -126,7 +126,8 @@ namespace WebCore.Services
         {
             Id = g => g.IdVenta, Fecha = g => g.FechaVenta, Creado = g => g.Creado, Campos = g => g.Campos, Lineas = g => g.Lineas,
             ConUnaLinea = (g, l) => g.ConUnaLinea(l), Kg = l => l.CantidadKg, Importe = l => l.Total,
-            Textos = new() { ["codigo"] = l => l.Codigo, ["producto"] = l => l.Producto, ["descuento"] = l => l.DescuentoTexto },
+            Textos = new() { ["codigo"] = l => l.Codigo, ["producto"] = l => l.Producto, ["descuento"] = l => l.DescuentoTexto,
+                ["peso"] = l => l.PesoTexto, ["tara"] = l => l.TaraTexto },
             Numeros = new() { ["kg"] = l => l.CantidadKg, ["precio"] = l => l.Precio, ["total"] = l => l.Total }
         };
 

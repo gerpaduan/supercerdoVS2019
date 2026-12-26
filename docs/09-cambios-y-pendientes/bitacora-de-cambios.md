@@ -1,5 +1,15 @@
 # Bitacora de cambios
 
+## 2026-12-26 (d) - Líneas de venta: columnas Peso y Tara, y filtro «Sin tara»
+
+- **Cambio:** «Ver solo líneas» muestra si el peso vino de la balanza o a mano y con qué tara se pesó; las dos columnas se ordenan y se ocultan desde **Columnas**. El filtro de tara suma **Sin tara** (también en PDF y Excel). Sin scripts de base. SM y SL no cambian. Detalle: `docs/DECISIONS.md` (2026-12-26 (d)).
+- **Config local:** `BalanzaTara:FechaInicioMarcaBalanza=2026-12-08` en `WebCore/App.config` (gitignorado).
+- **Archivos:** `LineasVentaClasificacion.cs`, `LineasListado.cs`, `LineasVentaExportHelper.cs`, `BalanzaTaraSettings.cs`, `VentasVm.cs`, `VentasController.cs`, `Views/Ventas/{Lineas,_LineasTarjetas}.cshtml`, `lineas-agrupadas.js`.
+- **Verificado:** `WebCore.Tests` 1305/1305; Node 559/565 (los 6 que fallan son los de Mercado Pago Point que ya fallaban). En el navegador contra una copia descartable de la base, con taras cargadas para la prueba: columnas, orden, ocultar, filtros con los mismos totales que la base, PDF y Excel, celular, y el servidor sin la fecha cargada.
+- **PENDIENTE:** publicar en la VPS.
+
+---
+
 ## 2026-12-26 (c) - Balance Económico: pantalla nueva
 
 - **Cambio:** muestra cuánto quedó, de cada $100 vendidos cuánto se fue en compras y gastos, la cuenta completa con detalle, las últimas 6 semanas, en qué se gastó y un control de ventas sin forma de pago. Nombres nuevos: Ventas contado y Pago electrónico. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-26 (c)).
@@ -12,18 +22,18 @@
 ## 2026-12-26 (b) - Historial de pesadas de la balanza y su uso en Analizar faltantes
 
 - **Cambio:** cada pesada de la balanza queda registrada y unida a su venta. Pantalla nueva **Pesadas de la balanza** (administradores) con lo que se pesó y no se vendió, y bloque «Qué dicen las pesadas» en Analizar faltantes. Todas las marcas que lee el agente. El cajero no ve cambios. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-26 (b)).
-- **Base:** `DatosPostgres/DB-Migrations/20261227-Create_pesadabalanza.sql`, **antes** del código. Sin correr en ninguna base real.
+- **Base:** `DatosPostgres/DB-Migrations/20261227-Create_pesadabalanza.sql`, **antes** del código. Corrida el 2026-12-26 en la VPS y en la base local.
 - **Agente:** `Carnisys.Balanza.Agent` 2.4.0, sin firmar ni publicar.
 - **Archivos:** lista por capa en `docs/06-datos-e-integraciones/balanzas-e-impresoras.md` («Historial de pesadas»).
 - **Verificado:** `WebCore.Tests` 1282/1282; Node 555/561 (los 6 que fallan son los de Mercado Pago Point que ya fallaban); agente y `Negocio` compilan en net472. Contra una copia descartable de la base: migración dos veces, aislamiento entre empresas y servidor sin las tablas (POS, modificar venta, Movimientos y Expendios abren igual). En Chrome con el POS real y una balanza simulada como Systel y como Kretz: vender, quitar de la venta, no vender, cobrar con otro código o con menos kilos, pesar con el POS cerrado, vender sin conexión y modificar una venta; Analizar faltantes con los cuatro grupos, y sin ellos para un usuario que no es administrador. Con 60.000 pesadas cargadas en la copia, la consulta de 7 días tarda menos de 0,5 s y la de 60 días 1,1 s.
-- **PENDIENTE:** probar con balanzas reales; correr la migración; firmar y publicar el agente; publicar en la VPS.
+- **PENDIENTE:** probar con balanzas reales; firmar y publicar el agente; publicar en la VPS.
 
 ---
 
 ## 2026-12-26 - POS sin conexión: aviso si una PC perdió sus datos y tiempo sin conexión en el cierre de caja
 
 - **Cambio:** si se borran los datos del navegador de una PC que vende, el administrador lo ve en la campana (seguro o posible). Al cerrar la caja se muestra cuánto tiempo estuvo sin conexión y cuántas ventas entraron de ese rato. Solo Postgres. Detalle: `docs/DECISIONS.md` (2026-12-26).
-- **Base:** `DatosPostgres/DB-Migrations/20261226-Create_posinstalacion.sql` (tablas `posinstalacion` y `poscorte`), **antes** del código. Sin correr en ninguna base real.
+- **Base:** `DatosPostgres/DB-Migrations/20261226-Create_posinstalacion.sql` (tablas `posinstalacion` y `poscorte`), **antes** del código. Corrida el 2026-12-26 en la VPS y en la base local.
 - **Archivos:** `Negocio/PosInstalacion.cs`, `PosInstalacionPg.cs`, `NavegadorUsado.cs` y `pos-offline-cortes.js` (nuevos); `pos-offline-{app,db,online,sync}.js`, `VentasController.PosOffline.cs`, `CajasController.cs`, `NotificacionesController.cs`, `LoginController.cs`, `CampanaNotificaciones.cs`, `PosOfflineSettings.cs`, `CajasAbiertas.cshtml`.
 - **Verificado:** `WebCore.Tests` 1235/1235; Node 539/545 (13 tests nuevos; los 6 que fallan son los de Mercado Pago Point que ya fallaban); `Negocio` compila en net472. Contra una copia descartable de la base: migración dos veces, aislamiento entre empresas, servidor sin las tablas (función apagada, todo igual) y los avisos seguro, posible y el que se cierra solo. En Chrome con el POS real, apagando el servidor: vender sin conexión, que suba solo, verlo en el cierre, borrar los datos del POS y ver el aviso. **Pendiente:** correr la migración, publicar y probarlo en una caja real; el borrado de todo el navegador (con cookies) y el uso de otro navegador se probaron simulados, no en un Chrome real.
 

@@ -133,7 +133,7 @@ namespace WebCore.Models
         public string FiltroDescuento { get; set; } = "";
         public string FiltroAnulaciones { get; set; } = "";
         // Taras de balanza (2026-12-07, ver docs/DECISIONS.md "Taras de balanza"): filtros "Peso" ("bal" / "mano") y
-        // "Tara de balanza" ("con" / "confirmada"). Cada uno se muestra solo si su dato existe (fecha de corte / registro).
+        // "Tara de balanza" ("con" / "sin" / "confirmada"). Cada uno se muestra solo si su dato existe (fecha de corte / registro).
         public string FiltroPeso { get; set; } = "";
         public string FiltroTara { get; set; } = "";
         public bool MostrarFiltroPeso { get; set; }
@@ -205,5 +205,19 @@ namespace WebCore.Models
         public string Peso { get; set; } = "";
         public string Tara { get; set; } = "";
         public decimal TaraKg { get; set; }
+        // Pesada en balanza y se sabe que sin tara.
+        public bool SinTara { get; set; }
+
+        // Columnas "Peso" y "Tara" de "Ver solo líneas" (lo que se ve y por lo que se ordena); vacio = no hay dato.
+        public string PesoTexto => Peso == "bal" ? "Balanza" : (Peso == "mano" ? "A mano" : "");
+        public string TaraTexto
+        {
+            get
+            {
+                if (Tara == "") return SinTara ? "Sin tara" : "";
+                string kg = TaraKg.ToString("N3", System.Globalization.CultureInfo.GetCultureInfo("es-AR"));
+                return Tara == "confirmada" ? kg + " advertida" : (Tara == "posible" ? kg + " posible" : kg);
+            }
+        }
     }
 }

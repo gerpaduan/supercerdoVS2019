@@ -1720,17 +1720,17 @@ Reemplaza para SM al paquete del 2026-12-08, que no se publicó (San Lorenzo: ve
 - **PENDIENTE de seguridad (sin tocar):** el puerto 22 de SM responde desde internet (`sm.carnisys.com:22`) con acceso por usuario administrador; el estándar de la flota pide SSH solo por clave y acceso limitado.
 - **Rollback de código:** igual que el 2026-11-27 (respaldo `C:\WebCore_backup_*` del script). La base no se tocó.
 
-## Historial de pesadas de la balanza (2026-12-26) -- orden de despliegue en la VPS luden (NO desplegado)
+## Historial de pesadas de la balanza (2026-12-26) -- orden de despliegue en la VPS luden (base lista; código y agente NO desplegados)
 
-1. **Base, antes del código:** `DatosPostgres/DB-Migrations/20261227-Create_pesadabalanza.sql` como `carnisys_admin`, con respaldo previo, después de `20261226-Create_posinstalacion.sql`. Es aditiva y se puede correr dos veces. Sin ella la función queda apagada y el POS no cambia.
+1. **Base: HECHO el 2026-12-26** en la VPS y en la local, junto con `20261226` (`psql -1` con `SET ROLE carnisys_admin`; de 103 a 107 tablas; ventas sin cambios). Respaldos: `/srv/carnisys/backups/carnisys-pre-migraciones-20261226.dump` y `C:\backups\carnisys-local-pre-migraciones-20261226.dump`. Script: `DatosPostgres/DB-Migrations/20261227-Create_pesadabalanza.sql` como `carnisys_admin`, con respaldo previo, después de `20261226-Create_posinstalacion.sql`. Es aditiva y se puede correr dos veces. Sin ella la función queda apagada y el POS no cambia.
 2. **Agente de balanza 2.4.0:** `Scripts/publicar-agente-balanza.ps1` antes de armar la imagen (firma y deja el `.exe` y su manifiesto en `WebCore/wwwroot/Content/downloads`). Cada PC se actualiza desde Utilidades. Con un agente anterior todo sigue igual, sin historial.
 3. **Código:** el deploy de siempre, sin configuración obligatoria (`Pesadas:*` tiene valores por defecto).
 4. **Verificar en una PC con balanza:** pesar sin vender y pesar vendiendo, esperar un minuto con el POS abierto y ver las dos en **Pesadas de la balanza**. PENDIENTE hacerlo con una Systel y con una Kretz reales.
 5. **Rollback:** solo código; las tablas y el agente nuevo pueden quedar. **SM y SL (SQL Server):** no hay script, la función no rige.
 
-## PC que perdió los datos del POS y tiempo sin conexión (2026-12-26) -- orden de despliegue en la VPS luden (NO desplegado)
+## PC que perdió los datos del POS y tiempo sin conexión (2026-12-26) -- orden de despliegue en la VPS luden (base lista; código NO desplegado)
 
-1. **Base, antes del código:** `DatosPostgres/DB-Migrations/20261226-Create_posinstalacion.sql` como `carnisys_admin`, con respaldo previo. Es aditiva y se puede correr dos veces. Si se publica sin ella no se rompe nada: la función queda apagada (la app vuelve a buscar las tablas sola; no hace falta reiniciarla).
+1. **Base: HECHO el 2026-12-26** en la VPS y en la local (respaldos en la sección de arriba). Script: `DatosPostgres/DB-Migrations/20261226-Create_posinstalacion.sql` como `carnisys_admin`, con respaldo previo. Es aditiva y se puede correr dos veces. Si se publica sin ella no se rompe nada: la función queda apagada (la app vuelve a buscar las tablas sola; no hace falta reiniciarla).
 2. **Código:** el deploy de siempre. Sin configuración obligatoria (`PosOffline:MinutosContacto` y las otras cuatro tienen valor por defecto). Cambia la lista de archivos de `sw-pos.js`: cada PC la baja sola.
 3. **Verificar:** abrir el POS y ver una fila en `posinstalacion`; cortar internet más de un minuto, vender, volver y abrir **Cerrar Caja**. Las sesiones ya abiertas no traen el dispositivo hasta el próximo ingreso (mientras tanto se usa la cookie).
 4. **Rollback:** solo código; las dos tablas pueden quedar. **SM y SL (SQL Server):** no hay script, la función no rige.

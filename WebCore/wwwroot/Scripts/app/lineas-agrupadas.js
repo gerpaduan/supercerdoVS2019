@@ -162,6 +162,16 @@
         if (col.etiquetaCampo === 'Sucursal' && texto && texto !== '-') {
             return '<span class="vl-suc vl-suc-' + indiceSucursal(page, texto) + '">' + escaparHtml(texto) + '</span>';
         }
+        if (col.clave === 'peso' && texto) {
+            return '<i class="fas fa-balance-scale vl-peso vl-peso-' + escaparHtml(row.getAttribute('data-peso')) + '" aria-hidden="true"></i>' + escaparHtml(texto);
+        }
+        // Tara registrada pese al aviso del POS (o "posible", del aviso viejo): resaltada con los colores de la vista agrupada.
+        var tara = row.getAttribute('data-tara');
+        if (col.clave === 'tara' && (tara === 'confirmada' || tara === 'posible')) {
+            // "0,010 advertida": la marca va debajo de los kg; en un renglon la tabla no entraba a lo ancho.
+            var partesTara = texto.split(' ');
+            return escaparHtml(partesTara[0]) + ' <span class="vl-marca vl-marca-tara-' + tara + '">' + escaparHtml(partesTara[1]) + '</span>';
+        }
         if (col.clave === 'kg') return '<span class="vl-cant">' + escaparHtml(texto) + '</span>';
         return escaparHtml(texto);
     }
@@ -257,6 +267,8 @@
         columnas.push({ clave: 'codigo', texto: 'Código', tipo: 'codigo' });
         columnas.push({ clave: 'producto', texto: 'Producto', tipo: 'texto' });
         columnas.push({ clave: 'kg', texto: 'Cantidad / kg', tipo: 'num', derecha: true });
+        if (esVentas && vistaPlana.conPeso) columnas.push({ clave: 'peso', texto: 'Peso', tipo: 'texto' });
+        if (esVentas && vistaPlana.conTara) columnas.push({ clave: 'tara', texto: 'Tara', tipo: 'texto' });
         columnas.push({ clave: 'precio', texto: 'Precio', tipo: 'num', derecha: true });
         if (esVentas) columnas.push({ clave: 'descuento', texto: 'Desc./Rec.', tipo: 'texto' });
         columnas.push({ clave: 'total', texto: 'Total línea', tipo: 'num', derecha: true });
@@ -328,6 +340,8 @@
                         // En Ventas la celda de producto trae ademas las marcas: el nombre va en su propio span.
                         producto: celdas[1] ? (celdas[1].querySelector('.js-producto-nombre') || celdas[1]).textContent.trim() : '',
                         descuento: row.getAttribute('data-descuento-texto') || '-',
+                        peso: row.getAttribute('data-peso-texto') || '',
+                        tara: row.getAttribute('data-tara-texto') || '',
                         kg: celdas[2] ? celdas[2].textContent.trim() : '',
                         precio: celdas[3] ? celdas[3].textContent.trim() : '',
                         total: celdas[4] ? celdas[4].textContent.trim() : ''
@@ -488,6 +502,9 @@
             boton: boton, activa: false, campos: [], columnas: [],
             // "movimientos" tiene columnas propias (ver definirColumnasVistaPlanaMovimientos); Compras y Ventas usan las de siempre.
             modo: boton.getAttribute('data-clave-vista') || '',
+            // Solo Ventas, y si el servidor tiene el dato.
+            conPeso: page.getAttribute('data-columna-peso') === '1',
+            conTara: page.getAttribute('data-columna-tara') === '1',
             orden: { clave: 'fecha', dir: 'desc' }
         };
 

@@ -40,6 +40,25 @@ namespace WebCore.Tests
             Assert.Equal((3, 4, 91m, 920m), (tramo.Totales!.Registros, tramo.Totales.Lineas, tramo.Totales.Kg, tramo.Totales.Importe));
         }
 
+        // Columnas Peso y Tara de Ventas: los kg de menor a mayor, despues "Sin tara" y siempre al final lo que no tiene dato.
+        [Theory]
+        [InlineData("tara", "asc", "0,005|0,010|0,810 advertida|Sin tara|")]
+        [InlineData("tara", "desc", "Sin tara|0,810 advertida|0,010|0,005|")]
+        [InlineData("peso", "asc", "A mano|Balanza|Balanza|Balanza|Balanza")]
+        public void SoloLineas_Ventas_OrdenaPorPesoYTara(string orden, string dir, string esperado)
+        {
+            var venta = new VentaLineasGrupoVm { IdVenta = 1, FechaVenta = new DateTime(2026, 12, 20) };
+            venta.Lineas.Add(new VentaLineaDetalleVm { Peso = "bal", Tara = "con", TaraKg = 0.010m });
+            venta.Lineas.Add(new VentaLineaDetalleVm { Peso = "mano" });
+            venta.Lineas.Add(new VentaLineaDetalleVm { Peso = "bal", SinTara = true });
+            venta.Lineas.Add(new VentaLineaDetalleVm { Peso = "bal", Tara = "confirmada", TaraKg = 0.810m });
+            venta.Lineas.Add(new VentaLineaDetalleVm { Peso = "bal", Tara = "con", TaraKg = 0.005m });
+
+            var filas = LineasListados.Ventas.Preparar(new List<VentaLineasGrupoVm> { venta }, new LineasVista { Vista = "lineas", Orden = orden, Dir = dir }, null).Registros;
+
+            Assert.Equal(esperado, string.Join("|", filas.Select(f => orden == "tara" ? f.Lineas[0].TaraTexto : f.Lineas[0].PesoTexto)));
+        }
+
         [Fact]
         public void SoloLineas_UnaTarjetaPorLinea_ConLosMismosTotales()
         {

@@ -1997,7 +1997,8 @@ namespace WebCore.Controllers
                 var todas = venta.LineasVenta ?? new List<Entidades.LineaVenta>();
                 tarasPorVenta.TryGetValue(venta.IdVenta, out var tarasVenta);
                 var marcas = LineasVentaClasificacion.Clasificar(todas,
-                    WebCore.Helpers.BalanzaTaraSettings.MarcaBalanzaConfiable(venta.FechaVenta), tarasVenta);
+                    WebCore.Helpers.BalanzaTaraSettings.MarcaBalanzaConfiable(venta.FechaVenta), tarasVenta,
+                    WebCore.Helpers.BalanzaTaraSettings.SinTaraConfiable(venta.FechaVenta));
                 var lineas = todas
                     .Where(x => CoincideProductoVenta(x, producto))
                     .Where(x => LineasVentaClasificacion.Coincide(marcas.Lineas[x], marcas.ConAnulacion, filtroDescuento, filtroAnulaciones,
@@ -2055,6 +2056,7 @@ namespace WebCore.Controllers
                         Peso = marcasLinea.Peso,
                         Tara = marcasLinea.Tara,
                         TaraKg = marcasLinea.TaraKg,
+                        SinTara = marcasLinea.SinTara,
                         Codigo = linea.Corte != null ? linea.Corte.Codigo.ToString() : "-",
                         Producto = linea.Corte != null ? linea.Corte.CorteDesc : "-",
                         CantidadKgTexto = cantidad.ToString("N3"),

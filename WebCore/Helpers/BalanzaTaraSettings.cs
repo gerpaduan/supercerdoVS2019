@@ -51,6 +51,17 @@ namespace WebCore.Helpers
             return desde.HasValue && fechaVenta >= desde.Value;
         }
 
+        // Primer dia completo con la tara guardada en cada linea en todos los servidores (se publico entre el 2026-12-10 y el
+        // 2026-12-11). Antes de esa fecha una linea sin tara puede ser "no se guardaba".
+        private static readonly DateTime FechaInicioTaraLinea = new DateTime(2026, 12, 12);
+
+        // En una venta de esta fecha, una linea de balanza sin tarakg quiere decir "se peso sin tara". Con el detector apagado el
+        // POS no guarda taras: no se puede afirmar.
+        public static bool SinTaraConfiable(DateTime fechaVenta)
+        {
+            return AvisoHabilitado && fechaVenta >= FechaInicioTaraLinea && MarcaBalanzaConfiable(fechaVenta);
+        }
+
         private static string Leer(string clave)
         {
             return System.Configuration.ConfigurationManager.AppSettings[clave] ?? "";
