@@ -5,7 +5,7 @@ rol: usuario
 modulo: Personas
 orden: 1
 permiso: sin permiso propio para entrar; el icono de cuenta corriente exige el permiso Cuentas corrientes o POS - Ctas.Ctes Persona
-revisada: 2026-11-02
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Buscar **clientes, proveedores y demás personas** de la empresa, abrir su ficha y llegar a su cuenta corriente. Se llega desde **Personas** en el menú.
@@ -23,3 +23,8 @@ Buscar **clientes, proveedores y demás personas** de la empresa, abrir su ficha
 
 ## En el celular
 Cada persona es una tarjeta: arriba la razón social y, debajo, solo los datos que tienen valor. **Ver persona** y el icono de cuenta corriente quedan al pie de la tarjeta. El filtro de IVA ocupa todo el ancho.
+
+## Volver de un registro (2026-12-27)
+
+- Al abrir un registro con **Ver persona** y después tocar **Volver** o **Cancelar**, o al guardarlo o eliminarlo, volvés a este listado con los mismos filtros, a la misma altura, y el registro queda **resaltado en celeste**.
+- Lo escrito en la búsqueda y la condición de IVA quedan en la dirección de la página: también se conservan con **F5** y al volver de la cuenta corriente.

@@ -25,8 +25,12 @@
     bool esControl = Negocio.EliminacionRegistro.EsControl(Model.TipoCompra);
     bool puedeGenerarAjuste = controlDisponible && Sesion.UsuarioActual.Admin && Model.IdAjusteControl <= 0;
     // Al guardar desde «Generar ajuste» se vuelve acá con ?ajustar=true para abrir esa ventana.
-    // Ese camino no pasa por el listado, que es quien borra el borrador local ya guardado: se borra acá (ver scripts).
-    string borradorYaGuardado = esControl && Model.IdCompra > 0 ? TempData["StockDraftKeyToClear"] as string ?? "" : "";
+    // Ese camino no pasa por el listado, que es quien borra el borrador local ya guardado: se borra acá (ver scripts). Igual cuando
+    // al guardar se volvió a otra pantalla (Líneas, otro registro) y desde ahí se abre de nuevo un registro.
+    string borradorYaGuardado = TempData["StockDraftKeyToClear"] as string ?? "";
+    // Pantalla desde la que se abrió (Helpers/VolverAlOrigen.cs); vacío = listado. urlEste = vuelta que reciben los registros vinculados.
+    string urlVolver = ViewBag.UrlVolver as string ?? "";
+    string urlEste = WebCore.Helpers.VolverAlOrigen.ConVuelta(Url.Action("Editar", "Stock", new { id = Model.IdCompra }) ?? "", urlVolver);
     bool abrirAjusteAlEntrar = esControl && Model.IdCompra > 0 && puedeGenerarAjuste && string.Equals(Context.Request.Query["ajustar"], "true", StringComparison.OrdinalIgnoreCase); // la redirección lo escribe «True»
     bool tieneCompraVinculadaPesaje = esPesaje && Model.IdPesajeAjustado.HasValue && Model.IdPesajeAjustado.Value > 0;
     bool compraVinculadaEsPesaje = Model.CompraVinculadaEsPesaje;
@@ -68,8 +72,8 @@
     </div>
 
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2 stock-barra-botones">
-        <a class="btn btn-outline-secondary" href="@Url.Action("Index", "Stock")">
-            <i class="fas fa-arrow-left mr-1"></i> Volver
+        <a class="btn btn-outline-secondary" href="@(urlVolver != "" ? urlVolver : Url.Action("Index", "Stock"))">
+            <i class="fas fa-arrow-left mr-1"></i> Volver <partial name="_VolverDestino" model="urlVolver" />
         </a>
         @Html.Partial("~/Views/Shared/_QuienOpera.cshtml", Model.UsuarioNombre)
         @* Derecha (2026-11-11): estado del ajuste, «Stock sin guardar» y pantalla completa, juntos en el extremo derecho (como en Elaborados/Carga
@@ -117,6 +121,7 @@
                 }
                 @* Pestana del POS desde la que se abrio esta carga (2026-11-18): el servidor la usa para aceptar la autorizacion de otro usuario. Vacio fuera del POS. *@
                 <input type="hidden" name="posInstanceId" value="@(ViewBag.PosInstanceId as string ?? "")" />
+                <input type="hidden" name="returnUrl" value="@urlVolver" />
                 @Html.HiddenFor(m => m.IdCompra)
                 @* autocomplete off: Firefox conserva los campos ocultos al recargar y la version quedaria vieja. *@
                 @Html.HiddenFor(m => m.VersionEdicion, new { autocomplete = "off" })
@@ -271,7 +276,7 @@
                             <div class="stock-compra-vinculada-box" id="stockPesajeUnificadoCierreBox">
                                 <div class="small text-uppercase font-weight-bold mb-2">
                                     Unificado en Cierre Stock
-                                    <a class="ml-1" href="@Url.Action("Editar", "Stock", new { id = Model.IdPesajeAjustado!.Value })" data-edit-readonly-ignore="true">#@Model.IdPesajeAjustado.Value</a>
+                                    <a class="ml-1" href="@WebCore.Helpers.VolverAlOrigen.Enlazar(Url.Action("Editar", "Stock", new { id = Model.IdPesajeAjustado!.Value }), urlEste, urlVolver)" data-edit-readonly-ignore="true">#@Model.IdPesajeAjustado.Value</a>
                                     <span class="text-muted font-weight-normal ml-1">@(Model.FechaCompraVinculada.HasValue ? Model.FechaCompraVinculada.Value.ToString("dd/MM/yyyy HH:mm") : "")</span>
                                 </div>
                                 <div class="small">Los cambios en este pesaje no pasan al cierre. Para corregirlo, desunificalo desde el cierre, guardá el cierre y volvé a unificarlo.</div>
@@ -317,7 +322,7 @@
                                 <div class="small text-uppercase font-weight-bold mb-2">
                                     @if (Model.EsAjusteDeControl)
                                     {
-                                        <text>Sale del control <a href="@Url.Action("Editar", "Stock", new { id = Model.IdPesajeAjustado })" data-edit-readonly-ignore="true">#@Model.IdPesajeAjustado</a> <span class="text-muted font-weight-normal">@Model.FechaPesajeAjustado?.ToString("dd/MM/yyyy HH:mm")</span></text>
+                                        <text>Sale del control <a href="@WebCore.Helpers.VolverAlOrigen.Enlazar(Url.Action("Editar", "Stock", new { id = Model.IdPesajeAjustado }), urlEste, urlVolver)" data-edit-readonly-ignore="true">#@Model.IdPesajeAjustado</a> <span class="text-muted font-weight-normal">@Model.FechaPesajeAjustado?.ToString("dd/MM/yyyy HH:mm")</span></text>
                                     }
                                     else
                                     {
@@ -626,11 +631,11 @@
                     }
                     else if (Model.IdAjusteControl > 0)
                     {
-                        <a class="btn btn-warning mr-2 mb-2" href="@Url.Action("Editar", "Stock", new { id = Model.IdAjusteControl })" data-sin-foco tabindex="-1">
+                        <a class="btn btn-warning mr-2 mb-2" href="@WebCore.Helpers.VolverAlOrigen.Enlazar(Url.Action("Editar", "Stock", new { id = Model.IdAjusteControl }), urlEste, urlVolver)" data-sin-foco tabindex="-1">
                             <i class="fas fa-sliders-h mr-1"></i> Ver ajuste #@Model.IdAjusteControl
                         </a>
                     }
-                    <a href="@Url.Action("Index", "Stock")" class="btn btn-outline-secondary mb-2" data-sin-foco tabindex="-1">
+                    <a href="@(urlVolver != "" ? urlVolver : Url.Action("Index", "Stock"))" class="btn btn-outline-secondary mb-2" data-sin-foco tabindex="-1">
                         Cancelar
                     </a>
                 </div>
@@ -1460,7 +1465,7 @@
                 documentoAbierto: {
                     idUsuario: @Sesion.UsuarioActual.Id,
                     urls: {
-                        listado: "@Url.Action("Index", "Stock")",
+                        listado: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(urlVolver != "" ? urlVolver : Url.Action("Index", "Stock"))),
                         nuevo: "@Url.Action("Nuevo", "Stock", new { tipoCompra = Model.TipoCompra })"
                     }
                 },
@@ -1477,7 +1482,9 @@
                     abrirAjuste: @(abrirAjusteAlEntrar ? "true" : "false"),
                     urlVerificar: "@Url.Action("Verificar", "ControlStock")",
                     urlDiferencias: "@Url.Action("Diferencias", "ControlStock")",
-                    urlGenerarAjuste: "@Url.Action("GenerarAjuste", "ControlStock")"
+                    urlGenerarAjuste: "@Url.Action("GenerarAjuste", "ControlStock")",
+                    // Vuelta que recibe el ajuste recien generado: este control.
+                    urlEste: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(urlEste))
                 },
                 // Pesaje ya unificado en un Cierre Stock: su vinculo no impide «Solo productos» (ver StockController.ValidarModelo).
                 pesajeUnificadoEnCierre: @(pesajeUnificadoEnCierre ? "true" : "false"),

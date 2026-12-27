@@ -221,7 +221,7 @@ namespace WebCore.Controllers
         public IActionResult AutorizarModuloCompras(string returnUrl)
         {
             ViewBag.UsuariosActivosEmpresa = ObtenerUsuariosActivosEmpresaParaCombo();
-            ViewBag.ReturnUrlModuloCompras = string.IsNullOrWhiteSpace(returnUrl) ? Url.Action("Index", "Home") : returnUrl;
+            ViewBag.ReturnUrlModuloCompras = WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl) is { Length: > 0 } destino ? destino : Url.Action("Index", "Home");
             ViewBag.Title = "Autorizar operador";
             ViewBag.Seccion = "Compras";
             return View("~/Views/Compras/AutorizarModulo.cshtml");
@@ -629,8 +629,18 @@ namespace WebCore.Controllers
             });
         }
 
-        public IActionResult Editar(int id = 0, string origen = "layout", int desdeEliminado = 0)
+        // A la pantalla que abrio la compra o, si no vino, al listado de Compras.
+        private IActionResult VolverAlOrigenOListado()
         {
+            string urlVolver = ViewBag.UrlVolver as string ?? "";
+            return urlVolver != "" ? LocalRedirect(urlVolver) : RedirectToAction("Index");
+        }
+
+        public IActionResult Editar(int id = 0, string origen = "layout", int desdeEliminado = 0, string returnUrl = "")
+        {
+            // Pantalla desde la que se abrio la compra (Helpers/VolverAlOrigen.cs): Volver, Cancelar, Guardar y Eliminar regresan ahi.
+            ViewBag.UrlVolver = WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
+
             Entidades.Usuario user = _usuarioActual;
             string origenNormalizado = NormalizarOrigen(origen);
             bool desdePos = EsOrigenPos(origenNormalizado);
@@ -696,7 +706,7 @@ namespace WebCore.Controllers
                 TempData["AlertType"] = "warning";
                 TempData["AlertTitle"] = "Permisos";
                 TempData["AlertMsg"] = "No tiene permisos para operar compras.";
-                return RedirectToAction("Index");
+                return VolverAlOrigenOListado();
             }
 
             var model = compra != null
@@ -712,7 +722,7 @@ namespace WebCore.Controllers
                     TempData["AlertType"] = "warning";
                     TempData["AlertTitle"] = "Recuperar compra";
                     TempData["AlertMsg"] = errorRecuperar;
-                    return RedirectToAction("Index");
+                    return VolverAlOrigenOListado();
                 }
             }
 
@@ -739,7 +749,11 @@ namespace WebCore.Controllers
 
             // Boton Eliminar: pantalla completa y modal del POS (compras propias de la caja); no dentro del modal de la cta cte.
             if (!enModal)
-                ViewBag.EliminarRegistro = CrearBotonEliminar(compra, user, operador, desdePos);
+            {
+                var botonEliminar = CrearBotonEliminar(compra, user, operador, desdePos);
+                if (botonEliminar != null) botonEliminar.UrlVolver = ViewBag.UrlVolver;
+                ViewBag.EliminarRegistro = botonEliminar;
+            }
 
             if (desdePos || enModal)
                 return PartialView("~/Views/Compras/Editar.cshtml", model);
@@ -762,9 +776,9 @@ namespace WebCore.Controllers
             return RedirectToAction("Editar", new { id = 0, origen });
         }
 
-        public IActionResult ModificarCompra(int id, string origen = "layout")
+        public IActionResult ModificarCompra(int id, string origen = "layout", string returnUrl = "")
         {
-            return RedirectToAction("Editar", new { id, origen });
+            return RedirectToAction("Editar", new { id, origen, returnUrl });
         }
 
         // ===== Eliminar una compra (2026-10-22, ver docs/DECISIONS.md "Eliminar compras, stock y movimientos") =====
@@ -970,7 +984,7 @@ namespace WebCore.Controllers
         // docs/DECISIONS.md.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Guardar(CompraEditVm model)
+        public IActionResult Guardar(CompraEditVm model, string returnUrl = "")
         {
             // TODO(claude): el original usa Session.SessionID como parte de la clave de lock
             // SOLO cuando no llega SubmissionToken (nunca pasa en el flujo real, Editar siempre lo
@@ -1244,7 +1258,12 @@ namespace WebCore.Controllers
                         avisoFactura = " La factura no se pudo cargar (" + errorFactura + ") y la compra quedó pendiente de factura: cargala desde Comprobantes.";
                 }
 
-                if (!desdePos && !enModal)
+                // El aviso lo muestra Compras/Index: si se vuelve a otra pantalla quedaria guardado y apareceria mas tarde, fuera de lugar
+                // (el cartel de compras.js ya confirma el guardado).
+                string urlListado = Url.Action("Index", "Compras") ?? "";
+                string urlVolver = WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
+                bool vuelveAlListado = urlVolver == "" || urlVolver == urlListado || urlVolver.StartsWith(urlListado + "?", StringComparison.OrdinalIgnoreCase);
+                if (!desdePos && !enModal && vuelveAlListado)
                     TempData["ComprasSuccessMessage"] = model.IdCompra > 0
                         ? "La compra se guardó correctamente."
                         : "La compra se registró correctamente." + avisoFactura;
@@ -1256,7 +1275,7 @@ namespace WebCore.Controllers
                     mensaje = model.IdCompra > 0 ? "La compra se guardó correctamente." : "La compra se registró correctamente." + avisoFactura,
                     closeModal = desdePos || enModal,
                     redirectUrl = !desdePos && !enModal
-                        ? Url.Action("Index", "Compras")
+                        ? (urlVolver != "" ? urlVolver : urlListado)
                         : ""
                 });
             }

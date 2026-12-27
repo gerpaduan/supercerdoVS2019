@@ -152,3 +152,8 @@ Reglas:
 ## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
 - El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
 - Tampoco se exporta a PDF ni a Excel. Antes la pantalla cambiaba la fecha sola, sin avisar.
+
+## Volver de un registro (2026-12-27)
+
+- Al abrir un registro con **Ver registro** y después tocar **Volver** o **Cancelar**, o al guardarlo o eliminarlo, volvés a este listado con los mismos filtros, a la misma altura, y el registro queda **resaltado en celeste**.
+- Los filtros en vivo y la vista **Ver solo líneas** también se conservan: quedan en la dirección de la página, así que sirven con **F5** o si guardás el enlace.

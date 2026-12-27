@@ -60,7 +60,7 @@
                     </div>
                     <div class="form-group mb-0 fc-c6">
                         <label class="elaborados-filtro-label">Estado</label>
-                        <input type="text" class="form-control js-filtro-vivo" data-live-filter="estado" placeholder="Estado" autocomplete="off" />
+                        <input type="text" class="form-control js-filtro-vivo" data-live-filter="estado" value="@Context.Request.Query["estado"]" placeholder="Estado" autocomplete="off" />
                     </div>
                     <div class="form-group mb-0 lineas-filtro-accion fc-c7">
                         <label class="elaborados-filtro-label d-none d-lg-block">&nbsp;</label>

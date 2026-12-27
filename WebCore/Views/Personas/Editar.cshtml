@@ -8,6 +8,8 @@
 
     bool protegerCampos = Model.EsEdicion && !Model.PuedeEditarCamposProtegidos;
     bool soloLecturaInicial = Model.EsEdicion;
+    // Pantalla desde la que se abrió la ficha (Helpers/VolverAlOrigen.cs); vacío = listado de Personas.
+    string urlVolver = ViewBag.UrlVolver as string ?? "";
     string infoMessage = TempData["PersonasInfoMessage"] as string ?? "";
     var mensajesValidacion = ViewData.ModelState.Values
         .SelectMany(x => x.Errors)
@@ -19,8 +21,8 @@
 
 <div class="container-fluid persona-page">
     <div class="d-flex flex-wrap align-items-center justify-content-end mb-3 persona-page-header">
-        <a class="btn btn-outline-secondary mt-2 mt-md-0" href="@Url.Action("Index", "Personas")">
-            <i class="fas fa-arrow-left mr-1"></i> Volver
+        <a class="btn btn-outline-secondary mt-2 mt-md-0" href="@(urlVolver != "" ? urlVolver : Url.Action("Index", "Personas"))">
+            <i class="fas fa-arrow-left mr-1"></i> Volver <partial name="_VolverDestino" model="urlVolver" />
         </a>
     </div>
 
@@ -55,6 +57,7 @@
             <form asp-controller="Personas" asp-action="Guardar" method="post" novalidate="novalidate" id="formPersona">
                 @Html.AntiForgeryToken()
                 @Html.HiddenFor(m => m.IdPersona)
+                <input type="hidden" name="returnUrl" value="@urlVolver" />
                 @Html.HiddenFor(m => m.BonificacionTexto)
 
                 @* Diseno compacto: 3 filas de campos (identificacion, contacto, domicilio y otros datos) en vez de 5. *@
@@ -180,7 +183,7 @@
                         <i class="fas fa-save mr-1"></i> Guardar persona
                     </button>
 
-                    <a class="btn btn-outline-secondary mb-2" href="@Url.Action("Index", "Personas")">
+                    <a class="btn btn-outline-secondary mb-2" href="@(urlVolver != "" ? urlVolver : Url.Action("Index", "Personas"))">
                         Cancelar
                     </a>
 
@@ -212,6 +215,7 @@
             {
                 <form asp-controller="Personas" asp-action="Eliminar" method="post" id="formEliminarPersona" class="d-none">
                     <input type="hidden" name="id" value="@Model.IdPersona" />
+                    <input type="hidden" name="returnUrl" value="@urlVolver" />
                 </form>
             }
         </div>

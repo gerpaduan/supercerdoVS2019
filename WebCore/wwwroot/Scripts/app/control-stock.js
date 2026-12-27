@@ -449,7 +449,7 @@
                 items: incluidos().map(function (p) { return { idCorte: p.idCorte, calculado: p.diferencia, cantidad: p.ajuste }; })
             }).done(function (r) {
                 if (!r || !r.ok) { terminarConError((r && r.mensaje) || 'No se pudo generar el ajuste.'); return; }
-                window.location.assign(r.url);
+                window.location.assign(r.url + (r.url.indexOf('?') >= 0 ? '&' : '?') + 'returnUrl=' + encodeURIComponent(config.urlEste));
             }).fail(function () {
                 terminarConError('No hubo respuesta del sistema. Antes de reintentar, fijate en el listado de Stock si el ajuste quedó generado.');
             });

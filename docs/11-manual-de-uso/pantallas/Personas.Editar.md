@@ -6,7 +6,7 @@ rol: usuario
 modulo: Personas
 orden: 2
 permiso: sin permiso propio para ver o modificar; eliminar es solo del administrador
-revisada: 2026-11-02
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Ver los datos de una persona, **modificarlos**, cargar una **nueva** o **eliminarla**. Se llega con **Ver persona** o **Nueva persona** desde [Personas](Personas.Index.md).
@@ -26,3 +26,7 @@ Ver los datos de una persona, **modificarlos**, cargar una **nueva** o **elimina
 - Si no se puede, el botón queda **deshabilitado** y al lado se lee el motivo, por ejemplo: «No se puede eliminar: tiene registros a su nombre: ventas (89), pagos (4047)».
 - Al tocarlo pide confirmación («Esta acción no se puede deshacer»). Al confirmar vuelve al listado con el aviso **La persona se eliminó correctamente.**
 - Si entre que abriste la ficha y confirmaste le cargaron algo, o se cambiaron las condiciones, se vuelve a la ficha con el motivo y no se elimina.
+
+## A dónde vuelve (2026-12-27)
+
+- **Volver**, **Cancelar**, **Guardar** y **Eliminar** regresan al listado de Personas con la búsqueda que tenías. Una persona nueva vuelve al listado sin filtro.

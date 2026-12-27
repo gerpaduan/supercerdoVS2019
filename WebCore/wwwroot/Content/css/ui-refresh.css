@@ -1854,3 +1854,12 @@ html.dark-mode body.app-shell table.tabla-acumulados tbody tr.acum-detalle:hover
         box-shadow: none;
     }
 }
+
+/* Registro desde el que se vuelve al listado (volver-al-origen.js). */
+tr.fila-vuelta > td {
+    background: rgba(37, 99, 235, 0.14) !important;
+}
+
+.fila-vuelta:not(tr) {
+    outline: 2px solid rgba(37, 99, 235, 0.55);
+}

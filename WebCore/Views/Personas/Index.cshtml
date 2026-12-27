@@ -175,7 +175,7 @@
                                     <td class="text-nowrap cc-acciones">
                                         @if (item.PuedeModificar)
                                         {
-                                            <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Editar", "Personas", new { id = item.IdPersona })">
+                                            <a class="btn btn-sm btn-outline-primary" data-volver href="@Url.Action("Editar", "Personas", new { id = item.IdPersona })">
                                                 Ver persona
                                             </a>
                                         }
@@ -273,7 +273,7 @@
         function celdaAcciones(item) {
             var html = '<td class="text-nowrap cc-acciones">';
             if (item.puedeModificar) {
-                html += '<a class="btn btn-sm btn-outline-primary" href="' + baseEditarUrl + '?id=' + encodeURIComponent(item.idPersona) + '">Ver persona</a>';
+                html += '<a class="btn btn-sm btn-outline-primary" data-volver href="' + baseEditarUrl + '/' + encodeURIComponent(item.idPersona) + '">Ver persona</a>';
             } else {
                 html += '<button type="button" class="btn btn-sm btn-outline-secondary" disabled="disabled" title="Las personas globales no se pueden abrir desde una empresa.">Ver persona</button>';
             }
@@ -317,6 +317,14 @@
             var filtro = $input.val() || "";
             var iva = $iva.val() || "";
             ultimoFiltro = filtro + "|" + iva;
+
+            // Filtro en la direccion, sin recargar: al volver de la ficha o de la cuenta corriente el listado queda como estaba.
+            var direccion = new URL(window.location.href);
+            [["filtro", filtro], ["iva", iva]].forEach(function (par) {
+                if (par[1]) direccion.searchParams.set(par[0], par[1]);
+                else direccion.searchParams.delete(par[0]);
+            });
+            window.history.replaceState(window.history.state, "", direccion);
 
             $.get("@Url.Action("Listar", "Personas")", { filtro: filtro, iva: iva }, function (data) {
                 if (ultimoFiltro !== (($input.val() || "") + "|" + ($iva.val() || ""))) return;

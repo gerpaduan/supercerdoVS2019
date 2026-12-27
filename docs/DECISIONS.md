@@ -1,6 +1,15 @@
+## 2026-12-27 (f) - Volver al origen, etapa 2: Stock, Compras, Personas y Líneas
+
+- **El listado arma la vuelta en el navegador** (`Scripts/app/volver-al-origen.js`, en todas las pantallas): un enlace con `data-volver` lleva `returnUrl` = la dirección de ese momento, y al volver se recupera la altura y se resalta el registro. `data-volver="otro"` = abre otro registro que el de su fila; no resalta. **Descartado** armarlo en el servidor: las filas que llegan de a 100 se piden con otra dirección.
+- **Los filtros en vivo de Líneas y Personas se escriben en la dirección** (`replaceState`): antes se perdían al volver. En Stock > Líneas, `tipoOperacion` ahora también vale al cargar la página y reemplaza a `tipoCompra`.
+- **Entre registros (control y ajuste, pesaje y cierre)** se usa `VolverAlOrigen.Enlazar`: si el otro registro es de donde se vino, abrirlo es volver y la dirección no crece.
+- **Un registro nuevo sigue volviendo al listado de su módulo:** con el filtro anterior puesto podría no verse.
+- **Borrador de Stock ya guardado:** lo borraba solo el listado; ahora también la próxima carga de Stock que se abra.
+- **Autorizar el módulo Compras** ya no acepta una dirección de otro sitio como vuelta.
+
 ## 2026-12-27 (d) - Volver al origen, y tablero que abre registros
 
-- **Pedido (usuario, con mockup aprobado):** al volver de un registro se vuelve a la pantalla desde donde se abrió. **Etapa 1:** tablero, cuenta corriente, pago, venta, movimiento y elaborado. **Etapa 2 (sin hacer):** Stock, Compras, Personas y las vistas de Líneas.
+- **Pedido (usuario, con mockup aprobado):** al volver de un registro se vuelve a la pantalla desde donde se abrió. **Etapa 1:** tablero, cuenta corriente, pago, venta, movimiento y elaborado. **Etapa 2:** Stock, Compras, Personas y las vistas de Líneas, en 2026-12-27 (f).
 - **El origen viaja en la dirección (`returnUrl`)** y cada pantalla lo pasa a la siguiente (tablero → cuenta → venta y vuelta). **Descartados** `history.back()` (después de guardar vuelve al formulario) y guardarlo en la sesión (dos pestañas se pisan).
 - **Solo rutas del propio sistema:** `Helpers/VolverAlOrigen.cs` es el único control; una dirección externa se ignora y se vuelve al listado. **Una pantalla nueva que abre un registro manda `returnUrl`, y la que lo recibe lo pasa por ahí.**
 - **Período y sucursal del tablero van en su dirección;** la fila abierta y la altura, en `sessionStorage` (`dashboard:fila-abierta`).

@@ -163,11 +163,12 @@
 
     // Volver con "atras" o recargar: se cargan otra vez las filas que habia y se vuelve a la misma altura (el navegador solo no puede:
     // la pagina llega con un tramo). Ventas/Index lo resuelve aparte, junto con las tarjetas abiertas (data-tramo-vuelta-propia).
-    var claveVuelta = 'listado-tramos-vuelta:' + root.location.pathname + root.location.search;
+    // La direccion se lee cada vez: las pantallas de Lineas la cambian al filtrar en vivo.
+    function claveVuelta() { return 'listado-tramos-vuelta:' + root.location.pathname + root.location.search; }
     if (!lista.hasAttribute('data-tramo-vuelta-propia')) {
         root.addEventListener('pagehide', function () {
             try {
-                root.sessionStorage.setItem(claveVuelta, JSON.stringify({ mostradas: numero('mostradas'), y: Math.round(root.scrollY) }));
+                root.sessionStorage.setItem(claveVuelta(), JSON.stringify({ mostradas: numero('mostradas'), y: Math.round(root.scrollY) }));
             } catch (error) {
                 console.warn('listado-por-tramos: no se pudo recordar la posicion', error);
             }
@@ -178,7 +179,7 @@
             if (!navegacion || (navegacion.type !== 'back_forward' && navegacion.type !== 'reload')) return;
             var vuelta = null;
             try {
-                vuelta = JSON.parse(root.sessionStorage.getItem(claveVuelta));
+                vuelta = JSON.parse(root.sessionStorage.getItem(claveVuelta()));
             } catch (error) {
                 console.warn('listado-por-tramos: no se pudo leer la posicion', error);
             }

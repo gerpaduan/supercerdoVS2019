@@ -59,3 +59,8 @@ PENDIENTE: documentar la vista completa y las acciones de fila (no verificado co
 
 ## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
 - El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
+
+## Volver de un registro (2026-12-27)
+
+- Al abrir un registro con **Ver elaborado** y después tocar **Volver** o **Cancelar**, o al guardarlo o eliminarlo, volvés a este listado con los mismos filtros, a la misma altura, y el registro queda **resaltado en celeste**.
+- El texto escrito en el filtro sin tocar **Buscar** no se conserva.

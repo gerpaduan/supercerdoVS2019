@@ -280,3 +280,9 @@ Al guardar aparece un aviso con **quién lo modificó y cuándo**, por ejemplo *
 ## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
 - El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
 - Son las ventanas **Vincular pesajes** y la de elegir la compra de un pesaje.
+
+## A dónde vuelve (2026-12-27)
+
+- **Volver**, **Cancelar**, **Guardar** y **Eliminar** regresan a la pantalla desde donde abriste el registro (el listado, **Líneas** u otro registro). En pantallas anchas el botón lo dice: *Volver a líneas*, *Volver al registro anterior*.
+- Del control a su ajuste, o del pesaje a su cierre, **Volver** regresa al registro anterior; desde ahí, otro **Volver** regresa al listado. También después de **Generar ajuste**: el ajuste nuevo vuelve a su control.
+- Una carga nueva vuelve al listado de Stock, como siempre.

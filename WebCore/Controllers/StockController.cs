@@ -170,7 +170,8 @@ namespace WebCore.Controllers
 
             int sucursalSeleccionada = idSucursal.HasValue ? idSucursal.Value : (user.IdSucursal > 0 ? user.IdSucursal : 0);
             // "Tipo de operación" de la pantalla (tipoOperacion) reemplaza al tipo con el que se entro desde el Indice.
-            if (pedido?.Tramo == true)
+            // Tambien al cargar la pagina: queda en la direccion para volver de un registro con el mismo filtro (2026-12-27).
+            if (pedido?.Tramo == true || !string.IsNullOrWhiteSpace(tipoOperacion))
                 tipoCompra = tipoOperacion;
             string tipoNormalizado = NormalizarTipoFiltro(tipoCompra);
 
@@ -319,8 +320,18 @@ namespace WebCore.Controllers
             return RedirectToAction("Editar", new { id = 0, tipoCompra = tipoNormalizado, idUsuarioCreador, posInstanceId });
         }
 
-        public IActionResult Editar(int id = 0, string tipoCompra = "", int idUsuarioCreador = 0, bool conClave = false, int desdeEliminado = 0, string posInstanceId = "")
+        // A la pantalla que abrio el registro o, si no vino, al listado de Stock.
+        private IActionResult VolverAlOrigenOListado()
         {
+            string urlVolver = ViewBag.UrlVolver as string ?? "";
+            return urlVolver != "" ? LocalRedirect(urlVolver) : RedirectToAction("Index");
+        }
+
+        public IActionResult Editar(int id = 0, string tipoCompra = "", int idUsuarioCreador = 0, bool conClave = false, int desdeEliminado = 0, string posInstanceId = "", string returnUrl = "")
+        {
+            // Pantalla desde la que se abrio el registro (Helpers/VolverAlOrigen.cs): Volver, Cancelar, Guardar y Eliminar regresan ahi.
+            ViewBag.UrlVolver = WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
+
             Entidades.Usuario user = _usuarioActual;
 
             // Port de Web/Controllers/StockController.cs:466-473 -- usuario de la cuenta
@@ -348,7 +359,7 @@ namespace WebCore.Controllers
                 TempData["AlertType"] = "warning";
                 TempData["AlertTitle"] = "Movimiento de stock";
                 TempData["AlertMsg"] = "No se indicó un tipo de operación de stock válido.";
-                return RedirectToAction("Index");
+                return VolverAlOrigenOListado();
             }
 
             // Port de Web/Controllers/StockController.cs:487-499.
@@ -384,7 +395,7 @@ namespace WebCore.Controllers
                 TempData["AlertMsg"] = elevado != null
                     ? WebCore.Helpers.ElevacionRegistroHelper.MensajeSinPermisoFecha(elevado, Entidades.Permisos.Stock.AddOrEditStock, false)
                     : "No tiene permisos para crear o modificar stock.";
-                return RedirectToAction("Index");
+                return VolverAlOrigenOListado();
             }
 
             if (EsAjuste(tipoOperacion) && !user.Admin && !altaAutorizadaPos)
@@ -392,7 +403,7 @@ namespace WebCore.Controllers
                 TempData["AlertType"] = "warning";
                 TempData["AlertTitle"] = "Sin permiso";
                 TempData["AlertMsg"] = "No tiene permisos para realizar Ajuste de Stock.";
-                return RedirectToAction("Index");
+                return VolverAlOrigenOListado();
             }
 
             var model = compra != null ? CrearViewModelEdicion(compra, user) : CrearViewModelNuevo(user, tipoOperacion);
@@ -406,7 +417,7 @@ namespace WebCore.Controllers
                     TempData["AlertType"] = "warning";
                     TempData["AlertTitle"] = "Recuperar movimiento de stock";
                     TempData["AlertMsg"] = errorRecuperar;
-                    return RedirectToAction("Index");
+                    return VolverAlOrigenOListado();
                 }
             }
             model.SoloLecturaInicial = model.EsEdicion;
@@ -441,7 +452,9 @@ namespace WebCore.Controllers
             CargarViewBags(model, idUsuarioCreador);
             // Pestana del POS desde la que se abrio (la vista la devuelve en un hidden al guardar); vacio fuera del POS.
             ViewBag.PosInstanceId = posInstanceId ?? "";
-            ViewBag.EliminarRegistro = CrearBotonEliminar(compra, user);
+            var botonEliminar = CrearBotonEliminar(compra, user);
+            if (botonEliminar != null) botonEliminar.UrlVolver = ViewBag.UrlVolver;
+            ViewBag.EliminarRegistro = botonEliminar;
 
             return View("~/Views/Stock/Editar.cshtml", model);
         }
@@ -503,16 +516,17 @@ namespace WebCore.Controllers
         [ValidateAntiForgeryToken]
         // Un doble clic o un reintento con los mismos datos no graba dos veces (ver Helpers/GuardadoUnico.cs).
         [WebCore.Helpers.EvitarGuardadoDoble]
-        public IActionResult Guardar(StockEditVm model, int idUsuarioCreador = 0, string posInstanceId = "")
+        public IActionResult Guardar(StockEditVm model, int idUsuarioCreador = 0, string posInstanceId = "", string returnUrl = "")
         {
             Entidades.Usuario user = _usuarioActual;
+            ViewBag.UrlVolver = WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
 
             if (model == null)
             {
                 TempData["AlertType"] = "error";
                 TempData["AlertTitle"] = "Error";
                 TempData["AlertMsg"] = "No se recibieron datos para guardar.";
-                return RedirectToAction("Index");
+                return VolverAlOrigenOListado();
             }
 
             // Usuario de produccion: el creador/actualizador real es el elegido antes de entrar a
@@ -534,7 +548,7 @@ namespace WebCore.Controllers
                     TempData["AlertType"] = "error";
                     TempData["AlertTitle"] = "No encontrado";
                     TempData["AlertMsg"] = "No se encontró el movimiento de stock a modificar.";
-                    return RedirectToAction("Index");
+                    return VolverAlOrigenOListado();
                 }
             }
 
@@ -697,7 +711,7 @@ namespace WebCore.Controllers
                     WebCore.Helpers.PermisoRegistroHelper.Revocar(HttpContext.Session, Negocio.AutorizacionesRegistro.ModuloStock, model.IdCompra);
                     ActualizarResumenControl(compra, lineas);
                     if (model.AbrirAjuste && user.Admin)
-                        return RedirectToAction("Editar", new { id = idCompraGuardada, ajustar = true });
+                        return RedirectToAction("Editar", new { id = idCompraGuardada, ajustar = true, returnUrl = ViewBag.UrlVolver });
                 }
                 TempData["StockSuccessMessage"] = model.IdCompra > 0
                     ? "El movimiento de stock se guardó correctamente."
@@ -707,7 +721,7 @@ namespace WebCore.Controllers
                 TempData["AlertTitle"] = "Stock";
                 TempData["AlertMsg"] = TempData["StockSuccessMessage"];
 
-                return RedirectToAction("Index");
+                return VolverAlOrigenOListado();
             }
             catch (Exception ex)
             {

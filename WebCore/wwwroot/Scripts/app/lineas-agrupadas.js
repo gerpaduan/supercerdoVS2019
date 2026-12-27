@@ -352,7 +352,7 @@
                 var celdasHtml = columnas.map(function (col) {
                     if (col.tipo === 'acciones') {
                         return '<td class="text-nowrap">' + (href
-                            ? '<a class="btn btn-sm btn-outline-primary" href="' + escaparHtml(href) + '" title="Ver registro" aria-label="Ver registro"><i class="fas fa-eye"></i></a>'
+                            ? '<a class="btn btn-sm btn-outline-primary" href="' + escaparHtml(href) + '" data-volver title="Ver registro" aria-label="Ver registro"><i class="fas fa-eye"></i></a>'
                             : '') + '</td>';
                     }
 
@@ -427,10 +427,25 @@
         return pedido;
     }
 
+    // Deja los filtros en vivo en la direccion, sin recargar: con F5 o al volver de un registro el servidor los aplica de entrada.
+    function actualizarDireccion(filtros) {
+        var url = new URL(window.location.href);
+        var enDireccion = Object.assign({}, filtros, { vista: vistaPlana && vistaPlana.activa ? 'lineas' : '' });
+        Object.keys(enDireccion).forEach(function (clave) {
+            if (enDireccion[clave]) url.searchParams.set(clave, enDireccion[clave]);
+            else url.searchParams.delete(clave);
+        });
+        // Filtros con los que se llego desde el listado y que estos reemplazan: si quedaran, "Todos" o el proveedor vacio no se respetarian.
+        if ('tipoOperacion' in filtros) url.searchParams.delete('tipoCompra');
+        if ('proveedor' in filtros) url.searchParams.delete('texto');
+        window.history.replaceState(window.history.state, '', url);
+    }
+
     // Vuelve a pedir el listado desde el principio con lo que hay en pantalla; lo dibuja mostrar() cuando llega.
     function consultar(page) {
         window.clearTimeout(consultaPendiente);
         aplicados = leerFiltros(page);
+        actualizarDireccion(aplicados);
         var plana = page.querySelector('.js-vista-plana');
         if (plana) plana.style.opacity = '.5';
         window.ListadoPorTramos.recargar(parametros(aplicados)).then(function () {

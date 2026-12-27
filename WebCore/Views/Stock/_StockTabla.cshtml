@@ -178,7 +178,7 @@
                                     }
                                     @if (detalle.IdAjusteRelacionado > 0)
                                     {
-                                        <a class="stock-chip stock-chip-ajuste" href="@Url.Action("Editar", "Stock", new { id = detalle.IdAjusteRelacionado.Value })"
+                                        <a class="stock-chip stock-chip-ajuste" data-volver="otro" href="@Url.Action("Editar", "Stock", new { id = detalle.IdAjusteRelacionado.Value })"
                                            data-stock-destino="@detalle.IdAjusteRelacionado.Value"
                                            title="Ajuste generado por este control. Clic para ir a él."><i class="fas fa-sliders-h" aria-hidden="true"></i>Ajustado en #@detalle.IdAjusteRelacionado.Value</a>
                                     }
@@ -212,19 +212,19 @@
                                         <i class="fas fa-link stock-vinculos-icono" aria-hidden="true" title="Registros vinculados"></i>
                                         @if (chipCompraOPadre && detalle.CompraVinculadaEsCierre)
                                         {
-                                            <a class="stock-chip stock-chip-cierre" href="@Url.Action("Editar", "Stock", new { id = detalle.IdCompraVinculada.Value })"
+                                            <a class="stock-chip stock-chip-cierre" data-volver="otro" href="@Url.Action("Editar", "Stock", new { id = detalle.IdCompraVinculada.Value })"
                                                data-stock-destino="@detalle.IdCompraVinculada.Value"
                                                title="Cierre Stock en el que se unificó este pesaje. Clic para ir a él."><i class="fas fa-lock" aria-hidden="true"></i>Unificado en Cierre #@detalle.IdCompraVinculada.Value</a>
                                         }
                                         else if (chipCompraOPadre && detalle.CompraVinculadaEsPesaje)
                                         {
-                                            <a class="stock-chip stock-chip-pesaje" href="@Url.Action("Editar", "Stock", new { id = detalle.IdCompraVinculada.Value })"
+                                            <a class="stock-chip stock-chip-pesaje" data-volver="otro" href="@Url.Action("Editar", "Stock", new { id = detalle.IdCompraVinculada.Value })"
                                                data-stock-destino="@detalle.IdCompraVinculada.Value"
                                                title="Pesaje padre de este pesaje. Clic para ir a él."><i class="fas fa-level-up-alt" aria-hidden="true"></i>Pesaje padre #@detalle.IdCompraVinculada.Value</a>
                                         }
                                         else if (chipCompraOPadre)
                                         {
-                                            <a class="stock-chip stock-chip-compra" href="@Url.Action("Editar", "Compras", new { id = detalle.IdCompraVinculada.Value })"
+                                            <a class="stock-chip stock-chip-compra" data-volver="otro" href="@Url.Action("Editar", "Compras", new { id = detalle.IdCompraVinculada.Value })"
                                                title="Compra que originó este pesaje. Clic para abrirla."><i class="fas fa-shopping-cart" aria-hidden="true"></i>Compra #@detalle.IdCompraVinculada.Value</a>
                                         }
 
@@ -238,19 +238,19 @@
 
                                         @if (chipAjuste)
                                         {
-                                            <a class="stock-chip stock-chip-ajuste" href="@Url.Action("Editar", "Stock", new { id = detalle.IdAjusteRelacionado.Value })"
+                                            <a class="stock-chip stock-chip-ajuste" data-volver="otro" href="@Url.Action("Editar", "Stock", new { id = detalle.IdAjusteRelacionado.Value })"
                                                data-stock-destino="@detalle.IdAjusteRelacionado.Value"
                                                title="Ajuste generado por este pesaje. Clic para ir a él."><i class="fas fa-sliders-h" aria-hidden="true"></i>Ajuste #@detalle.IdAjusteRelacionado.Value</a>
                                         }
                                         else if (chipPesajeDeAjuste && detalle.OrigenEsControl)
                                         {
-                                            <a class="stock-chip stock-chip-control" href="@Url.Action("Editar", "Stock", new { id = detalle.IdPesajeRelacionado.Value })"
+                                            <a class="stock-chip stock-chip-control" data-volver="otro" href="@Url.Action("Editar", "Stock", new { id = detalle.IdPesajeRelacionado.Value })"
                                                data-stock-destino="@detalle.IdPesajeRelacionado.Value"
                                                title="Control de stock que originó este ajuste. Clic para ir a él."><i class="fas fa-clipboard-check" aria-hidden="true"></i>Control #@detalle.IdPesajeRelacionado.Value</a>
                                         }
                                         else if (chipPesajeDeAjuste)
                                         {
-                                            <a class="stock-chip stock-chip-pesaje" href="@Url.Action("Editar", "Stock", new { id = detalle.IdPesajeRelacionado.Value })"
+                                            <a class="stock-chip stock-chip-pesaje" data-volver="otro" href="@Url.Action("Editar", "Stock", new { id = detalle.IdPesajeRelacionado.Value })"
                                                data-stock-destino="@detalle.IdPesajeRelacionado.Value"
                                                title="Pesaje que originó este ajuste. Clic para ir a él."><i class="fas fa-weight-hanging" aria-hidden="true"></i>Pesaje #@detalle.IdPesajeRelacionado.Value</a>
                                         }
@@ -287,7 +287,7 @@
                             })
                         </td>
                         <td class="text-center text-nowrap cc-acciones">
-                            <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Editar", "Stock", new { id = idCompra })" title="Ver stock">
+                            <a data-volver class="btn btn-sm btn-outline-primary" href="@Url.Action("Editar", "Stock", new { id = idCompra })" title="Ver stock">
                                 <i class="fas fa-eye"></i><span class="cc-solo-card"> Ver</span>
                             </a>
                             <button type="button"

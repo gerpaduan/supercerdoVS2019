@@ -109,7 +109,10 @@ namespace WebCore.Helpers
                 modulo,
                 idUsuario = idUsuarioCreador,
                 returnUrl = controller.Request.PathBase + controller.Request.Path + controller.Request.QueryString,
-                cancelUrl = controller.Url.Action("Index", controller.ControllerContext.ActionDescriptor.ControllerName)
+                // Cancelar deja a la persona donde estaba: el listado que abrio el registro o, si no vino, el del modulo.
+                cancelUrl = VolverAlOrigen.Normalizar(controller.Request.Query["returnUrl"]) is { Length: > 0 } origen
+                    ? origen
+                    : controller.Url.Action("Index", controller.ControllerContext.ActionDescriptor.ControllerName)
             });
         }
 

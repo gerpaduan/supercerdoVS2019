@@ -132,16 +132,24 @@ namespace WebCore.Controllers
             return View("Editar", model);
         }
 
-        [HttpGet]
-        public IActionResult Editar(int id)
+        // A la pantalla que abrio la ficha (Helpers/VolverAlOrigen.cs) o, si no vino, al listado de Personas.
+        private IActionResult VolverAlOrigenOListado()
         {
+            string urlVolver = ViewBag.UrlVolver as string ?? "";
+            return urlVolver != "" ? LocalRedirect(urlVolver) : RedirectToAction("Index");
+        }
+
+        [HttpGet]
+        public IActionResult Editar(int id, string returnUrl = "")
+        {
+            ViewBag.UrlVolver = WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
             var persona = _oPersonaN.findById(id);
             if (persona == null || persona.IdPersona <= 0)
             {
                 TempData["AlertType"] = "warning";
                 TempData["AlertTitle"] = "Personas";
                 TempData["AlertMsg"] = "No se encontró la persona seleccionada.";
-                return RedirectToAction("Index");
+                return VolverAlOrigenOListado();
             }
 
             if (!PuedeModificarPersona(persona))
@@ -149,7 +157,7 @@ namespace WebCore.Controllers
                 TempData["AlertType"] = "warning";
                 TempData["AlertTitle"] = "Personas";
                 TempData["AlertMsg"] = "No tiene permisos para modificar personas globales.";
-                return RedirectToAction("Index");
+                return VolverAlOrigenOListado();
             }
 
             var model = CrearViewModel(persona, true);
@@ -161,8 +169,9 @@ namespace WebCore.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Guardar(PersonaEditVm model)
+        public IActionResult Guardar(PersonaEditVm model, string returnUrl = "")
         {
+            ViewBag.UrlVolver = WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
             var usuario = _usuarioActual;
             model = model ?? new PersonaEditVm();
 
@@ -174,7 +183,7 @@ namespace WebCore.Controllers
                 TempData["AlertType"] = "warning";
                 TempData["AlertTitle"] = "Personas";
                 TempData["AlertMsg"] = "No se encontró la persona a modificar.";
-                return RedirectToAction("Index");
+                return VolverAlOrigenOListado();
             }
 
             if (esEdicion && !PuedeModificarPersona(personaOriginal))
@@ -182,7 +191,7 @@ namespace WebCore.Controllers
                 TempData["AlertType"] = "warning";
                 TempData["AlertTitle"] = "Personas";
                 TempData["AlertMsg"] = "No tiene permisos para modificar personas globales.";
-                return RedirectToAction("Index");
+                return VolverAlOrigenOListado();
             }
 
             bool tieneMovimientos = esEdicion && _oPersonaN.personaTieneCompras_Ventas(model.IdPersona);
@@ -240,7 +249,7 @@ namespace WebCore.Controllers
             TempData["AlertTitle"] = "Personas";
             TempData["AlertMsg"] = model.EsEdicion ? "La persona se guardó correctamente." : "La persona se creó correctamente.";
 
-            return RedirectToAction("Index");
+            return VolverAlOrigenOListado();
         }
 
         // Eliminar persona (docs/DECISIONS.md, 2026-11-02). Solo desde la ficha (Editar). Las reglas viven en
@@ -248,15 +257,16 @@ namespace WebCore.Controllers
         // alguien puede postear directo. Admin, de la empresa del usuario y sin ningun registro a su nombre.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Eliminar(int id)
+        public IActionResult Eliminar(int id, string returnUrl = "")
         {
+            ViewBag.UrlVolver = WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
             var persona = _oPersonaN.findById(id);
             if (persona == null || persona.IdPersona <= 0)
             {
                 TempData["AlertType"] = "warning";
                 TempData["AlertTitle"] = "Personas";
                 TempData["AlertMsg"] = "No se encontró la persona a eliminar.";
-                return RedirectToAction("Index");
+                return VolverAlOrigenOListado();
             }
 
             var usuario = _usuarioActual;
@@ -272,7 +282,7 @@ namespace WebCore.Controllers
                 TempData["AlertType"] = "error";
                 TempData["AlertTitle"] = "Personas";
                 TempData["AlertMsg"] = "No se pudo eliminar la persona. Si el problema sigue, avisá a soporte.";
-                return RedirectToAction("Editar", new { id = persona.IdPersona });
+                return RedirectToAction("Editar", new { id = persona.IdPersona, returnUrl = ViewBag.UrlVolver });
             }
 
             if (motivo.Length > 0)
@@ -280,14 +290,14 @@ namespace WebCore.Controllers
                 TempData["AlertType"] = "warning";
                 TempData["AlertTitle"] = "Personas";
                 TempData["AlertMsg"] = motivo;
-                return RedirectToAction("Editar", new { id = persona.IdPersona });
+                return RedirectToAction("Editar", new { id = persona.IdPersona, returnUrl = ViewBag.UrlVolver });
             }
 
             System.Diagnostics.Trace.TraceInformation("Personas.Eliminar - idPersona {0} eliminada por usuario {1}", persona.IdPersona, usuario != null ? usuario.Id : 0);
             TempData["AlertType"] = "success";
             TempData["AlertTitle"] = "Personas";
             TempData["AlertMsg"] = "La persona se eliminó correctamente.";
-            return RedirectToAction("Index");
+            return VolverAlOrigenOListado();
         }
 
         [HttpGet]

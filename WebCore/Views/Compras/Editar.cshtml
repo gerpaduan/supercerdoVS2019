@@ -15,6 +15,8 @@
     // "embebido" = dentro de un modal (POS venta o Cta. Cte. de proveedor, origen=modal): sin _Layout
     // y con los scripts inline. Solo DesdePos aplica las reglas de caja (ver ComprasController.Guardar).
     bool embebido = Model.DesdePos || Model.EnModal;
+    // Pantalla desde la que se abrió (Helpers/VolverAlOrigen.cs); vacío = listado de Compras.
+    string urlVolver = ViewBag.UrlVolver as string ?? "";
     Layout = embebido ? null : "_Layout";
     ViewBag.Title = Model.EsEdicion ? "Modificar Compra" : "Nueva Compra";
     var sucursales = ViewBag.Sucursales as List<Sucursal> ?? new List<Sucursal>();
@@ -66,6 +68,7 @@
         <div class="card-body">
             <form id="formCompra" method="post" action="@Url.Action("Guardar", "Compras")" novalidate>
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@urlVolver" />
                 @* Quien lo cargo y con la autorizacion de quien (2026-12-12, PermisoRegistroHelper.Leyenda). Vacio si nadie autorizo. *@
                 @if (!string.IsNullOrEmpty(ViewBag.LeyendaAutorizacion as string))
                 {
@@ -741,7 +744,7 @@
                         }
                         @if (!embebido)
                         {
-                            <a href="@Url.Action("Index", "Compras")" class="btn btn-outline-secondary" id="btnCancelarCompra" data-sin-foco tabindex="-1">
+                            <a href="@(urlVolver != "" ? urlVolver : Url.Action("Index", "Compras"))" class="btn btn-outline-secondary" id="btnCancelarCompra" data-sin-foco tabindex="-1">
                                 Cancelar
                             </a>
                         }

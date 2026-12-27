@@ -47,3 +47,8 @@ PENDIENTE: documentar permisos, de dónde sale cada total y qué significa *Tipo
 
 ## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
 - El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
+
+## Volver de un registro (2026-12-27)
+
+- Al abrir un registro con **Ver registro** y después tocar **Volver** o **Cancelar**, o al guardarlo o eliminarlo, volvés a este listado con los mismos filtros, a la misma altura, y el registro queda **resaltado en celeste**.
+- Los filtros en vivo (producto, tipo de operación) y la vista **Ver solo líneas** también se conservan: quedan en la dirección de la página, así que sirven con **F5** o si guardás el enlace.

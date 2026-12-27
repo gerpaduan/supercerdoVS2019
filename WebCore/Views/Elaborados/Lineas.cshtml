@@ -170,7 +170,7 @@
                                     <td class="text-right">@item.Kgs.ToString("N3")</td>
                                     <td>@item.Estado</td>
                                     <td class="text-left elaborados-table-actions">
-                                        <a class="btn btn-sm btn-outline-primary" href="@urlSeleccion">Seleccionar</a>
+                                        <a class="btn btn-sm btn-outline-primary" data-volver href="@urlSeleccion">Seleccionar</a>
                                         @if (item.FormulaOculta)
                                         {
                                             <button type="button" class="btn btn-sm btn-outline-secondary js-ver-formula-historial" data-id-corte="@item.IdCorteElaborado" title="Ver fórmula (pide usuario y contraseña)">

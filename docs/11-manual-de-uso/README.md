@@ -55,7 +55,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Recuperar contraseña | Acceso y seguridad | `pantallas/Login.ForgotPassword.md` | 2026-12-08 |
 | pantallas | Restablecer contraseña | Acceso y seguridad | `pantallas/Login.ResetPassword.md` | 2026-12-08 |
 | pantallas | Egresos de caja | Caja | `pantallas/Cajas.EgresosCaja.md` | 2026-12-27 |
-| pantallas | Cargar, modificar o eliminar una compra | Compras | `pantallas/Compras.Editar.md` | 2026-12-26 |
+| pantallas | Cargar, modificar o eliminar una compra | Compras | `pantallas/Compras.Editar.md` | 2026-12-27 |
 | pantallas | Compras | Compras | `pantallas/Compras.Index.md` | 2026-12-27 |
 | pantallas | Líneas de compra | Compras | `pantallas/Compras.Lineas.md` | 2026-12-27 |
 | pantallas | Registros eliminados | Configuración | `pantallas/RegistrosEliminados.Index.md` | 2026-12-27 |
@@ -78,8 +78,8 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Líneas de movimiento | Movimientos | `pantallas/Movimientos.Lineas.md` | 2026-12-27 |
 | pantallas | Movimientos | Movimientos | `pantallas/Movimientos.Index.md` | 2026-12-27 |
 | pantallas | Nuevo movimiento entre sucursales | Movimientos | `pantallas/Movimientos.Editar.md` | 2026-12-27 |
-| pantallas | Personas | Personas | `pantallas/Personas.Index.md` | 2026-11-02 |
-| pantallas | Ver / modificar persona | Personas | `pantallas/Personas.Editar.md` | 2026-11-02 |
+| pantallas | Personas | Personas | `pantallas/Personas.Index.md` | 2026-12-27 |
+| pantallas | Ver / modificar persona | Personas | `pantallas/Personas.Editar.md` | 2026-12-27 |
 | pantallas | Alta y edición de un producto | Productos | `pantallas/Productos.AddOrEdit.md` | 2026-12-25 |
 | pantallas | Edición de productos en planilla | Productos | `pantallas/Productos.Planilla.md` | 2026-12-25 |
 | pantallas | Marcas de productos | Productos | `pantallas/Productos.Marcas.md` | 2026-12-25 |
