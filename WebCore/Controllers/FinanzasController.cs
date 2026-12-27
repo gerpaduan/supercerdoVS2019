@@ -2337,7 +2337,7 @@ namespace WebCore.Controllers
             switch (tablaEnum)
             {
                 case Entidades.MovCtaCte.tablas.Ventas:
-                    return RedirectToAction("DetalleVenta", "Ventas", new { id = idTabla });
+                    return RedirectToAction("DetalleVenta", "Ventas", new { id = idTabla, returnUrl = decodedReturnUrl });
 
                 case Entidades.MovCtaCte.tablas.Pagos:
                     if (_ctaCteReservada.RegistroOculto(Entidades.RestriccionCtaCteReservada.TablaPagos, idTabla))
@@ -2732,27 +2732,8 @@ namespace WebCore.Controllers
             return string.IsNullOrWhiteSpace(limpio) ? "Persona" : limpio;
         }
 
-        private static string DecodeReturnUrlIfNeeded(string returnUrl)
-        {
-            if (string.IsNullOrWhiteSpace(returnUrl))
-                return returnUrl;
-
-            if (returnUrl.StartsWith("/") || returnUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                return returnUrl;
-
-            try
-            {
-                string decoded = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(returnUrl));
-                if (decoded.StartsWith("/") || decoded.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                    return decoded;
-            }
-            catch
-            {
-                // Si no venia en base64 valido, lo dejamos tal cual.
-            }
-
-            return returnUrl;
-        }
+        // Solo rutas de este sistema; una direccion externa se descarta (Helpers/VolverAlOrigen.cs, 2026-12-27).
+        private static string DecodeReturnUrlIfNeeded(string returnUrl) => WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
 
         private string ConvertirTextoAHtmlPago(string texto)
         {

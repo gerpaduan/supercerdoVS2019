@@ -983,7 +983,7 @@
                         return;
                     }
 
-                    window.location.href = resp.redirectUrl || config.redirectUrl || '/Elaborados';
+                    window.location.href = config.urlVolver || resp.redirectUrl || config.redirectUrl || '/Elaborados';
                 }).fail(function (xhr) {
                     var mensaje = 'No se pudo anular el elaborado.';
                     if (xhr && xhr.responseJSON && xhr.responseJSON.mensaje) mensaje = xhr.responseJSON.mensaje;
@@ -1086,7 +1086,7 @@
                     if (state.borradorGenerico && state.borradorGenerico.estaHabilitado()) {
                         state.borradorGenerico.marcarFinalizado(resp.idEmbutido);
                     }
-                    showSuccessAndRedirect(resp.mensaje, resp.redirectUrl || config.redirectUrl || '/Elaborados', config.esDesarme);
+                    showSuccessAndRedirect(resp.mensaje, config.urlVolver || resp.redirectUrl || config.redirectUrl || '/Elaborados', config.esDesarme);
                 }).fail(function (xhr) {
                     state.guardando = false;
                     var mensaje = 'No se pudo guardar el movimiento.';

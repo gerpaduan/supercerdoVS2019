@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 3
 permiso: Elaborado.IngresoEmbutidoRapido (editar) / Elaborado.VerEmbutidos (solo ver un registro existente)
-revisada: 2026-12-26
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Registrar un elaborado (o desarmarlo) cargando **solo la cantidad final**: el sistema calcula los ingredientes con la fórmula del producto y los guarda. Se llega desde *Elaborados → Ingreso rápido* (o *Desarme de elaborado*) eligiendo un producto, o abriendo un registro existente desde el listado.
@@ -72,6 +72,8 @@ Pensado para una ventana independiente o una app instalada que no ocupa toda la 
 - PENDIENTE: no se probó con un ingreso rápido nuevo con receta cargada ni con el costeo de administrador abierto en estos anchos.
 
 ## Salir de un registro existente
+**Volver**, si abriste el registro desde otra pantalla (por ejemplo el [Tablero diario](ayuda:pantalla/Home.Index)), te devuelve a esa pantalla (2026-12-27). Lo mismo hacen **Cancelar**, guardar y anular. Abierto desde el listado de elaborados, se vuelve al listado.
+
 Un registro existente se abre en **modo vista**. Mientras no se toque **Modificar**, se puede salir (Volver, Cancelar o cualquier enlace) sin ningún aviso, porque no hay nada que perder. Al tocar **Modificar**, el aviso de *salir sin guardar* solo aparece si después se cambió algo.
 
 Al tocar **Modificar**, el campo de cantidad trae la **cantidad guardada** (corregido el 2026-12-24: en los productos que no van por peso aparecía vacío). La **balanza arranca apagada**, así corregir la fecha u otro dato no cambia el peso guardado. Para volver a pesar, prendela con `*` o con el interruptor **Balanza**: el peso de la balanza reemplaza la cantidad. En modo vista `*` no hace nada. En una carga nueva la balanza arranca prendida, como siempre.

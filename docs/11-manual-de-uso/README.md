@@ -63,21 +63,21 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Editar fórmula | Elaborados | `pantallas/Elaborados.EditarFormula.md` | 2026-12-22 |
 | pantallas | Elaborados | Elaborados | `pantallas/Elaborados.Index.md` | 2026-12-27 |
 | pantallas | Fórmulas | Elaborados | `pantallas/Elaborados.Formulas.md` | 2026-12-22 |
-| pantallas | Ingreso rápido y desarme de elaborado | Elaborados | `pantallas/Elaborados.EditarIngresoRapido.md` | 2026-12-26 |
+| pantallas | Ingreso rápido y desarme de elaborado | Elaborados | `pantallas/Elaborados.EditarIngresoRapido.md` | 2026-12-27 |
 | pantallas | Ingreso rápido y desarme de elaborado (listado) | Elaborados | `pantallas/Elaborados.IngresoRapido.md` | 2026-11-13 |
 | pantallas | Líneas de elaborado | Elaborados | `pantallas/Elaborados.Lineas.md` | 2026-12-27 |
-| pantallas | Nuevo Elaborado (carga manual) | Elaborados | `pantallas/Elaborados.Carga.md` | 2026-12-26 |
+| pantallas | Nuevo Elaborado (carga manual) | Elaborados | `pantallas/Elaborados.Carga.md` | 2026-12-27 |
 | pantallas | Preguntas frecuentes de Lectores Point | Facturación | `pantallas/MercadoPagoAyuda.Preguntas.md` | 2026-12-18 |
 | pantallas | Cheques | Finanzas | `pantallas/Finanzas.Cheques.md` | 2026-12-25 |
-| pantallas | Cuenta corriente de una persona | Finanzas | `pantallas/Finanzas.CtaCtePersona.md` | 2026-12-26 |
+| pantallas | Cuenta corriente de una persona | Finanzas | `pantallas/Finanzas.CtaCtePersona.md` | 2026-12-27 |
 | pantallas | Cuentas corrientes | Finanzas | `pantallas/Finanzas.CtasCtes.md` | 2026-12-26 |
-| pantallas | Pago / Cobro | Finanzas | `pantallas/Finanzas.AddOrEditPago.md` | 2026-12-25 |
+| pantallas | Pago / Cobro | Finanzas | `pantallas/Finanzas.AddOrEditPago.md` | 2026-12-27 |
 | pantallas | Pagos y cobros | Finanzas | `pantallas/Finanzas.Pagos.md` | 2026-12-27 |
 | pantallas | Pantalla dividida (varios módulos lado a lado) | Inicio | `pantallas/PantallaDividida.Index.md` | 2026-11-24 |
-| pantallas | Tablero diario (inicio) | Inicio | `pantallas/Home.Index.md` | 2026-12-26 |
+| pantallas | Tablero diario (inicio) | Inicio | `pantallas/Home.Index.md` | 2026-12-27 |
 | pantallas | Líneas de movimiento | Movimientos | `pantallas/Movimientos.Lineas.md` | 2026-12-27 |
 | pantallas | Movimientos | Movimientos | `pantallas/Movimientos.Index.md` | 2026-12-27 |
-| pantallas | Nuevo movimiento entre sucursales | Movimientos | `pantallas/Movimientos.Editar.md` | 2026-12-26 |
+| pantallas | Nuevo movimiento entre sucursales | Movimientos | `pantallas/Movimientos.Editar.md` | 2026-12-27 |
 | pantallas | Personas | Personas | `pantallas/Personas.Index.md` | 2026-11-02 |
 | pantallas | Ver / modificar persona | Personas | `pantallas/Personas.Editar.md` | 2026-11-02 |
 | pantallas | Alta y edición de un producto | Productos | `pantallas/Productos.AddOrEdit.md` | 2026-12-25 |
@@ -90,7 +90,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Cargar o modificar un movimiento de stock | Stock | `pantallas/Stock.Editar.md` | 2026-12-27 |
 | pantallas | Líneas de stock | Stock | `pantallas/Stock.Lineas.md` | 2026-12-27 |
 | pantallas | Stock | Stock | `pantallas/Stock.Index.md` | 2026-12-27 |
-| pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-23 |
+| pantallas | Detalle de venta | Ventas | `pantallas/Ventas.DetalleVenta.md` | 2026-12-27 |
 | pantallas | Facturas | Ventas | `pantallas/Ventas.Facturas.md` | 2026-12-27 |
 | pantallas | Líneas de venta | Ventas | `pantallas/Ventas.Lineas.md` | 2026-12-27 |
 | pantallas | Punto de venta (POS) — saldo del cliente y ticket | Ventas | `pantallas/Ventas.POS.md` | 2026-12-27 |

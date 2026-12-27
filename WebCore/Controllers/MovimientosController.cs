@@ -234,9 +234,11 @@ namespace WebCore.Controllers
             return Editar(0, idUsuarioCreador, false, 0, posInstanceId);
         }
 
-        public IActionResult Editar(int id = 0, int idUsuarioCreador = 0, bool conClave = false, int desdeEliminado = 0, string posInstanceId = "")
+        public IActionResult Editar(int id = 0, int idUsuarioCreador = 0, bool conClave = false, int desdeEliminado = 0, string posInstanceId = "", string returnUrl = "")
         {
             var user = _usuarioActual;
+            // Pantalla desde la que se abrio: a ella vuelven el boton Volver, el guardado y la eliminacion ("" = listado de Movimientos).
+            ViewBag.UrlVolver = WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
 
             // Port de Web/Controllers/MovimientosController.cs:174-181 -- usuario de la cuenta
             // compartida de produccion sin identificar todavia (idUsuarioCreador<=0) redirige a
@@ -345,7 +347,12 @@ namespace WebCore.Controllers
             ViewBag.IdUsuarioCreadorPreseleccionado = idUsuarioCreador;
             // Pestana del POS desde la que se abrio (la vista la devuelve en un hidden al guardar); vacio fuera del POS.
             ViewBag.PosInstanceId = posInstanceId ?? "";
-            if (id > 0) ViewBag.EliminarRegistro = CrearBotonEliminar(id, model.FechaMovimiento, user);
+            if (id > 0)
+            {
+                var botonEliminar = CrearBotonEliminar(id, model.FechaMovimiento, user);
+                if (botonEliminar != null) botonEliminar.UrlVolver = ViewBag.UrlVolver;
+                ViewBag.EliminarRegistro = botonEliminar;
+            }
 
             // Bug real (2026-09-08, ver docs/DECISIONS.md): "return View(model)" sin nombre
             // explicito resuelve la vista segun la RUTA ENTRANTE, no segun el metodo C# que

@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 2
 permiso: Movimientos (PENDIENTE: documentar el permiso exacto; esta página describe solo el panel «Stock destino»)
-revisada: 2026-12-26
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Armar un movimiento de mercadería de una sucursal a otra. Esta página documenta por ahora el **asistente** de origen y destino, el panel **Stock destino** y los temas de abajo; el resto de la pantalla (fecha, agregar productos, guardar) no está documentado todavía (**PENDIENTE**).
@@ -97,6 +97,9 @@ El botón con el icono ↗ (arriba a la derecha, antes de *Pantalla completa*; s
 - **Ícono en la barra de tareas:** una ventana emergente queda agrupada bajo el ícono del navegador (la página no puede cambiarlo; solo muestra su ícono chico y el título). La **aplicación instalada** sí tiene su lugar y su ícono propios en la barra de tareas, y desde el 2026-11-12 **Movimientos, Stock y Elaborados tienen cada una el suyo** (flechas, cajas y embutido) en vez del mismo ícono genérico. Hay que instalar la aplicación una vez por computadora; quien ya la tenía instalada puede necesitar reinstalarla para ver el ícono nuevo (**PENDIENTE:** no se probó la instalación en Windows).
 - Verificado el 2026-11-12 el traspaso con 2 productos, observaciones y 30 min de envío (la apertura de la ventana se simuló): llegan todos los datos a la ventana, la pestaña original sale sin aviso y en el servidor queda **un solo borrador activo** que sigue latiendo. **PENDIENTE:** con el borrador en el navegador (si se desactiva el borrador en el servidor) el traspaso es el mismo pero no se probó.
 - Verificado en el navegador integrado: el botón arma la ventana con ancho 1200 y alto de la pantalla (1536 × 864), y la pantalla en modo ventana (simulado con el nombre de ventana) esconde el menú y la barra y pone el título. **PENDIENTE:** abrir la ventana emergente real en Chrome/Edge.
+
+## A dónde se vuelve (2026-12-27)
+**Volver**, si abriste el movimiento desde otra pantalla (por ejemplo el [Tablero diario](ayuda:pantalla/Home.Index)), te devuelve a esa pantalla. Lo mismo hacen **Cancelar**, cerrar el aviso de guardado y eliminar. Abierto desde el listado de movimientos, se vuelve al listado como siempre.
 
 ## Aviso «Movimiento guardado» (2026-11-12)
 Al guardar aparece un aviso con el **mismo diseño que el de una venta en el POS**: arriba el resumen (**sucursal origen → destino**, **ítems y kilos** en verde y la fecha: *«Llega 12/11/2026 12:47 (envío 45 min)»* en un movimiento nuevo con tiempo de envío, o *«Fecha …»* si no hay envío o se modificó uno) y debajo los botones, con sus atajos numéricos:

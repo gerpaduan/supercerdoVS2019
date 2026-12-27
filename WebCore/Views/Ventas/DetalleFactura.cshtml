@@ -67,7 +67,7 @@
         <div class="d-flex align-items-center">
             <a href="@(string.IsNullOrWhiteSpace(returnUrl) ? Url.Action("Facturas", "Ventas") : returnUrl)"
                class="btn btn-sm btn-outline-secondary mr-2">
-                <i class="fas fa-arrow-left"></i>
+                <i class="fas fa-arrow-left"></i><partial name="_VolverDestino" model="returnUrl" view-data="@(new ViewDataDictionary(ViewData) { ["SoloIcono"] = true })" />
             </a>
             <h6 class="m-0 font-weight-bold text-primary detalle-documento-titulo">Detalle de Factura</h6>
         </div>

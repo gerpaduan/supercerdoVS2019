@@ -330,7 +330,22 @@
             });
     }
 
-    function renderSaldoRows(selector, items) {
+    // Atributos de una fila que abre un registro (home-dashboard-filas.js): con resumenUrl se despliega en el lugar; sin ella abre
+    // directamente detalleUrl. tabindex y role: tambien se usa con el teclado.
+    function atributosFila(tipo, id, item) {
+        if (!id || !item.detalleUrl) return '';
+        return ' class="dash-fila" tabindex="0" data-fila="' + tipo + ':' + id + '"' +
+            ' data-abrir-url="' + escapeHtml(item.detalleUrl) + '"' +
+            (item.resumenUrl
+                ? ' role="button" aria-expanded="false" data-resumen-url="' + escapeHtml(item.resumenUrl) + '" title="Ver el detalle"'
+                : ' role="link" title="Abrir"');
+    }
+
+    function flechaFila(item) {
+        return '<i class="fas ' + (item.resumenUrl ? 'fa-chevron-down' : 'fa-chevron-right') + ' dash-flecha" aria-hidden="true"></i>';
+    }
+
+    function renderSaldoRows(selector, items, tipo) {
         if (!items || !items.length) {
             setEmptyTable(selector, 2, 'Sin datos para mostrar.');
             return;
@@ -340,8 +355,8 @@
             var nombre = item.persona || item.identificacion || 'Sin nombre';
             var extra = item.identificacion ? '<div class="dashboard-subtle">' + escapeHtml(item.identificacion) + '</div>' : '';
             return '' +
-                '<tr>' +
-                '<td><div class="font-weight-bold">' + escapeHtml(nombre) + '</div>' + extra + '</td>' +
+                '<tr' + atributosFila(tipo, item.idPersona, item) + '>' +
+                '<td><div class="font-weight-bold dash-nombre">' + escapeHtml(nombre) + '</div>' + extra + '</td>' +
                 '<td class="text-right font-weight-bold">' + formatMoney(item.saldo || 0) + '</td>' +
                 '</tr>';
         }).join('');
@@ -359,7 +374,7 @@
                     return;
                 }
 
-                renderSaldoRows('#tablaTopDeudores', response && response.ok ? response.data : []);
+                renderSaldoRows('#tablaTopDeudores', response && response.ok ? response.data : [], 'deudor');
             })
             .then(function () {
                 if (token !== state.reloadToken) {
@@ -372,7 +387,7 @@
                             return;
                         }
 
-                        renderSaldoRows('#tablaTopAcreedores', response && response.ok ? response.data : []);
+                        renderSaldoRows('#tablaTopAcreedores', response && response.ok ? response.data : [], 'acreedor');
                     });
             });
     }
@@ -445,14 +460,15 @@
 
         if (item.detalleUrl && item.idVenta) {
             var marca = '#' + item.idVenta;
-            var link = '<a href="' + escapeHtml(item.detalleUrl) + '">';
+            var link = '<a href="' + escapeHtml(window.DashboardFilas.conVolver(item.detalleUrl)) + '">';
             descripcion = descripcion.indexOf(marca) >= 0
                 ? descripcion.replace(marca, link + marca + '</a>')
                 : descripcion + ' ' + link + 'Ver venta</a>';
         }
 
         return '' +
-            '<div class="act-item' + (item.esAdvertencia ? ' is-warn' : '') + '">' +
+            '<div class="act-item' + (item.esAdvertencia ? ' is-warn' : '') + '"' +
+            (item.detalleUrl && item.idVenta ? ' data-fila="actividad:' + item.idVenta + '"' : '') + '>' +
             '<span class="act-ico ' + icono[1] + '"><i class="fas ' + icono[0] + '"></i></span>' +
             '<div class="act-body">' +
             '<div class="act-tipo">' + escapeHtml(item.tipo || '-') +
@@ -510,18 +526,14 @@
                 }
 
                 var rows = $.map(response.data, function (item) {
-                    var detalle = item.detalleUrl
-                        ? '<a class="btn btn-sm btn-outline-primary" href="' + escapeHtml(item.detalleUrl) + '">Ver</a>'
-                        : '<span class="text-muted">-</span>';
-
                     return '' +
-                        '<tr>' +
+                        '<tr' + atributosFila('venta', item.idVenta, item) + '>' +
                         '<td>' + escapeHtml(item.fechaHora || '-') + '</td>' +
                         '<td>' + escapeHtml(item.cliente || '-') + '</td>' +
                         '<td class="text-right font-weight-bold">' + formatMoney(item.total || 0) + '</td>' +
                         '<td>' + escapeHtml(item.usuario || '-') + '</td>' +
                         '<td>' + escapeHtml(item.sucursal || '-') + '</td>' +
-                        '<td class="text-center">' + detalle + '</td>' +
+                        '<td class="text-right">' + flechaFila(item) + '</td>' +
                         '</tr>';
                 }).join('');
 
@@ -529,12 +541,26 @@
             });
     }
 
+    function formatNumeroKg(value) {
+        return Number(value || 0).toLocaleString('es-AR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    }
+
+    // Encabezado del bloque: kilos de TODO el periodo (no solo de los 5 que se ven), sin anulados, como en el listado de Elaborados.
+    function renderTotalElaborados(response) {
+        var cantidad = response && response.ok ? response.cantidad : 0;
+        var texto = cantidad
+            ? formatNumeroKg(response.totalKilos) + ' kg en ' + cantidad + (cantidad === 1 ? ' elaborado' : ' elaborados') + ' del período'
+            : '';
+        if (cantidad && response.sinKilos) texto += ' (sin sumar ' + response.sinKilos + ' con fórmula secreta)';
+        $('#dashboardElaboradosTotal').text(texto);
+    }
+
     function cargarUltimosElaborados(token) {
         if (!puedeVerDashboard) {
             return $.Deferred().resolve().promise();
         }
         var filtros = getFiltros();
-        setLoadingTable('#tablaUltimosElaborados', 4);
+        setLoadingTable('#tablaUltimosElaborados', 5);
 
         return getJsonSilently(buildUrl(urls.ultimosElaborados, filtros))
             .done(function (response) {
@@ -542,18 +568,22 @@
                     return;
                 }
 
+                renderTotalElaborados(response);
                 if (!response || !response.ok || !response.data || !response.data.length) {
-                    setEmptyTable('#tablaUltimosElaborados', 4, 'No hay elaborados en el periodo seleccionado.');
+                    setEmptyTable('#tablaUltimosElaborados', 5, 'No hay elaborados en el periodo seleccionado.');
                     return;
                 }
 
                 var rows = $.map(response.data, function (item) {
                     return '' +
-                        '<tr>' +
+                        '<tr' + atributosFila('elaborado', item.id, item) + '>' +
                         '<td>' + escapeHtml(item.fecha || '-') + '</td>' +
                         '<td><div class="font-weight-bold">' + escapeHtml(item.producto || '-') + '</div></td>' +
-                        '<td class="text-right font-weight-bold">' + Number(item.cantidad || 0).toLocaleString('es-AR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + '</td>' +
+                        '<td class="text-right font-weight-bold">' + (item.cantidad == null
+                            ? '<i class="fas fa-lock text-muted" title="Fórmula secreta: los kilos no se muestran"></i>'
+                            : formatNumeroKg(item.cantidad)) + '</td>' +
                         '<td>' + escapeHtml(item.sucursal || '-') + '</td>' +
+                        '<td>' + escapeHtml(item.usuario || '-') + flechaFila(item) + '</td>' +
                         '</tr>';
                 }).join('');
 
@@ -566,7 +596,7 @@
             return $.Deferred().resolve().promise();
         }
 
-        setLoadingTable('#tablaUltimosMovimientosDashboard', 3);
+        setLoadingTable('#tablaUltimosMovimientosDashboard', 5);
 
         return getJsonSilently(urls.movimientosDashboard)
             .done(function (response) {
@@ -575,16 +605,19 @@
                 }
 
                 if (!response || !response.ok || !response.data || !response.data.length) {
-                    setEmptyTable('#tablaUltimosMovimientosDashboard', 3, 'No hay movimientos recientes.');
+                    setEmptyTable('#tablaUltimosMovimientosDashboard', 5, 'No hay movimientos recientes.');
                     return;
                 }
 
                 var rows = $.map(response.data, function (item) {
                     return '' +
-                        '<tr>' +
+                        '<tr' + atributosFila('movimiento', item.id, item) + '>' +
                         '<td>' + escapeHtml(item.fecha || '-') + '</td>' +
-                        '<td>' + escapeHtml(item.origen || '-') + '</td>' +
-                        '<td>' + escapeHtml(item.destino || '-') + '</td>' +
+                        '<td>' + escapeHtml(item.origen || '-') + ' <i class="fas fa-long-arrow-alt-right text-muted" aria-label="a"></i> ' + escapeHtml(item.destino || '-') + '</td>' +
+                        // Los productos por unidad no llevan kilos: en ese caso se informan las unidades.
+                        '<td class="text-right font-weight-bold">' + (item.kilos || !item.unidades ? formatNumeroKg(item.kilos) : formatCount(item.unidades) + ' un.') + '</td>' +
+                        '<td class="text-right">' + formatCount(item.productos) + '</td>' +
+                        '<td>' + escapeHtml(item.usuario || '-') + flechaFila(item) + '</td>' +
                         '</tr>';
                 }).join('');
 
@@ -595,7 +628,7 @@
                     return;
                 }
 
-                setEmptyTable('#tablaUltimosMovimientosDashboard', 3, 'No hay movimientos recientes.');
+                setEmptyTable('#tablaUltimosMovimientosDashboard', 5, 'No hay movimientos recientes.');
             });
     }
 
@@ -665,11 +698,11 @@
                 } else {
                     var rowsMovimientos = $.map(data.movimientos, function (item) {
                         return '' +
-                            '<tr>' +
+                            '<tr' + atributosFila('pago', item.idPago, item) + '>' +
                             '<td>' + escapeHtml(item.fecha || '-') + '</td>' +
                             '<td>' + escapeHtml(item.persona || '-') + '</td>' +
                             '<td>' + escapeHtml(item.tipo || '-') + '</td>' +
-                            '<td class="text-right font-weight-bold">' + formatMoney(item.monto || 0) + '</td>' +
+                            '<td class="text-right font-weight-bold">' + formatMoney(item.monto || 0) + flechaFila(item) + '</td>' +
                             '</tr>';
                     }).join('');
                     $('#tablaFinanzasMovimientos').html(rowsMovimientos);
@@ -813,16 +846,36 @@
         var token = state.reloadToken;
         var sequence = $.Deferred().resolve().promise();
 
-        sequence = runDashboardStep(sequence, cargarResumen, token);
-        sequence = runDashboardStep(sequence, cargarActividades, token);
-        sequence = runDashboardStep(sequence, cargarVentasPorHora, token);
-        sequence = runDashboardStep(sequence, cargarTopProductos, token);
-        sequence = runDashboardStep(sequence, cargarCuentasCorrientes, token);
-        sequence = runDashboardStep(sequence, cargarFinanzas, token);
-        sequence = runDashboardStep(sequence, cargarUltimasVentas, token);
-        sequence = runDashboardStep(sequence, cargarUltimosElaborados, token);
-        runDashboardStep(sequence, cargarUltimosMovimientosDashboard, token);
+        var pasos = [cargarResumen, cargarActividades, cargarVentasPorHora, cargarTopProductos, cargarCuentasCorrientes, cargarFinanzas,
+            cargarUltimasVentas, cargarUltimosElaborados, cargarUltimosMovimientosDashboard];
+
+        // Al volver de un registro se carga primero su bloque, para mostrar enseguida la fila que se abrio.
+        var bloqueDeVuelta = BLOQUE_POR_TIPO[window.DashboardFilas.tipoPendiente()];
+        if (bloqueDeVuelta) {
+            pasos = [bloqueDeVuelta].concat($.grep(pasos, function (paso) { return paso !== bloqueDeVuelta; }));
+        }
+
+        $.each(pasos, function (_, paso) {
+            sequence = runDashboardStep(sequence, paso, token);
+            if (paso === bloqueDeVuelta) {
+                sequence = sequence.then(window.DashboardFilas.restaurar);
+            }
+        });
+        sequence.always(function () {
+            if (token === state.reloadToken) window.DashboardFilas.terminar();
+        });
     }
+
+    // Tipo de fila (data-fila) -> funcion que carga su bloque.
+    var BLOQUE_POR_TIPO = {
+        actividad: cargarActividades,
+        deudor: cargarCuentasCorrientes,
+        acreedor: cargarCuentasCorrientes,
+        pago: cargarFinanzas,
+        venta: cargarUltimasVentas,
+        elaborado: cargarUltimosElaborados,
+        movimiento: cargarUltimosMovimientosDashboard
+    };
 
     $(function () {
         if (puedeVerDashboard) {
@@ -830,20 +883,23 @@
             setLoadingTable('#tablaTopAcreedores', 2);
             setLoadingTable('#tablaFinanzasMovimientos', 4);
             setLoadingTable('#tablaFinanzasCheques', 7);
-            setLoadingTable('#tablaUltimosMovimientosDashboard', 3);
+            setLoadingTable('#tablaUltimosMovimientosDashboard', 5);
         } else {
             setEmptyTable('#tablaTopDeudores', 2, 'Disponible solo para administradores.');
             setEmptyTable('#tablaTopAcreedores', 2, 'Disponible solo para administradores.');
             setEmptyTable('#tablaFinanzasMovimientos', 4, 'Disponible solo para administradores.');
             setEmptyTable('#tablaFinanzasCheques', 7, 'Disponible solo para administradores.');
             setEmptyTable('#tablaUltimasVentas', 6, 'Disponible solo para administradores.');
-            setEmptyTable('#tablaUltimosElaborados', 4, 'Disponible solo para administradores.');
-            setEmptyTable('#tablaUltimosMovimientosDashboard', 3, 'Disponible solo para administradores.');
+            setEmptyTable('#tablaUltimosElaborados', 5, 'Disponible solo para administradores.');
+            setEmptyTable('#tablaUltimosMovimientosDashboard', 5, 'Disponible solo para administradores.');
         }
         initBalanza();
+        window.DashboardFilas.iniciar();
         recargarDashboard();
 
         $('#dashboardPeriodo, #dashboardSucursal').on('change', function () {
+            window.DashboardFilas.olvidar();
+            window.DashboardFilas.actualizarDireccion();
             recargarDashboard();
         });
     });

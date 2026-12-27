@@ -1633,7 +1633,7 @@
                         return;
                     }
                     clearDraft();
-                    window.location.href = resp.redirectUrl || config.redirectUrl || '/Elaborados';
+                    window.location.href = config.urlVolver || resp.redirectUrl || config.redirectUrl || '/Elaborados';
                 }).fail(function (xhr) {
                     var mensaje = 'No se pudo anular el elaborado.';
                     if (xhr && xhr.responseJSON && xhr.responseJSON.mensaje) mensaje = xhr.responseJSON.mensaje;
@@ -1891,7 +1891,7 @@
                     } else {
                         clearDraft();
                     }
-                    showSuccessAndRedirect(resp.mensaje, resp.redirectUrl || config.redirectUrl || '/Elaborados');
+                    showSuccessAndRedirect(resp.mensaje, config.urlVolver || resp.redirectUrl || config.redirectUrl || '/Elaborados');
                 }).fail(function (xhr) {
                     state.guardando = false;
                     var mensaje = 'No se pudo guardar el elaborado.';

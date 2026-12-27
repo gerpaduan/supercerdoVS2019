@@ -1,3 +1,13 @@
+## 2026-12-27 (d) - Volver al origen, y tablero que abre registros
+
+- **Pedido (usuario, con mockup aprobado):** al volver de un registro se vuelve a la pantalla desde donde se abrió. **Etapa 1:** tablero, cuenta corriente, pago, venta, movimiento y elaborado. **Etapa 2 (sin hacer):** Stock, Compras, Personas y las vistas de Líneas.
+- **El origen viaja en la dirección (`returnUrl`)** y cada pantalla lo pasa a la siguiente (tablero → cuenta → venta y vuelta). **Descartados** `history.back()` (después de guardar vuelve al formulario) y guardarlo en la sesión (dos pestañas se pisan).
+- **Solo rutas del propio sistema:** `Helpers/VolverAlOrigen.cs` es el único control; una dirección externa se ignora y se vuelve al listado. **Una pantalla nueva que abre un registro manda `returnUrl`, y la que lo recibe lo pasa por ahí.**
+- **Período y sucursal del tablero van en su dirección;** la fila abierta y la altura, en `sessionStorage` (`dashboard:fila-abierta`).
+- **Elaborados del tablero:** sin anulados. La fórmula secreta sin autorizar no muestra kilos ni entra en el total, y se dice cuántos faltan: sumarlos callado dejaría deducirlos.
+- **Movimientos del tablero:** siguen siendo los últimos 5 de todas las sucursales, sin filtros; el subtítulo lo aclara.
+- **La cuenta corriente abre desde el tablero con el último mes,** igual que desde Cuentas corrientes.
+
 ## 2026-12-27 (b) - «Hasta» anterior a «Desde»: un solo control para todos los filtros
 
 - **Pedido (usuario, con mockup aprobado):** bloquear y avisar con sutileza en los 33 lugares con Desde y Hasta. Un control compartido (`rango-fechas.js`) más el control en el servidor (`Helpers/RangoFechas.cs`).

@@ -18,9 +18,12 @@
     string posInstanceIdLinks = desdePos && !string.IsNullOrWhiteSpace(posInstanceIdDetalle) ? posInstanceIdDetalle : null;
     // Modifica por "Ventas: Ver y modificar" (menu): los links lo avisan al POS en edicion. null = no viaja en la URL.
     bool? desdeVentasLinks = ViewBag.DesdeVentas is true ? true : (bool?)null;
-    // Igual que _DetalleVentaCard: desde el POS, al guardar la edicion se vuelve al POS de la misma pestaña.
-    string returnUrlEdicion = desdePos ? Url.Action("POS", "Ventas", new { posInstanceId = posInstanceIdLinks }) : null;
     string returnUrlDetalle = ViewBag.ReturnUrlDetalle as string ?? "";
+    // Igual que _DetalleVentaCard: desde el POS, al guardar la edicion se vuelve al POS de la misma pestaña; fuera del POS, al
+    // detalle de la venta, que conserva el origen para su boton Volver.
+    string returnUrlEdicion = desdePos ? Url.Action("POS", "Ventas", new { posInstanceId = posInstanceIdLinks })
+        : modoModal || string.IsNullOrWhiteSpace(returnUrlDetalle) ? null
+        : Url.Action("DetalleVenta", "Ventas", new { id = Model.IdVenta, returnUrl = returnUrlDetalle });
     bool tieneFacturaVenta = ViewBag.TieneFacturaVenta != null && (bool)ViewBag.TieneFacturaVenta;
     int idNotaCreditoVenta = ViewBag.IdNotaCreditoVenta != null ? (int)ViewBag.IdNotaCreditoVenta : 0;
     bool puedeModificar = ViewBag.PuedeModificarVenta != null && (bool)ViewBag.PuedeModificarVenta;

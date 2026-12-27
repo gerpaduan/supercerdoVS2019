@@ -292,10 +292,12 @@ namespace WebCore.Controllers
             return VistaIngresoRapido(true);
         }
 
-        public IActionResult EditarIngresoRapido(int idElaborado = 0, int id = 0, bool esDesarme = false, int idUsuarioCreador = 0, bool conClave = false, string posInstanceId = "")
+        public IActionResult EditarIngresoRapido(int idElaborado = 0, int id = 0, bool esDesarme = false, int idUsuarioCreador = 0, bool conClave = false, string posInstanceId = "", string returnUrl = "")
         {
             var user = _usuarioActual;
             int idCreadorPermiso = user.Id;
+            // Pantalla desde la que se abrio: a ella vuelven el boton Volver, el guardado y la anulacion ("" = como siempre).
+            ViewBag.UrlVolver = WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
             // Pestana del POS desde la que se abrio (la vista la devuelve en un hidden al guardar); vacio fuera del POS.
             ViewBag.PosInstanceId = posInstanceId ?? "";
 
@@ -440,10 +442,12 @@ namespace WebCore.Controllers
             return View(model);
         }
 
-        public IActionResult Carga(int id = 0, int idUsuarioCreador = 0, bool conClave = false, string posInstanceId = "")
+        public IActionResult Carga(int id = 0, int idUsuarioCreador = 0, bool conClave = false, string posInstanceId = "", string returnUrl = "")
         {
             var user = _usuarioActual;
             int idCreadorPermiso = user.Id;
+            // Pantalla desde la que se abrio: a ella vuelven el boton Volver, el guardado y la anulacion ("" = como siempre).
+            ViewBag.UrlVolver = WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
             // Pestana del POS desde la que se abrio (la vista la devuelve en un hidden al guardar); vacio fuera del POS.
             ViewBag.PosInstanceId = posInstanceId ?? "";
 
@@ -504,7 +508,7 @@ namespace WebCore.Controllers
                     TempData["AlertType"] = "warning";
                     TempData["AlertTitle"] = "Fórmula secreta";
                     TempData["AlertMsg"] = "La fórmula de este elaborado es secreta: se abrió en Ingreso rápido. Para modificar el elaborado desde la edición completa, primero usá «Ver fórmula».";
-                    return RedirectToAction("EditarIngresoRapido", "Elaborados", new { id, idUsuarioCreador, posInstanceId });
+                    return RedirectToAction("EditarIngresoRapido", "Elaborados", new { id, idUsuarioCreador, posInstanceId, returnUrl });
                 }
 
                 // Sin permiso para modificar: el boton "Modificar" abre el modal de clave / autorizacion.

@@ -6,7 +6,7 @@ modulo: Finanzas
 orden: 2
 permiso: desde el menú, Finanza.VerCtasCtes (Cuentas corrientes); desde el POS, Finanza.VerCtaCtePersona del operador
 alias: Finanzas.AutorizarModuloCtaCte
-revisada: 2026-12-26
+revisada: 2026-12-27
 ---
 
 ## Para qué sirve
@@ -29,7 +29,8 @@ Si la sesión es la **cuenta compartida de producción**, al abrir una cuenta co
 - **Agregar Pago / Cobro** abre la carga de un pago (también con **Alt+Enter**).
 - **PDF**, **Excel** y **Mail** (enviar por mail) solo aparecen si tu usuario puede exportar la cuenta corriente.
 - **Tocar un movimiento lo despliega** (también con la flecha de la derecha): muestra los **ítems** de la venta o de la compra, o cómo se pagó un cobro o pago, y a un costado la sucursal, quién lo creó y modificó y las observaciones. Pueden quedar varios abiertos. Seleccionar texto de una fila (para copiarlo) no la despliega.
-- Para ir al registro de origen está el botón del panel: **Abrir venta** (pantalla de la venta), **Abrir compra** (se abre en una ventana) o **Abrir pago / cobro** (el formulario de edición).
+- Para ir al registro de origen está el botón del panel: **Abrir venta** (pantalla de la venta), **Abrir compra** (se abre en una ventana) o **Abrir pago / cobro** (el formulario de edición). Desde la venta, **Volver** te trae de nuevo a esta cuenta (2026-12-27; antes iba al listado de Ventas).
+- **Volver**, si abriste la cuenta desde otra pantalla (por ejemplo el [Tablero diario](ayuda:pantalla/Home.Index)), te devuelve a esa pantalla.
 - Etiquetas: **Modificado**, **Versión anterior**, **ELIMINADO** y **Anulado por eliminación** marcan las distintas versiones de un registro.
 
 ## En la computadora

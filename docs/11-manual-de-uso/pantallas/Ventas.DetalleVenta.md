@@ -5,13 +5,14 @@ rol: usuario
 modulo: Ventas
 orden: 4
 permiso: ver la venta pide que sea propia, o Venta.VerVentas (Ventas), o Caja.CerrarCaja / Caja.CierresDeCaja, o cuentas corrientes si la venta figura en una (solo Postgres; en SQL Server no se controla); a los usuarios de producción les pide elegir el operador de Ventas antes de entrar (no en el modal de Mis ventas); las acciones Modificar venta y Cambiar forma de pago aparecen solo si corresponden (ver abajo).
-revisada: 2026-12-23
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Ver **una venta completa**: a quién, cuándo, con qué forma de pago, cada artículo y el total, y desde ahí **facturar o imprimir**, **modificarla** o **cambiarle la forma de pago**. También se ve dentro de otras pantallas: **Mis ventas** (modal del POS y de Cajas Abiertas) y, debajo de la factura, en el [detalle de la factura](ayuda:pantalla/Ventas.Facturas).
 
 ## Cómo se llega
 - Desde [Ventas](ayuda:pantalla/Ventas.Index): tocá la venta para **desplegarla** y después **Abrir detalle**. **Volver** (la flecha de arriba) te devuelve al listado con las mismas ventas desplegadas y en el mismo lugar.
+- Desde el [Tablero diario](ayuda:pantalla/Home.Index) o la [cuenta corriente](ayuda:pantalla/Finanzas.CtaCtePersona) de una persona (2026-12-27): **Volver** te devuelve a esa pantalla, no al listado de Ventas. En pantallas anchas el botón lo dice (*Volver al tablero*, *Volver a la cuenta corriente*). Si modificás la venta, al salir de la edición volvés al detalle y desde ahí al mismo origen.
 - Desde **Mis ventas**: tocá la venta y **Abrir detalle**; se abre en el mismo modal.
 
 ## Quién la puede ver (desde el 2026-12-23)

@@ -46,7 +46,7 @@
                     var observaciones = item.Observaciones ?? "";
                     bool esIngresoRapido = item.EsIngresoRapido;
                     var urlModificar = esIngresoRapido
-                        ? Url.Action("EditarIngresoRapido", "Elaborados", new { id = item.Id, esDesarme = item.EsDesarme })
+                        ? Url.Action("EditarIngresoRapido", "Elaborados", new { id = item.Id, esDesarme = item.EsDesarme, returnUrl = Url.Action("Index", "Elaborados") })
                         : Url.Action("Carga", "Elaborados", new { id = item.Id });
 
                     <tr class="@rowClass js-elaborado-row"

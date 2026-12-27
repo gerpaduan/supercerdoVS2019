@@ -2069,6 +2069,7 @@
                     } else {
                         clearDraft();
                     }
+                    if (config.urlVolver) resp.redirectUrl = config.urlVolver;   // se abrio desde otra pantalla: se vuelve a ella
                     if (window.PostMovimientoModal && typeof window.PostMovimientoModal.open === 'function') {
                         window.PostMovimientoModal.open($.extend({}, resp, { resumen: armarResumenModal(esAlta) }));
                     } else {

@@ -1,5 +1,15 @@
 # Bitacora de cambios
 
+## 2026-12-27 (d) - Tablero que abre registros y «Volver» al origen (etapa 1)
+
+- **Cambio:** ventas, elaborados y movimientos se despliegan en el tablero; deudores y acreedores abren la cuenta corriente; volver, guardar o anular regresa a donde se abrió. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-27 (d)).
+- **Archivos nuevos:** `Helpers/VolverAlOrigen.cs`, `Helpers/DashboardElaborados.cs`, `Views/Shared/_VolverDestino.cshtml`, `Scripts/app/home-dashboard-filas.js` y sus pruebas `VolverAlOrigenTests.cs` y `DashboardElaboradosTests.cs`.
+- **Verificado:** en el navegador, sobre una copia descartable de la base: ida y vuelta de venta, cuenta, pago, movimiento y elaborado; guardar movimiento y elaborado; anular elaborado; salir de la edición de una venta; celular (375 px) y oscuro. La consulta de movimientos corrió en SQL Server local y dio lo mismo que en Postgres.
+- **Sin probar:** guardar una venta modificada; eliminar un movimiento (pide clave; se revisó solo a dónde vuelve); un usuario no administrador; un celular de verdad.
+- **PENDIENTE:** publicar, y la etapa 2 (Stock, Compras, Personas y vistas de Líneas).
+
+---
+
 ## 2026-12-27 (b) - Aviso cuando «Hasta» queda antes que «Desde», en todos los filtros
 
 - **Cambio:** campo en rojo, aviso con botón para corregir y sin buscar hasta que esté bien, en los 33 lugares con Desde y Hasta. Control también en el servidor. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-27 (b)).

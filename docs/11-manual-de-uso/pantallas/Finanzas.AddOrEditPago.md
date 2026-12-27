@@ -5,7 +5,7 @@ rol: usuario
 modulo: Finanzas
 orden: 1
 permiso: fuera del POS, Cuentas corrientes en "Ver y modificar" (días y alcance de ese permiso). En el POS, POS - Ctas.Ctes Persona: el propio de hoy posterior a la apertura de tu caja. El administrador no tiene límites
-revisada: 2026-12-25
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Registrar un **pago** (entregás dinero a una persona) o un **cobro** (recibís dinero de una persona) y dejar el movimiento en su cuenta corriente. Se abre desde la cuenta corriente de la persona (**Agregar Pago / Cobro**), desde el listado de Pagos o desde el POS.
@@ -15,7 +15,7 @@ Registrar un **pago** (entregás dinero a una persona) o un **cobro** (recibís 
 2. Completá fecha, N° de recibo, forma de pago e importe. La sucursal viene por defecto la del usuario.
 3. Tocá **Guardar** (Alt+Enter). Al guardar se abre una ventana para el comprobante (ver abajo).
 4. Para **dejar la cuenta en cero**, en vez de los pasos 1 y 2 para la operación y el importe, activá el interruptor **Saldar cuenta** (ver abajo).
-5. Un pago ya guardado se abre en **solo lectura** (fuera del POS): tocá **Modificar** para editarlo.
+5. Un pago ya guardado se abre en **solo lectura** (fuera del POS): tocá **Modificar** para editarlo. **Volver**, si abriste el pago desde otra pantalla (por ejemplo el [Tablero diario](ayuda:pantalla/Home.Index)), te devuelve a esa pantalla (2026-12-27).
 
 ## Saldar cuenta
 - Solo al cargar un pago o cobro **nuevo**. El interruptor está debajo de las tarjetas de operación y dice qué va a hacer: *Saldar cuenta — cobrar $ X* o *pagar $ X*.

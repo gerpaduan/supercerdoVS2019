@@ -16,6 +16,8 @@ namespace WebCore.Models
 
         // Donde se vuelve despues de eliminar (el registro ya no existe: va al listado).
         public string UrlRedireccion { get; set; } = "";
+        // Pantalla desde la que se abrio el registro (Helpers/VolverAlOrigen.cs); si viene, gana sobre el listado. "" = sin origen.
+        public string UrlVolver { get; set; } = "";
 
         // Compras desde el modal del POS (2026-10-28): "pos" viaja al servidor (habilita la excepcion de permiso de las compras
         // propias de la caja) y AlEliminar = "pos-mis-actividades" hace que, al terminar, se recargue Mis actividades en el mismo

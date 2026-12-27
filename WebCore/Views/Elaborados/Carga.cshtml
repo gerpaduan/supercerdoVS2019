@@ -5,6 +5,8 @@
 
 @{
     ViewBag.Title = Model.EsEdicion ? "Modificar elaborado" : "Nuevo Elaborado";
+    // Origen del registro ("" si no se indico): ver Helpers/VolverAlOrigen.cs.
+    string urlVolver = ViewBag.UrlVolver as string ?? "";
     var sucursales = ViewBag.Sucursales as List<Sucursal> ?? new List<Sucursal>();
     bool esAnulado = string.Equals(Model.Estado ?? "", "Anulado", StringComparison.OrdinalIgnoreCase);
 
@@ -41,8 +43,8 @@
     @Html.Partial("~/Views/Elaborados/_Tabs.cshtml", Model.Tabs)
 
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 elaborados-barra-botones">
-        <a class="btn btn-sm btn-outline-secondary mb-2" href="@Url.Action("Index", "Elaborados")">
-            <i class="fas fa-arrow-left mr-1"></i> Volver
+        <a class="btn btn-sm btn-outline-secondary mb-2" href="@(urlVolver != "" ? urlVolver : Url.Action("Index", "Elaborados"))">
+            <i class="fas fa-arrow-left mr-1"></i> Volver <partial name="_VolverDestino" model="urlVolver" />
         </a>
         @Html.Partial("~/Views/Shared/_QuienOpera.cshtml", Model.UsuarioNombre)
         @* Grupo de la derecha (2026-11-13): «Elaborados sin guardar», el boton de ventana (lo agrega pantalla-trabajo.js) y pantalla completa juntos
@@ -111,7 +113,8 @@
                     {
                         id = Model.IdEmbutido,
                         idUsuarioCreador = idUsuarioCreadorVolver,
-                        posInstanceId = ViewBag.PosInstanceId as string ?? ""
+                        posInstanceId = ViewBag.PosInstanceId as string ?? "",
+                        returnUrl = urlVolver
                     });
                     <div class="alert alert-info ela-solo-vista" role="note" id="avisoIngresoRapidoVista">
                         <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>
@@ -530,7 +533,7 @@
                        guardar") -- este atributo excluiria este link del intercept global de
                        _Layout.cshtml, contradiciendo el pedido explicito del usuario ("cliqueando
                        cancelar... siempre advertir"). *@
-                    <a href="@Url.Action("Index", "Elaborados")" class="btn btn-sm btn-outline-secondary mb-2" data-sin-foco tabindex="-1">
+                    <a href="@(urlVolver != "" ? urlVolver : Url.Action("Index", "Elaborados"))" class="btn btn-sm btn-outline-secondary mb-2" data-sin-foco tabindex="-1">
                         Cancelar
                     </a>
                 </div>
@@ -740,6 +743,8 @@
             guardarUrl: '@Url.Action("GuardarCarga", "Elaborados")',
             anularUrl: '@Url.Action("Anular", "Elaborados")',
             redirectUrl: '@Url.Action("Index", "Elaborados")',
+            // Si se abrio desde otra pantalla (tablero), al guardar o anular se vuelve ahi en vez de al listado.
+            urlVolver: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(urlVolver)),
             balanzaUrl: 'http://localhost:5100/peso',
             draftKey: 'elaborados:carga:@(Model.IdEmbutido > 0 ? ("edit:" + Model.IdEmbutido) : "new")',
             esEdicion: @(Model.EsEdicion ? "true" : "false"),

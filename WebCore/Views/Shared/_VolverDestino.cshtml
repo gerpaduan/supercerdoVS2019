@@ -1,0 +1,12 @@
+@model string
+@* Texto que completa un boton Volver ("al tablero", "a la cuenta corriente") segun desde donde se abrio el registro (Helpers/VolverAlOrigen.cs).
+   Model = ruta de vuelta. Solo en pantallas anchas: en celular y ventanas angostas el boton queda como siempre, en su renglon.
+   ViewData["SoloIcono"] = true cuando el boton no trae la palabra "Volver". *@
+@{
+    string destino = WebCore.Helpers.VolverAlOrigen.Destino(Model);
+    bool soloIcono = ViewData["SoloIcono"] is true;
+}
+@if (destino != "")
+{
+    <span class="d-none d-xl-inline @(soloIcono ? "ml-1" : "")">@(soloIcono ? "Volver " : "")@destino</span>
+}

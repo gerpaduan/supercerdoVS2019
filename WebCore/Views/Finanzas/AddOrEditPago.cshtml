@@ -88,7 +88,7 @@
         <div class="d-flex align-items-center">
             <a href="@(string.IsNullOrWhiteSpace(returnUrl) ? Url.Action("CtaCtePersona", "Finanzas", new { idPersona }) : returnUrl)"
                class="btn btn-sm btn-outline-secondary mr-2" id="btnVolverAddOrEditPago">
-                <i class="fas fa-arrow-left"></i>
+                <i class="fas fa-arrow-left"></i><partial name="_VolverDestino" model="@(desdePos ? "" : returnUrl)" view-data="@(new ViewDataDictionary(ViewData) { ["SoloIcono"] = true })" />
             </a>
             <div>
                 <h5 class="mb-0"><strong id="lblPersonaPago">@persona</strong>@if (personaObj != null) { <partial name="_EtiquetaCuentaReservada" model="personaObj.IdPersona" /> }</h5>

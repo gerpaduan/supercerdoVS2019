@@ -279,7 +279,7 @@ function iniciarEliminarRegistro(window, $) {
                     window.POSEgresos.abrirMis();
                     return;
                 }
-                window.location.href = resp.redirectUrl || cfg.urlRedireccion;
+                window.location.href = cfg.urlVolver || resp.redirectUrl || cfg.urlRedireccion;
             });
         }).fail(function (xhr) {
             enviando = false;

@@ -3357,12 +3357,14 @@ else
 
             // A donde va "Salir edicion": con la cuenta de produccion, de vuelta al POS de la misma pestaña (el detalle a
             // pantalla completa pediria autorizar el modulo Ventas y se perderia el operador). Con un usuario normal, al
-            // detalle de la venta, como siempre.
+            // detalle de la venta, como siempre; si la edicion se abrio desde ese detalle, a la misma direccion (conserva su Volver).
             function urlSalidaEdicionVenta() {
                 var returnUrl = window.POSModo?.returnUrl || "";
                 if (window.PosOperadorConfig?.esUsuarioProduccion && window.PosEsMismaPestana(returnUrl)) return returnUrl;
                 return window.api.venta.detalle + "?id=" + encodeURIComponent($("#idVentaEditar").val());
             }
+                if (/^[/?]/.test(returnUrl.replace(window.api.venta.detalle, ""))
+                    && returnUrl.indexOf(window.api.venta.detalle) === 0) return returnUrl;
 
             function salirDeEdicionVenta() {
                 var url = urlSalidaEdicionVenta();

@@ -1802,10 +1802,17 @@ namespace DatosPostgres
         public DataTable obtenerUltimosMovimientosDashboard(int cantidad)
         {
             const string sql = @"
-                SELECT m.fechamovimiento AS ""Fecha Movimiento"", so.sucursal AS ""Origen"", sd.sucursal AS ""Destino""
+                SELECT m.idmovimiento AS ""Id"", m.fechamovimiento AS ""Fecha Movimiento"", so.sucursal AS ""Origen"", sd.sucursal AS ""Destino"",
+                       u.nombre AS ""Usuario"", lin.kilos AS ""Kilos"", lin.unidades AS ""Unidades"", lin.productos AS ""Productos""
                 FROM movimiento m
                 INNER JOIN sucursal so ON so.idsucursal = m.sucursalorigen
                 INNER JOIN sucursal sd ON sd.idsucursal = m.sucursaldestino
+                LEFT JOIN usuarios u ON u.id = m.creadopor
+                CROSS JOIN LATERAL (
+                    SELECT COALESCE(SUM(cpm.cantkg), 0) AS kilos, COALESCE(SUM(cpm.cantunidad), 0) AS unidades,
+                           COUNT(DISTINCT cpm.idcorte) AS productos
+                    FROM cortepormovimiento cpm WHERE cpm.idmovimientos = m.idmovimiento
+                ) lin
                 ORDER BY m.fechamovimiento DESC, m.idmovimiento DESC
                 LIMIT @cantidad;";
 

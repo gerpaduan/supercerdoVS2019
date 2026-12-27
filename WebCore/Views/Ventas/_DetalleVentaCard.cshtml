@@ -30,10 +30,13 @@
     string posInstanceIdLinks = desdePos && !string.IsNullOrWhiteSpace(posInstanceIdDetalle) ? posInstanceIdDetalle : null;
     // Modifica por "Ventas: Ver y modificar" (menu): los links lo avisan al POS en edicion. null = no viaja en la URL.
     bool? desdeVentasLinks = ViewBag.DesdeVentas is true ? true : (bool?)null;
-    string returnUrlEdicion = desdePos ? Url.Action("POS", "Ventas", new { posInstanceId = posInstanceIdLinks }) : null;
     int idCierreActividad = ViewBag.IdCierreActividad != null ? (int)ViewBag.IdCierreActividad : 0;
     string returnUrlDetalle = ViewBag.ReturnUrlDetalle as string ?? "";
     bool mostrarBotonVolver = modoModal || !string.IsNullOrWhiteSpace(returnUrlDetalle);
+    // Al guardar o salir de la edicion: desde el POS, al POS; si no, a este detalle conservando su propio origen (2026-12-27).
+    string returnUrlEdicion = desdePos ? Url.Action("POS", "Ventas", new { posInstanceId = posInstanceIdLinks })
+        : string.IsNullOrWhiteSpace(returnUrlDetalle) ? null
+        : Url.Action("DetalleVenta", "Ventas", new { id = Model.IdVenta, returnUrl = returnUrlDetalle });
     string hrefBotonVolver = (!modoModal && !string.IsNullOrWhiteSpace(returnUrlDetalle)) ? returnUrlDetalle : "#";
     bool tieneFacturaVenta = ViewBag.TieneFacturaVenta != null && (bool)ViewBag.TieneFacturaVenta;
     bool tieneNotaCreditoVenta = ViewBag.TieneNotaCreditoVenta != null && (bool)ViewBag.TieneNotaCreditoVenta;
@@ -69,9 +72,9 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 2.1rem;
+        min-width: 2.1rem;
         height: 2.1rem;
-        padding: 0;
+        padding: 0 .5rem;
     }
 
     .dv-titulo {
@@ -166,7 +169,7 @@
         @if (mostrarBotonVolver)
         {
             <a href="@hrefBotonVolver" class="btn btn-sm btn-outline-secondary dv-volver" id="btnVolverListadoVentasDetalle" aria-label="Volver">
-                <i class="fas fa-arrow-left"></i>
+                <i class="fas fa-arrow-left"></i><partial name="_VolverDestino" model="@(modoModal ? "" : returnUrlDetalle)" view-data="@(new ViewDataDictionary(ViewData) { ["SoloIcono"] = true })" />
             </a>
         }
         <div class="dv-titulo">

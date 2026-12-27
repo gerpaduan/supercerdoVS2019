@@ -59,15 +59,17 @@ public class HomeController : Controller
     // (nunca null: [Authorize]/FallbackPolicy global de Program.cs ya lo garantiza). Los 8
     // endpoints JSON de abajo cargan los datos por AJAX progresivo desde wwwroot/Scripts/app/
     // home-dashboard.js, para no frenar el render inicial de esta vista.
-    public IActionResult Index()
+    // periodo e idSucursal: los pone home-dashboard.js en la direccion para volver al tablero con los mismos filtros (2026-12-27).
+    public IActionResult Index(string periodo = "hoy", int idSucursal = 0)
     {
         var sucursales = _oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
 
         var model = new HomeDashboardIndexVm
         {
             PuedeVerDashboardDatos = _usuarioActual.Admin,
-            IdSucursalSeleccionada = 0,
-            PeriodoDefault = "hoy",
+            // Un valor que no este en los desplegables no selecciona nada y queda la primera opcion (Hoy / Todas).
+            IdSucursalSeleccionada = idSucursal,
+            PeriodoDefault = periodo ?? "hoy",
             Sucursales = ConstruirSucursalesDashboard(sucursales)
         };
 
@@ -206,6 +208,7 @@ public class HomeController : Controller
                 .OrderBy(x => x.Saldo)
                 .Take(10)
                 .ToList();
+            items.ForEach(x => x.DetalleUrl = UrlCuentaCorriente(x.IdPersona));
 
             return Json(new { ok = true, data = items, alcance = "global" });
         }
@@ -230,7 +233,8 @@ public class HomeController : Controller
                     IdPersona = x.IdPersona,
                     Persona = x.Persona,
                     Identificacion = x.Identificacion,
-                    Saldo = Math.Abs(x.Saldo)
+                    Saldo = Math.Abs(x.Saldo),
+                    DetalleUrl = UrlCuentaCorriente(x.IdPersona)
                 })
                 .OrderByDescending(x => x.Saldo)
                 .Take(10)
@@ -264,6 +268,8 @@ public class HomeController : Controller
                     Total = ToDecimal(x.TotalImporte),
                     Usuario = x.Vendedor != null ? (x.Vendedor.Nombre ?? "") : "-",
                     Sucursal = x.Sucursal != null ? (x.Sucursal.SucursalNombre ?? "") : "-",
+                    // sinEliminar: el tablero no tiene la ventana de eliminar ventas (esta en el detalle completo).
+                    ResumenUrl = Url.Action("DetalleVentaResumen", "Ventas", new { id = x.IdVenta, sinEliminar = true }),
                     DetalleUrl = Url.Action("DetalleVenta", "Ventas", new { id = x.IdVenta })
                 })
                 .ToList();
@@ -323,6 +329,8 @@ public class HomeController : Controller
         }
     }
 
+    private const int UltimosElaboradosMostrados = 5;
+
     [HttpGet]
     public JsonResult ObtenerUltimosElaborados(string periodo = "hoy", int? idSucursal = null)
     {
@@ -332,31 +340,34 @@ public class HomeController : Controller
             if (acceso != null) return acceso;
 
             var filtro = CrearFiltroDashboard(periodo, idSucursal);
-            var dt = _oCorteN.obtenerUltimosElaboradosDashboard(5, filtro.IdSucursalConsulta, filtro.FechaDesde, filtro.FechaHasta)
-                ?? new DataTable();
+            // Misma consulta que el listado de Elaborados: el total del periodo coincide con el de esa pantalla.
+            var filas = _oCorteN.buscarEmbutido(filtro.IdSucursalConsulta, "", filtro.FechaDesde, filtro.FechaHasta) ?? new DataTable();
 
-            var resultado = new List<Tuple<DateTime, DashboardUltimoElaboradoVm>>();
-            foreach (DataRow row in dt.Rows)
+            // Formula secreta: sin autorizacion vigente en la sesion no se informan los kilos (ver FormulaSecretaHelper).
+            var idsOcultos = _oCorteN.ObtenerCortesDeEmbutidosConFormulaSecreta(filas.Rows.Cast<DataRow>().Select(x => LeerInt(x, "Id")))
+                .Where(x => !WebCore.Helpers.FormulaSecretaHelper.TieneElevacion(HttpContext.Session, x.Value))
+                .Select(x => x.Key)
+                .ToHashSet();
+
+            var elaborados = WebCore.Helpers.DashboardElaborados.Construir(filas, idsOcultos, UltimosElaboradosMostrados);
+            var idsIngresoRapido = _oCorteN.ObtenerIdsEmbutidosIngresoRapido(elaborados.Ultimos.Select(x => x.Id));
+
+            var items = elaborados.Ultimos.Select(x => new DashboardUltimoElaboradoVm
             {
-                DateTime fecha = LeerDate(row, "Fecha", "fechaEmbutido", "fecha");
-                resultado.Add(Tuple.Create(fecha, new DashboardUltimoElaboradoVm
-                {
-                    Id = LeerInt(row, "Id", "idEmbutido"),
-                    Fecha = fecha == DateTime.MinValue ? "-" : fecha.ToString("dd/MM HH:mm"),
-                    Producto = LeerString(row, "Embutido", "Elaborado", "corte"),
-                    Cantidad = LeerDecimalPrimeraCoincidencia(row, "Kgs", "kgs"),
-                    Sucursal = LeerString(row, "Sucursal", "sucursal"),
-                    Usuario = LeerString(row, "Usuario", "usuario", "CreadoPor")
-                }));
-            }
+                Id = x.Id,
+                Fecha = x.Fecha.ToString("dd/MM HH:mm"),
+                Producto = x.Producto,
+                Cantidad = x.Kilos,
+                Sucursal = x.Sucursal,
+                Usuario = x.Usuario,
+                ResumenUrl = Url.Action("Detalle", "Elaborados", new { id = x.Id }),
+                // Misma eleccion de pantalla que el listado (_TablaElaborados.cshtml).
+                DetalleUrl = idsIngresoRapido.Contains(x.Id)
+                    ? Url.Action("EditarIngresoRapido", "Elaborados", new { id = x.Id, esDesarme = x.EsDesarme })
+                    : Url.Action("Carga", "Elaborados", new { id = x.Id })
+            }).ToList();
 
-            var items = resultado
-                .Where(x => x.Item2 != null && !string.IsNullOrWhiteSpace(x.Item2.Producto))
-                .OrderByDescending(x => x.Item1)
-                .Select(x => x.Item2)
-                .ToList();
-
-            return Json(new { ok = true, data = items });
+            return Json(new { ok = true, data = items, cantidad = elaborados.Cantidad, totalKilos = elaborados.TotalKilos, sinKilos = elaborados.SinKilos });
         }
         catch (Exception ex)
         {
@@ -749,6 +760,16 @@ public class HomeController : Controller
             .ToList();
     }
 
+    // Con los movimientos del ultimo mes, igual que al abrirla desde Cuentas corrientes (ctasctes.js); sin fecha mostraria solo hoy.
+    private string UrlCuentaCorriente(int idPersona)
+    {
+        return Url.Action("CtaCtePersona", "Finanzas", new
+        {
+            idPersona,
+            fechaDesde = DateTime.Today.AddMonths(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+        });
+    }
+
     private List<DashboardSaldoPersonaVm> ObtenerSaldosCuentaCorriente()
     {
         var dt = _oCuentaCorrienteN.obtenerCtasCtes("", null, "DESC") ?? new DataTable();
@@ -802,7 +823,9 @@ public class HomeController : Controller
                 Fecha = fecha == DateTime.MinValue ? "-" : fecha.ToString("dd/MM/yyyy HH:mm"),
                 Persona = string.IsNullOrWhiteSpace(persona) ? "-" : persona,
                 Tipo = string.IsNullOrWhiteSpace(tipo) ? "-" : tipo,
-                Monto = LeerDecimalPrimeraCoincidencia(row, "importe", "Importe")
+                Monto = LeerDecimalPrimeraCoincidencia(row, "importe", "Importe"),
+                IdPago = LeerInt(row, "id"),
+                DetalleUrl = Url.Action("AddOrEditPago", "Finanzas", new { idPago = LeerInt(row, "id") })
             });
         }
 
@@ -862,9 +885,19 @@ public class HomeController : Controller
             string origen = LeerString(row, "Origen", "sucursalOrigen", "origen");
             string destino = LeerString(row, "Destino", "sucursalDestino", "destino");
 
+            int id = LeerInt(row, "Id");
+
             items.Add(new DashboardMovimientoResumenVm
             {
-                Fecha = fecha == DateTime.MinValue ? "-" : fecha.ToString("dd/MM/yyyy HH:mm"),
+                Id = id,
+                Usuario = LeerString(row, "Usuario"),
+                Kilos = LeerDecimalPrimeraCoincidencia(row, "Kilos"),
+                Unidades = LeerInt(row, "Unidades"),
+                Productos = LeerInt(row, "Productos"),
+                ResumenUrl = Url.Action("Detalle", "Movimientos", new { id }),
+                DetalleUrl = Url.Action("Editar", "Movimientos", new { id }),
+                // Con año: no dependen del periodo, los ultimos pueden ser viejos.
+                Fecha = fecha == DateTime.MinValue ? "-" : fecha.ToString("dd/MM/yy HH:mm"),
                 Origen = string.IsNullOrWhiteSpace(origen) ? "-" : origen,
                 Destino = string.IsNullOrWhiteSpace(destino) ? "-" : destino
             });

@@ -2277,7 +2277,7 @@ namespace WebCore.Controllers
         // DetalleVenta (registro reservado, operador de produccion fuera del modo modal y PuedeVerDetalleVenta). Es un pedido AJAX: los
         // fallos devuelven un codigo HTTP con mensaje corto (nunca un redirect), que el panel muestra tal cual.
         [WebCore.Helpers.ProtegerRegistroReservado(Entidades.RestriccionCtaCteReservada.TablaVentas, "id")]
-        public IActionResult DetalleVentaResumen(int id, bool modal = false, bool desdePos = false, string posInstanceId = "", string returnUrl = "")
+        public IActionResult DetalleVentaResumen(int id, bool modal = false, bool desdePos = false, string posInstanceId = "", string returnUrl = "", bool sinEliminar = false)
         {
             if (!modal && _usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return StatusCode(401, "La autorización del vendedor venció. Recargá la página e ingresá de nuevo.");
@@ -2290,8 +2290,8 @@ namespace WebCore.Controllers
 
             ViewBag.ModoModal = modal;
             ViewBag.DesdePOS = desdePos;
-            // Eliminar solo desde Ventas (no desde Mis ventas ni el POS).
-            ViewBag.PuedeEliminarVentas = !modal && !desdePos && PuedeEliminarVentas();
+            // Eliminar solo desde Ventas (no desde Mis ventas ni el POS). sinEliminar: el tablero, que no tiene la ventana de eliminar.
+            ViewBag.PuedeEliminarVentas = !modal && !desdePos && !sinEliminar && PuedeEliminarVentas();
             // returnUrl solo se usa para el link "Abrir detalle": se descarta si no es una ruta local (no open redirect).
             ViewBag.ReturnUrlDetalle = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
                 ? returnUrl
@@ -3276,24 +3276,8 @@ namespace WebCore.Controllers
             return abierta ? cierrePorId : null;
         }
 
-        private static string DecodeReturnUrlIfNeeded(string returnUrl)
-        {
-            if (string.IsNullOrWhiteSpace(returnUrl))
-                return returnUrl;
-
-            if (returnUrl.StartsWith("/") || returnUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                return returnUrl;
-
-            try
-            {
-                string decoded = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(returnUrl));
-                return string.IsNullOrWhiteSpace(decoded) ? returnUrl : decoded;
-            }
-            catch
-            {
-                return returnUrl;
-            }
-        }
+        // Solo rutas de este sistema; una direccion externa se descarta (Helpers/VolverAlOrigen.cs, 2026-12-27).
+        private static string DecodeReturnUrlIfNeeded(string returnUrl) => WebCore.Helpers.VolverAlOrigen.Normalizar(returnUrl);
 
         private List<Entidades.Venta> ConvertirVentasResumen(DataTable dt)
         {

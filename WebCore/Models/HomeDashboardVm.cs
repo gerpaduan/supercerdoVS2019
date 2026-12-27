@@ -57,6 +57,7 @@ namespace WebCore.Models
         public string Persona { get; set; }
         public string Identificacion { get; set; }
         public decimal Saldo { get; set; }
+        public string DetalleUrl { get; set; }
     }
 
     public class DashboardUltimaVentaVm
@@ -67,6 +68,7 @@ namespace WebCore.Models
         public decimal Total { get; set; }
         public string Usuario { get; set; }
         public string Sucursal { get; set; }
+        public string ResumenUrl { get; set; }
         public string DetalleUrl { get; set; }
     }
 
@@ -75,9 +77,12 @@ namespace WebCore.Models
         public int Id { get; set; }
         public string Fecha { get; set; }
         public string Producto { get; set; }
-        public decimal Cantidad { get; set; }
+        // null = formula secreta sin autorizar: no se informan los kilos.
+        public decimal? Cantidad { get; set; }
         public string Sucursal { get; set; }
         public string Usuario { get; set; }
+        public string ResumenUrl { get; set; }
+        public string DetalleUrl { get; set; }
     }
 
     public class DashboardFinanzasViewModel
@@ -107,15 +112,24 @@ namespace WebCore.Models
     {
         public string Fecha { get; set; }
         public string Persona { get; set; }
+        public int IdPago { get; set; }
         public string Tipo { get; set; }
         public decimal Monto { get; set; }
+        public string DetalleUrl { get; set; }
     }
 
     public class DashboardMovimientoResumenVm
     {
         public string Fecha { get; set; }
+        public int Id { get; set; }
         public string Origen { get; set; }
         public string Destino { get; set; }
+        public string Usuario { get; set; }
+        public decimal Kilos { get; set; }
+        public int Unidades { get; set; }
+        public int Productos { get; set; }
+        public string ResumenUrl { get; set; }
+        public string DetalleUrl { get; set; }
     }
 
     public class DashboardFinanzasChequeVm

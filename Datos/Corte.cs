@@ -1417,12 +1417,23 @@ namespace Datos
             // (try/catch en HomeController.cs). Confirmado con el usuario, commit separado.
             const string sql = @"
                 SELECT TOP (@cantidad)
+                    m.idMovimiento AS Id,
                     m.fechaMovimiento AS [Fecha Movimiento],
                     so.sucursal AS Origen,
-                    sd.sucursal AS Destino
+                    sd.sucursal AS Destino,
+                    u.nombre AS Usuario,
+                    lin.kilos AS Kilos,
+                    lin.unidades AS Unidades,
+                    lin.productos AS Productos
                 FROM dbo.Movimiento m
                 INNER JOIN dbo.Sucursal so ON so.idSucursal = m.sucursalOrigen
                 INNER JOIN dbo.Sucursal sd ON sd.idSucursal = m.sucursalDestino
+                LEFT JOIN dbo.Usuarios u ON u.id = m.creadoPor
+                CROSS APPLY (
+                    SELECT ISNULL(SUM(cpm.cantKg), 0) AS kilos, ISNULL(SUM(cpm.cantUnidad), 0) AS unidades,
+                           COUNT(DISTINCT cpm.idCorte) AS productos
+                    FROM dbo.CortePorMovimiento cpm WHERE cpm.idMovimientos = m.idMovimiento
+                ) lin
                 ORDER BY m.fechaMovimiento DESC, m.idMovimiento DESC;";
 
             return Db.DataTable(
