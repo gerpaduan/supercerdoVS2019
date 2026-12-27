@@ -98,7 +98,7 @@
 
                     <div class="form-group mb-0 egr-f-hasta">
                         <label class="egresos-filtro-label">Hasta</label>
-                        <input type="datetime-local" name="fechaHasta" data-hora-celular id="filtroHastaEgreso" value="@fechaHasta.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" />
+                        <input data-rango-desde="#filtroDesdeEgreso" type="datetime-local" name="fechaHasta" data-hora-celular id="filtroHastaEgreso" value="@fechaHasta.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" />
                     </div>
 
                     @* Corte de renglon: solo existe en escritorio angosto (en el resto display:none, no es item de la grilla). *@
@@ -139,7 +139,7 @@
                     <div class="egr-corte egr-corte-2" aria-hidden="true"></div>
 
                     <div class="form-group mb-0 egr-f-descripcion">
-                        <label class="egresos-filtro-label">Descripcion</label>
+                        <label class="egresos-filtro-label" for="filtroDescripcionEgreso">Descripción / Detalle</label>
                         <input type="text" name="descripcion" id="filtroDescripcionEgreso" value="@descripcion" class="form-control" autocomplete="off" />
                     </div>
 
@@ -590,6 +590,14 @@
     html.dark-mode .egreso-historial-lista li, body.dark-mode .egreso-historial-lista li { border-top-color: #374151; }
 
     #modalAtencionEgreso { font-size: .86rem; }
+
+    /* Aviso al marcar o quitar el atendido: en celular ocupa todo el ancho y la X tiene lugar para el dedo. */
+    .atn-aviso .atn-aviso-texto { font-size: .86rem; line-height: 1.35; overflow-wrap: anywhere; }
+    @@media (max-width: 767.98px) {
+        .swal2-container.atn-aviso-contenedor { width: 100% !important; max-width: 100%; }
+        .atn-aviso-contenedor .atn-aviso.swal2-toast { width: 100% !important; max-width: 100% !important; }
+        .atn-aviso.swal2-toast .swal2-close { width: 2.75rem; height: 2.75rem; }
+    }
     #modalAtencionEgreso .atn-monto { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
     /* Importe con la misma letra que las demas columnas (antes 1.2 rem en negrita por custom.css .egreso-monto); numeros alineados en columna. */
@@ -818,10 +826,10 @@
                     <input type="datetime-local" class="form-control form-control-sm" id="atnFecha" data-hora-celular />
                 </div>
                 <button type="button" class="btn btn-link btn-sm p-0 mt-1" id="atnCambiarFecha">Cambiar fecha de atención</button>
-                @* Solo al marcar: se suma al Detalle del egreso. *@
+                @* Al marcar y al quitar el atendido: es el Detalle del egreso, cargado para corregirlo o agregarle algo. *@
                 <div class="mt-2" id="atnCampoObservacion">
-                    <label class="small font-weight-bold text-muted mb-1" for="atnObservacion">Observación (opcional)</label>
-                    <textarea class="form-control form-control-sm" id="atnObservacion" rows="2" maxlength="@Negocio.EgresoCajaReglas.LargoMaximoObservacion" placeholder="Se agrega al detalle del egreso"></textarea>
+                    <label class="small font-weight-bold text-muted mb-1" for="atnObservacion">Observación (queda en el Detalle)</label>
+                    <textarea class="form-control form-control-sm" id="atnObservacion" rows="3" maxlength="@Negocio.EgresoCajaReglas.LargoMaximoObservacion" data-maximo="@Negocio.EgresoCajaReglas.LargoMaximoObservacion" placeholder="Opcional"></textarea>
                 </div>
                 <div class="alert alert-danger py-1 px-2 small d-none mt-2 mb-0" id="atnError" role="alert"></div>
             </div>

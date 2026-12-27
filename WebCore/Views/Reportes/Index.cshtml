@@ -117,14 +117,14 @@
                     <div class="form-group mb-0 fc-c3">
                         <label class="stock-filtro-label" for="fechaHastaReporte">Fecha hasta</label>
                         <div class="input-group @(!Model.UsaCierreEnFechaHasta ? "" : "d-none")" id="fechaHastaDateWrap">
-                            <input type="datetime-local" id="fechaHastaReporte" data-hora-celular name="fechaHasta" class="form-control filtro-principal" value="@Model.FechaHastaValor" />
+                            <input data-rango-desde="#fechaDesdeReporte, #fechaDesdeCierreReporte" type="datetime-local" id="fechaHastaReporte" data-hora-celular name="fechaHasta" class="form-control filtro-principal" value="@Model.FechaHastaValor" />
                             <div class="input-group-append">
                                 <button type="button" class="btn btn-outline-secondary" id="btnAhoraReporte">
                                     <i class="fas fa-clock"></i>
                                 </button>
                             </div>
                         </div>
-                        <select id="fechaHastaCierreReporte" class="form-control filtro-principal @(Model.UsaCierreEnFechaHasta ? "" : "d-none")"></select>
+                        <select data-rango-desde="#fechaDesdeReporte, #fechaDesdeCierreReporte" id="fechaHastaCierreReporte" class="form-control filtro-principal @(Model.UsaCierreEnFechaHasta ? "" : "d-none")"></select>
                         <div class="form-control-plaintext small text-muted d-none" id="infoHastaPorSucursal"><i class="fas fa-store mr-1"></i>Cierre de cada sucursal</div>
                     </div>
 

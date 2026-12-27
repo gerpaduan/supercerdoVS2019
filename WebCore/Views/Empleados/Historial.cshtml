@@ -23,7 +23,9 @@
                 <label class="mr-2">Desde</label>
                 <input type="date" name="desde" value="@Model.Desde.ToString("yyyy-MM-dd")" class="form-control mr-3" />
                 <label class="mr-2">Hasta</label>
-                <input type="date" name="hasta" value="@Model.Hasta.ToString("yyyy-MM-dd")" class="form-control mr-3" />
+                <span class="rango-campo mr-3">
+                    <input data-rango-desde="[name=desde]" type="date" name="hasta" value="@Model.Hasta.ToString("yyyy-MM-dd")" class="form-control" />
+                </span>
                 <button type="submit" class="btn btn-outline-secondary">Filtrar (otro período)</button>
             </form>
             <a class="btn btn-sm btn-outline-secondary mr-1" href="@Url.Action("Historial", new { id = Model.IdEmpleado, desde = primerDiaEsteMes.ToString("yyyy-MM-dd"), hasta = DateTime.Today.ToString("yyyy-MM-dd") })">Este mes</a>

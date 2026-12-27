@@ -42,6 +42,7 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Utilidades;
 using WebCore.Models;
+using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
@@ -1636,7 +1637,12 @@ namespace WebCore.Controllers
                 ViewBag.UltimosCargados = ultimos;
                 if (filtraPagoElectronico)
                     ViewBag.AvisoRangoEgresos = "Últimos cargados no incluye los Pago Electronico (los genera cada venta). Para verlos, pasá a Por fecha.";
-                dt = ultimos.Ordenar(ExcluirTiposReservadosEgresosCaja(repoRecientes!.obtenerEgresos(ultimos.Ids, idUsuario, idTipoEgresoCaja, descripcion ?? "")), "id");
+                dt = ultimos.Ordenar(ExcluirTiposReservadosEgresosCaja(repoRecientes!.obtenerEgresos(ultimos.Ids, idUsuario, idTipoEgresoCaja, "")), "id");
+            }
+            else if (RangoFechas.Invertido(desde, hasta))
+            {
+                ViewBag.AvisoRangoEgresos = RangoFechas.Mensaje;
+                dt = new DataTable();
             }
             else if (filtraPagoElectronico && diasDelRango > MaxDiasPagosElectronicos)
             {
@@ -1646,9 +1652,10 @@ namespace WebCore.Controllers
             }
             else
             {
-                dt = _oCierreN.obtenerEgresosCaja(sucursalSeleccionada, idUsuario, idTipoEgresoCaja, descripcion ?? "", desde, hasta);
+                dt = _oCierreN.obtenerEgresosCaja(sucursalSeleccionada, idUsuario, idTipoEgresoCaja, "", desde, hasta);
                 dt = ExcluirTiposReservadosEgresosCaja(dt, filtraPagoElectronico);
             }
+            dt = WebCore.Helpers.EgresosCajaListado.FiltrarPorTexto(dt, descripcion, idTipoEgresoCaja <= 0);
             dt = PrepararAtencionEgresos(dt, filtroAtencion, usuarioConsulta, sucursalSeleccionada);
 
             // Operador de produccion = solo lectura: ninguna fila ofrece Modificar (no se calcula que es modificable).

@@ -5,7 +5,7 @@ rol: admin
 modulo: Acceso y seguridad
 orden: 20
 permiso: Admin o permiso de edición de usuarios
-revisada: 2026-12-25
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Saber **quién ingresó, cuándo y desde dónde**, y revisar intentos fallidos, bloqueos y cambios de seguridad. Está en *Configuración → Auditoría de accesos*. Pueden entrar los administradores y quienes tengan permiso de **edición** de usuarios (el permiso de solo ver usuarios no alcanza).
@@ -35,3 +35,6 @@ Saber **quién ingresó, cuándo y desde dónde**, y revisar intentos fallidos, 
 - Solo muestra usuarios de **tu empresa**.
 - No hay paginación: si hay más de 500 eventos en el rango, achicá las fechas. **PENDIENTE:** la pantalla no avisa cuando corta en 500.
 - No se registran todavía los ingresos rechazados por horario laboral ni los reintentos contra un usuario que ya estaba bloqueado.
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).

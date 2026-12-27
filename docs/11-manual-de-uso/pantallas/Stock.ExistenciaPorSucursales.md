@@ -5,7 +5,7 @@ rol: admin
 modulo: Stock
 orden: 3
 permiso: Stock.VerStock (PENDIENTE: en WebCore el chequeo está omitido, ver TODO en StockController.ExistenciaPorSucursales)
-revisada: 2026-12-22
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Ver el **stock actual de cada producto, una sucursal por grupo de columnas**, para comparar sucursales o ver una sola, saber qué falta (contra el **punto de stock**) y exportarlo.
@@ -172,3 +172,7 @@ El cálculo parte del **último cierre de stock** de cada sucursal. Con varias s
 - Existencia por sucursal tiene su **propio ícono** (barras por sucursal, ya no el de Stock) en la pestaña y en la barra de título, también en la ventana independiente.
 - El **botón de la barra de tareas** lo decide el navegador: una ventana abierta con **Ventana** desde la app **Stock** instalada se agrupa con Stock. Para que Existencia tenga su propio botón e ícono, instalá **Existencia por sucursal** desde Utilidades y abrila desde su ícono. La app instalada abre en la dirección propia `/Existencia` (fuera de `/Stock/`) justamente para no mezclarse con la app Stock; **si ya la habías instalado antes del 2026-11-17, desinstalala (`chrome://apps` → clic derecho → Quitar) y volvé a instalarla desde Utilidades.**
 - PENDIENTE: no se verificó en una ventana real.
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
+- Es la fecha *hasta* del período (filtros avanzados). Mientras esté mal, la actualización automática se detiene y el texto de estado lo dice.

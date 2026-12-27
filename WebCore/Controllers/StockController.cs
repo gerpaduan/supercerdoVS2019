@@ -127,6 +127,8 @@ namespace WebCore.Controllers
 
             DataTable dt = ultimos != null
                 ? repoRecientes!.obtenerStock(ultimos.Ids, tipoNormalizado)
+                // Con el rango al revés no se consulta (RangoFechas.cs): obtenerCompras le suma un día al hasta y traía registros.
+                : RangoFechas.Invertido(desde, hasta) ? new DataTable()
                 : _oCompraN.obtenerCompras(sucursalSeleccionada, tipoNormalizado, "", desde, hasta, null) ?? new DataTable();
             dt = FiltrarSoloStock(dt);
             if (ultimos != null) dt = ultimos.Ordenar(dt, "idCompra");
@@ -172,7 +174,10 @@ namespace WebCore.Controllers
                 tipoCompra = tipoOperacion;
             string tipoNormalizado = NormalizarTipoFiltro(tipoCompra);
 
-            DataTable dt = _oCompraN.obtenerCompras(sucursalSeleccionada, tipoNormalizado, "", desde.Date, hasta.Date, null) ?? new DataTable();
+            // Con el rango al revés no se consulta (RangoFechas.cs).
+            DataTable dt = RangoFechas.Invertido(desde, RangoFechas.FinDelDiaSiNoTieneHora(hasta))
+                ? new DataTable()
+                : _oCompraN.obtenerCompras(sucursalSeleccionada, tipoNormalizado, "", desde.Date, hasta.Date, null) ?? new DataTable();
             dt = FiltrarSoloStock(dt);
 
             var model = new StockLineasIndexVm
@@ -1589,6 +1594,8 @@ namespace WebCore.Controllers
                 int sucursal = idSucursal > 0 ? idSucursal : (user.IdSucursal > 0 ? user.IdSucursal : 0);
                 if (sucursal <= 0)
                     return Json(new { ok = false, mensaje = "Seleccione una sucursal valida." });
+                if (RangoFechas.Invertido(fechaDesde?.Date, fechaHasta?.Date))
+                    return Json(new { ok = false, mensaje = RangoFechas.Mensaje });
 
                 DateTime desde = fechaDesde.HasValue ? fechaDesde.Value.Date : DateTime.Today.AddDays(-7);
                 DateTime hasta = fechaHasta.HasValue ? fechaHasta.Value.Date.AddDays(1) : DateTime.Today.AddDays(1);

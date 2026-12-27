@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 6
 permiso: PENDIENTE
-revisada: 2026-12-25
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Listado de **cada ingrediente utilizado** en los elaborados registrados (una fila por ingrediente de cada registro), por sucursal y fechas.
@@ -36,3 +36,6 @@ PENDIENTE: documentar qué hace exactamente "Filtrar solo ingredientes" y el bot
 - **Desde y Hasta (desde 2026-12-25):** la fecha se elige con el mismo calendario que en Compras y la hora con el botón de al lado, que abre una sola ventana con las horas y los minutos. Es igual en la computadora y en el celular. Ver el concepto «Elegir la fecha y la hora desde el celular».
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Los totales van de a dos.
 - Cada línea es una tarjeta: fecha y sucursal, elaborado, ingrediente y kilos, y el botón **Seleccionar** (desde 2026-11-25).
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).

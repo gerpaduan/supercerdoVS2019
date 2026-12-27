@@ -104,19 +104,19 @@ namespace DatosPostgres
             }, unitOfWork) == 1;
         }
 
-        public bool agregarObservacionEgreso(int idEgreso, string observacion, Contratos.IUnitOfWork unitOfWork)
+        public bool cambiarObservacionEgreso(int idEgreso, string anterior, string nueva, Contratos.IUnitOfWork unitOfWork)
         {
-            // Se concatena en la base (no leer y reescribir) para no pisar un cambio simultaneo del detalle.
+            // La condicion sobre el detalle anterior evita pisar un cambio hecho por otra persona entre la lectura y este guardado.
             const string sql = @"
-                UPDATE egresoscaja
-                SET detalle = CASE WHEN btrim(COALESCE(detalle, '')) = '' THEN @observacion ELSE detalle || chr(10) || @observacion END
-                WHERE id = @id AND idempresa = @idEmpresa;";
+                UPDATE egresoscaja SET detalle = @nueva
+                WHERE id = @id AND idempresa = @idEmpresa AND COALESCE(detalle, '') = @anterior;";
 
             return DbPg.NonQuery(_connectionString, _idEmpresa, sql, p =>
             {
                 p.AddWithValue("idEmpresa", _idEmpresa);
                 p.AddWithValue("id", idEgreso);
-                p.AddWithValue("observacion", observacion);
+                p.AddWithValue("anterior", anterior ?? "");
+                p.AddWithValue("nueva", nueva ?? "");
             }, unitOfWork) == 1;
         }
 

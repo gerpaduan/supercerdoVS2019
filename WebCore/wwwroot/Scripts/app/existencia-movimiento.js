@@ -202,6 +202,8 @@
 
     // Aplica el periodo escrito: las sugerencias se recalculan con ese consumo (sin marcar "cambiaron": no es una actualizacion del stock).
     function aplicarPeriodo() {
+        // Hasta anterior a desde: no recalcula (rango-fechas.js).
+        if (window.RangoFechas && window.RangoFechas.frenar('#filtroPeriodoHastaExistencia')) return;
         aplicado = periodoEscrito();
         sugBase = null;
         ultimaCuenta = { hora: '', cambiaron: 0 };

@@ -1367,10 +1367,8 @@
             var fechaDesde = $('#filtroMisExpendiosFechaDesde').val() || '';
             var fechaHasta = $('#filtroMisExpendiosFechaHasta').val() || '';
 
-            if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
-                showMisExpendiosMessage('warning', 'La fecha desde no puede ser mayor a la fecha hasta.');
-                return;
-            }
+            // Hasta anterior a Desde: lo marca y no busca (rango-fechas.js).
+            if (window.RangoFechas && window.RangoFechas.frenar('#filtroMisExpendiosFechaHasta')) return;
 
             misExpendiosFetchState.fechaDesde = fechaDesde;
             misExpendiosFetchState.fechaHasta = fechaHasta;

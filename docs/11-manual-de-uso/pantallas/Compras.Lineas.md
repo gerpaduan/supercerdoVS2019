@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 2
 permiso: Compra.VerCompras (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-12-25
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Ver **cada compra con sus líneas** (producto, cantidad, precio y total), con una tarjeta por compra, de un período.
@@ -56,3 +56,6 @@ El botón **Ver solo líneas** (debajo de los filtros) cambia la pantalla de una
 - **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Los totales van de a dos.
 - Cada línea se ve como una fila corta (código, producto y cantidad; debajo el resto), sin desplazarse de costado (desde 2026-11-25).
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).

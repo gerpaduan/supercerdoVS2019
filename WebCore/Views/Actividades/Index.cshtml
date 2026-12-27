@@ -31,7 +31,7 @@
             </div>
             <div class="form-group mb-0">
                 <label for="fechaHasta" class="small mb-1">Hasta</label>
-                <input type="date" id="fechaHasta" name="fechaHasta" class="form-control" value="@Model.FechaHasta" />
+                <input data-rango-desde="#fechaDesde" type="date" id="fechaHasta" name="fechaHasta" class="form-control" value="@Model.FechaHasta" />
             </div>
             <div class="form-group mb-0 form-check">
                 <input type="checkbox" class="form-check-input" id="soloAnomalias" name="soloAnomalias" value="true" @(Model.SoloAnomalias ? "checked" : "") />

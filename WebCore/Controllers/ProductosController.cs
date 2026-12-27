@@ -186,6 +186,7 @@ namespace WebCore.Controllers
                     .Where(x => ObtenerFechaFiltroProducto(x) <= hasta)
                     .ToList();
             }
+            // Con el rango al revés la lista ya queda vacía sola (ninguna fecha cumple las dos puntas): el aviso lo muestra rango-fechas.js.
 
             var sucursales = _oSucursalN.findAll();
 

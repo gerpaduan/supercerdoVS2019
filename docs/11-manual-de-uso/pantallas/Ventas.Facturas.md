@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 2
 permiso: Venta.VerVentas (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-12-25
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Ver las **facturas electrónicas emitidas** (con CAE) de un período: factura, nota de crédito, a quién y cuánto. Desde acá también se puede cargar una **nueva factura** sin venta.
@@ -39,3 +39,7 @@ Ver las **facturas electrónicas emitidas** (con CAE) de un período: factura, n
 
 ## En el celular
 - **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
+- Antes los campos se ponían rojos sin decir por qué. En esta pantalla el botón se llama **Aplicar**.

@@ -11,6 +11,7 @@ using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using Utilidades;
 using WebCore.Models;
+using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
@@ -40,7 +41,10 @@ namespace WebCore.Controllers
             DateTime desde = (fechaDesde ?? DateTime.Today.AddDays(-7)).Date;
             DateTime hasta = (fechaHasta ?? DateTime.Today).Date.AddDays(1).AddSeconds(-1);
 
-            DataTable dt = oUsuarioN.obtenerLoginUbicacionLog(empresa.IdEmpresa, desde, hasta) ?? new DataTable();
+            // Con el rango al revés no se consulta (RangoFechas.cs).
+            DataTable dt = RangoFechas.Invertido(desde, hasta)
+                ? new DataTable()
+                : oUsuarioN.obtenerLoginUbicacionLog(empresa.IdEmpresa, desde, hasta) ?? new DataTable();
 
             var model = new AuditoriaLoginIndexVm
             {

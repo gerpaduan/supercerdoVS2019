@@ -1,5 +1,5 @@
-// Reglas puras del listado de Egresos de Caja: hasta donde llega "Hasta", desde que fecha ve cada persona y el filtro
-// "Atencion". Las usa CajasController; estan aparte para poder probarlas. Ver docs/DECISIONS.md "Egresos de caja: atencion,
+// Reglas puras del listado de Egresos de Caja: hasta donde llega "Hasta", desde que fecha ve cada persona y los filtros
+// de texto y "Atencion". Las usa CajasController; estan aparte para poder probarlas. Ver docs/DECISIONS.md "Egresos de caja: atencion,
 // historial y eliminacion".
 using System;
 using System.Collections.Generic;
@@ -44,6 +44,27 @@ namespace WebCore.Helpers
                 .Max();
 
             return dias >= DiasSinLimiteDeVista ? (DateTime?)null : hoy.Date.AddDays(-Math.Max(dias, 0));
+        }
+
+        // Busca el texto en la descripcion y en el detalle (la observacion), sin distinguir mayusculas. Se filtra aca y no en la
+        // consulta porque esa busqueda tambien la usan Compras (por numero de compra) y el programa de escritorio.
+        // incluirQuienModifico: sin tipo elegido, la consulta tambien buscaba por quien modifico el egreso; se conserva.
+        public static DataTable FiltrarPorTexto(DataTable dt, string? texto, bool incluirQuienModifico)
+        {
+            if (string.IsNullOrEmpty(texto) || dt == null) return dt!;
+
+            // SQL Server devuelve "Descripción" con acento y Postgres sin.
+            var columnas = new List<string> { "Descripcion", "Descripción", "Detalle" };
+            if (incluirQuienModifico) columnas.Add("Actualizado Por");
+            columnas = columnas.Where(dt.Columns.Contains).ToList();
+
+            DataTable resultado = dt.Clone();
+            foreach (DataRow row in dt.Rows)
+            {
+                if (columnas.Any(c => (Convert.ToString(row[c]) ?? "").Contains(texto, StringComparison.OrdinalIgnoreCase)))
+                    resultado.ImportRow(row);
+            }
+            return resultado;
         }
 
         // Filas que pasan el filtro. atenciones solo trae los egresos que requieren atencion o ya fueron atendidos.

@@ -274,12 +274,12 @@
         return isoFecha(d);
     }
 
-    // Los limites de los dos campos se acotan entre si: el desde no pasa del hasta (ni de hoy) y el hasta no es anterior al desde ni futuro.
-    // Es ayuda para el selector de fechas; el servidor valida igual (Negocio.ExistenciaPeriodo).
+    // Ninguno de los dos campos admite fechas futuras. Que el hasta no sea anterior al desde lo controla rango-fechas.js: con un minimo fijo el
+    // navegador frenaria la busqueda con su propio cartel. El servidor valida igual (Negocio.ExistenciaPeriodo).
     function actualizarLimitesPeriodo() {
         var hoy = isoFecha(new Date());
-        $periodo.attr('max', hayFechaHasta() && $periodoHasta.val() ? $periodoHasta.val() : hoy);
-        $periodoHasta.attr('max', hoy).attr('min', $periodo.val() || '');
+        $periodo.attr('max', hoy);
+        $periodoHasta.attr('max', hoy);
     }
 
     // origen: 'atajo' (un click en 1 d, 7 d...) o 'fecha' (fecha escrita a mano, agregar / quitar la fecha hasta). El modo movimiento aplica
@@ -875,6 +875,17 @@
         disparoAutomatico = false;
         disparoCuentaVuelta = false;
         var reintento = null;
+
+        // Periodo con el hasta anterior al desde (rango-fechas.js): no busca. La automatica lo deja para la proxima vuelta, sin mover el foco.
+        if (window.RangoFechas && window.RangoFechas.invalido($periodoHasta)) {
+            if (esAutomatica) {
+                $lblEstado.text('Revisá la fecha hasta del período: el stock no se actualizó.');
+                if ($switchAuto.is(':checked')) programarProximaAutoActualizacion(null, cuentaVuelta);
+            } else {
+                window.RangoFechas.frenar($periodoHasta);
+            }
+            return;
+        }
 
         // Fecha hasta siempre se recalcula al momento exacto de la busqueda (manual o autoactualizada).
         $fechaHasta.val(ahoraLocalInput());

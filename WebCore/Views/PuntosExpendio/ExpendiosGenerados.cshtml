@@ -53,7 +53,7 @@
                 </div>
                 <div class="col-12 col-md-2 mb-2 ef-fecha">
                     <label class="small font-weight-bold mb-1" for="filtroExpendiosFechaHasta">Fecha hasta</label>
-                    <input type="datetime-local" step="1" class="form-control form-control-sm" id="filtroExpendiosFechaHasta" data-hora-celular value="@fechaHoy" />
+                    <input data-rango-desde="#filtroExpendiosFechaDesde" data-rango-dia-entero type="datetime-local" step="1" class="form-control form-control-sm" id="filtroExpendiosFechaHasta" data-hora-celular value="@fechaHoy" />
                 </div>
                 <div class="col-12 col-md-2 mb-2 ef-estado">
                     <label class="small font-weight-bold mb-1" for="filtroExpendiosEstado">Estado</label>
@@ -771,10 +771,8 @@
                 var fechaDesde = $('#filtroExpendiosFechaDesde').val() || '';
                 var fechaHasta = $('#filtroExpendiosFechaHasta').val() || '';
 
-                if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
-                    showMessage('warning', 'La fecha desde no puede ser mayor a la fecha hasta.');
-                    return;
-                }
+                // Hasta anterior a Desde: lo marca y no busca (rango-fechas.js).
+                if (window.RangoFechas && window.RangoFechas.frenar('#filtroExpendiosFechaHasta')) return;
 
                 fetchState.fechaDesde = fechaDesde;
                 fetchState.fechaHasta = fechaHasta;

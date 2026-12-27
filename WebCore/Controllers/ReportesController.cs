@@ -142,7 +142,11 @@ namespace WebCore.Controllers
             if (EsReporteConRangoDeVentas(model.TipoReporteSeleccionado))
                 model.FechaHasta = RangoFechasReporte.HastaInclusivo(model.FechaHasta, WebCore.Infrastructure.NegocioFactory.UsarPostgres);
 
-            if (buscar)
+            if (buscar && RangoReporteInvertido(model))
+            {
+                model.Mensaje = RangoFechas.Mensaje;
+            }
+            else if (buscar)
             {
                 switch ((tipoReporte ?? "").Trim())
                 {
@@ -185,6 +189,13 @@ namespace WebCore.Controllers
             return View("~/Views/Reportes/Index.cshtml", model);
         }
 
+        // Hasta anterior a Desde (RangoFechas.cs). No mira Stock Actual (el hasta es siempre "ahora") ni el stock de varias sucursales, donde el
+        // desde es el cierre de cada una (lo revisa CargarReporteStockDesdeCierres).
+        private static bool RangoReporteInvertido(ReportesViewModel model) =>
+            !string.Equals(model.TipoReporteSeleccionado, TipoReporteStockActual, StringComparison.OrdinalIgnoreCase)
+            && !model.UsaCierresPorSucursal
+            && RangoFechas.Invertido(model.FechaDesde, model.FechaHasta);
+
         // Exporta a Excel (.xlsx) el reporte de stock que muestra la pantalla (Stock Actual, Cierre Stock o Stock
         // Retroactivo; mismos parametros que Index mas "detalles" = columnas de ingresos/egresos desglosados).
         // Mismo permiso que Index (el del tipo de reporte que se exporta), solo lectura. Aplica el filtro de estado en el servidor, porque en
@@ -226,6 +237,8 @@ namespace WebCore.Controllers
             var model = CrearModeloBase(
                 user, tipo, desde, hasta, sucursalSeleccionada, busquedaProducto, tipoProducto, marcaId,
                 "hora", estadoStock, true, sucursalesElegidas, sucursalesEmpresa);
+
+            if (RangoReporteInvertido(model)) return BadRequest(RangoFechas.Mensaje);
 
             CargarReporteStockDesdeCierres(model, false);
 
@@ -310,6 +323,8 @@ namespace WebCore.Controllers
             // antes no chequeaba nada).
             if (!PermisosReportes.Permite(_oUsuarioN, _usuarioPermisos, TipoReporteVentasProducto, fechaDesde))
                 return Json(new { error = "No tenés permisos para ver este reporte." });
+            if (RangoFechas.Invertido(fechaDesde, fechaHasta))
+                return Json(new { error = RangoFechas.Mensaje });
 
             // Una sucursal o todas: la consulta de siempre (una sola). Varias tildadas: una por sucursal y se suman
             // las series punto a punto (los buckets del periodo son los mismos para todas).
@@ -848,6 +863,13 @@ namespace WebCore.Controllers
                     DateTime hastaSucursal = esCierreStock
                         ? ultimoCierre.FechaCompra
                         : (esStockActual ? DateTime.Now : model.FechaHasta);
+
+                    // Stock Retroactivo a una fecha anterior al último cierre de esta sucursal: no hay período que calcular.
+                    if (!esStockActual && RangoFechas.Invertido(desdeSucursal, hastaSucursal))
+                    {
+                        model.Avisos.Add(nombreSucursal + ": su último cierre es posterior a la fecha hasta, no se incluye en el reporte.");
+                        continue;
+                    }
 
                     // El "Stock Cierre" (segunda consulta) solo se muestra en Cierre Stock: en los otros no se pide.
                     AgregarFilasStockSucursal(model, idSucursal, idSucursal, desdeSucursal, hastaSucursal, cortes, esCierreStock, esCierreStock);

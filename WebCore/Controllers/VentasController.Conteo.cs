@@ -34,8 +34,9 @@ namespace WebCore.Controllers
             DateTime hasta = fechaHasta ?? DateTime.Today;
             if (!esLineas && desde == hasta && desde.Hour == 0)
                 hasta = hasta.AddDays(1);
-            if (hasta < desde)
-                hasta = desde;
+            // Al revés no hay nada que contar: la búsqueda la frena la pantalla (RangoFechas.cs).
+            if (RangoFechas.Invertido(desde, hasta))
+                return Json(new { ok = true, pesada = false });
             // "Sin sucursal" llega como 0 o -1 segun la pantalla.
             int sucursal = idSucursal > 0 ? idSucursal : -1;
 

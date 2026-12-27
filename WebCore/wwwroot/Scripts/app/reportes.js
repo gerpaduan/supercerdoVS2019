@@ -1534,6 +1534,8 @@
         // parametros que Buscar) y, si el switch "Mostrar detalles" esta activo, con las columnas de ingresos y egresos
         // desglosados. Navega directo a la accion (GET): el archivo llega como descarga y la pantalla no se recarga.
         $("#btnExportarExcelReportes").on("click", function () {
+            // Hasta anterior a Desde: no exporta (rango-fechas.js).
+            if (window.RangoFechas && window.RangoFechas.frenar($form)) return;
             var params = new URLSearchParams();
             $.each($form.serializeArray(), function (_, campo) {
                 if (campo.name !== "buscar" && campo.name !== "popup") {

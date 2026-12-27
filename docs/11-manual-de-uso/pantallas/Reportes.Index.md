@@ -5,7 +5,7 @@ rol: admin
 modulo: Reportes
 orden: 1
 permiso: un permiso por tipo de reporte (Reporte.StockActual, CierreStock, StockRetroactivo, ProyeccionVentasVsStock, VentasPorProducto, BalanceEconomico; sin ninguno se muestra "Acceso denegado")
-revisada: 2026-12-26
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Consultar **stock, ventas y balance** de una, varias o todas las sucursales. Se elige el **tipo de reporte**, las **fechas** y las **sucursales**, y se toca **Buscar**.
@@ -144,3 +144,8 @@ En la barra de botones (a la derecha de **Mostrar totales**) aparece el botón v
 
 ## En el celular
 - **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
+- Tampoco se exporta a Excel. Si elegís entre cierres de stock, no hay botón para corregir: elegí otro cierre.
+- Con varias sucursales en **Stock Retroactivo**, la que tiene su último cierre después de *Fecha hasta* no entra, y un aviso la nombra.

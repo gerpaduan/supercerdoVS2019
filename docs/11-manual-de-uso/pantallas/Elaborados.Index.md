@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-12-25
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Listado de los **elaborados registrados** (por sucursal y fechas) con el total de kilos, la cantidad de elaborados mostrados y un detalle desplegable de cada uno.
@@ -56,3 +56,6 @@ PENDIENTE: documentar la vista completa y las acciones de fila (no verificado co
   - Debajo, los ingredientes con *Cód.* (15 caracteres), *Ingrediente utilizado* (25), *Kgs* (8) y el icono de **balanza**; al pie, el **Total** de los kilos (no aparece con la fórmula secreta oculta, porque sería parcial).
 - **Celular (desde 2026-11-25):** las pestañas van en un renglón que se desliza; las tarjetas de totales quedan en línea.
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Si cambiás las fechas se abren solos con el aviso.
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).

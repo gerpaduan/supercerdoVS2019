@@ -8,6 +8,7 @@ using System.Globalization;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using WebCore.Models;
+using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
@@ -60,8 +61,13 @@ namespace WebCore.Controllers
                 moduloNormalizado = "";
 
             // Sin modulo elegido: el admin ve todo en una consulta; quien no es admin, la union de los modulos que puede ver.
+            // Con el rango al revés no se consulta (RangoFechas.cs).
             DataTable dt;
-            if (moduloNormalizado == "" && permitidos.Count < TotalModulos)
+            if (RangoFechas.Invertido(desde, hasta))
+            {
+                dt = new DataTable();
+            }
+            else if (moduloNormalizado == "" && permitidos.Count < TotalModulos)
             {
                 dt = new DataTable();
                 foreach (string m in permitidos)

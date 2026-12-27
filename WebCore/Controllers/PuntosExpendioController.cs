@@ -44,6 +44,7 @@ using Utilidades;
 using WebCore.Models;
 using WebCore.Models.DTO;
 using WebCore.Services;
+using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
@@ -336,6 +337,8 @@ namespace WebCore.Controllers
             {
                 DateTime? fechaDesdeFiltro = DateTime.TryParse(fechaDesde, out var fechaDesdeValue) ? fechaDesdeValue.Date : (DateTime?)null;
                 DateTime? fechaHastaFiltro = DateTime.TryParse(fechaHasta, out var fechaHastaValue) ? fechaHastaValue.Date : (DateTime?)null;
+                if (RangoFechas.Invertido(fechaDesdeFiltro, fechaHastaFiltro))
+                    return Json(new { ok = false, mensaje = RangoFechas.Mensaje });
                 DataTable dt = _oVentaN.obtenerExpendiosPorUsuario(user.IdSucursal, operador.Id, top <= 0 ? 100 : top, fechaDesdeFiltro, fechaHastaFiltro);
                 string sucursalNombre = user.Sucursal != null ? user.Sucursal.SucursalNombre : "";
                 var sectoresPermitidos = SectoresDe(operador);
@@ -746,6 +749,8 @@ namespace WebCore.Controllers
                 return Json(new { ok = false, mensaje = "Tu autorización venció. Recargá la página e ingresá de nuevo con tu usuario." });
             if (SinSectores(SectoresDe(OperadorExpendios())))
                 return Json(new { ok = false, mensaje = MensajeSinPermisoExpendio });
+            if (RangoExpendiosInvertido(fechaDesde, fechaHasta))
+                return Json(new { ok = false, mensaje = RangoFechas.Mensaje });
 
             try
             {
@@ -767,6 +772,7 @@ namespace WebCore.Controllers
         {
             var rechazo = RechazarSiNoPuedeConsultarExpendios();
             if (rechazo != null) return rechazo;
+            if (RangoExpendiosInvertido(fechaDesde, fechaHasta)) return BadRequest(RangoFechas.Mensaje);
 
             var reporte = ConstruirReporteExpendiosGenerados(fechaDesde, fechaHasta, idsCliente, new ExpendiosGeneradosFiltros
             {
@@ -783,6 +789,7 @@ namespace WebCore.Controllers
         {
             var rechazo = RechazarSiNoPuedeConsultarExpendios();
             if (rechazo != null) return rechazo;
+            if (RangoExpendiosInvertido(fechaDesde, fechaHasta)) return BadRequest(RangoFechas.Mensaje);
 
             var reporte = ConstruirReporteExpendiosGenerados(fechaDesde, fechaHasta, idsCliente, new ExpendiosGeneradosFiltros
             {
@@ -791,6 +798,11 @@ namespace WebCore.Controllers
             byte[] excel = GenerarExcelCore.GenerarExcelLineasVenta(reporte.Modelo, reporte.Sucursal, reporte.Textos);
             return File(excel, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", NombreArchivoExpendiosGenerados("xlsx"));
         }
+
+        // Hasta anterior a Desde, leyendo las fechas igual que ObtenerExpendiosGenerados (un Hasta sin hora es todo ese día).
+        private static bool RangoExpendiosInvertido(string fechaDesde, string fechaHasta) =>
+            DateTime.TryParse(fechaDesde, out var desde) && DateTime.TryParse(fechaHasta, out var hasta)
+            && RangoFechas.Invertido(desde, RangoFechas.FinDelDiaSiNoTieneHora(hasta));
 
         // Mismo gate de la pantalla (PuedeConsultarExpendios) para los exports; null = puede.
         private IActionResult RechazarSiNoPuedeConsultarExpendios()

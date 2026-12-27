@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Utilidades;
 using WebCore.Models;
+using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
@@ -334,6 +335,12 @@ namespace WebCore.Controllers
                     .Where(l => l.PeriodoDesde.Date <= hastaReal && l.PeriodoHasta.Date >= desdeReal)
                     .ToList()
             };
+            // Con el rango al revés no se muestra nada (RangoFechas.cs): una liquidación larga podía cumplir las dos condiciones.
+            if (RangoFechas.Invertido(desdeReal, hastaReal))
+            {
+                model.Tarifas.Clear();
+                model.Liquidaciones.Clear();
+            }
 
             ViewBag.Title = "Historial de " + model.EmpleadoNombre;
             ViewBag.Seccion = "Empleados";

@@ -18,6 +18,7 @@ using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using Utilidades;
 using WebCore.Models;
+using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
@@ -422,7 +423,9 @@ namespace WebCore.Controllers
 
             if (idEmpleado.HasValue)
             {
-                model.Registros = _oRegistroN.ListarPorEmpleadoYRango(idEmpleado.Value, desdeReal, hastaReal);
+                // Con el rango al revés no se consulta (RangoFechas.cs).
+                if (!RangoFechas.Invertido(desdeReal, hastaReal))
+                    model.Registros = _oRegistroN.ListarPorEmpleadoYRango(idEmpleado.Value, desdeReal, hastaReal);
                 model.FormaLiquidacionSeleccionado = model.Empleados.FirstOrDefault(e => e.Id == idEmpleado.Value)?.FormaLiquidacion;
                 model.ResumenTotales = ResumirTotales(model.Registros, model.FormaLiquidacionSeleccionado, idEmpleado.Value);
             }

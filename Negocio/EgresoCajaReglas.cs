@@ -10,7 +10,7 @@ namespace Negocio
     {
         private static readonly CultureInfo CulturaAr = new CultureInfo("es-AR");
         private const int LargoMaximoDescripcion = 60;
-        // Observacion que se escribe al marcar atendido (el modal usa el mismo tope).
+        // Observacion (Detalle) que se edita al marcar o quitar el atendido. El modal usa el mismo tope.
         public const int LargoMaximoObservacion = 500;
 
         // Tipos que carga el propio sistema: no se editan en "Tipos Egresos", asi que tampoco pueden pedir atencion.
@@ -74,6 +74,32 @@ namespace Negocio
         public static string LimpiarObservacion(string observacion)
         {
             return Normalizar(observacion);
+        }
+
+        // Cambio de la observacion pedido desde la ventana de atencion. "vista" es la que la persona tenia cargada al abrirla y
+        // "actual" la que hay ahora en la base. Devuelve el motivo si no se puede guardar, o null; cambia = false si no la toco.
+        public static string ValidarObservacion(string actual, string vista, string nueva, out bool cambia)
+        {
+            cambia = !MismoTexto(vista, nueva);
+            if (!cambia) return null;
+            if (!MismoTexto(actual, vista))
+                return "La observación de este egreso cambió mientras tenías la ventana abierta. Cerrala y volvé a abrirla.";
+
+            // Un detalle que ya era mas largo se puede corregir, pero no alargar.
+            int maximo = Math.Max(LargoMaximoObservacion, Normalizar(actual).Length);
+            return Normalizar(nueva).Length > maximo
+                ? "La observación no puede superar los " + maximo + " caracteres."
+                : null;
+        }
+
+        // Para el historial: los textos van completos, porque al reemplazar la observacion el anterior no queda en otro lado.
+        public static string DescribirObservacion(string anterior, string nueva)
+        {
+            string antes = Normalizar(anterior).Replace("\n", " ");
+            string despues = Normalizar(nueva).Replace("\n", " ");
+            if (antes.Length == 0) return "observación: «" + despues + "»";
+            if (despues.Length == 0) return "observación borrada: «" + antes + "»";
+            return "observación: «" + antes + "» → «" + despues + "»";
         }
 
         public static bool ModificadoDespuesDeAtendido(Entidades.AtencionEgresoCaja atencion)

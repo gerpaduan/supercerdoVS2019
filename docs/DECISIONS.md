@@ -1,3 +1,22 @@
+## 2026-12-27 (b) - «Hasta» anterior a «Desde»: un solo control para todos los filtros
+
+- **Pedido (usuario, con mockup aprobado):** bloquear y avisar con sutileza en los 33 lugares con Desde y Hasta. Un control compartido (`rango-fechas.js`) más el control en el servidor (`Helpers/RangoFechas.cs`).
+- **El sistema no cambia fechas solo:** avisa, ofrece un botón y no busca. **Reemplaza** el ajuste mudo de Pesadas y Ventas › Líneas y el intercambio de Cobros de Mercado Pago. **Descartado** corregir en silencio: se terminaba mirando un período que nadie eligió.
+- **El campo se marca en la vista** con `data-rango-desde="<selector de Desde>"` en el campo Hasta. **Una pantalla nueva con Desde y Hasta lo lleva**; si busca por script, además llama a `RangoFechas.frenar(campo)` antes de consultar.
+- **Iguales se admite**, salvo Análisis de faltante y Nueva liquidación (`data-rango-estricto`), que ya lo exigían.
+- **`min` solo mientras el calendario está abierto:** fijo, el navegador frenaría el envío con su propio cartel y taparía el aviso.
+- **En el servidor** la pantalla abre sin consultar y con las fechas como llegaron; los exportes responden 400. En Reportes con varias sucursales, la que tiene su último cierre después de *Fecha hasta* se saltea con aviso.
+
+## 2026-12-27 - Egresos de caja: aviso al marcar o quitar el atendido y observación editable
+
+- **Pedido (usuario, con mockup aprobado):** avisar qué se atendió o se desmarcó, y poder corregir la observación en los dos casos.
+- **Aviso en la esquina, 2,5 s** (arriba y a todo el ancho en celular), con X. No tapa el listado: se pueden marcar varios seguidos. **Descartado** el aviso centrado de 1,5 s: frenaba la pantalla en cada egreso. Cambiar solo la fecha de atención no avisa.
+- **La observación es el Detalle del egreso:** se carga en la ventana y se puede cambiar o borrar. **Reemplaza** el «solo agrega texto, nunca lo pisa» de 2026-12-22 (l). Al marcar la cambia cualquiera que vea el listado; al quitar, quien marcó o un administrador; en ningún caso hace falta el permiso de modificar egresos. Por eso el **Historial** guarda el texto anterior y el nuevo completos.
+- **No pisa a otro:** si el detalle cambió mientras la ventana estaba abierta, no se guarda nada y se avisa.
+- **Nombres:** en la ventana, «Observación (queda en el Detalle)»; en el listado sigue «Detalle».
+- **El filtro «Descripción / Detalle» busca en los dos** (pedido del usuario). Se filtra en WebCore después de consultar, para los dos motores y sin script. **Descartado** cambiar la consulta: la usan también Compras (busca el egreso por número de compra, y un detalle con ese número daría otro egreso) y el escritorio, que sigue buscando solo en la descripción. **Costo:** al buscar se lee todo el rango de fechas, como con el filtro vacío.
+- **Quitar atendido pide confirmar:** el primer toque muestra la observación y el segundo quita; antes quitaba en el acto.
+
 ## 2026-12-26 (k) - Cuenta corriente de una persona: filtros en un renglón y botones en el encabezado
 
 - **Pedido (usuario, con mockup aprobado):** ordenar los filtros en computadora y quitar «Desde el inicio» (de 2026-11-09, punto 8). Para ver todo se escribe una fecha más vieja en Desde.

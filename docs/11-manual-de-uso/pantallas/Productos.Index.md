@@ -5,7 +5,7 @@ rol: usuario
 modulo: Productos
 orden: 1
 permiso: Producto.ModificarPrecios para cambiar precios (el botón $ de cada fila y "Precios por selección" quedan deshabilitados sin él); Producto.NuevoCorte para crear, editar y eliminar; Etiqueta.Etiquetas para Etiquetas (PDF); Producto.EditarEnPlanilla para la edición en planilla
-revisada: 2026-12-25
+revisada: 2026-12-27
 ---
 
 ## Para qué sirve
@@ -70,3 +70,7 @@ Con menos de 1200 píxeles de ancho y mouse, la barra de arriba es un poco más 
 
 ## En el celular
 - **Actualizado en período, hora (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
+- Es el filtro **Actualizado en período**; el panel de filtros se abre solo para mostrar el aviso.

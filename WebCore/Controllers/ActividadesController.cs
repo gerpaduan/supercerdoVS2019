@@ -14,6 +14,7 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Globalization;
 using System.Linq;
+using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
@@ -52,8 +53,11 @@ namespace WebCore.Controllers
             DateTime hastaConHora = hasta.Date.AddDays(1).AddTicks(-1);
 
             // El detalle (modal) de ventas en curso y advertencias lo resuelve NotificacionesController.
-            var items = _feed.ObtenerActividades(desdeConHora, hastaConHora,
-                (accion, valores) => Url.Action(accion, "Notificaciones", valores), incluirTarasBalanza: true);
+            // Con el rango al revés no se consulta (RangoFechas.cs).
+            var items = RangoFechas.Invertido(desde, hasta)
+                ? new List<Models.ActividadItemVm>()
+                : _feed.ObtenerActividades(desdeConHora, hastaConHora,
+                    (accion, valores) => Url.Action(accion, "Notificaciones", valores), incluirTarasBalanza: true);
 
             // Filtro "solo anomalías" (Batch 9 de la quinta ronda, 2026-09-10, ver
             // docs/DECISIONS.md) -- se aplica ANTES de paginar, sobre la lista ya completa, para

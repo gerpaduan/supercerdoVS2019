@@ -5,7 +5,7 @@ rol: usuario
 modulo: Punto de Expendio
 orden: 2
 permiso: Venta.PuntosExpendio (solo los sectores elegidos) o Venta.NuevaVenta (todos los sectores); sin ninguno la pantalla y los archivos PDF/Excel redirigen al inicio con un aviso
-revisada: 2026-12-25
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Consultar **todos los expendios** de la empresa de un período (remitos, presupuestos, carnicería…), con sus líneas, de todas las sucursales y usuarios. Se puede ver **una tarjeta por expendio** o **una sola tabla con todas las líneas**, filtrar por cliente (eligiéndolo de una lista), y **exportar a PDF o Excel** lo que se ve.
@@ -57,3 +57,7 @@ El botón **Ver solo líneas** cambia de una tarjeta por expendio a **una tabla 
 
 ## En el celular
 - **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
+- Tampoco se exporta a PDF ni a Excel.

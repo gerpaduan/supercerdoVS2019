@@ -259,6 +259,10 @@
         var cfg = urls();
         if (!cfg.listar) return;
 
+        // Con Hasta anterior a Desde a medio corregir (rango-fechas.js), un refresco usa las fechas ya aplicadas. Buscar ya quedo frenado antes.
+        if (window.RangoFechas && window.RangoFechas.invalido("#formFiltrosEgresos")) {
+            opciones = $.extend({}, opciones, { usarFechasActuales: false });
+        }
         var data = construirDataFiltros(opciones);
 
         if (!opciones || opciones.usarFechasActuales !== false) {
@@ -1007,6 +1011,8 @@
     function refrescarResumenComisiones($form) {
         var cfg = urls();
         if (!cfg.comisionesResumen) return;
+        // Se llama sola al cambiar una fecha: no calcula, pero tampoco mueve el foco (el aviso lo pone rango-fechas.js).
+        if (window.RangoFechas && window.RangoFechas.invalido($form)) return;
 
         var fechaDesde = $form.find('[name="fechaDesde"]').val() || "";
         var fechaHasta = $form.find('[name="fechaHasta"]').val() || "";
@@ -1134,6 +1140,7 @@
             })
             .off("click.comisionesRecalcular", "#btnRecalcularComisiones")
             .on("click.comisionesRecalcular", "#btnRecalcularComisiones", function () {
+                if (window.RangoFechas && window.RangoFechas.frenar(selector)) return;
                 refrescarResumenComisiones($(selector));
             })
             .off("change.comisionesFechas", selector + ' [name="fechaDesde"], ' + selector + ' [name="fechaHasta"]')

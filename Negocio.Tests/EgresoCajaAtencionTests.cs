@@ -117,28 +117,74 @@ namespace NegocioTests
         }
 
         [Theory]
-        [InlineData("", "lo retiró Juan")]
-        [InlineData("sobre azul", "sobre azul\nlo retiró Juan")]
-        public void Marcar_ConObservacion_LaSumaAlDetalleSinPisarloYQuedaEnElHistorial(string detalle, string esperado)
+        [InlineData("", "  lo retiró Juan \r\n", "lo retiró Juan", "observación: «lo retiró Juan»")]
+        [InlineData("sobre azul", "sobre azul\nlo retiró Juan", "sobre azul\nlo retiró Juan", "observación: «sobre azul» → «sobre azul lo retiró Juan»")]
+        [InlineData("sobre azul", null, "", "observación borrada: «sobre azul»")] // el formulario manda vacio como null
+        public void MarcarYQuitar_ConLaObservacionCambiada_LaReemplazanYQuedaEnElHistorial(string detalle, string nueva, string esperado, string historial)
         {
-            var (sut, repo) = CrearSut();
-            repo.Egresos[IdEgreso].Detalle = detalle;
+            foreach (bool quitar in new[] { false, true })
+            {
+                var (sut, repo) = CrearSut();
+                repo.Egresos[IdEgreso].Detalle = detalle;
+                if (quitar) sut.marcarEgresoAtendido(IdEgreso, null, Cajero, Ahora);
 
-            Assert.True(sut.marcarEgresoAtendido(IdEgreso, null, Otro, Ahora, "  lo retiró Juan \r\n").Ok);
+                var resultado = quitar
+                    ? sut.quitarEgresoAtendido(IdEgreso, Cajero, nueva, detalle)
+                    : sut.marcarEgresoAtendido(IdEgreso, null, Otro, Ahora, nueva, detalle);
 
-            Assert.Equal(esperado, repo.Egresos[IdEgreso].Detalle);
-            Assert.Contains("observación: «lo retiró Juan»", Assert.Single(repo.Historial).Detalle);
+                Assert.True(resultado.Ok, resultado.Mensaje);
+                Assert.Equal(esperado, repo.Egresos[IdEgreso].Detalle);
+                Assert.Contains(historial, repo.Historial.Last().Detalle);
+            }
         }
 
         [Fact]
-        public void Marcar_ConObservacionEnBlancoODemasiadoLarga_NoTocaElDetalle()
+        public void MarcarYQuitar_ConLaObservacionCambiadaPorOtraPersona_NoGuardanNada()
+        {
+            var (sut, repo) = CrearSut();
+            repo.Egresos[IdEgreso].Detalle = "la cambió otro";
+
+            Assert.False(sut.marcarEgresoAtendido(IdEgreso, null, Cajero, Ahora, "nueva", "sobre azul").Ok);
+            Assert.False(repo.Atenciones[IdEgreso].Atendido);
+
+            // Sin tocar la observacion se puede marcar igual: no hay nada que pisar.
+            Assert.True(sut.marcarEgresoAtendido(IdEgreso, null, Cajero, Ahora, "sobre azul", "sobre azul").Ok);
+            Assert.False(sut.quitarEgresoAtendido(IdEgreso, Cajero, "nueva", "sobre azul").Ok);
+
+            Assert.True(repo.Atenciones[IdEgreso].Atendido);
+            Assert.Equal("la cambió otro", repo.Egresos[IdEgreso].Detalle);
+        }
+
+        [Fact]
+        public void Quitar_SinPermiso_NoTocaLaObservacion()
+        {
+            var (sut, repo) = CrearSut();
+            sut.marcarEgresoAtendido(IdEgreso, null, Cajero, Ahora);
+
+            Assert.False(sut.quitarEgresoAtendido(IdEgreso, Otro, "nueva", "").Ok);
+            Assert.Equal("", repo.Egresos[IdEgreso].Detalle);
+        }
+
+        [Fact]
+        public void Observacion_QueYaSuperabaElMaximo_SePuedeCorregirPeroNoAlargar()
+        {
+            var (sut, repo) = CrearSut();
+            string larga = new string('x', Negocio.EgresoCajaReglas.LargoMaximoObservacion + 100);
+            repo.Egresos[IdEgreso].Detalle = larga;
+
+            Assert.False(sut.marcarEgresoAtendido(IdEgreso, null, Cajero, Ahora, larga + "y", larga).Ok);
+            Assert.True(sut.marcarEgresoAtendido(IdEgreso, null, Cajero, Ahora, larga.Substring(1), larga).Ok);
+        }
+
+        [Fact]
+        public void Marcar_ConObservacionSinCambiosODemasiadoLarga_NoTocaElDetalle()
         {
             var (sut, repo) = CrearSut();
             repo.Egresos[IdEgreso].Detalle = "sobre azul";
 
-            Assert.False(sut.marcarEgresoAtendido(IdEgreso, null, Otro, Ahora, new string('x', Negocio.EgresoCajaReglas.LargoMaximoObservacion + 1)).Ok);
+            Assert.False(sut.marcarEgresoAtendido(IdEgreso, null, Otro, Ahora, new string('x', Negocio.EgresoCajaReglas.LargoMaximoObservacion + 1), "sobre azul").Ok);
             Assert.False(repo.Atenciones[IdEgreso].Atendido);
-            Assert.True(sut.marcarEgresoAtendido(IdEgreso, null, Otro, Ahora, "   ").Ok);
+            Assert.True(sut.marcarEgresoAtendido(IdEgreso, null, Otro, Ahora, " sobre azul ", "sobre azul").Ok);
 
             Assert.Equal("sobre azul", repo.Egresos[IdEgreso].Detalle);
             Assert.DoesNotContain("observación", Assert.Single(repo.Historial).Detalle);

@@ -33,10 +33,9 @@ namespace WebCore.Controllers
             if (_sesion.UsuarioActual?.Admin != true)
                 return View("~/Views/Shared/AccesoDenegado.cshtml");
 
-            // Fechas invertidas o rango largo: se ajusta el desde, igual que en Actividades.
+            // Rango largo: se ajusta el desde, igual que en Actividades. Al revés no se toca: se avisa y no se consulta (RangoFechas.cs).
             DateTime hasta = (fechaHasta ?? DateTime.Today).Date;
             DateTime desde = (fechaDesde ?? hasta).Date;
-            if (desde > hasta) desde = hasta;
             if ((hasta - desde).TotalDays >= MaxDiasRango) desde = hasta.AddDays(1 - MaxDiasRango);
 
             var model = new Models.PesadasViewModel
@@ -63,14 +62,17 @@ namespace WebCore.Controllers
                     .Select(s => new KeyValuePair<int, string>(s.IdSucursal, s.SucursalNombre)).ToList();
                 model.Vendedores = Vendedores();
                 model.Equipos = pesadasN.ListarEquipos();
-                model.Resultado = pesadasN.Consultar(new Entidades.PesadasFiltro
-                {
-                    Desde = desde,
-                    Hasta = hasta.AddDays(1),
-                    IdSucursal = idSucursal,
-                    IdOperador = idVendedor,
-                    Equipo = model.Equipo
-                }, verTodas, FilasMaximas);
+                if (RangoFechas.Invertido(desde, hasta))
+                    model.Resultado.Avisos.Add(RangoFechas.Mensaje); // Mensaje reemplaza toda la pantalla: no se podría corregir la fecha
+                else
+                    model.Resultado = pesadasN.Consultar(new Entidades.PesadasFiltro
+                    {
+                        Desde = desde,
+                        Hasta = hasta.AddDays(1),
+                        IdSucursal = idSucursal,
+                        IdOperador = idVendedor,
+                        Equipo = model.Equipo
+                    }, verTodas, FilasMaximas);
             }
             catch (Exception ex)
             {

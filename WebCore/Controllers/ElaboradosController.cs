@@ -19,6 +19,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Utilidades;
 using WebCore.Models;
+using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
@@ -76,6 +77,8 @@ namespace WebCore.Controllers
 
             DataTable dt = ultimos != null
                 ? ultimos.Ordenar(repoRecientes!.obtenerElaborados(ultimos.Ids, (elaborado ?? "").Trim()), "Id")
+                // Con el rango al revés no se consulta (RangoFechas.cs).
+                : RangoFechas.Invertido(desde, hasta) ? new DataTable()
                 : _oCorteN.buscarEmbutido(sucursalSeleccionada > 0 ? sucursalSeleccionada : -1, (elaborado ?? "").Trim(), desde, hasta) ?? new DataTable();
 
             var model = new ElaboradoIndexVm
@@ -126,7 +129,10 @@ namespace WebCore.Controllers
             DateTime hasta = NormalizarFechaHasta(fechaHasta ?? DateTime.Today);
 
             int sucursalSeleccionada = idSucursal ?? (user.IdSucursal > 0 ? user.IdSucursal : 0);
-            DataTable dt = _oCorteN.obtenerLineasEmb(sucursalSeleccionada > 0 ? sucursalSeleccionada : -1, (descripcion ?? "").Trim(), desde, hasta) ?? new DataTable();
+            // Con el rango al revés no se consulta (RangoFechas.cs).
+            DataTable dt = RangoFechas.Invertido(desde, hasta)
+                ? new DataTable()
+                : _oCorteN.obtenerLineasEmb(sucursalSeleccionada > 0 ? sucursalSeleccionada : -1, (descripcion ?? "").Trim(), desde, hasta) ?? new DataTable();
 
             var model = new ElaboradoLineasIndexVm
             {

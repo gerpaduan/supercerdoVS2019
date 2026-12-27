@@ -62,8 +62,10 @@ namespace Negocio
 
         // ===== Atencion =====
         // fechaElegida null = "ahora" (el boton rapido). persona es quien marca (el operador, con la cuenta de produccion).
-        // observacion (opcional) se suma al Detalle del egreso y queda en el historial, en la misma transaccion que la marca.
-        public ResultadoEgreso marcarEgresoAtendido(int idEgreso, DateTime? fechaElegida, Entidades.Usuario persona, DateTime ahora, string observacion = null)
+        // observacion es el Detalle del egreso como lo dejo la persona y observacionVista como lo tenia al abrir la ventana: si son
+        // distintas se reemplaza y queda en el historial, en la misma transaccion que la marca. Lo mismo en quitarEgresoAtendido.
+        public ResultadoEgreso marcarEgresoAtendido(int idEgreso, DateTime? fechaElegida, Entidades.Usuario persona, DateTime ahora,
+            string observacion = null, string observacionVista = null)
         {
             if (persona == null || persona.Id <= 0) return ResultadoEgreso.Mal("Sesión inválida.");
 
@@ -81,20 +83,17 @@ namespace Negocio
             }
             DateTime fecha = fechaElegida ?? ahora;
 
-            string texto = EgresoCajaReglas.LimpiarObservacion(observacion);
-            if (texto.Length > EgresoCajaReglas.LargoMaximoObservacion)
-                return ResultadoEgreso.Mal("La observación no puede superar los " + EgresoCajaReglas.LargoMaximoObservacion + " caracteres.");
+            string errorObservacion = EgresoCajaReglas.ValidarObservacion(egreso.Detalle, observacionVista, observacion, out bool cambiaObservacion);
+            if (errorObservacion != null) return ResultadoEgreso.Mal(errorObservacion);
 
             var linea = LineaDeEgreso(egreso, persona.Id, Entidades.HistorialEgresoCaja.AccionAtendido,
                 "atendido " + EgresoCajaReglas.Fecha(fecha)
-                + (texto.Length > 0 ? " · observación: «" + texto.Replace("\n", " ") + "»" : ""));
+                + (cambiaObservacion ? " · " + EgresoCajaReglas.DescribirObservacion(egreso.Detalle, observacion) : ""));
 
             bool marco = EnTransaccion(null, uow =>
             {
                 if (!oCierreD.insertarAtencionEgreso(idEgreso, fecha, persona.Id, uow)) return false;
-                // Si el egreso se elimino en el medio no hay donde guardarla: se corta y no queda nada a medias.
-                if (texto.Length > 0 && !oCierreD.agregarObservacionEgreso(idEgreso, texto, uow))
-                    throw new InvalidOperationException("No se pudo guardar la observación del egreso " + idEgreso + ".");
+                if (cambiaObservacion) GuardarObservacion(egreso, observacion, uow);
                 oCierreD.registrarHistorialEgreso(linea, uow);
                 return true;
             });
@@ -129,7 +128,7 @@ namespace Negocio
             return cambio ? ResultadoEgreso.Bien("Fecha de atención cambiada.") : ResultadoEgreso.Mal("Ya no está marcado como atendido.");
         }
 
-        public ResultadoEgreso quitarEgresoAtendido(int idEgreso, Entidades.Usuario persona)
+        public ResultadoEgreso quitarEgresoAtendido(int idEgreso, Entidades.Usuario persona, string observacion = null, string observacionVista = null)
         {
             Entidades.EgresoCaja egreso = oCierreD.getEgresoCajaById(idEgreso);
             if (egreso == null || egreso.Id <= 0) return ResultadoEgreso.Mal("El egreso de caja no existe.");
@@ -139,17 +138,22 @@ namespace Negocio
             if (!EgresoCajaReglas.PuedeCambiarAtencion(persona, atencion))
                 return ResultadoEgreso.Mal("Solo " + atencion.Usuario + " o un administrador pueden quitarlo.");
 
+            string errorObservacion = EgresoCajaReglas.ValidarObservacion(egreso.Detalle, observacionVista, observacion, out bool cambiaObservacion);
+            if (errorObservacion != null) return ResultadoEgreso.Mal(errorObservacion);
+
             var linea = LineaDeEgreso(egreso, persona.Id, Entidades.HistorialEgresoCaja.AccionQuitaAtendido,
-                "estaba atendido " + EgresoCajaReglas.Fecha(atencion.FechaAtencion.Value) + " por " + atencion.Usuario);
+                "estaba atendido " + EgresoCajaReglas.Fecha(atencion.FechaAtencion.Value) + " por " + atencion.Usuario
+                + (cambiaObservacion ? " · " + EgresoCajaReglas.DescribirObservacion(egreso.Detalle, observacion) : ""));
 
             bool quito = EnTransaccion(null, uow =>
             {
                 if (!oCierreD.quitarAtencionEgreso(idEgreso, uow)) return false;
+                if (cambiaObservacion) GuardarObservacion(egreso, observacion, uow);
                 oCierreD.registrarHistorialEgreso(linea, uow);
                 return true;
             });
 
-            return quito ? ResultadoEgreso.Bien("Se quitó el atendido.") : ResultadoEgreso.Mal("Ya no estaba marcado como atendido.");
+            return quito ? ResultadoEgreso.Bien("Desmarcado como atendido.") : ResultadoEgreso.Mal("Ya no estaba marcado como atendido.");
         }
 
         // ===== Eliminacion (solo administradores, solo egresos puros) =====
@@ -218,6 +222,13 @@ namespace Negocio
         }
 
         // ===== Piezas internas =====
+        // Si el detalle cambio (o el egreso se elimino) despues de leerlo, se corta y la transaccion no deja nada a medias.
+        private void GuardarObservacion(Entidades.EgresoCaja egreso, string observacion, Contratos.IUnitOfWork uow)
+        {
+            if (!oCierreD.cambiarObservacionEgreso(egreso.Id, egreso.Detalle, EgresoCajaReglas.LimpiarObservacion(observacion), uow))
+                throw new InvalidOperationException("No se pudo guardar la observación del egreso " + egreso.Id + ".");
+        }
+
         private Entidades.AtencionEgresoCaja AtencionDe(int idEgreso)
         {
             return oCierreD.obtenerAtencionEgresos(new List<int> { idEgreso }).FirstOrDefault();

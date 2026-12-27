@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 3
 permiso: PENDIENTE (no se revisó el permiso exacto para entrar)
-revisada: 2026-12-25
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Ver **cada movimiento entre sucursales con sus líneas** (producto, cantidad, unidades y si se pesó en balanza), con una tarjeta por movimiento, de un período. Se llega desde [Movimientos](ayuda:pantalla/Movimientos.Index) con **Ver lineas**, que lleva las sucursales y fechas ya aplicadas.
@@ -53,3 +53,6 @@ Cuatro tarjetas: **Total Kg**, **Total unidades**, **Cantidad de líneas** y **C
 ## Pantalla compacta (desde el 2026-12-25)
 - En la computadora todos los filtros van en **una sola fila** y debajo hay una barra con los cuatro totales, **Ver detalles**, **Ver solo líneas** y **Volver**. Cada movimiento lleva su encabezado en un renglón: **fecha, origen, destino y estado**.
 - Al cambiar las fechas, el aviso es el texto *Cambiaste las fechas: tocá Buscar para actualizar* y el botón **Buscar** en amarillo. En el celular y la tablet sigue siendo el cartel amarillo.
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).

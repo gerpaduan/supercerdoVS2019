@@ -96,9 +96,9 @@ namespace WebCore.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult MarcarEgresoAtendido(int id, DateTime? fecha = null, string? observacion = null)
+        public JsonResult MarcarEgresoAtendido(int id, DateTime? fecha = null, string? observacion = null, string? observacionVista = null)
         {
-            return CambiarAtencion(id, persona => _oCierreN.marcarEgresoAtendido(id, fecha, persona, DateTime.Now, observacion));
+            return CambiarAtencion(id, persona => _oCierreN.marcarEgresoAtendido(id, fecha, persona, DateTime.Now, observacion, observacionVista));
         }
 
         [HttpPost]
@@ -111,9 +111,9 @@ namespace WebCore.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult QuitarEgresoAtendido(int id)
+        public JsonResult QuitarEgresoAtendido(int id, string? observacion = null, string? observacionVista = null)
         {
-            return CambiarAtencion(id, persona => _oCierreN.quitarEgresoAtendido(id, persona));
+            return CambiarAtencion(id, persona => _oCierreN.quitarEgresoAtendido(id, persona, observacion, observacionVista));
         }
 
         [HttpGet]

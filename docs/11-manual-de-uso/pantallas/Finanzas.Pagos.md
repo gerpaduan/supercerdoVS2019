@@ -5,7 +5,7 @@ rol: usuario
 modulo: Finanzas
 orden: 2
 permiso: Finanza.VerCtasCtes (Cuentas corrientes)
-revisada: 2026-12-25
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Ver en una sola lista todos los **pagos** y **cobros** de un período. Tocando una fila se abre el [pago o cobro](ayuda:pantalla/Finanzas.AddOrEditPago); **Volver** regresa a esta lista con los mismos filtros.
@@ -33,3 +33,6 @@ En la computadora, los nombres, titulares y recibos largos se cortan con «…»
 
 ## En el celular
 Cada pago o cobro se ve como una tarjeta encabezada por la persona.
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).

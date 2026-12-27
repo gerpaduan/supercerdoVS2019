@@ -30,6 +30,7 @@ using Microsoft.AspNetCore.Mvc;
 using Utilidades;
 using WebCore.Models;
 using WebCore.Services;
+using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
@@ -1506,6 +1507,8 @@ namespace WebCore.Controllers
             DataTable pagos = ultimos != null
                 ? ultimos.Ordenar(repoRecientes!.obtenerPagos(ultimos.Ids, texto ?? ""), "id")
                 : _oCtaCteN.obtenerPagos(texto ?? "", fechaDesde, fechaHasta);
+            // Con el rango al revés no se muestra nada (RangoFechas.cs). Se vacía en vez de no consultar: abajo se filtra por sus columnas.
+            if (ultimos == null && RangoFechas.Invertido(fechaDesde, fechaHasta)) pagos = pagos.Clone();
             DataTable dt = QuitarFilasOcultas(pagos, Entidades.RestriccionCtaCteReservada.TablaPagos, "id");
 
             // Titular propio (2026-11-09, solo Postgres y solo con 2 o mas titulares): columna y filtro. Un titular NULL es el principal

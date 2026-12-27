@@ -1248,6 +1248,16 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Verificar:** como en la sección de SM de abajo, sin el agente (en SL la balanza la toma el CarniSys de escritorio).
 - **Rollback:** el script vuelve solo si falla después de frenar el pool; a mano, el respaldo `CarniSysWeb-backup-<fecha>` que informe. La base queda con las columnas y tablas nuevas, sobrantes.
 
+## Paquete del 2026-12-26 (2.º del día) para SL y SM (commit `2b4a01f6`; paquete `WebCore-sm-20261226b.zip`; tag local `pre-deploy-sm-sl-20261226b` = `473d7881`, lo que corría en los dos más el arreglo del punto de miles; PUBLICADO el 2026-12-26 en SM a las 21:06 y en SL a las 21:07)
+
+- **Entra** (3 commits): ancho de Cuentas corrientes, filtros de la cuenta de una persona, columna Creado de Movimientos y aviso de copia de seguridad al cortarse la conexión, con el fin de la falsa alarma de «Sin conexión» en SL.
+- **Sin base ni configuración:** sin scripts SQL.
+- **Paquete:** `git archive 2b4a01f6` **con `CarniSys.sln`** + `dotnet publish` win-x64 self-contained, sin `App.config`/`WebCore.dll.config`; 1362 archivos (los mismos que el anterior), 125.477.220 bytes, SHA256 `BA178984AADF7204247EB42DA19EA02DBB49B13B03251AB3CD222DDCC617E6BA`, `WebCore.dll` `EDC971982C2F`, `web.config` `1A53F7CBEC6C` (sin cambios). Sin el `.sln` el `web.config` sale sin el comentario `ProjectGuid`, con otro hash, y el script de SL no publica.
+- **Probado en la PC de desarrollo:** `WebCore.Tests` 1321/1321; `node --test` 572/578 (los 6 de Mercado Pago Point que ya fallaban). No se probó contra SQL Server.
+- **SM (21:05-21:06)** desde la LAN: antes `135CFEB843E4`, ahora `EDC971982C2F`; respaldo `C:\WebCore_backup_20261226-2105`. Desde afuera responden login y pantallas protegidas, y los 10 estáticos que cambiaron coinciden con el paquete. **PENDIENTE:** pantallas con sesión.
+- **SL (21:07)**, con el OK del usuario de que la PC estaba libre: `subir-y-publicar-sl.ps1 -Modo Publicar -DllVivoEsperado 135CFEB843E4`, sin `-AplicarSql`. Ahora `EDC971982C2F`; config `695A8D5BF47C` y `web.config` sin cambios, AFIP 4/4, los tres pools Started. Respaldo `C:\inetpub\wwwroot\web\CarniSysWeb-backup-20261226-2107`. Desde afuera responden login y pantallas protegidas, y los 10 estáticos coinciden. **PENDIENTE:** pantallas con sesión y confirmar que ya no sale el «Sin conexión» falso.
+- **Rollback:** el respaldo de cada servidor; en código, `WebCore-sm-20261226.zip`.
+
 ## Paquete del 2026-12-26 para SL y SM (`473d7881` + arreglo del punto de miles; paquete `WebCore-sm-20261226.zip`; tags locales `pre-deploy-sl-20261226` = `c599fd70` y `pre-deploy-sm-20261226` = `dc22ee29`, lo que corría en cada uno; PUBLICADO el 2026-12-26 en SL a las 20:12 y en SM a las 20:15)
 
 - **Entra** (8 commits sobre `c599fd70` y el cambio de la bitácora 2026-12-26 (g), que al publicar estaba sin commitear): Balance Económico, caja inicial y apertura editables, punto de miles en el cierre, filtro «Sin tara» y avisos del POS sin conexión. Lo que depende de Postgres (observación y registro del cierre, historial de pesadas, PC que perdió datos) queda apagado.

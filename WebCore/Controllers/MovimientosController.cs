@@ -78,6 +78,8 @@ namespace WebCore.Controllers
 
             DataTable dt = ultimos != null
                 ? ultimos.Ordenar(repoRecientes!.obtenerMovimientos(ultimos.Ids, sucOrigen, sucDestino), "Id Movimiento")
+                // Con el rango al revés no se consulta (RangoFechas.cs).
+                : RangoFechas.Invertido(desde, hasta) ? new DataTable()
                 : _oCorteN.obtenerMovimientos(sucOrigen, sucDestino, desde, hasta, "") ?? new DataTable();
 
             // De a 100 (ver Helpers/ListadoPorTramos.cs).
@@ -118,7 +120,10 @@ namespace WebCore.Controllers
             var sucursales = _oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
             string sucOrigen = ObtenerNombreSucursalFiltro(sucursales, idSucursalOrigen);
             string sucDestino = ObtenerNombreSucursalFiltro(sucursales, idSucursalDestino);
-            DataTable dt = _oCorteN.obtenerMovimientos(sucOrigen, sucDestino, desde.Date, hasta.Date, "") ?? new DataTable();
+            // Con el rango al revés no se consulta (RangoFechas.cs).
+            DataTable dt = RangoFechas.Invertido(desde, RangoFechas.FinDelDiaSiNoTieneHora(hasta))
+                ? new DataTable()
+                : _oCorteN.obtenerMovimientos(sucOrigen, sucDestino, desde.Date, hasta.Date, "") ?? new DataTable();
 
             var model = new MovimientoLineasIndexPageVm
             {

@@ -62,7 +62,7 @@
 
                     <div class="form-group mb-0 fc-c2">
                         <label class="elaborados-filtro-label" for="fechaHasta">Fecha hasta</label>
-                        <input id="fechaHasta" name="fechaHasta" type="datetime-local" data-hora-celular="siempre" step="1" class="form-control js-filtro-recarga" value="@Model.FechaHasta.ToString("yyyy-MM-ddTHH:mm:ss")" />
+                        <input data-rango-desde="#fechaDesde" data-rango-dia-entero id="fechaHasta" name="fechaHasta" type="datetime-local" data-hora-celular="siempre" step="1" class="form-control js-filtro-recarga" value="@Model.FechaHasta.ToString("yyyy-MM-ddTHH:mm:ss")" />
                     </div>
 
                     <div class="form-group mb-0 elaborados-filtro-accion fc-c5">

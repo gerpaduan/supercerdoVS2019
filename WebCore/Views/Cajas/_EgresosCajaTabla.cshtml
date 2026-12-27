@@ -136,6 +136,7 @@
                 data-fecha="@fechaEgreso.ToString("dd/MM/yyyy HH:mm")"
                 data-fecha-iso="@fechaEgreso.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)"
                 data-atendido-por="@atencion.Usuario"
+                data-observacion="@Valor(row, "Detalle")"
                 data-atencion="@fechaAtencion"
                 data-atencion-iso="@(atencion.FechaAtencion.HasValue ? atencion.FechaAtencion.Value.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture) : "")"
                 data-marcado="@(atencion.Marcado.HasValue ? Negocio.EgresoCajaReglas.Fecha(atencion.Marcado.Value) : "")"

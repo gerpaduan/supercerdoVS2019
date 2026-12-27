@@ -5,7 +5,7 @@ rol: usuario
 modulo: Compras
 orden: 1
 permiso: Compra.VerCompras (sin el permiso se muestra "Acceso denegado"; a los usuarios de producción les pide elegir el operador de Compras antes de entrar)
-revisada: 2026-12-21
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Ver las **compras de un período** (proveedor, tipo, cantidad, total, sucursal) y abrir el detalle de cada una.
@@ -55,3 +55,6 @@ Ver las **compras de un período** (proveedor, tipo, cantidad, total, sucursal) 
 - **Titular** (filtro y columna): aparecen **solo si la empresa tiene 2 o más titulares**. El filtro muestra las compras hechas a nombre de ese titular.
 - **Columna Factura:** *Pendiente*, *No lleva*, *Sin dato*, o *Facturada* con el tipo y número de la factura, el total facturado (factura + notas de débito − notas de crédito) y las marcas **+NC** / **+ND** si tiene notas. Las operaciones de stock no llevan factura y la columna queda vacía.
 - **Comprobantes** (botón de cada compra de cortes o media res): abre el modal para cargar la factura, notas de crédito o débito, cambiar el titular o marcar «no lleva factura». Al cerrarlo con cambios la lista se recarga con los mismos filtros. Ver [Compras: editar](ayuda:pantalla/Compras.Editar).
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).

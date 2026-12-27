@@ -139,10 +139,10 @@ namespace NegocioTests.Fakes
             a.IdUsuario = idUsuario;
             return true;
         }
-        public bool agregarObservacionEgreso(int idEgreso, string observacion, Contratos.IUnitOfWork unitOfWork)
+        public bool cambiarObservacionEgreso(int idEgreso, string anterior, string nueva, Contratos.IUnitOfWork unitOfWork)
         {
-            if (!Egresos.TryGetValue(idEgreso, out var e)) return false;
-            e.Detalle = string.IsNullOrWhiteSpace(e.Detalle) ? observacion : e.Detalle + "\n" + observacion;
+            if (!Egresos.TryGetValue(idEgreso, out var e) || (e.Detalle ?? "") != (anterior ?? "")) return false;
+            e.Detalle = nueva;
             return true;
         }
         public bool cambiarFechaAtencionEgreso(int idEgreso, DateTime fechaAtencion, Contratos.IUnitOfWork unitOfWork)

@@ -1410,6 +1410,8 @@
     function cargarComprasPesaje($form) {
         var state = getState($form);
         if (!state.config.urls || !state.config.urls.ultimasComprasPesaje || state.loadingComprasPesaje) return;
+        // Se busca sola al cambiar una fecha: con Hasta anterior a Desde no busca (el aviso lo pone rango-fechas.js).
+        if (window.RangoFechas && window.RangoFechas.invalido('#txtFechaHastaComprasPesaje')) return;
 
         state.loadingComprasPesaje = true;
         clearComprasPesajeWarning();
@@ -1800,6 +1802,8 @@
     function cargarPesajesVinculables($form) {
         var state = getState($form);
         if (!state.config.urls || !state.config.urls.ultimosPesajesVinculables || state.loadingPesajesVinculables) return;
+        // Se busca sola al cambiar una fecha: con Hasta anterior a Desde no busca (el aviso lo pone rango-fechas.js).
+        if (window.RangoFechas && window.RangoFechas.invalido('#txtFechaHastaVincularPesajes')) return;
 
         state.loadingPesajesVinculables = true;
         clearVincularPesajesWarning();

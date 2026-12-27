@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-12-26
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Ver los **movimientos de mercadería entre sucursales** de un período (origen, destino, totales) y abrir el detalle de cada uno.
@@ -53,3 +53,6 @@ Columnas: *Fecha movimiento*, *Origen*, *De origen* y *Estado* (solo donde corre
 - **Celular (desde 2026-11-25):** **Nuevo movimiento** ocupa el renglón y **Ver lineas** y **Ver eliminados** son iconos.
 - **Filtros plegados (desde 2026-11-25):** arriba hay una barra **Filtros** con un resumen de lo elegido (sucursal, fechas, etc.). Tocala para abrir los filtros; van de a dos por renglón y **Buscar** a lo ancho. Si cambiás las fechas se abren solos con el aviso.
 - Cada movimiento se ve como **tarjeta**: la fecha arriba (con el número de movimiento) y **Ver**, **Imprimir** y **Detalle** al pie.
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).

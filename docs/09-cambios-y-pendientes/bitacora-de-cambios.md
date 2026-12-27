@@ -1,11 +1,31 @@
 # Bitacora de cambios
 
+## 2026-12-27 (b) - Aviso cuando «Hasta» queda antes que «Desde», en todos los filtros
+
+- **Cambio:** campo en rojo, aviso con botón para corregir y sin buscar hasta que esté bien, en los 33 lugares con Desde y Hasta. Control también en el servidor. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-27 (b)).
+- **Archivos nuevos:** `Scripts/app/rango-fechas.js`, `Content/css/rango-fechas.css`, `Helpers/RangoFechas.cs`, `WebCore.Tests/RangoFechasTests.cs`, `WebCore.Tests/js/rango-fechas.test.js`. Tocados: los tres layouts, las vistas, los scripts y los controllers de esas pantallas.
+- **Verificado:** WebCore.Tests 1327/1327; Node 582/588 (los 6 de Mercado Pago Point ya fallaban). En el navegador, con la base local en solo lectura, a 1366 y 390 px, claro y oscuro: aviso, búsqueda frenada, foco y botón de corregir. 43 enlaces con las fechas al revés: ninguno da error.
+- **Sin probar:** SQL Server; Historial y Vacaciones de empleados con un empleado real (la base local no tiene); la ventana Expendios del Punto de Venta con una caja abierta (se probó su script con el modal armado aparte); un celular de verdad.
+- **PENDIENTE:** publicar. Empleados (Historial, Vacaciones), Jornadas y Nueva liquidación siguen sin página de manual.
+
+---
+
+## 2026-12-27 - Egresos de caja: aviso al marcar o quitar el atendido y observación editable
+
+- **Cambio:** aviso «Marcado como atendido» / «Desmarcado como atendido» con tipo, importe y fecha; la observación (Detalle) se carga y se corrige en las dos ventanas. El filtro de texto busca en la descripción y en el detalle. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-27).
+- **Archivos:** `Scripts/app/egresos-atencion.js`, `Views/Cajas/{EgresosCaja,_EgresosCajaTabla}.cshtml`, `CajasController{,.Egresos}.cs`, `Helpers/EgresosCajaListado.cs`, `Negocio/{CierreCaja.Egresos,EgresoCajaReglas}.cs`, `{Datos/CierreCaja,DatosPostgres/CierreCajaPg}.Egresos.cs`.
+- **Verificado:** WebCore.Tests 1323/1323; Negocio.Tests 1069/1070 (el que falla ya fallaba). En el navegador, guardando sobre una copia descartable de la base Postgres, a 1600 y 375 px: marcar, quitar, corregir, borrar, conflicto, historial y cierre del aviso (solo, con X, tocándolo, con el mouse encima). La búsqueda, a 1600, 1000 y 375 px, por fecha y en Últimos cargados.
+- **Sin probar:** guardar desde la pantalla con SQL Server (solo se verificó la consulta en SQL Server 2022 local) y entrar con un usuario no administrador.
+- **PENDIENTE:** publicar.
+
+---
+
 ## 2026-12-26 (k) - Cuenta corriente de una persona: filtros en un renglón y botones en el encabezado
 
 - **Cambio:** en computadora los botones van en el encabezado y los filtros en un renglón; se quita «Desde el inicio» (también en celular). Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-26 (k)).
 - **Archivos:** `Views/Finanzas/CtaCtePersona.cshtml`, `FinanzasController.cs`, `CtaCteTitularesVm.cs`.
 - **Verificado:** WebCore.Tests 1321/1321. En el navegador, con la base local en solo lectura, de 390 a 1920 px: filtros en un renglón desde 1366 px con el menú abierto (dos en 1200 y 1000, tres en 800), claro y oscuro, Filtrar, Alt+Enter y la ventana de mail (sin enviar). El POS se midió fuera de su ventana. No se corrieron los E2E.
-- **PENDIENTE:** publicar.
+- **Publicado** el 2026-12-26 en Servidor SM (21:06) y San Lorenzo (21:07). **PENDIENTE:** VPS.
 
 ---
 
@@ -15,7 +35,7 @@
 - **Archivos:** `Scripts/app/{pos-offline-red,pos-offline-online,borrador-generico,movimientos,stock,compras,elaborados-carga,elaborados-rapido}.js`.
 - **Verificado:** 9 tests Node nuevos (el resto igual: fallan los 6 de Mercado Pago Point que ya fallaban). En el navegador, bajo `/CarniSysWeb/` y sobre una copia descartable de la base Postgres, apagando el servidor de verdad: Movimientos, Stock y Elaborados con copia en el servidor; Movimientos, Stock, Compras y Elaborados con copia en la PC, cerrando y recuperando.
 - **Sin probar:** SQL Server real (el modo «copia en la PC» se probó con la opción apagada sobre Postgres) y Compras con copia en el servidor.
-- **PENDIENTE:** publicar. En **SL sigue la falsa alarma** hasta que se publique: el paquete del 2026-12-26 no incluye este arreglo.
+- **Publicado** el 2026-12-26 en Servidor SM (21:06) y San Lorenzo (21:07). **PENDIENTE:** VPS.
 
 ---
 
@@ -24,7 +44,7 @@
 - **Cambio:** la lista vuelve al 60 % del ancho (tope 920 px) y las columnas quedan Persona, Saldo, CUIT. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-26 (i)).
 - **Archivos:** `Views/Finanzas/CtasCtes.cshtml`, `wwwroot/Content/css/ctasctes.css`.
 - **Verificado:** WebCore.Tests 1321/1321. En el navegador, con la base local en solo lectura, de 390 a 2560 px: tope de 920 px, sin scroll horizontal en la página, 109 cuentas; la vista del POS conserva orden y ancho (medida fuera de la ventana del POS).
-- **PENDIENTE:** publicar.
+- **Publicado** el 2026-12-26 en Servidor SM (21:06) y San Lorenzo (21:07). **PENDIENTE:** VPS.
 
 ---
 
@@ -33,7 +53,7 @@
 - **Cambio (mockup aprobado):** en computadora y tablet la columna **Creado** va en un renglón: día, hora, quién cargó y, si se modificó, un lápiz con quién lo hizo (fechas completas con el mouse encima). Si el año de carga no es el de la fecha del movimiento, sale con el año y en rojo (también en celular). Sin scripts de base. Stock y Egresos de caja no cambian.
 - **Archivos:** `Views/Movimientos/{Index,_MovimientosTabla}.cshtml`, `Helpers/MovimientoTiempos.cs`.
 - **Verificado:** `WebCore.Tests` 1321/1321; en el navegador con datos reales en solo lectura (1524, 1310, 1024 y celular, claro y oscuro). Las columnas *De origen* y *Estado* se midieron agregándolas a mano en la página.
-- **PENDIENTE:** publicar.
+- **Publicado** el 2026-12-26 en Servidor SM (21:06) y San Lorenzo (21:07). **PENDIENTE:** VPS.
 
 ---
 

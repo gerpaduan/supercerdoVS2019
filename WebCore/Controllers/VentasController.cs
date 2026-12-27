@@ -1561,6 +1561,8 @@ namespace WebCore.Controllers
 
             List<Entidades.Venta> ventas = ultimos != null
                 ? repoRecientes!.obtenerVentas(ultimos.Ids)
+                // Con el rango al revés no se consulta (RangoFechas.cs).
+                : RangoFechas.Invertido(desde, hasta) ? new List<Entidades.Venta>()
                 : _oVentaN.getAllVentas(desde, hasta, "", -1, -1, idSucursal, false, lineasConElListado) ?? new List<Entidades.Venta>();
             var ventasOcultas = _ctaCteReservada.IdsOcultos(Entidades.RestriccionCtaCteReservada.TablaVentas);
             ventas = ventas
@@ -1649,7 +1651,9 @@ namespace WebCore.Controllers
 
             // Sin facturas de prueba no hay filtro (no filtra nada); con ellas el default es Produccion.
             model.Entorno = model.MostrarFiltroEntorno ? NormalizarEntornoFiltro(entorno) : "TODAS";
-            CargarPaginaFacturas(model, formasPagoSeleccionadas, codigosComprobante, pagina: 1, incluirResumen: true);
+            // Con el rango al revés no se consulta (RangoFechas.cs).
+            if (!RangoFechas.Invertido(desde, hasta))
+                CargarPaginaFacturas(model, formasPagoSeleccionadas, codigosComprobante, pagina: 1, incluirResumen: true);
 
             return View("~/Views/Ventas/Facturas.cshtml", model);
         }
@@ -1667,6 +1671,8 @@ namespace WebCore.Controllers
             var operadorBuscarFacturas = ResolverOperadorModulo("Ventas", _usuarioActual);
             if (!_oUsuarioN.tienePermiso(operadorBuscarFacturas, Entidades.Permisos.Venta.VerVentas, DateTime.Today, -1))
                 return Json(new { ok = false, mensaje = "No tenés permisos para ver ventas." });
+            if (RangoFechas.Invertido(fechaDesde, fechaHasta))
+                return Json(new { ok = false, mensaje = RangoFechas.Mensaje });
 
             var formasPagoSeleccionadas = SepararValoresCsv(formasPago);
             var codigosComprobante = TipoComprobanteFacturas.ObtenerCodigos(SepararValoresCsv(tiposComprobante));
@@ -1797,6 +1803,7 @@ namespace WebCore.Controllers
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
             if (!PuedeVerVentas()) return AccesoDenegadoVentas();
+            if (RangoFechas.Invertido(fechaDesde ?? DateTime.Today, fechaHasta ?? DateTime.Today)) return BadRequest(RangoFechas.Mensaje);
 
             var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara, cantidadMin, cantidadMax);
             byte[] pdfBytes = GenerarDocsCore.GenerarPdfLineasVenta(model, ObtenerNombreSucursalLineas(idSucursal));
@@ -1812,6 +1819,7 @@ namespace WebCore.Controllers
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
             if (!PuedeVerVentas()) return AccesoDenegadoVentas();
+            if (RangoFechas.Invertido(fechaDesde ?? DateTime.Today, fechaHasta ?? DateTime.Today)) return BadRequest(RangoFechas.Mensaje);
 
             var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara, cantidadMin, cantidadMax);
             byte[] excelBytes = GenerarExcelCore.GenerarExcelLineasVenta(model, ObtenerNombreSucursalLineas(idSucursal));
@@ -1831,6 +1839,7 @@ namespace WebCore.Controllers
             if (_usuarioActual.EsUsuarioProduccion && ObtenerOperadorModulo("Ventas") == null)
                 return RedirectToAction("AutorizarModuloVentas", new { returnUrl = Request.PathBase + Request.Path + Request.QueryString });
             if (!PuedeVerVentas()) return AccesoDenegadoVentas();
+            if (RangoFechas.Invertido(fechaDesde ?? DateTime.Today, fechaHasta ?? DateTime.Today)) return BadRequest(RangoFechas.Mensaje);
 
             var model = ConstruirModeloLineas(fechaDesde, fechaHasta, idSucursal, cliente, vendedor, formasPago, producto, idsCliente, idsVendedor, descuento, anulaciones, peso, tara, cantidadMin, cantidadMax);
             var opciones = OpcionesExcelLineasCompacto.DesdeCsv(datos);
@@ -1930,12 +1939,12 @@ namespace WebCore.Controllers
             DateTime desde = fechaDesde ?? DateTime.Today;
             DateTime hasta = fechaHasta ?? DateTime.Today;
 
-            if (hasta < desde)
-                hasta = desde;
-
             var formasPagoSeleccionadas = SepararValoresCsv(formasPago);
 
-            List<Entidades.Venta> ventas = _oVentaN.getAllVentas(desde, hasta, "", -1, -1, idSucursal, false, true) ?? new List<Entidades.Venta>();
+            // Con el rango al revés no se consulta ni se cambian las fechas (RangoFechas.cs).
+            List<Entidades.Venta> ventas = RangoFechas.Invertido(desde, hasta)
+                ? new List<Entidades.Venta>()
+                : _oVentaN.getAllVentas(desde, hasta, "", -1, -1, idSucursal, false, true) ?? new List<Entidades.Venta>();
             var ventasOcultasLineas = _ctaCteReservada.IdsOcultos(Entidades.RestriccionCtaCteReservada.TablaVentas);
             ventas = ventas.Where(v => v != null && v.FechaVenta >= desde && v.FechaVenta <= hasta && !ventasOcultasLineas.Contains(v.IdVenta)).ToList();
 
@@ -5247,6 +5256,8 @@ namespace WebCore.Controllers
                     return Json(new { ok = false, msg = "Sesión inválida o sucursal no seleccionada." });
 
                 DateTime fechaDesdeReal = fechaDesde ?? DateTime.Today;
+                if (RangoFechas.Invertido(fechaDesdeReal, fechaHasta))
+                    return Json(new { ok = false, msg = RangoFechas.Mensaje });
                 int idSucursalConsulta = idSucursal == -1 ? 0 : (idSucursal > 0 ? idSucursal : user.IdSucursal);
 
                 DataTable dt;

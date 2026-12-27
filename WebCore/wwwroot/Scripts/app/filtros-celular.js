@@ -80,7 +80,7 @@
     }
 
     function hayAvisoVisible(tarjeta) {
-        return !!tarjeta.querySelector('.alert:not(.d-none)');
+        return !!tarjeta.querySelector('.alert:not(.d-none), .rango-mal'); // .rango-mal: Hasta anterior a Desde (rango-fechas.js)
     }
 
     function preparar(tarjeta) {

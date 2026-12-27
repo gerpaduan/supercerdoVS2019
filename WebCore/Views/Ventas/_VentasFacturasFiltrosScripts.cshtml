@@ -190,9 +190,9 @@
 
             saveServerState();
 
-            function fechasValidas() {
-                if (!fechaDesde || !fechaHasta || !fechaDesde.value || !fechaHasta.value) return false;
-                return new Date(fechaDesde.value) <= new Date(fechaHasta.value);
+            // Con alguna fecha sin completar no se busca. Que Hasta no sea anterior a Desde lo controla rango-fechas.js.
+            function fechasCompletas() {
+                return !!(fechaDesde && fechaHasta && fechaDesde.value && fechaHasta.value);
             }
 
             function hayFechasPendientes() {
@@ -212,14 +212,12 @@
             }
 
             function verificarCambios() {
-                const valido = fechasValidas();
-
                 if (fechaDesde) {
-                    fechaDesde.classList.toggle('is-invalid', !valido);
+                    fechaDesde.classList.toggle('is-invalid', !fechaDesde.value);
                 }
 
                 if (fechaHasta) {
-                    fechaHasta.classList.toggle('is-invalid', !valido);
+                    fechaHasta.classList.toggle('is-invalid', !fechaHasta.value);
                 }
             }
 
@@ -292,7 +290,7 @@
                     return;
                 }
 
-                if (!fechasValidas()) {
+                if (!fechasCompletas()) {
                     e.preventDefault();
                     return;
                 }

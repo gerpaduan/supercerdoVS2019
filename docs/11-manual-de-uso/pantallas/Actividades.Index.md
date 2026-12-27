@@ -5,7 +5,7 @@ rol: admin
 modulo: Ventas
 orden: 9
 permiso: solo administradores (verificado en `ActividadesController.Index`: sin `Admin` muestra "Acceso denegado")
-revisada: 2026-12-12
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Ver en una sola lista, ordenada por fecha, lo que pasó en el negocio que conviene revisar (cambios de precio, anulaciones, bonificaciones, gastos de caja, movimientos de stock, advertencias del POS). **Esta ayuda cubre solo los cambios en egresos de caja y el filtro de taras de balanza.** El resto de la pantalla está PENDIENTE de documentar.
@@ -28,3 +28,6 @@ Las filas **Cambio en egreso** muestran quién modificó un egreso (y qué cambi
 
 ## Autorizaciones de registros (desde 2026-12-12)
 El tipo **Autorización de registro** muestra quién cargó, modificó o anuló un elaborado, stock, movimiento o compra con el permiso de otro usuario, o que se autorizó y no se guardó. Ver [Guardar sin permiso](ayuda:concepto/autorizacion-de-otro-usuario).
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).

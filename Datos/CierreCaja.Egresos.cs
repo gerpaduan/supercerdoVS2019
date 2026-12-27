@@ -125,18 +125,18 @@ namespace Datos
             }) == 1;
         }
 
-        public bool agregarObservacionEgreso(int idEgreso, string observacion, Contratos.IUnitOfWork unitOfWork)
+        public bool cambiarObservacionEgreso(int idEgreso, string anterior, string nueva, Contratos.IUnitOfWork unitOfWork)
         {
-            // Se concatena en la base (no leer y reescribir) para no pisar un cambio simultaneo del detalle.
+            // La condicion sobre el detalle anterior evita pisar un cambio hecho por otra persona entre la lectura y este guardado.
             const string sql = @"
-                UPDATE dbo.EgresosCaja
-                SET detalle = CASE WHEN LTRIM(RTRIM(ISNULL(detalle, ''))) = '' THEN @observacion ELSE detalle + CHAR(10) + @observacion END
-                WHERE id = @id";
+                UPDATE dbo.EgresosCaja SET detalle = @nueva
+                WHERE id = @id AND ISNULL(detalle, '') = @anterior";
 
             return Db.NonQuery(_empresa, sql, CommandType.Text, p =>
             {
                 p.Add("@id", SqlDbType.Int).Value = idEgreso;
-                p.Add("@observacion", SqlDbType.NVarChar, -1).Value = observacion;
+                p.Add("@anterior", SqlDbType.NVarChar, -1).Value = anterior ?? "";
+                p.Add("@nueva", SqlDbType.NVarChar, -1).Value = nueva ?? "";
             }) == 1;
         }
 

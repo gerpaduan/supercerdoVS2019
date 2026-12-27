@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using WebCore.Models;
 using WebCore.Services;
 using WebCore.Services.MercadoPago;
+using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
@@ -44,7 +45,8 @@ namespace WebCore.Controllers
 
             DateTime d = (desde ?? DateTime.Today.AddDays(-1)).Date;
             DateTime h = (hasta ?? DateTime.Today).Date;
-            if (h < d) (d, h) = (h, d);
+            // Al revés no se dan vuelta: se muestran como vinieron, sin consultar, y la pantalla avisa (RangoFechas.cs).
+            bool invertido = RangoFechas.Invertido(d, h);
             if ((h - d).TotalDays > MaxDiasListado) d = h.AddDays(-MaxDiasListado);
 
             var vm = new MercadoPagoCobrosVm
@@ -60,8 +62,11 @@ namespace WebCore.Controllers
             {
                 DateTime desdeUtc = DateTime.SpecifyKind(d, DateTimeKind.Local).ToUniversalTime();
                 DateTime hastaUtc = DateTime.SpecifyKind(h.AddDays(1), DateTimeKind.Local).ToUniversalTime();
-                vm.Cobros = cobros!.Listar(desdeUtc, hastaUtc, idSucursal, vm.Estado);
-                vm.Diferencias = conciliacion!.Listar(d, h, revisadas);
+                if (!invertido)
+                {
+                    vm.Cobros = cobros!.Listar(desdeUtc, hastaUtc, idSucursal, vm.Estado);
+                    vm.Diferencias = conciliacion!.Listar(d, h, revisadas);
+                }
                 CargarNombres(vm);
             }
 

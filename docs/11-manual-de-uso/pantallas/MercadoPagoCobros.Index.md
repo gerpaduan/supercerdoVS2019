@@ -6,7 +6,7 @@ modulo: Facturación
 orden: 9
 alias: MercadoPagoCobros.Conciliar, MercadoPagoCobros.MarcarRevisado
 permiso: Admin de la empresa
-revisada: 2026-12-18
+revisada: 2026-12-27
 ---
 ## Para qué sirve
 Ver los **cobros hechos con los Points** desde el punto de venta (y los que el cajero ingresó a mano) y las **diferencias con Mercado Pago** que encuentra la conciliación diaria. Está en *Finanzas → Cobros Mercado Pago*; también se abre con **Ver cobros y conciliación** en [Lectores Point](ayuda:pantalla/MercadoPago.Index). Solo para el administrador de la empresa y solo con base Postgres.
@@ -38,3 +38,7 @@ Ver los **cobros hechos con los Points** desde el punto de venta (y los que el c
 Arriba de la pantalla hay un desplegable **¿Necesitás ayuda?**: explica qué vamos a hacer, muestra una imagen y las preguntas frecuentes de esta pantalla. Desde ahí se abren las [Preguntas frecuentes](ayuda:pantalla/MercadoPagoAyuda.Preguntas) completas y **Contactar soporte** ([formulario](ayuda:pantalla/MercadoPagoAyuda.Contactar)), que manda tu mensaje a soporte junto con un diagnóstico (nunca contraseñas ni claves) y te da un número de caso.
 
 Ver también: [Lectores Point](ayuda:pantalla/MercadoPago.Index), [Punto de venta](ayuda:pantalla/Ventas.POS)
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
+- Antes la pantalla daba vuelta las fechas sola, sin avisar.

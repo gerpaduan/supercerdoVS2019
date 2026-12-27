@@ -5,7 +5,7 @@ rol: admin
 modulo: Stock
 orden: 5
 permiso: Stock.VerStock (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-12-07
+revisada: 2026-12-27
 alias: Pedidos.Buscar
 ---
 ## Para qué sirve
@@ -41,3 +41,6 @@ Es una **estimación**: cantidad pedida × el **precio de la última compra** de
 ## En el celular
 - En pantallas angostas (celular) cada pedido se ve como **tarjeta**: el **número** arriba, después fecha, usuario, sucursales, productos, líneas, **total estimado** y la nota (si tiene). **Ver** abre el pedido. No hace falta desplazarse de costado.
 - En la computadora la pantalla se ve igual que antes.
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).

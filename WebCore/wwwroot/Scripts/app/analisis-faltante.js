@@ -100,6 +100,8 @@
 
     function analizar() {
         if (!cfg.disponible) return;
+        // Hasta tiene que ser posterior a Desde (rango-fechas.js).
+        if (window.RangoFechas && window.RangoFechas.frenar($form)) return;
         setBuscando(true);
         $.ajax({ url: cfg.buscarUrl, type: "GET", data: datosConsulta() })
             .done(function (html) {

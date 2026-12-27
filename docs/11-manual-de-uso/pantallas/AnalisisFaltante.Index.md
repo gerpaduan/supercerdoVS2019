@@ -5,7 +5,7 @@ rol: admin
 modulo: Stock
 orden: 8
 permiso: Stock.VerStock (sin el permiso se muestra "Acceso denegado")
-revisada: 2026-12-26
+revisada: 2026-12-27
 alias: con qué código se vendió, faltante, balance, vendido de más, código equivocado
 ---
 ## Para qué sirve
@@ -73,3 +73,7 @@ La señal de pieza usa el **peso promedio** que la empresa cargó en cada produc
 
 ## En el celular
 - **Hora de Desde y Hasta (desde 2026-12-25):** al lado de la fecha hay un botón con la hora; abre una sola ventana con las horas y los minutos. Ver el concepto «Elegir la fecha y la hora desde el celular».
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
+- Acá *Hasta* tiene que ser **posterior**: tampoco pueden ser iguales. Entre cierres no hay botón para corregir: elegí otro cierre.

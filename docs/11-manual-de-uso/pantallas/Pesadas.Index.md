@@ -5,7 +5,7 @@ rol: admin
 modulo: Ventas
 orden: 10
 permiso: solo administradores (verificado en `PesadasController.Index`: sin `Admin` muestra "Acceso denegado")
-revisada: 2026-12-26
+revisada: 2026-12-27
 alias: pesado y no cobrado, historial de la balanza, pesada sin venta, kilos sin vender
 ---
 ## Para qué sirve
@@ -45,3 +45,7 @@ Empieza cuando la balanza sale de cero y termina cuando vuelve a cero. Se guarda
 - Una balanza por PC. Las que imprimen etiquetas y no están conectadas a la PC no dejan pesadas.
 - Para buscar un corte que faltó en el balance: [Analizar faltantes](ayuda:pantalla/AnalisisFaltante.Index), «Qué dicen las pesadas».
 - Verificado el 2026-12-26 en la pantalla real con una balanza simulada como Systel y como Kretz. PENDIENTE: probarlo con una balanza real de cada marca.
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).
+- Antes la pantalla cambiaba la fecha sola, sin avisar.

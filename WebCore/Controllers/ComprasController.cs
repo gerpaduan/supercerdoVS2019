@@ -319,6 +319,8 @@ namespace WebCore.Controllers
 
             DataTable dt = recientes
                 ? ObtenerRecientes(idSucursal, tipoFiltrado, texto ?? "", operadorIndex)
+                // Con el rango al revés no se consulta (RangoFechas.cs): obtenerCompras le suma un día al hasta y traía registros.
+                : RangoFechas.Invertido(desde, hasta) ? new DataTable()
                 : _oCompraN.obtenerCompras(idSucursal, tipoFiltrado, texto ?? "", desde, hasta, null) ?? new DataTable();
             dt = FiltrarPorProveedor(dt, seleccionProveedor.Ids, proveedorTexto);
             // Estado de factura y titular propio de cada compra, y filtros "Factura" y "Titular" (2026-11-09, solo Postgres).
@@ -393,7 +395,10 @@ namespace WebCore.Controllers
             var seleccionProveedor = ResolverProveedoresFiltro(idsProveedor);
             string proveedorTexto = seleccionProveedor.Ids.Count > 0 ? "" : (proveedor ?? "").Trim();
 
-            DataTable dt = _oCompraN.obtenerCompras(idSucursal, tipoFiltrado, texto ?? "", desde.Date, hasta.Date, null) ?? new DataTable();
+            // Con el rango al revés no se consulta (RangoFechas.cs).
+            DataTable dt = RangoFechas.Invertido(desde, RangoFechas.FinDelDiaSiNoTieneHora(hasta))
+                ? new DataTable()
+                : _oCompraN.obtenerCompras(idSucursal, tipoFiltrado, texto ?? "", desde.Date, hasta.Date, null) ?? new DataTable();
             // Al entrar sin proveedor, el campo Proveedor arranca con la "Descripcion" del Indice y filtra por ella; en los pedidos
             // de la pantalla (tramo) ese campo siempre viaja, asi que vale lo que traiga, aunque este vacio.
             string proveedorDelCampo = proveedorTexto == "" && pedido?.Tramo != true ? texto ?? "" : proveedorTexto;

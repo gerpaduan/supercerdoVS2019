@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Utilidades;
 using WebCore.Models.DTO;
+using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
@@ -146,7 +147,11 @@ namespace WebCore.Controllers
                 Usuario = usuario,
                 Texto = texto
             };
-            ViewBag.Lista = ConsultarLista(filtro);
+            // Con el rango al revés no se consulta (RangoFechas.cs).
+            if (RangoFechas.Invertido(desde, hasta))
+                ViewBag.ErrorLista = RangoFechas.Mensaje;
+            else
+                ViewBag.Lista = ConsultarLista(filtro);
             return PartialView(VistaTabla);
         }
 

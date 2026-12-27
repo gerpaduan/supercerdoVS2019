@@ -5,7 +5,7 @@ rol: usuario
 modulo: Configuración
 orden: 40
 permiso: administradores (los cinco tipos) y quien puede modificar compras, stock o movimientos (solo los eliminados de ese módulo)
-revisada: 2026-12-10
+revisada: 2026-12-27
 alias: RegistrosEliminados.Detalle
 ---
 ## Para qué sirve
@@ -36,3 +36,6 @@ En el detalle, el botón verde **Recuperar** abre la pantalla de **carga** del m
 
 ## Notas
 - Esta información **no se puede modificar ni borrar** desde el sistema.
+
+## Si «Hasta» queda antes que «Desde» (desde 2026-12-27)
+- El campo se pone rojo, un aviso ofrece corregirlo con un toque y **Buscar** no busca hasta que esté bien. Ver [Aviso «Hasta» anterior a «Desde»](ayuda:concepto/hasta-anterior-a-desde).

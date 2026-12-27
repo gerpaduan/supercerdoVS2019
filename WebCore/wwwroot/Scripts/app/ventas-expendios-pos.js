@@ -610,6 +610,13 @@
         }
 
         function buscar() {
+            // Hasta anterior a Desde: no busca (rango-fechas.js). Hasta esta en los filtros avanzados: se abren para que se vea.
+            if (window.RangoFechas && window.RangoFechas.invalido('#expFiltroFechaHasta')) {
+                $('#expSwitchFiltrosAvanzados').prop('checked', true);
+                $('#panelFiltrosAvanzadosExpendiosPOS').removeClass('d-none');
+                window.RangoFechas.frenar('#expFiltroFechaHasta');
+                return;
+            }
             clearRemoteFiltersDirty();
             showMessage(null, '');
             renderRows([]);
