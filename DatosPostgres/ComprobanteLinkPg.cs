@@ -7,7 +7,7 @@ using NpgsqlTypes;
 namespace DatosPostgres
 {
     // Implementacion Postgres de los links de descarga de comprobantes (migracion 20261229-Create_comprobantelink.sql).
-    // RLS por empresa: DbPg setea el tenant. Vencimiento y estado se calculan siempre con la hora de la base.
+    // RLS por empresa: DbPg setea el tenant. Vencimiento y estado se calculan siempre con el reloj de la base, en hora argentina: la de la VPS trabaja en UTC.
     public class ComprobanteLinkPg : Contratos.IComprobanteLinkRepository
     {
         private readonly string _connectionString;
@@ -35,14 +35,14 @@ namespace DatosPostgres
 
             // De paso se vacian los PDF de los links vencidos de la empresa: ya no se pueden descargar.
             DbPg.NonQuery(_connectionString, _idEmpresa,
-                "UPDATE comprobantelink SET pdf = NULL WHERE idempresa = @idEmpresa AND pdf IS NOT NULL AND vence <= now()::timestamp;",
+                "UPDATE comprobantelink SET pdf = NULL WHERE idempresa = @idEmpresa AND pdf IS NOT NULL AND vence <= (now() AT TIME ZONE 'America/Argentina/Buenos_Aires');",
                 p => p.AddWithValue("idEmpresa", _idEmpresa));
 
             object vence = DbPg.Scalar(_connectionString, _idEmpresa, @"
                 INSERT INTO comprobantelink (idempresa, origen, idorigen, codigohash, documento, comercio, comprobante, fechacomprobante, total,
                                              nombrearchivo, pdf, telefono, idusuario, nombreusuario, vence)
                 VALUES (@idEmpresa, @origen, @idOrigen, @hash, @documento, @comercio, @comprobante, @fecha, @total,
-                        @archivo, @pdf, @telefono, @idUsuario, @usuario, now()::timestamp + make_interval(days => @dias))
+                        @archivo, @pdf, @telefono, @idUsuario, @usuario, (now() AT TIME ZONE 'America/Argentina/Buenos_Aires') + make_interval(days => @dias))
                 ON CONFLICT (codigohash) DO UPDATE SET telefono = EXCLUDED.telefono
                     WHERE comprobantelink.anulado IS NULL AND comprobantelink.origen = EXCLUDED.origen
                           AND comprobantelink.idorigen = EXCLUDED.idorigen
@@ -75,7 +75,7 @@ namespace DatosPostgres
         {
             return DbPg.Reader(_connectionString, _idEmpresa, @"
                 SELECT id, documento, comprobante, telefono, nombreusuario, creado, vence, descargas, ultimadescarga,
-                       CASE WHEN anulado IS NOT NULL THEN 'Anulado' WHEN vence <= now()::timestamp THEN 'Vencido' ELSE 'Vigente' END AS estado
+                       CASE WHEN anulado IS NOT NULL THEN 'Anulado' WHEN vence <= (now() AT TIME ZONE 'America/Argentina/Buenos_Aires') THEN 'Vencido' ELSE 'Vigente' END AS estado
                   FROM comprobantelink
                  WHERE idempresa = @idEmpresa AND origen = @origen AND idorigen = @idOrigen
                  ORDER BY id DESC;",
@@ -103,7 +103,7 @@ namespace DatosPostgres
         public bool Anular(int id, string origen, int idOrigen, int idUsuario)
         {
             return DbPg.NonQuery(_connectionString, _idEmpresa, @"
-                UPDATE comprobantelink SET anulado = now(), idusuarioanula = @idUsuario, pdf = NULL
+                UPDATE comprobantelink SET anulado = (now() AT TIME ZONE 'America/Argentina/Buenos_Aires'), idusuarioanula = @idUsuario, pdf = NULL
                  WHERE idempresa = @idEmpresa AND id = @id AND origen = @origen AND idorigen = @idOrigen AND anulado IS NULL;",
                 p =>
                 {

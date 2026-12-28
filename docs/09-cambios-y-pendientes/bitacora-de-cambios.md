@@ -7,7 +7,7 @@
 - **Verificado:** WebCore.Tests 1428/1428; JS 588/594 (las 6 de Mercado Pago Point que ya fallaban). Sobre una copia descartable de la base: recarga, segundo dispositivo, otra IP, robot, aviso desde otro sitio, cookies inválidas, tope por IP y equipo del sistema; en el navegador, del comprobante a la presentación y al botón de WhatsApp; la pantalla en computadora, 375 px, claro y oscuro; sin ser superadministrador se rechaza.
 - **Sin probar:** detrás del proxy real (que llegue la IP del visitante).
 - **Provincias:** cargadas en la base local desde DB-IP City Lite 2026-12 (37.068 rangos). Una muestra de 1.340 renglones del original coincide.
-- **PENDIENTE:** publicar, con la migración 20261230 y la lista de provincias.
+- **Publicado** en la VPS el 2026-12-27 (22:15). **PENDIENTE:** publicar la corrección de hora (migración 20261231) y que llegue la IP real detrás de Cloudflare (`Security:TrustedProxies`).
 
 ---
 

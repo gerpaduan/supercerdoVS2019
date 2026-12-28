@@ -9,6 +9,7 @@
 - **Del comprobante a la presentación** se pasa por `/f/{codigo}/carnisys`, que recuerda el comercio en una cookie de 30 minutos: el código no viaja en la dirección. Va a la presentación **del mismo servidor**; si algún comercio pasa a Postgres en su propio servidor, hay que revisarlo.
 - **Del cliente que abre un comprobante** se anota solo que se abrió (`comprobantelink.visto`), sin IP ni dispositivo: es cliente del comercio, no nuestro.
 - **Provincia:** tabla `ipprovincia` en la propia base, cargada desde **DB-IP City Lite** (gratis, sin cuenta, CC BY 4.0: pide el link que está al pie del cuadro). **Descartados** MaxMind GeoLite2 (pide cuenta y borrar la versión vieja a los 30 días) y consultar un servicio (mandaría las IP afuera). Sin librería nueva. Cargada en la base local (edición 2026-12).
+- **Hora argentina fija** en las funciones de links y visitas (migración 20261231): la base de la VPS está en UTC. **Descartado** cambiar la hora de toda la base: afectaría al resto del sistema.
 - **Solo Postgres.** Sin la migración 20261230 no se cuenta nada y el resto sigue igual.
 
 ## 2026-12-27 (f) - Volver al origen, etapa 2: Stock, Compras, Personas y Líneas
