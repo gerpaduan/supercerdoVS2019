@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 4
 permiso: ver la venta pide que sea propia, o Venta.VerVentas (Ventas), o Caja.CerrarCaja / Caja.CierresDeCaja, o cuentas corrientes si la venta figura en una (solo Postgres; en SQL Server no se controla); a los usuarios de producción les pide elegir el operador de Ventas antes de entrar (no en el modal de Mis ventas); las acciones Modificar venta y Cambiar forma de pago aparecen solo si corresponden (ver abajo).
-revisada: 2026-12-27
+revisada: 2026-12-28
 ---
 ## Para qué sirve
 Ver **una venta completa**: a quién, cuándo, con qué forma de pago, cada artículo y el total, y desde ahí **facturar o imprimir**, **modificarla** o **cambiarle la forma de pago**. También se ve dentro de otras pantallas: **Mis ventas** (modal del POS y de Cajas Abiertas) y, debajo de la factura, en el [detalle de la factura](ayuda:pantalla/Ventas.Facturas).
@@ -42,7 +42,7 @@ Ver **una venta completa**: a quién, cuándo, con qué forma de pago, cada art�
 
 ## Enviar por WhatsApp (desde el 2026-12-27)
 Le manda al cliente un mensaje con un **link para bajar el comprobante en PDF**. Es gratis: sale desde tu WhatsApp. También está en el POS, en **Venta completada** (tecla **6**).
-1. Tocá **Enviar por WhatsApp**. Si el cliente tiene celular en su ficha, ya viene puesto; si no, escribilo **con código de área**. Se puede escribir con 0, 15, guiones o +54. Solo números argentinos.
+1. Tocá **Enviar por WhatsApp**. Si el cliente tiene celular en su ficha, ya viene puesto; si no, escribilo **con código de área**. Podés escribirlo **todo seguido** (3415550134) o con espacios, guiones, 0, 15 o +54: es lo mismo, y abajo del campo ves a qué número se abre el chat. Solo números argentinos.
 2. Si el número es distinto al de la ficha, podés tildar **Guardar este número en la ficha**. Con Consumidor Final no se ofrece.
 3. El mensaje se puede cambiar, pero **el link tiene que quedar**.
 4. **Abrir WhatsApp** abre el chat con el mensaje escrito. **Falta que toques enviar**: CarniSys no puede saber si lo hiciste.

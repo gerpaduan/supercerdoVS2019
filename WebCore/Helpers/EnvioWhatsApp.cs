@@ -109,7 +109,7 @@ namespace WebCore.Helpers
             telefono = (telefono ?? "").Trim();
             string numero = Negocio.TelefonoWhatsApp.Normalizar(telefono);
             if (numero == "" || telefono.Length > MaxTelefonoEscrito)
-                return Error("Revisá el número: tiene que llevar el código de área. Ejemplo: 341 555-0134.");
+                return Error("Revisá el número: tiene que llevar el código de área. Ejemplo: 3415550134.");
 
             var link = pedido.Link;
             string codigo = SelloComprobanteLink.Leer(Proteccion(), sello, _empresa.IdEmpresa, link.Origen, link.IdOrigen, DocumentoSellado(pedido));

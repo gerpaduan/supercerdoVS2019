@@ -1,5 +1,14 @@
 # Bitacora de cambios
 
+## 2026-12-28 - Enviar por WhatsApp: el celular se puede escribir todo seguido
+
+- **Síntoma:** el ejemplo del campo («341 555-0134») parecía una máscara obligatoria, aunque el número corrido siempre se aceptó.
+- **Cambio:** el ejemplo pasa a «Ej.: 3415550134» y, con el campo vacío, abajo dice «Todo seguido o con espacios: es lo mismo.». El aviso de número incompleto usa el mismo ejemplo. La validación no cambia. Archivos: `comprobante-whatsapp.js`, `Helpers/EnvioWhatsApp.cs` y el manual (`Ventas.DetalleVenta.md`). Sin scripts de base.
+- **Verificado:** WebCore.Tests 1428/1428; JS 594/600 (las 6 de Mercado Pago Point que ya fallaban). La ventana, en una página de prueba con el servidor simulado, en computadora y a 375 px. **Sin probar:** dentro del sistema con sesión iniciada.
+- **PENDIENTE:** publicar.
+
+---
+
 ## 2026-12-27 (g) - Visitas y publicidad (superadministrador)
 
 - **Cambio:** *Administración del sistema → Visitas y publicidad*: visitas a la página de presentación por mes, por dónde llegaron, provincia, qué trajeron los comprobantes enviados y links para publicar (con QR). A quien llega por un comprobante, WhatsApp le abre "Hola, vi CARNISYS en una factura". Detalle: `docs/DECISIONS.md` (2026-12-27 (g)).

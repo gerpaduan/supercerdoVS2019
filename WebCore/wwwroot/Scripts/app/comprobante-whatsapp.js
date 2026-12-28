@@ -12,6 +12,7 @@
     if (!$ || window.ComprobanteWhatsApp) return;
 
     var ID = 'modalWhatsAppComprobante';
+    var AYUDA_TELEFONO = 'Todo seguido o con espacios: es lo mismo.';
     var estado = null;   // { id, opciones, datos, abierto, enviando }
 
     function token() {
@@ -64,7 +65,7 @@
         '<div class="alert alert-warning py-2 mb-2 d-none" id="cwRedLocal">Entraste al sistema por la dirección de la red del local: el cliente no va a poder abrir este link desde su casa.</div>' +
         '<div class="form-group d-none" id="cwDocumentoGrupo"><label for="cwDocumento">PDF a enviar</label><select class="form-control" id="cwDocumento"></select></div>' +
         '<div class="form-group"><label for="cwTelefono">Celular del cliente, con código de área</label>' +
-        '<input type="tel" class="form-control" id="cwTelefono" maxlength="100" placeholder="341 555-0134" autocomplete="off" aria-describedby="cwNumero">' +
+        '<input type="tel" class="form-control" id="cwTelefono" maxlength="100" placeholder="Ej.: 3415550134" autocomplete="off" aria-describedby="cwNumero">' +
         '<div class="small text-muted mt-1" id="cwNumero"></div></div>' +
         '<div class="form-check mb-2 d-none" id="cwGuardarGrupo"><input class="form-check-input" type="checkbox" id="cwGuardar">' +
         '<label class="form-check-label" for="cwGuardar" id="cwGuardarTexto"></label></div>' +
@@ -83,7 +84,7 @@
     function refrescarTelefono() {
         var escrito = $('#cwTelefono').val();
         var numero = normalizar(escrito);
-        $('#cwNumero').text(numero ? 'Se abre el chat con ' + legible(numero) : (escrito ? 'Falta el código de área o algún número.' : ''));
+        $('#cwNumero').text(numero ? 'Se abre el chat con ' + legible(numero) : (escrito ? 'Falta el código de área o algún número.' : AYUDA_TELEFONO));
         // Se ofrece guardar solo un numero valido y distinto al de la ficha.
         var ofrecer = estado.datos.puedeGuardarTelefono && numero !== '' && numero !== estado.datos.telefonoWhatsApp;
         $('#cwGuardarGrupo').toggleClass('d-none', !ofrecer);
@@ -138,7 +139,7 @@
         var numero = normalizar($('#cwTelefono').val());
         var mensaje = $('#cwMensaje').val();
         if (!numero) {
-            error('Revisá el número: tiene que llevar el código de área. Ejemplo: 341 555-0134.');
+            error('Revisá el número: tiene que llevar el código de área. Ejemplo: 3415550134.');
             $('#cwTelefono').trigger('focus');
             return;
         }
