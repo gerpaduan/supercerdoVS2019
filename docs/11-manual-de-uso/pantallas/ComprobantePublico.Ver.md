@@ -15,7 +15,7 @@ Es la página que ve el cliente al tocar el link que le mandaste por WhatsApp de
 - El nombre del comercio, el número de comprobante, la fecha, el total y **Descargar PDF**. Abajo, hasta qué día sirve.
 - En la **lista de precios** de un presupuesto no hay total. En una **cuenta corriente** no hay fecha ni saldo.
 - No muestra el nombre, el DNI o CUIT ni la dirección del cliente. El PDF sí tiene los datos que lleve la factura.
-- Al pie, un aviso de CarniSys con link a carnisys.com.
+- Al pie, un aviso de CarniSys con link a su página de presentación. Se cuenta cuánta gente llega por ahí, sin guardar quién es.
 
 ## Si dice «Este link ya no está disponible»
 Venció, se anuló o está mal copiado. Mandale uno nuevo desde la misma pantalla.

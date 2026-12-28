@@ -57,7 +57,7 @@
     bool enConfiguracion = controller == "Usuarios" || controller == "AuditoriaLogin" || controller == "RegistrosEliminados" || controller == "Parametros"
         || controller == "Empresa" || controller == "Sucursal" || controller == "DispositivosSeguros" || controller == "CertificadoArca" || controller == "TitularesFiscales" || controller == "MercadoPago" || controller == "MercadoPagoPoints" || controller == "MercadoPagoAsistente"
         || (controller == "Home" && action == "Utilidades");
-    bool enAdministracionSistema = controller == "SystemAdministration" || controller == "PadronPlataforma";
+    bool enAdministracionSistema = controller == "SystemAdministration" || controller == "PadronPlataforma" || controller == "VisitasPlataforma";
 
     var usuarioActual = Sesion.UsuarioActual;
     bool esAdmin = usuarioActual.Admin;
@@ -925,6 +925,7 @@
                             @if (WebCore.Infrastructure.NegocioFactory.UsarPostgres)
                             {
                                 <a class="collapse-item @(controller == "PadronPlataforma" ? "active" : "")" href="@Url.Action("Index", "PadronPlataforma")">Certificado de padron</a>
+                                <a class="collapse-item @(controller == "VisitasPlataforma" ? "active" : "")" href="@Url.Action("Index", "VisitasPlataforma")">Visitas y publicidad</a>
                             }
                         </div>
                     </div>

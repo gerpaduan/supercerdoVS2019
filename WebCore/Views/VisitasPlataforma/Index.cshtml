@@ -1,0 +1,189 @@
+@model WebCore.Controllers.VisitasPlataformaVm
+@* Visitas y publicidad (superadministrador). Los totales no suman a los equipos que ya usan el sistema: van en un renglon aparte. *@
+@{
+    ViewBag.Title = "Visitas y publicidad";
+    var ar = System.Globalization.CultureInfo.GetCultureInfo("es-AR");
+    string N(int n) => n.ToString("N0", ar);
+    string NombreMes(DateTime m) { var t = m.ToString("MMMM yyyy", ar); return char.ToUpper(t[0], ar) + t.Substring(1); }
+    int Ancho(int n, int maximo) => maximo <= 0 ? 0 : (int)Math.Round(100.0 * n / maximo);
+    var r = Model.Resumen;
+}
+<style>
+    .visitas-page { font-size: .85rem; max-width: 1100px; }
+    .visitas-page h5 { font-size: .95rem; font-weight: 700; }
+    .visitas-page .table, .visitas-page .form-control, .visitas-page .btn { font-size: .82rem; }
+    .visitas-page .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .75rem; }
+    .visitas-page .cifra { padding: .7rem .9rem; }
+    .visitas-page .cifra b { display: block; font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .visitas-page .renglon { display: grid; grid-template-columns: minmax(0, 11rem) 3rem minmax(0, 1fr); gap: .6rem; align-items: center; padding: .22rem 0; }
+    .visitas-page .renglon span { overflow-wrap: anywhere; }
+    .visitas-page .renglon b { text-align: right; font-variant-numeric: tabular-nums; }
+    .visitas-page .barra { height: .6rem; background: rgba(128, 145, 170, .22); border-radius: .3rem; overflow: hidden; }
+    .visitas-page .barra i { display: block; height: 100%; background: #4a80c8; border-radius: .3rem; }
+    .visitas-page .barra.factura i { background: #dd8f48; }
+    html.dark-mode .visitas-page .btn-outline-primary, html.dark-mode .visitas-page code, html.dark-mode .visitas-page p a { color: #9cc4f0; }
+    html.dark-mode .visitas-page .btn-outline-primary { border-color: #5f86b5; }
+    .visitas-page .link-publicidad { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; padding: .4rem 0; border-top: 1px solid rgba(128, 145, 170, .25); }
+    .visitas-page .link-publicidad strong { flex: 0 0 11rem; }
+    .visitas-page .link-publicidad code { flex: 1 1 13rem; overflow-wrap: anywhere; user-select: all; }
+</style>
+
+<div class="container-fluid visitas-page px-0">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-3" style="gap:.75rem">
+        <div>
+            <p class="text-muted mb-0">Quiénes entran a la página de presentación de CarniSys y por dónde llegan.</p>
+        </div>
+        @if (r != null)
+        {
+            <form method="get" action="@Url.Action("Index", "VisitasPlataforma")">
+                <label class="mb-0">Mes
+                    <select name="mes" class="form-control" onchange="this.form.submit()">
+                        @foreach (var m in Model.Meses)
+                        {
+                            <option value="@m.ToString("yyyy-MM")" selected="@(m == Model.Mes)">@NombreMes(m)</option>
+                        }
+                    </select>
+                </label>
+                <noscript><button class="btn btn-primary">Ver</button></noscript>
+            </form>
+        }
+    </div>
+
+    @if (r == null)
+    {
+        <div class="alert alert-warning">En este servidor todavía no se cuentan las visitas: falta preparar la base de datos.</div>
+    }
+    else
+    {
+        <div class="cifras mb-2">
+            <div class="card shadow-sm cifra"><b id="visitasTotal">@N(r.Visitas)</b>visitas</div>
+            <div class="card shadow-sm cifra"><b>@N(r.IpDistintas)</b>IP diferentes</div>
+            <div class="card shadow-sm cifra"><b>@N(r.Dispositivos)</b>dispositivos diferentes</div>
+            <div class="card shadow-sm cifra"><b>@N(r.Escribieron)</b>tocaron WhatsApp para escribirte</div>
+        </div>
+        <p class="text-muted">
+            @if (r.DelSistema > 0)
+            {
+                <span>Aparte hubo @N(r.DelSistema) de equipos que ya usan el sistema; no están sumadas. </span>
+            }
+            @if (r.PrimeraVisita.HasValue)
+            {
+                <span>Se cuenta desde el @r.PrimeraVisita.Value.ToString("dd/MM/yyyy").</span>
+            }
+            else
+            {
+                <span>Todavía no entró nadie desde que se empezó a contar.</span>
+            }
+        </p>
+
+        <div class="row">
+            <div class="col-lg-6 mb-3">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <h5>Por dónde llegaron</h5>
+                    @if (r.Origenes.Count == 0) { <p class="text-muted mb-0">Sin visitas en este mes.</p> }
+                    @foreach (var o in r.Origenes)
+                    {
+                        <div class="renglon">
+                            <span>@Negocio.VisitaWeb.NombreOrigen(o.Nombre)</span><b>@N(o.Visitas)</b>
+                            <div class="barra @(o.Nombre == Negocio.VisitaWeb.Factura ? "factura" : "")"><i style="width:@(Ancho(o.Visitas, r.Origenes[0].Visitas))%"></i></div>
+                        </div>
+                        @if (o.Escribieron > 0)
+                        {
+                            <div class="text-muted small">@N(o.Escribieron) @(o.Escribieron == 1 ? "tocó" : "tocaron") WhatsApp</div>
+                        }
+                    }
+                </div></div>
+            </div>
+            <div class="col-lg-6 mb-3">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <h5>De qué provincia <span class="text-muted fw-normal">(aproximado)</span></h5>
+                    @if (!r.HayProvincias)
+                    {
+                        <p class="text-muted">Falta cargar la lista de provincias. Las visitas que entren hasta entonces quedan «Sin datos».</p>
+                    }
+                    @if (r.Lugares.Count == 0) { <p class="text-muted mb-0">Sin visitas en este mes.</p> }
+                    @foreach (var l in r.Lugares)
+                    {
+                        <div class="renglon">
+                            <span>@(l.Nombre == "" ? "Sin datos" : l.Nombre)</span><b>@N(l.Visitas)</b>
+                            <div class="barra"><i style="width:@(Ancho(l.Visitas, r.Lugares[0].Visitas))%"></i></div>
+                        </div>
+                    }
+                    @if (r.HayProvincias)
+                    {
+                        @* La licencia de la lista (CC BY 4.0) pide esta mencion. *@
+                        <p class="text-muted small mt-2 mb-0">Se estima por la IP; con datos del celular puede fallar. <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
+                    }
+                </div></div>
+            </div>
+        </div>
+
+        int links = r.Comercios.Sum(c => c.Links);
+        var factura = r.Origenes.FirstOrDefault(o => o.Nombre == Negocio.VisitaWeb.Factura);
+        var pasos = new (string Texto, int Cantidad, bool Nuestro)[]
+        {
+            ("Links enviados", links, false),
+            ("Abrieron la página", r.Comercios.Sum(c => c.Abiertos), false),
+            ("Bajaron el PDF", r.Comercios.Sum(c => c.Descargados), false),
+            ("Entraron a CarniSys", factura?.Visitas ?? 0, true),
+            ("Tocaron WhatsApp", factura?.Escribieron ?? 0, true)
+        };
+        int maximo = pasos.Max(p => p.Cantidad);
+        <div class="card shadow-sm mb-3"><div class="card-body">
+            <h5>Las que llegaron por un comprobante enviado</h5>
+            <p class="text-muted mb-2">Links que mandaron los comercios por WhatsApp este mes, y cuánta gente llegó a CarniSys por la publicidad del pie.</p>
+            @foreach (var p in pasos)
+            {
+                <div class="renglon"><span>@p.Texto</span><b>@N(p.Cantidad)</b><div class="barra @(p.Nuestro ? "factura" : "")"><i style="width:@(Ancho(p.Cantidad, maximo))%"></i></div></div>
+            }
+            @if (r.Comercios.Count > 0)
+            {
+                <div class="table-responsive mt-3">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead><tr><th>Comercio</th><th class="text-end">Links</th><th class="text-end">Abiertos</th><th class="text-end">Descargados</th><th class="text-end">Visitas</th><th class="text-end">WhatsApp</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in r.Comercios)
+                            {
+                                <tr><td>@(c.Comercio == "" ? "Empresa " + c.IdEmpresa : c.Comercio)</td><td class="text-end">@N(c.Links)</td><td class="text-end">@N(c.Abiertos)</td><td class="text-end">@N(c.Descargados)</td><td class="text-end">@N(c.Visitas)</td><td class="text-end">@N(c.Escribieron)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div></div>
+
+        <div class="card shadow-sm mb-3"><div class="card-body">
+            <h5>Links para publicar</h5>
+            <p class="text-muted mb-2">Usá el de cada lugar: así se sabe cuál trae gente. Sin su link, muchas visitas aparecen como «Directo».</p>
+            @foreach (var link in Model.Links)
+            {
+                <div class="link-publicidad">
+                    <strong>@link.Nombre</strong><code>@link.Url</code>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-copiar="@link.Url">Copiar</button>
+                    @if (link.Qr) { <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Qr", "VisitasPlataforma")"><i class="fas fa-qrcode"></i> Descargar QR</a> }
+                </div>
+            }
+        </div></div>
+
+        <p class="text-muted small">
+            Una IP no es una persona: varios celulares pueden salir por la misma, y uno puede cambiar de IP. Los dispositivos se acercan más.
+            No se guarda quién es cada visitante ni su IP.
+        </p>
+    }
+</div>
+
+@section Scripts {
+<script>
+    // Sin portapapeles (direccion sin https) se selecciona el link para copiarlo a mano.
+    document.querySelectorAll('.visitas-page [data-copiar]').forEach(function (boton) {
+        boton.addEventListener('click', function () {
+            var seleccionar = function () { window.getSelection().selectAllChildren(boton.parentNode.querySelector('code')); };
+            if (!navigator.clipboard) { seleccionar(); return; }
+            navigator.clipboard.writeText(boton.dataset.copiar).then(function () {
+                boton.textContent = 'Copiado';
+                setTimeout(function () { boton.textContent = 'Copiar'; }, 1500);
+            }, seleccionar);
+        });
+    });
+</script>
+}

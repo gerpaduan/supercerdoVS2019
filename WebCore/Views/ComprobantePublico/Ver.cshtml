@@ -63,7 +63,12 @@
         <img src="@Url.Content("~/Content/img/CarniSys_Login.png")" alt="CarniSys" width="1087" height="241" />
         Enviado con CarniSys<br />
         <strong>¿Tenés un comercio?</strong> Ventas con balanza, stock y facturación en un solo sistema.
-        Conocelo en <a href="https://carnisys.com/" rel="noopener">carnisys.com</a>
+        Conocelo en <a href="@Url.Action("Conocer", "ComprobantePublico", new { codigo = (string)ViewBag.Codigo })">carnisys.com</a>
     </footer>
+    @if (disponible)
+    {
+        <script src="@Url.Content("~/Scripts/app/visita.js")" asp-append-version="true" defer
+                data-aviso="@Url.Action("Visto", "ComprobantePublico", new { codigo = (string)ViewBag.Codigo })"></script>
+    }
 </body>
 </html>

@@ -1,3 +1,16 @@
+## 2026-12-27 (g) - Visitas y publicidad (superadministrador)
+
+- **Pedido (usuario, con mockup aprobado):** saber cuánta gente entra a carnisys.com, por dónde llega, de qué provincia y qué traen los comprobantes enviados por WhatsApp. Solo lo ve el superadministrador.
+- **La visita la avisa el navegador** (`visita.js` → `/visita/entro`), no se cuenta al servir la página: así no suman los robots ni las vistas previas. **Descartado** Google Analytics: manda los datos de los visitantes a otra empresa.
+- **No se guarda la IP ni quién es el visitante.** La base transforma IP y dispositivo con una clave al azar que cambia cada mes y borra la anterior: desde ahí no se puede volver a la IP ni con la base en la mano. **Consecuencia:** los distintos se cuentan por mes calendario y no hay totales de «distintos» de varios meses. Las filas, ya anónimas, no se borran. En IPv6 cuenta la red (/64).
+- **Una visita** = un dispositivo (cookie al azar de 31 días) cada 30 minutos. Tope de 100 por hora por IP, para que nadie infle los números.
+- **Los equipos que ya abrieron el ingreso** (cookie `cs_dev`) van aparte: son clientes. **Riesgo aceptado:** un interesado que tocó «Ingresar» deja de sumar en sus visitas siguientes.
+- **Origen:** manda el link propio (`?o=instagram`); si no, el sitio anterior; si no, directo. De otro sitio se guarda solo el nombre. Los lugares están en `Negocio.VisitaWeb.Publicidad`.
+- **Del comprobante a la presentación** se pasa por `/f/{codigo}/carnisys`, que recuerda el comercio en una cookie de 30 minutos: el código no viaja en la dirección. Va a la presentación **del mismo servidor**; si algún comercio pasa a Postgres en su propio servidor, hay que revisarlo.
+- **Del cliente que abre un comprobante** se anota solo que se abrió (`comprobantelink.visto`), sin IP ni dispositivo: es cliente del comercio, no nuestro.
+- **Provincia:** tabla `ipprovincia` en la propia base, cargada desde **DB-IP City Lite** (gratis, sin cuenta, CC BY 4.0: pide el link que está al pie del cuadro). **Descartados** MaxMind GeoLite2 (pide cuenta y borrar la versión vieja a los 30 días) y consultar un servicio (mandaría las IP afuera). Sin librería nueva. Cargada en la base local (edición 2026-12).
+- **Solo Postgres.** Sin la migración 20261230 no se cuenta nada y el resto sigue igual.
+
 ## 2026-12-27 (f) - Volver al origen, etapa 2: Stock, Compras, Personas y Líneas
 
 - **El listado arma la vuelta en el navegador** (`Scripts/app/volver-al-origen.js`, en todas las pantallas): un enlace con `data-volver` lleva `returnUrl` = la dirección de ese momento, y al volver se recupera la altura y se resalta el registro. `data-volver="otro"` = abre otro registro que el de su fila; no resalta. **Descartado** armarlo en el servidor: las filas que llegan de a 100 se piden con otra dirección.
@@ -44,11 +57,11 @@
 - **Vence a los 30 días** (decisión del usuario) y se puede anular. Vencido, anulado e inexistente responden lo mismo. Al anular se borra el PDF; al vencer, con el siguiente envío de la empresa.
 - **Nada se guarda hasta tocar «Abrir WhatsApp»:** el código viaja sellado (Data Protection) atado a empresa, venta y documento. Cancelar no deja links sueltos.
 - **La página no muestra DNI, CUIT ni domicilio** (el PDF sí, como cualquier factura). Lleva al pie la publicidad de CarniSys con link a carnisys.com; el mensaje de WhatsApp no.
-- **Cuenta descargas, no visitas:** WhatsApp abre la página solo para la vista previa.
+- **Cuenta descargas:** WhatsApp abre la página solo para la vista previa. Desde (g) también anota si la abrió un navegador.
 - **Solo celulares argentinos con código de área** (549 + 10 dígitos). Sin código de área no se adivina: se avisa.
 - **Riesgo aceptado:** quien reciba el link reenviado puede bajar el comprobante mientras esté vigente. El link también queda en el registro de accesos del proxy, si lo guarda.
 - **Solo Postgres:** con SQL Server (SM y San Lorenzo hoy) el botón no aparece.
-- **Sin hacer (acordado para después):** medir visitas y publicidad para el superadministrador.
+- **Medir visitas y publicidad:** hecho en 2026-12-27 (g).
 
 ## 2026-12-27 (b) - «Hasta» anterior a «Desde»: un solo control para todos los filtros
 

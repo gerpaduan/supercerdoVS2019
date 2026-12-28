@@ -72,6 +72,16 @@ Pantalla `SystemAdministration/EliminarEmpresa/{id}` (boton **Eliminar** del lis
 
 Tabla `Iva`/`iva` sin columna `idEmpresa` en ningun motor (verificado en vivo contra Postgres local, 4 filas: Consumidor Final/Responsable Inscripto/Monotributista/Exento) -- catalogo global real, sin scoping por tenant. Ambos motores devuelven `SELECT id, iva FROM Iva/iva ORDER BY iva` sin `WHERE`, igual que `Datos/Persona.cs::getIva()`/`DatosPostgres/PersonaPg.cs::getIva()`.
 
+## Visitas y publicidad (solo Postgres, 2026-12-27)
+
+Decision y por que: `docs/DECISIONS.md` 2026-12-27 (g).
+
+- **Pantalla:** `GET VisitasPlataforma/Index?mes=yyyy-MM` y `GET VisitasPlataforma/Qr` (PNG), con el mismo gate de superadmin. Lee `VisitaWebPg.Resumen` con el rol `carnisys_sysadmin_bypass` (de `comprobantelink` solo ve empresa, fecha, visto y descargas).
+- **Publico, sin sesion:** `POST /visita/entro` (`o` = marca del link, `r` = sitio anterior), `POST /visita/escribio`, `POST /f/{codigo}/visto` y `GET /f/{codigo}/carnisys`. Los POST responden siempre 204; los manda `wwwroot/Scripts/app/visita.js` desde `Landing/Index` y `ComprobantePublico/Ver`.
+- **Tablas** (migracion `20261230-Create_visitaweb.sql`): `visitaweb`, `visitaclave` (clave del mes) e `ipprovincia`. Con RLS y sin politicas: la app escribe solo por `visitaweb_registrar`, `visitaweb_escribio` y `comprobantelink_visto` (SECURITY DEFINER). Borrar una empresa borra tambien las visitas que trajo.
+- **Reglas** (origen, robots, IP): `Negocio/VisitaWeb.cs`, tests en `WebCore.Tests/VisitaWebTests.cs`. Cookies: `WebCore/Helpers/VisitasPublicas.cs`.
+- **Provincias:** `Scripts/visitas/preparar-provincias.js`; pasos en `docs/07-operacion-y-soporte/despliegue-y-publicacion.md`.
+
 ## Generacion de IDs
 
 - `Empresas.idEmpresa`: gap-fill manual (no es IDENTITY en ningun motor), igual en ambos.

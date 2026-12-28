@@ -500,6 +500,12 @@ namespace WebCore.Infrastructure
             return UsarPostgres ? new DatosPostgres.ComprobanteLinkPublicoPg(PgConnString) : null;
         }
 
+        // Visitas a la pagina de presentacion y su resumen para el superadministrador. Sin empresa. null en SQL Server.
+        public static Contratos.IVisitaWebRepository CrearVisitaWebRepository()
+        {
+            return UsarPostgres ? new DatosPostgres.VisitaWebPg(PgConnString) : null;
+        }
+
         // Presupuestos de un cliente para el historial de precios (2026-10-04, ver
         // docs/DECISIONS.md). Solo Postgres: en SQL Server devuelve null y quien lo usa lo trata
         // como "sin presupuestos" (el historial sigue mostrando solo Compras).

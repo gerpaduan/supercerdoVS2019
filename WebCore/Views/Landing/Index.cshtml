@@ -1,7 +1,9 @@
 ﻿@{
     Layout = null;
     var loginUrl = Url.Action("Index", "Login");
-    var whatsappUrl = "https://wa.me/5493413396372?text=" + Uri.EscapeDataString("Hola, quiero conocer cómo CARNISYS puede adaptarse a mi comercio.");
+    var whatsappUrl = "https://wa.me/5493413396372?text=" + Uri.EscapeDataString(Context.Request.Query["o"] == Negocio.VisitaWeb.Factura
+        ? "Hola, vi CARNISYS en una factura"
+        : "Hola, quiero conocer cómo CARNISYS puede adaptarse a mi comercio.");
 }
 <!doctype html>
 <html lang="es-AR">
@@ -406,5 +408,7 @@
     </footer>
 
     <script src="@Url.Content("~/Scripts/app/carnisys-home.js")" asp-append-version="true" defer></script>
+    <script src="@Url.Content("~/Scripts/app/visita.js")" asp-append-version="true" defer
+            data-aviso="@Url.Content("~/visita/entro")" data-aviso-whatsapp="@Url.Content("~/visita/escribio")"></script>
 </body>
 </html>
