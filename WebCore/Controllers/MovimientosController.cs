@@ -234,6 +234,13 @@ namespace WebCore.Controllers
             return Editar(0, idUsuarioCreador, false, 0, posInstanceId);
         }
 
+        // A la pantalla que abrio el registro o, si no vino, al listado de Movimientos.
+        private IActionResult VolverAlOrigenOListado()
+        {
+            string urlVolver = ViewBag.UrlVolver as string ?? "";
+            return urlVolver != "" ? LocalRedirect(urlVolver) : RedirectToAction("Index");
+        }
+
         public IActionResult Editar(int id = 0, int idUsuarioCreador = 0, bool conClave = false, int desdeEliminado = 0, string posInstanceId = "", string returnUrl = "")
         {
             var user = _usuarioActual;
@@ -287,7 +294,7 @@ namespace WebCore.Controllers
                     TempData["AlertMsg"] = elevado != null
                         ? WebCore.Helpers.ElevacionRegistroHelper.MensajeSinPermisoFecha(elevado, Entidades.Permisos.Movimiento.NuevoMovimiento, false)
                         : "No tenés permisos para consultar movimientos.";
-                    return RedirectToAction("Index");
+                    return VolverAlOrigenOListado();
                 }
 
                 model.SoloLecturaInicial = true;

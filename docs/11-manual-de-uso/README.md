@@ -61,11 +61,11 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Registros eliminados | Configuración | `pantallas/RegistrosEliminados.Index.md` | 2026-12-27 |
 | pantallas | Utilidades (contador de billetes, aplicaciones instalables y agentes locales) | Configuración | `pantallas/Home.Utilidades.md` | 2026-12-20 |
 | pantallas | Editar fórmula | Elaborados | `pantallas/Elaborados.EditarFormula.md` | 2026-12-22 |
-| pantallas | Elaborados | Elaborados | `pantallas/Elaborados.Index.md` | 2026-12-27 |
+| pantallas | Elaborados | Elaborados | `pantallas/Elaborados.Index.md` | 2026-12-28 |
 | pantallas | Fórmulas | Elaborados | `pantallas/Elaborados.Formulas.md` | 2026-12-22 |
 | pantallas | Ingreso rápido y desarme de elaborado | Elaborados | `pantallas/Elaborados.EditarIngresoRapido.md` | 2026-12-27 |
 | pantallas | Ingreso rápido y desarme de elaborado (listado) | Elaborados | `pantallas/Elaborados.IngresoRapido.md` | 2026-11-13 |
-| pantallas | Líneas de elaborado | Elaborados | `pantallas/Elaborados.Lineas.md` | 2026-12-27 |
+| pantallas | Líneas de elaborado | Elaborados | `pantallas/Elaborados.Lineas.md` | 2026-12-28 |
 | pantallas | Nuevo Elaborado (carga manual) | Elaborados | `pantallas/Elaborados.Carga.md` | 2026-12-27 |
 | pantallas | Preguntas frecuentes de Lectores Point | Facturación | `pantallas/MercadoPagoAyuda.Preguntas.md` | 2026-12-18 |
 | pantallas | Cheques | Finanzas | `pantallas/Finanzas.Cheques.md` | 2026-12-25 |
@@ -75,8 +75,8 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Pagos y cobros | Finanzas | `pantallas/Finanzas.Pagos.md` | 2026-12-27 |
 | pantallas | Pantalla dividida (varios módulos lado a lado) | Inicio | `pantallas/PantallaDividida.Index.md` | 2026-11-24 |
 | pantallas | Tablero diario (inicio) | Inicio | `pantallas/Home.Index.md` | 2026-12-27 |
-| pantallas | Líneas de movimiento | Movimientos | `pantallas/Movimientos.Lineas.md` | 2026-12-27 |
-| pantallas | Movimientos | Movimientos | `pantallas/Movimientos.Index.md` | 2026-12-27 |
+| pantallas | Líneas de movimiento | Movimientos | `pantallas/Movimientos.Lineas.md` | 2026-12-28 |
+| pantallas | Movimientos | Movimientos | `pantallas/Movimientos.Index.md` | 2026-12-28 |
 | pantallas | Nuevo movimiento entre sucursales | Movimientos | `pantallas/Movimientos.Editar.md` | 2026-12-27 |
 | pantallas | Personas | Personas | `pantallas/Personas.Index.md` | 2026-12-27 |
 | pantallas | Ver / modificar persona | Personas | `pantallas/Personas.Editar.md` | 2026-12-27 |

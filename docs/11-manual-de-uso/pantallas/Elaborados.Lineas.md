@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 6
 permiso: PENDIENTE
-revisada: 2026-12-27
+revisada: 2026-12-28
 ---
 ## Para qué sirve
 Listado de **cada ingrediente utilizado** en los elaborados registrados (una fila por ingrediente de cada registro), por sucursal y fechas.
@@ -43,4 +43,5 @@ PENDIENTE: documentar qué hace exactamente "Filtrar solo ingredientes" y el bot
 ## Volver de un registro (2026-12-27)
 
 - Al abrir un registro con **Seleccionar** y después tocar **Volver** o **Cancelar**, o al guardarlo o eliminarlo, volvés a este listado con los mismos filtros, a la misma altura, y el registro queda **resaltado en celeste**.
+- Si no tenés permiso para ver ese registro, sale el aviso y te quedás en este listado, igual que estaba (2026-12-28).
 - El texto escrito en el filtro sin tocar **Buscar** no se conserva.

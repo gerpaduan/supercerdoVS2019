@@ -292,6 +292,13 @@ namespace WebCore.Controllers
             return VistaIngresoRapido(true);
         }
 
+        // A la pantalla que abrio el registro o, si no vino, a la accion indicada de este controller.
+        private IActionResult VolverAlOrigenO(string accion)
+        {
+            string urlVolver = ViewBag.UrlVolver as string ?? "";
+            return urlVolver != "" ? LocalRedirect(urlVolver) : RedirectToAction(accion);
+        }
+
         public IActionResult EditarIngresoRapido(int idElaborado = 0, int id = 0, bool esDesarme = false, int idUsuarioCreador = 0, bool conClave = false, string posInstanceId = "", string returnUrl = "")
         {
             var user = _usuarioActual;
@@ -351,7 +358,7 @@ namespace WebCore.Controllers
                     TempData["AlertMsg"] = elevado != null
                         ? WebCore.Helpers.ElevacionRegistroHelper.MensajeSinPermisoFecha(elevado, Entidades.Permisos.Elaborado.IngresoEmbutidoRapido, false)
                         : "No tiene permisos para consultar elaborados.";
-                    return RedirectToAction(esDesarme ? "Desarme" : "IngresoRapido");
+                    return VolverAlOrigenO(esDesarme ? "Desarme" : "IngresoRapido");
                 }
 
                 // Sin permiso para modificar: el boton "Modificar" abre el modal de clave / autorizacion.
@@ -492,7 +499,7 @@ namespace WebCore.Controllers
                     TempData["AlertMsg"] = elevado != null
                         ? WebCore.Helpers.ElevacionRegistroHelper.MensajeSinPermisoFecha(elevado, Entidades.Permisos.Elaborado.IngresoEmbutido, false)
                         : "No tiene permisos para consultar elaborados.";
-                    return RedirectToAction("Index");
+                    return VolverAlOrigenO("Index");
                 }
 
 

@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-12-27
+revisada: 2026-12-28
 ---
 ## Para qué sirve
 Listado de los **elaborados registrados** (por sucursal y fechas) con el total de kilos, la cantidad de elaborados mostrados y un detalle desplegable de cada uno.
@@ -63,4 +63,5 @@ PENDIENTE: documentar la vista completa y las acciones de fila (no verificado co
 ## Volver de un registro (2026-12-27)
 
 - Al abrir un registro con **Ver elaborado** y después tocar **Volver** o **Cancelar**, o al guardarlo o eliminarlo, volvés a este listado con los mismos filtros, a la misma altura, y el registro queda **resaltado en celeste**.
+- Si no tenés permiso para ver ese registro, sale el aviso y te quedás en este listado, igual que estaba (2026-12-28).
 - El texto escrito en el filtro sin tocar **Buscar** no se conserva.

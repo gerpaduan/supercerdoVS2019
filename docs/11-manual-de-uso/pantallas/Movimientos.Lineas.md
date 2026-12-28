@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 3
 permiso: PENDIENTE (no se revisó el permiso exacto para entrar)
-revisada: 2026-12-27
+revisada: 2026-12-28
 ---
 ## Para qué sirve
 Ver **cada movimiento entre sucursales con sus líneas** (producto, cantidad, unidades y si se pesó en balanza), con una tarjeta por movimiento, de un período. Se llega desde [Movimientos](ayuda:pantalla/Movimientos.Index) con **Ver lineas**, que lleva las sucursales y fechas ya aplicadas.
@@ -60,4 +60,5 @@ Cuatro tarjetas: **Total Kg**, **Total unidades**, **Cantidad de líneas** y **C
 ## Volver de un registro (2026-12-27)
 
 - Al abrir un registro con **Ver registro** y después tocar **Volver** o **Cancelar**, o al guardarlo o eliminarlo, volvés a este listado con los mismos filtros, a la misma altura, y el registro queda **resaltado en celeste**.
+- Si no tenés permiso para ver ese registro, sale el aviso y te quedás en este listado, igual que estaba (2026-12-28).
 - Los filtros en vivo (producto, estado) y la vista **Ver solo líneas** también se conservan: quedan en la dirección de la página, así que sirven con **F5** o si guardás el enlace.

@@ -19,6 +19,15 @@
 
 ---
 
+## 2026-12-28 - Movimientos y Elaborados: sin permiso, también se vuelve al origen
+
+- **Síntoma:** al abrir un movimiento o un elaborado sin permiso para verlo, el aviso salía pero la persona terminaba en el listado de Movimientos o en «Ingreso rápido», aunque viniera de Líneas. **Causa:** esos rechazos no usaban `returnUrl` (Stock, Compras y Personas sí).
+- **Cambio:** `MovimientosController.Editar` y `ElaboradosController.{EditarIngresoRapido,Carga}`. Sin origen, o con una dirección de otro sitio, van a donde iban antes. Los rechazos al cargar uno nuevo no cambian. Sin scripts de base.
+- **Verificado:** WebCore.Tests 1428/1428. En el navegador, sobre una copia descartable de la base, con un usuario sin el permiso y otro con pocos días: los dos listados y las dos Líneas. **Sin probar:** la cuenta de producción.
+- **PENDIENTE:** publicar.
+
+---
+
 ## 2026-12-27 (g) - Visitas y publicidad (superadministrador)
 
 - **Cambio:** *Administración del sistema → Visitas y publicidad*: visitas a la página de presentación por mes, por dónde llegaron, provincia, qué trajeron los comprobantes enviados y links para publicar (con QR). A quien llega por un comprobante, WhatsApp le abre "Hola, vi CARNISYS en una factura". Detalle: `docs/DECISIONS.md` (2026-12-27 (g)).
