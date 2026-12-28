@@ -1,6 +1,12 @@
 @model WebCore.Models.DispositivoNoAutorizadoVm
+@using EstadoAutorizacion = Negocio.DispositivoSeguro.EstadoAutorizacion
 @{
     Layout = null;
+    bool esperando = Model.Estado == EstadoAutorizacion.Pendiente;
+    bool autorizado = Model.Estado == EstadoAutorizacion.Autorizado;
+    bool puedePorMail = Model.TieneEmail && Model.SmtpConfigurado;
+    string estaPc = Model.EsPc ? "esta PC" : "este dispositivo";
+    string titulo = autorizado ? "Ya podés ingresar" : esperando ? "Solicitud enviada" : "Dispositivo no autorizado";
 }
 @*
     Login solo desde dispositivos seguros (2026-09-19, ver docs/DECISIONS.md "Dispositivo seguro
@@ -8,6 +14,9 @@
     autorizado: todavia no hay sesion. Vias para autorizarlo: pedido al administrador o codigo de 6
     digitos por mail. Si el agente de impresion 2.2.0+ firmo en el login (Model.EsPc), lo que se
     autoriza es la PC; si no, este navegador (desde 2026-12-16; antes se copiaba el ID de hardware).
+
+    Tres estados (2026-12-28, Model.Estado): sin solicitud (o rechazada) = las vias para autorizarlo; pendiente = "Solicitud
+    enviada" con "Volver al login", que se actualiza sola (espera-autorizacion.js); autorizado = "Ya podés ingresar".
 *@
 <!DOCTYPE html>
 <html lang="es">
@@ -16,19 +25,35 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="theme-color" content="#062d63">
-    <title>Dispositivo no autorizado</title>
+    <title>@titulo</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
     <link href="@Url.Content("~/Content/css/carnisys-login.css")" rel="stylesheet" asp-append-version="true" />
     <style>
         .disp-opcion { border: 1px solid #d9e2ef; border-radius: 12px; padding: 16px; margin-bottom: 16px; background: #fff; }
         .disp-opcion h3 { font-size: 16px; font-weight: 700; margin: 0 0 6px; color: #062d63; }
-        .disp-opcion p { font-size: 14px; margin: 0 0 10px; color: #4a5568; }
+        .disp-opcion p, .disp-otras .disp-cuerpo p { font-size: 14px; margin: 0 0 10px; color: #4a5568; }
         .disp-codigo { font-family: Consolas, Menlo, monospace; font-size: 15px; word-break: break-all; }
         .disp-opcion .login-submit { width: 100%; }
-        .disp-opcion input[type=text] { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #c5d0e0; border-radius: 8px; font-size: 15px; margin-bottom: 10px; }
+        .disp-opcion input[type=text], .disp-otras input[type=text] { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #c5d0e0; border-radius: 8px; font-size: 15px; margin-bottom: 10px; }
         .disp-sec { background: transparent; border: 1px solid #c5d0e0; color: #062d63; }
         .disp-small { font-size: 12.5px; color: #6b7a90; }
+        /* Espera y autorizado (2026-12-28): un solo boton grande; las otras vias quedan plegadas. */
+        .disp-sello { display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; margin-bottom: 18px; border-radius: 50%; font-size: 25px; color: #12633b; background: #e0f8eb; }
+        .disp-espera .login-heading h2 { text-wrap: balance; }
+        .disp-espera .login-heading p { line-height: 1.5; }
+        .disp-espera .login-heading p strong { color: var(--login-ink); overflow-wrap: anywhere; }
+        .disp-espera a.login-submit { text-decoration: none; }
+        .disp-espera #esperaAutorizacion { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--login-muted); }
+        .disp-otras { margin-top: 24px; border-top: 1px solid var(--login-line); }
+        .disp-otras details { border-bottom: 1px solid var(--login-line); }
+        .disp-otras summary { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 14px; font-weight: 600; color: var(--login-navy); cursor: pointer; list-style: none; }
+        .disp-otras summary::-webkit-details-marker { display: none; }
+        .disp-otras summary > i { flex: none; width: 18px; text-align: center; color: #8090a6; }
+        .disp-otras summary > .fa-chevron-down { margin-left: auto; font-size: 11px; }
+        .disp-otras details[open] summary > .fa-chevron-down { transform: rotate(180deg); }
+        .disp-otras .disp-cuerpo { padding-bottom: 16px; }
+        .disp-otras .disp-sec { box-shadow: none; }
     </style>
 </head>
 <body class="carnisys-login">
@@ -46,7 +71,63 @@
 
         <section class="login-form-panel" aria-labelledby="disp-title">
             <div class="login-form-wrap">
-                <a href="@Url.Action("Index", "Login")" class="back-home"><i class="fas fa-arrow-left" aria-hidden="true"></i> Volver a ingresar</a>
+                @if (autorizado)
+                {
+                    <div class="disp-espera" id="dispAutorizado">
+                        <div class="disp-sello"><i class="fas fa-check" aria-hidden="true"></i></div>
+                        <div class="login-heading">
+                            <span class="login-kicker">Autorización aprobada</span>
+                            <h2 id="disp-title">Ya podés ingresar desde @estaPc</h2>
+                            <p>Tu administrador autorizó <strong>@(Model.NombreDispositivo.Length > 0 ? Model.NombreDispositivo : estaPc)</strong>. Entrá con tu usuario y contraseña.</p>
+                        </div>
+                        <a href="@Model.UrlLogin" class="login-submit">Ir al login <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    </div>
+                }
+                else if (esperando)
+                {
+                    <div class="disp-espera" id="dispEsperando">
+                        <div class="disp-sello"><i class="fas fa-paper-plane" aria-hidden="true"></i></div>
+                        <div class="login-heading">
+                            <span class="login-kicker">Solicitud enviada</span>
+                            <h2 id="disp-title">Falta que tu administrador la apruebe</h2>
+                            <p>Ya le mandamos el pedido para autorizar <strong>@Model.NombreDispositivo</strong>. Cuando lo apruebe, ingresá con tu usuario y contraseña de siempre.</p>
+                        </div>
+                        <a href="@Model.UrlLogin" class="login-submit"><i class="fas fa-arrow-left" aria-hidden="true"></i> Volver al login</a>
+                        <p id="esperaAutorizacion" aria-live="polite" data-estado-url="@Url.Action("EstadoAutorizacionDispositivo", "Login")"></p>
+
+                        <div class="disp-otras">
+                            @if (puedePorMail)
+                            {
+                                @* En esta pantalla los mensajes de exito o error son siempre del codigo por mail: van aca y con esto abierto. *@
+                                <details id="opcionMail" open="@(Model.CodigoEnviado || !string.IsNullOrWhiteSpace(Model.Error) || !string.IsNullOrWhiteSpace(Model.Success))">
+                                    <summary><i class="fas fa-envelope" aria-hidden="true"></i> No puedo esperar: autorizar con un código por mail <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                                    <div class="disp-cuerpo">
+                                        @if (!string.IsNullOrWhiteSpace(Model.Success))
+                                        {
+                                            <div class="login-alert login-alert-success" role="status"><i class="fas fa-check-circle" aria-hidden="true"></i> @Model.Success</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(Model.Error))
+                                        {
+                                            <div class="login-alert login-alert-error" role="alert"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> @Model.Error</div>
+                                        }
+                                        <partial name="_DispositivoCodigoMail" model="Model" />
+                                    </div>
+                                </details>
+                            }
+                            <details>
+                                <summary><i class="fas fa-copy" aria-hidden="true"></i> Copiar el código de @estaPc <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                                <div class="disp-cuerpo">
+                                    <p>Para mandárselo a tu administrador por otro medio. Se carga a mano en <em>Dispositivos seguros</em>.</p>
+                                    <input type="text" id="codigoNavegador" class="disp-codigo" readonly value="@Model.CodigoDispositivo" aria-label="Código de @estaPc" />
+                                    <button type="button" class="login-submit disp-sec" id="btnCopiarCodigoNavegador"><i class="fas fa-copy"></i> Copiar código</button>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                <a href="@Model.UrlLogin" class="back-home"><i class="fas fa-arrow-left" aria-hidden="true"></i> Volver a ingresar</a>
 
                 <div class="login-heading">
                     <span class="login-kicker">Hola @Model.UsuarioNombre</span>
@@ -54,6 +135,10 @@
                     <p>Tu contraseña es correcta, pero desde este dispositivo todavía no podés ingresar. Elegí cómo autorizarlo:</p>
                 </div>
 
+                @if (Model.Estado == EstadoAutorizacion.Rechazada)
+                {
+                    <div class="login-alert login-alert-error" role="alert"><i class="fas fa-times-circle" aria-hidden="true"></i> Tu administrador rechazó la solicitud para autorizar este dispositivo. Consultale antes de volver a pedirla.</div>
+                }
                 @if (!string.IsNullOrWhiteSpace(Model.Success))
                 {
                     <div class="login-alert login-alert-success" role="status"><i class="fas fa-check-circle" aria-hidden="true"></i> @Model.Success</div>
@@ -69,23 +154,16 @@
                    /DispositivosSeguros; no autoriza nada por si sola. *@
                 <div class="disp-opcion" id="opcionAdmin">
                     <h3><i class="fas fa-user-shield mr-2"></i> Pedirle autorización a mi administrador</h3>
-                    @if (Model.SolicitudPendiente)
-                    {
-                        <p class="disp-small" style="margin:0">Ya enviaste una solicitud para este dispositivo. Tu administrador la tiene que aprobar; después volvé a ingresar con tu usuario y contraseña.</p>
-                    }
-                    else
-                    {
-                        <p>Le mandamos el pedido a tu administrador y, cuando lo apruebe, este dispositivo queda autorizado. No hace falta copiar ni enviar ningún código.</p>
+                    <p>Le mandamos el pedido a tu administrador y, cuando lo apruebe, este dispositivo queda autorizado. No hace falta copiar ni enviar ningún código.</p>
 
-                        <form asp-controller="Login" asp-action="SolicitarAutorizacionDispositivo" method="post" autocomplete="off">
-                            @Html.AntiForgeryToken()
-                            <label for="nombreDispositivoSolicitud" class="disp-small">Nombre de este dispositivo</label>
-                            <input type="text" id="nombreDispositivoSolicitud" name="nombreDispositivo" maxlength="100" placeholder="Ej: Celular de Juan" required />
-                            <label for="mensajeSolicitud" class="disp-small">Mensaje para el administrador (opcional)</label>
-                            <input type="text" id="mensajeSolicitud" name="mensaje" maxlength="500" placeholder="Ej: Soy Juan, entro desde mi celular" />
-                            <button type="submit" class="login-submit"><i class="fas fa-paper-plane"></i> Enviar solicitud</button>
-                        </form>
-                    }
+                    <form asp-controller="Login" asp-action="SolicitarAutorizacionDispositivo" method="post" autocomplete="off">
+                        @Html.AntiForgeryToken()
+                        <label for="nombreDispositivoSolicitud" class="disp-small">Nombre de este dispositivo</label>
+                        <input type="text" id="nombreDispositivoSolicitud" name="nombreDispositivo" maxlength="100" placeholder="Ej: Celular de Juan" required />
+                        <label for="mensajeSolicitud" class="disp-small">Mensaje para el administrador (opcional)</label>
+                        <input type="text" id="mensajeSolicitud" name="mensaje" maxlength="500" placeholder="Ej: Soy Juan, entro desde mi celular" />
+                        <button type="submit" class="login-submit"><i class="fas fa-paper-plane"></i> Enviar solicitud</button>
+                    </form>
 
                     @if (!string.IsNullOrWhiteSpace(Model.CodigoDispositivo))
                     {
@@ -127,27 +205,7 @@
                     }
                     else
                     {
-                        <p>Te mandamos un código de 6 dígitos a <strong>@Model.EmailEnmascarado</strong>. Lo escribís acá, le ponés un nombre a este dispositivo y listo: queda autorizado.</p>
-
-                        <form asp-controller="Login" asp-action="EnviarCodigoDispositivo" method="post">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="login-submit @(Model.CodigoEnviado ? "disp-sec" : "")">
-                                <i class="fas fa-envelope"></i> @(Model.CodigoEnviado ? "Reenviar el código" : "Enviarme un código por mail")
-                            </button>
-                        </form>
-
-                        @if (Model.CodigoEnviado)
-                        {
-                            <form asp-controller="Login" asp-action="VerificarDispositivo" method="post" style="margin-top:14px" autocomplete="off">
-                                @Html.AntiForgeryToken()
-                                <label for="codigo" class="disp-small">Código recibido por mail</label>
-                                <input type="text" id="codigo" name="codigo" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="123456" required />
-                                <label for="nombreDispositivo" class="disp-small">Nombre de este dispositivo</label>
-                                <input type="text" id="nombreDispositivo" name="nombreDispositivo" maxlength="100" placeholder="Ej: Celular de Juan" required />
-                                <button type="submit" class="login-submit">Autorizar este dispositivo e ingresar <i class="fas fa-arrow-right"></i></button>
-                            </form>
-                            <p class="disp-small" style="margin:10px 0 0">El código vence en 10 minutos. Si no fuiste vos quien intentó ingresar, avisale a tu administrador: alguien conoce tu contraseña.</p>
-                        }
+                        <partial name="_DispositivoCodigoMail" model="Model" />
                     }
                 </div>
 
@@ -162,12 +220,17 @@
                         <span>Si borrás los datos del navegador o usás otro navegador, hay que autorizarlo de nuevo.</span>
                     }
                 </div>
+                }
             </div>
         </section>
     </main>
 
     <script src="@Url.Content("~/lib/jquery/dist/jquery.min.js")"></script>
     <script src="@Url.Content("~/Scripts/app/print-agent.js")" asp-append-version="true"></script>
+    @if (esperando)
+    {
+        <script src="@Url.Content("~/Scripts/app/espera-autorizacion.js")" asp-append-version="true"></script>
+    }
     <script>
         // Copiar el codigo de este navegador (solicitud al administrador, Fase 1c).
         (function () {

@@ -30,6 +30,10 @@ namespace Negocio
             public int IdEmpresa { get; set; }
             public string SerieDispositivo { get; set; }
             public string ReturnUrl { get; set; }
+            // CUIT de la direccion por la que entro (/Login/{cuit}), para que "Volver al login" vuelva a la de su empresa.
+            public long? Cuit { get; set; }
+            // Solicitud al administrador que se esta esperando (0 = ninguna).
+            public int IdSolicitud { get; set; }
             public string Codigo { get; set; }
             public DateTime PedidoUtc { get; set; }
             public DateTime? CodigoExpiraUtc { get; set; }
@@ -55,7 +59,7 @@ namespace Negocio
         }
 
         // Crea el pedido (clave ya validada por el login) y devuelve el nonce para la cookie.
-        public string CrearPedido(int idUsuario, int idEmpresa, string serieDispositivo, string returnUrl)
+        public string CrearPedido(int idUsuario, int idEmpresa, string serieDispositivo, string returnUrl, long? cuit = null)
         {
             Limpiar();
             string nonce = GenerarNonce();
@@ -65,6 +69,7 @@ namespace Negocio
                 IdEmpresa = idEmpresa,
                 SerieDispositivo = serieDispositivo,
                 ReturnUrl = returnUrl ?? "",
+                Cuit = cuit,
                 PedidoUtc = _ahoraUtc()
             };
             return nonce;

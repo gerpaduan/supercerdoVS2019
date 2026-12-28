@@ -909,12 +909,13 @@ namespace WebCore.Controllers
         // serieDispositivo (codigo de procesador del agente viejo) y pcClave/pcFirma/pcDesafio/pcOrigen (firma de la PC del
         // agente 2.2.0+): igual que el login por clave, para que el dispositivo seguro se reconozca tambien con la huella.
         // recordarUsuario: mismo criterio que LoginIndexVm.RecordarUsuario (lo manda passkey.js en celulares).
+        // cuit: el de la direccion /Login/{cuit}; solo sirve para volver a esa misma pagina, no decide ningun acceso.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> PasskeyLogin(
             [FromBody] AuthenticatorAssertionRawResponse clientResponse, string? returnUrl = "", string? serieDispositivo = "",
             bool recordarUsuario = false,
-            string? pcClave = "", string? pcFirma = "", string? pcDesafio = "", string? pcOrigen = "")
+            string? pcClave = "", string? pcFirma = "", string? pcDesafio = "", string? pcOrigen = "", long? cuit = null)
         {
             if (!PasskeySettings.Habilitado)
                 return NotFound();
@@ -1004,7 +1005,7 @@ namespace WebCore.Controllers
                     }
 
                     // Mismo flujo que el login por clave: codigo por mail para autorizar el dispositivo.
-                    string nonce = VerificacionDispositivoStore.Instancia.CrearPedido(user.Id, user.IdEmpresa, seriePc ?? serieToken, returnUrl ?? "");
+                    string nonce = VerificacionDispositivoStore.Instancia.CrearPedido(user.Id, user.IdEmpresa, seriePc ?? serieToken, returnUrl ?? "", cuit);
                     DispositivoNavegador.GuardarNoncePedido(HttpContext, nonce);
                     RegistrarAcceso(user, false, "Dispositivo no autorizado", ip, null);
                     return Json(new { ok = true, redirectUrl = Url.Action(nameof(DispositivoNoAutorizado)) });
@@ -1186,7 +1187,26 @@ namespace WebCore.Controllers
             if (pedido == null)
                 return VolverAlLoginConError("La autorización venció. Ingresá de nuevo tu usuario y contraseña.");
 
-            return View(ArmarDispositivoNoAutorizadoVm(pedido));
+            var vm = ArmarDispositivoNoAutorizadoVm(pedido);
+            if (vm.Estado == Negocio.DispositivoSeguro.EstadoAutorizacion.Bloqueado)
+                return VolverAlLoginConError("Este dispositivo fue bloqueado por el administrador.");
+
+            return View(vm);
+        }
+
+        // Consulta de la pantalla de espera (espera-autorizacion.js, cada pocos segundos, 2026-12-28): "pendiente", "resuelta" (la
+        // pagina se recarga y muestra como quedo) o "vencida" (pasaron los 30 minutos del pedido o se reinicio el servidor). Solo
+        // responde a quien ya puso bien su clave (cookie del pedido). No autoriza ni inicia sesion: siempre hay que volver a ingresar.
+        [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult EstadoAutorizacionDispositivo()
+        {
+            var pedido = VerificacionDispositivoStore.Instancia.Obtener(DispositivoNavegador.LeerNoncePedido(HttpContext));
+            if (pedido == null)
+                return Json(new { estado = "vencida" });
+
+            bool pendiente = ConsultarAutorizacion(pedido).Estado == Negocio.DispositivoSeguro.EstadoAutorizacion.Pendiente;
+            return Json(new { estado = pendiente ? "pendiente" : "resuelta" });
         }
 
         [HttpPost]
@@ -1355,7 +1375,7 @@ namespace WebCore.Controllers
                 }
 
                 string ip = ObtenerDireccionIp();
-                oDispositivoN.CrearSolicitud(new Entidades.DispositivoSolicitud
+                pedido.IdSolicitud = oDispositivoN.CrearSolicitud(new Entidades.DispositivoSolicitud
                 {
                     IdEmpresa = pedido.IdEmpresa,
                     IdUsuario = user.Id,
@@ -1381,23 +1401,18 @@ namespace WebCore.Controllers
                 return RedirectToAction(nameof(DispositivoNoAutorizado));
             }
 
-            TempData[TempDispSuccess] = "Le avisamos a tu administrador. Cuando autorice este dispositivo vas a poder ingresar con tu usuario y contraseña.";
+            // Sin mensaje: la misma pantalla pasa a "Solicitud enviada".
             return RedirectToAction(nameof(DispositivoNoAutorizado));
         }
 
-        private bool ExisteSolicitudPendiente(VerificacionDispositivoStore.Pedido pedido)
+        // Como esta el pedido al administrador. Recuerda en el pedido la solicitud encontrada: asi, si la rechazan, se lo puede
+        // decir a quien esta esperando (tambien cuando la habia mandado en un ingreso anterior).
+        private static Negocio.DispositivoSeguro.ConsultaAutorizacion ConsultarAutorizacion(VerificacionDispositivoStore.Pedido pedido)
         {
-            try
-            {
-                var oDispositivoN = WebCore.Infrastructure.NegocioFactory.CrearDispositivoSeguro(new EmpresaContextFijo(pedido.IdEmpresa));
-                return oDispositivoN.ListarSolicitudesPendientes(pedido.IdEmpresa).Any(s => s.Serie == pedido.SerieDispositivo);
-            }
-            catch (Exception ex)
-            {
-                // Sin la tabla (script pendiente en algun servidor) la pantalla sigue funcionando.
-                _logger.LogWarning(ex, "No se pudo consultar las solicitudes pendientes de dispositivo.");
-                return false;
-            }
+            var oDispositivoN = WebCore.Infrastructure.NegocioFactory.CrearDispositivoSeguro(new EmpresaContextFijo(pedido.IdEmpresa));
+            var consulta = oDispositivoN.ConsultarAutorizacion(pedido.SerieDispositivo, pedido.IdEmpresa, pedido.IdSolicitud);
+            pedido.IdSolicitud = consulta.IdSolicitud;
+            return consulta;
         }
 
         // Mail a los administradores (ver Helpers/AvisoSolicitudDispositivo.cs, compartido con el menu "Autorizar esta PC").
@@ -1421,7 +1436,7 @@ namespace WebCore.Controllers
                 return VistaLogin(model, model.Cuit);
             }
 
-            string nonce = VerificacionDispositivoStore.Instancia.CrearPedido(user.Id, user.IdEmpresa, serieAAutorizar, model.ReturnUrl);
+            string nonce = VerificacionDispositivoStore.Instancia.CrearPedido(user.Id, user.IdEmpresa, serieAAutorizar, model.ReturnUrl, model.Cuit);
             DispositivoNavegador.GuardarNoncePedido(HttpContext, nonce);
             RegistrarAcceso(user, false, "Dispositivo no autorizado", ip, null);
             return RedirectToAction(nameof(DispositivoNoAutorizado));
@@ -1431,6 +1446,17 @@ namespace WebCore.Controllers
         {
             var user = CrearUsuarioNegocio(pedido.IdEmpresa).getUsuarioById(pedido.IdUsuario, sinRestriccionDeTenant: true);
             bool tieneEmail = user != null && SmtpMailHelper.IsValidEmail(user.Email);
+
+            var consulta = new Negocio.DispositivoSeguro.ConsultaAutorizacion();
+            try
+            {
+                consulta = ConsultarAutorizacion(pedido);
+            }
+            catch (Exception ex)
+            {
+                // Sin la tabla (script pendiente en algun servidor) la pantalla sigue funcionando.
+                _logger.LogWarning(ex, "No se pudo consultar las solicitudes pendientes de dispositivo.");
+            }
 
             return new DispositivoNoAutorizadoVm
             {
@@ -1442,7 +1468,9 @@ namespace WebCore.Controllers
                 CodigoDispositivo = pedido.SerieDispositivo ?? "",
                 EsPc = IdentidadPc.EsSeriePc(pedido.SerieDispositivo),
                 UrlAgente = Url.Content("~/Content/downloads/CarniSys.PrintAgent.exe"),
-                SolicitudPendiente = ExisteSolicitudPendiente(pedido),
+                Estado = consulta.Estado,
+                NombreDispositivo = consulta.Nombre,
+                UrlLogin = (pedido.Cuit.HasValue ? Url.Content("~/Login/" + pedido.Cuit.Value) : Url.Action(nameof(Index), "Login")) ?? "",
                 Error = TempData[TempDispError] as string,
                 Success = TempData[TempDispSuccess] as string
             };

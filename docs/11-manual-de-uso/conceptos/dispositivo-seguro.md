@@ -3,7 +3,7 @@ titulo: Dispositivo seguro (qué es y cómo se configura)
 rol: admin
 modulo: Acceso y seguridad
 orden: 10
-revisada: 2026-12-18
+revisada: 2026-12-28
 ---
 # Dispositivo seguro
 
@@ -27,7 +27,7 @@ Con la **empresa en "apagado"** los empleados pueden ingresar desde cualquier di
 
 ## Cómo autoriza un empleado su dispositivo
 Cuando pone bien su contraseña desde un dispositivo no autorizado ve la pantalla *"Este dispositivo no está autorizado"* con dos caminos. Si es una PC con el agente nuevo, lo que se autoriza es **la PC**; si no, **ese navegador** (la pantalla ofrece descargar el agente si es una PC del local):
-1. **Pedirle autorización al administrador** (sirve en cualquier dispositivo, aunque no haya mail): el empleado le pone un nombre y envía la solicitud. Te llega un aviso por mail (si hay envío de mails) y la ves en *Dispositivos seguros* como **solicitud pendiente**, marcada *PC* o *Navegador*, para aprobarla o rechazarla.
+1. **Pedirle autorización al administrador** (sirve en cualquier dispositivo, aunque no haya mail): el empleado le pone un nombre y envía la solicitud. Te llega un aviso por mail (si hay envío de mails) y la ves en *Dispositivos seguros* como **solicitud pendiente**, marcada *PC* o *Navegador*, para aprobarla o rechazarla. Mientras tanto el empleado ve *"Solicitud enviada"*: si deja esa pantalla abierta, le avisa sola cuando la aprobás o la rechazás (hasta 30 minutos); si la cerró, avisale vos, porque no le llega ningún mail.
 2. **Código de 6 dígitos por mail** (si el usuario tiene mail cargado): lo escribe en la misma pantalla, le pone un nombre al dispositivo y queda autorizado **sin que intervenga un administrador**. Requiere que el servidor tenga el envío de mails configurado.
 
 Además, ya dentro del sistema, cualquier usuario puede ir al menú de usuario → **Autorizar esta PC**: muestra si esa PC ya está autorizada, bloqueada o pedida y, si no, manda la solicitud a los administradores. Necesita el agente de impresión nuevo; si no está, ofrece descargarlo. Ver [menú de usuario](ayuda:concepto/menu-de-usuario).

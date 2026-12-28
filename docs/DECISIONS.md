@@ -1,3 +1,13 @@
+## 2026-12-28 - Login: pantalla «Solicitud enviada» y aviso al aprobarse
+
+- **Pedido (usuario, con mockup aprobado):** después de pedirle la autorización al administrador, la pantalla seguía ofreciendo cómo autorizar el dispositivo y la vuelta al login casi no se veía (en el celular, nada). Ahora `Login/DispositivoNoAutorizado` tiene tres estados: las vías de siempre, «Solicitud enviada» y «Ya podés ingresar».
+- **Avisa sola:** `espera-autorizacion.js` consulta `Login/EstadoAutorizacionDispositivo` cada 5 segundos y, cuando se resolvió, recarga: el estado lo arma siempre el servidor. **Descartado** SignalR o similar: es una consulta chica, como mucho 30 minutos (lo que dura el pedido en memoria).
+- **La aprobación no abre la sesión:** hay que poner la contraseña de nuevo. **Descartado** entrar solo: quien pidió pudo haberse ido y dejar la PC abierta.
+- **La consulta solo contesta a quien ya puso bien su contraseña** (cookie del pedido) y no dice nada del dispositivo ni de la empresa.
+- **Rechazo:** se le dice a quien está esperando. En un ingreso nuevo no se recuerda: puede volver a pedirla, como antes.
+- **«Volver al login»** respeta `/Login/{cuit}`: el pedido en memoria guarda el CUIT de la dirección (también si entró con huella).
+- **Descartado (usuario):** hacer más visible «Cambiar usuario» en el login del celular. Queda como estaba.
+
 ## 2026-12-27 (g) - Visitas y publicidad (superadministrador)
 
 - **Pedido (usuario, con mockup aprobado):** saber cuánta gente entra a carnisys.com, por dónde llega, de qué provincia y qué traen los comprobantes enviados por WhatsApp. Solo lo ve el superadministrador.

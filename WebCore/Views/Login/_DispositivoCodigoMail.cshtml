@@ -1,0 +1,27 @@
+@model WebCore.Models.DispositivoNoAutorizadoVm
+@*
+    Autorizar el dispositivo con un codigo de 6 digitos por mail. Lo usan los dos estados de DispositivoNoAutorizado.cshtml:
+    como una de las opciones (sin solicitud) y plegado en la pantalla de espera ("Solicitud enviada", 2026-12-28), donde el
+    boton naranja es "Volver al login" y por eso este va en gris. Requiere mail del usuario y SMTP configurado.
+*@
+<p>Te mandamos un código de 6 dígitos a <strong>@Model.EmailEnmascarado</strong>. Lo escribís acá, le ponés un nombre a este dispositivo y listo: queda autorizado.</p>
+
+<form asp-controller="Login" asp-action="EnviarCodigoDispositivo" method="post">
+    @Html.AntiForgeryToken()
+    <button type="submit" class="login-submit @(Model.CodigoEnviado || Model.Estado == Negocio.DispositivoSeguro.EstadoAutorizacion.Pendiente ? "disp-sec" : "")">
+        <i class="fas fa-envelope"></i> @(Model.CodigoEnviado ? "Reenviar el código" : "Enviarme un código por mail")
+    </button>
+</form>
+
+@if (Model.CodigoEnviado)
+{
+    <form asp-controller="Login" asp-action="VerificarDispositivo" method="post" style="margin-top:14px" autocomplete="off">
+        @Html.AntiForgeryToken()
+        <label for="codigo" class="disp-small">Código recibido por mail</label>
+        <input type="text" id="codigo" name="codigo" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="123456" required />
+        <label for="nombreDispositivo" class="disp-small">Nombre de este dispositivo</label>
+        <input type="text" id="nombreDispositivo" name="nombreDispositivo" maxlength="100" placeholder="Ej: Celular de Juan" value="@Model.NombreDispositivo" required />
+        <button type="submit" class="login-submit">Autorizar este dispositivo e ingresar <i class="fas fa-arrow-right"></i></button>
+    </form>
+    <p class="disp-small" style="margin:10px 0 0">El código vence en 10 minutos. Si no fuiste vos quien intentó ingresar, avisale a tu administrador: alguien conoce tu contraseña.</p>
+}

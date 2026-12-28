@@ -38,6 +38,16 @@ namespace NegocioTests
         }
 
         [Fact]
+        public void CrearPedido_RecuerdaElCuitDeLaDireccionDeIngreso()
+        {
+            var (store, _, nonceSinCuit) = Crear();
+            string nonceConCuit = store.CrearPedido(7, 1, "web:abc", "", cuit: 30712345678);
+
+            Assert.Null(store.Obtener(nonceSinCuit).Cuit);
+            Assert.Equal(30712345678, store.Obtener(nonceConCuit).Cuit);
+        }
+
+        [Fact]
         public void Obtener_NonceDesconocidoOVacio_DevuelveNull()
         {
             var (store, _, _) = Crear();

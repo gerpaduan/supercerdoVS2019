@@ -124,6 +124,8 @@
                         + '&pcFirma=' + encodeURIComponent(valor('PcFirma'))
                         + '&pcDesafio=' + encodeURIComponent(valor('PcDesafio'))
                         + '&pcOrigen=' + encodeURIComponent(valor('PcOrigen'))
+                        // CUIT de /Login/{cuit}: si falta autorizar el dispositivo, "Volver al login" vuelve a esta misma pagina.
+                        + '&cuit=' + encodeURIComponent(boton.getAttribute('data-cuit') || '')
                         + '&recordarUsuario=' + (recordar && recordar.value === 'true' ? 'true' : 'false');
 
                     return postJson(url, {

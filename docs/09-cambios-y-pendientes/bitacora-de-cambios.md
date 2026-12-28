@@ -1,5 +1,15 @@
 # Bitacora de cambios
 
+## 2026-12-28 - Login: «Solicitud enviada» y aviso al aprobarse el dispositivo
+
+- **Cambio:** al pedir la autorización al administrador se pasa a «Solicitud enviada», con un botón grande «Volver al login» (a la dirección de la empresa, si entró por ahí). Si queda abierta, cambia sola a «Ya podés ingresar» o avisa el rechazo. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-28).
+- **Archivos nuevos:** `Scripts/app/espera-autorizacion.js`, `Views/Login/_DispositivoCodigoMail.cshtml` y `WebCore.Tests/js/espera-autorizacion.test.js`. Tocados: `LoginController`, `DispositivoNoAutorizadoVm`, `Views/Login/{DispositivoNoAutorizado,Index}.cshtml`, `passkey.js`, `Negocio/{DispositivoSeguro,VerificacionDispositivoStore}.cs` y sus tests.
+- **Verificado:** WebCore.Tests 1428/1428; Negocio.Tests 1078/1079 (la de `EliminarCompra_ConEgresoEnCeroPorCtaCte`, que ya fallaba); JS 594/600 (las 6 de Mercado Pago Point que ya fallaban). En el navegador, sobre una copia descartable de la base y con mail simulado: pedir, aprobar y rechazar con la pantalla abierta, volver a entrar con la solicitud pendiente, código por mail correcto e incorrecto, reinicio del servidor y el ingreso final; en computadora y a 375 px.
+- **Sin probar:** un celular de verdad, el ingreso con huella y SQL Server.
+- **PENDIENTE:** publicar.
+
+---
+
 ## 2026-12-28 - Enviar por WhatsApp: el celular se puede escribir todo seguido
 
 - **Síntoma:** el ejemplo del campo («341 555-0134») parecía una máscara obligatoria, aunque el número corrido siempre se aceptó.

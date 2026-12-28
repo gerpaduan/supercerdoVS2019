@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Utilidades;
@@ -154,6 +155,56 @@ namespace Negocio
         public Entidades.DispositivoSolicitud ObtenerSolicitud(int idSolicitud, int idEmpresa)
         {
             return oDispositivoD.ObtenerSolicitud(idSolicitud, idEmpresa);
+        }
+
+        // Como esta el pedido de autorizacion de un dispositivo, para la pantalla de espera del login (2026-12-28, ver
+        // docs/DECISIONS.md "Solicitud enviada").
+        public enum EstadoAutorizacion
+        {
+            SinSolicitud,
+            Pendiente,
+            Autorizado,
+            Rechazada,
+            Bloqueado
+        }
+
+        public sealed class ConsultaAutorizacion
+        {
+            public EstadoAutorizacion Estado { get; set; }
+            // Nombre del dispositivo: el que quedo al autorizarlo o, si no, el que puso quien lo pidio.
+            public string Nombre { get; set; } = "";
+            // Solicitud de la que salio el estado (0 = ninguna): quien consulta la guarda para enterarse despues de un rechazo.
+            public int IdSolicitud { get; set; }
+        }
+
+        // idSolicitud: la que se viene siguiendo (0 = ninguna). Manda el dispositivo sobre la solicitud: si el administrador lo
+        // autorizo por otra via (cargando el codigo a mano) tambien cuenta. Solo lee.
+        public ConsultaAutorizacion ConsultarAutorizacion(string serie, int idEmpresa, int idSolicitud)
+        {
+            var dispositivo = oDispositivoD.ObtenerPorSerie(serie, idEmpresa);
+            if (dispositivo != null)
+            {
+                return new ConsultaAutorizacion
+                {
+                    Estado = dispositivo.Bloqueado ? EstadoAutorizacion.Bloqueado : EstadoAutorizacion.Autorizado,
+                    Nombre = dispositivo.Descripcion ?? "",
+                    IdSolicitud = idSolicitud
+                };
+            }
+
+            // Si la que se seguia ya se resolvio (o no se seguia ninguna) puede haber otra pendiente de este mismo dispositivo.
+            var solicitud = idSolicitud > 0 ? oDispositivoD.ObtenerSolicitud(idSolicitud, idEmpresa) : null;
+            if (solicitud == null || solicitud.Estado != Entidades.DispositivoSolicitud.EstadoPendiente)
+                solicitud = oDispositivoD.ListarSolicitudesPendientes(idEmpresa).FirstOrDefault(s => s.Serie == serie) ?? solicitud;
+
+            if (solicitud == null)
+                return new ConsultaAutorizacion { Estado = EstadoAutorizacion.SinSolicitud };
+
+            // Aprobada pero sin dispositivo = se autorizo y despues lo quitaron: hay que volver a pedirla.
+            var estado = solicitud.Estado == Entidades.DispositivoSolicitud.EstadoPendiente ? EstadoAutorizacion.Pendiente
+                : solicitud.Estado == Entidades.DispositivoSolicitud.EstadoRechazada ? EstadoAutorizacion.Rechazada
+                : EstadoAutorizacion.SinSolicitud;
+            return new ConsultaAutorizacion { Estado = estado, Nombre = solicitud.Nombre ?? "", IdSolicitud = solicitud.Id };
         }
 
         public void SetBloqueado(int id, int idEmpresa, bool bloqueado)

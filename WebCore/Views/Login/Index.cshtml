@@ -99,7 +99,8 @@
                     <div class="passkey-login" id="passkeyLogin" hidden data-huella-automatica="@(Model.HuellaAutomatica ? "true" : "false")">
                         <button type="button" class="passkey-btn" id="btnPasskeyLogin"
                                 data-options-url="@Url.Action("PasskeyOptions", "Login")"
-                                data-login-url="@Url.Action("PasskeyLogin", "Login")">
+                                data-login-url="@Url.Action("PasskeyLogin", "Login")"
+                                data-cuit="@Model.Cuit">
                             <i class="fas fa-fingerprint" aria-hidden="true"></i> Ingresar con huella
                         </button>
                         <div class="login-alert login-alert-error" id="passkeyLoginEstado" role="alert" hidden></div>
