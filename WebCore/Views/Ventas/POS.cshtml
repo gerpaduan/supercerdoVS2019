@@ -1486,6 +1486,7 @@ else
     <script src="~/Scripts/app/persona-buscar.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/modal-productos.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/factura-electronica.js" asp-append-version="true"></script>
+    @await Html.PartialAsync("~/Views/Shared/_EnvioWhatsApp.cshtml")
 
     @* Usuario de produccion (Batch 5, 2026-09-06, ver docs/DECISIONS.md) -- port literal de
        Web/Views/Ventas/POS.cshtml:1396-1486. Vive en un bloque propio, ANTES del IIFE de
@@ -3361,10 +3362,10 @@ else
             function urlSalidaEdicionVenta() {
                 var returnUrl = window.POSModo?.returnUrl || "";
                 if (window.PosOperadorConfig?.esUsuarioProduccion && window.PosEsMismaPestana(returnUrl)) return returnUrl;
-                return window.api.venta.detalle + "?id=" + encodeURIComponent($("#idVentaEditar").val());
-            }
                 if (/^[/?]/.test(returnUrl.replace(window.api.venta.detalle, ""))
                     && returnUrl.indexOf(window.api.venta.detalle) === 0) return returnUrl;
+                return window.api.venta.detalle + "?id=" + encodeURIComponent($("#idVentaEditar").val());
+            }
 
             function salirDeEdicionVenta() {
                 var url = urlSalidaEdicionVenta();
@@ -4126,20 +4127,31 @@ else
                 });
             });
 
-            // ===== Atajos numericos 1-5 en el modal de post-venta, 2026-09-06 (pedido explicito
-            // del usuario -- ver docs/DECISIONS.md): orden = Nueva venta(1)/Ticket(2)/PDF(3)/
-            // Email(4)/Factura(5), igual al orden visual de los botones. =====
+            // ===== Enviar por WhatsApp (tecla 6, 2026-12-27 -- ver comprobante-whatsapp.js). Si se abrio WhatsApp, al cerrar la
+            // ventana sigue como el email (listo para la proxima venta); si se cancela, se vuelve a "Venta completada". =====
+            $("#btnPvbWhatsApp").on("click", function () {
+                window.ComprobanteWhatsApp.abrir($("#btnPvbImprimir").data("venta-id"), {
+                    alCerrar: function (seAbrio) { if (seAbrio) pvbContinuarNuevaVenta(); }
+                });
+            });
+
+            // ===== Atajos numericos 1-6 en el modal de post-venta, 2026-09-06 (pedido explicito
+            // del usuario -- ver docs/DECISIONS.md): orden = Nueva venta(1)/Ticket(2)/Factura(3)/
+            // PDF(4)/Email(5)/WhatsApp(6) desde 2026-12-27, igual al orden visual de los botones. =====
             $(document).on("keydown", function (e) {
                 if (!$("#modalPostVentaBasico").hasClass("show")) return;
+                // Con otra ventana encima (email, WhatsApp) las teclas no actuan sobre los botones de atras (2026-12-27).
+                if ($(".modal.show").not("#modalPostVentaBasico").length) return;
                 var tag = (e.target.tagName || "").toUpperCase();
                 if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
                 var mapaAtajos = {
                     "1": "#btnPvbContinuar",
                     "2": "#btnPvbTicket",
-                    "3": "#btnPvbImprimir",
-                    "4": "#btnPvbEmail",
-                    "5": "#btnPvbFactura"
+                    "3": "#btnPvbFactura",
+                    "4": "#btnPvbImprimir",
+                    "5": "#btnPvbEmail",
+                    "6": "#btnPvbWhatsApp"
                 };
                 var selector = mapaAtajos[e.key];
                 if (!selector) return;
@@ -4511,13 +4523,19 @@ else
                 });
             });
 
-            // Cancelar el envio (boton Cancelar, Escape o click afuera) tambien deja el POS listo
-            // para la siguiente venta: el formulario se cierra sin enviar -> se cierra el modal de
-            // venta completada y se recarga. Si el email SI se envio, el cierre lo maneja el
-            // aviso de exito (pvbEmailEnviado evita recargar dos veces).
+            // Cancelar el envio (boton Cancelar, X, Escape o click afuera) vuelve a "Venta completada", que sigue abierta
+            // detras (2026-12-27, pedido del usuario: el 5 era Factura y quien lo aprieta por costumbre no tiene que perder
+            // la venta de vista). Si el email SI se envio, el cierre lo maneja el aviso de exito (pvbEmailEnviado).
+            // Cerrada con el envio en camino ya no se puede cancelar: pasa a la venta nueva, como siempre; si volviera a
+            // "Venta completada", la respuesta del envio cerraria despues lo que se estuviera haciendo (ej. la factura).
             var pvbEmailEnviado = false;
+            var pvbEmailEnCurso = false;
+            // Sin esto el foco queda en "Nueva venta", detras: un Enter pasaba a la venta siguiente con el email abierto.
+            $("#modalEmailPostVentaPOS").on("shown.bs.modal", function () { $("#pvbEmailDestino").trigger("focus"); });
             $("#modalEmailPostVentaPOS").on("hidden.bs.modal", function () {
-                if (!pvbEmailEnviado) pvbContinuarNuevaVenta();
+                if (pvbEmailEnviado) return;
+                if (pvbEmailEnCurso) { pvbContinuarNuevaVenta(); return; }
+                $("#modalPostVentaBasico").trigger("focus");
             });
 
             $("#btnPvbConfirmarEmail").on("click", function () {
@@ -4533,6 +4551,7 @@ else
 
                 var $btn = $(this);
                 $btn.prop("disabled", true);
+                pvbEmailEnCurso = true;
 
                 $.ajax({
                     url: window.api.venta.enviarComprobanteEmail,
@@ -4545,6 +4564,8 @@ else
                         mensaje: mensaje,
                         documento: pvbDocumentoEmail
                     }
+                }).always(function () {
+                    pvbEmailEnCurso = false;
                 }).done(function (resp) {
                     $btn.prop("disabled", false);
 

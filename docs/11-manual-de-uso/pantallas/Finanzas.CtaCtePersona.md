@@ -34,7 +34,7 @@ Si la sesión es la **cuenta compartida de producción**, al abrir una cuenta co
 - Etiquetas: **Modificado**, **Versión anterior**, **ELIMINADO** y **Anulado por eliminación** marcan las distintas versiones de un registro.
 
 ## En la computadora
-- Los botones (**Agregar Pago / Cobro**, **PDF**, **Excel**, **Mail**) están arriba, entre el nombre y el saldo; debajo, en un renglón, van **Desde / Filtrar**, **Titular** (si corresponde), **Mostrar anulados** y el buscador. Si la ventana es angosta pueden pasar a otro renglón. Todos tienen el tamaño compacto del resto de las pantallas; el panel desplegado usa la misma letra chica. En el celular se mantienen los tamaños grandes para tocar.
+- Los botones (**Agregar Pago / Cobro**, **PDF**, **Excel**, **Mail**, **WhatsApp**) están arriba, entre el nombre y el saldo; debajo, en un renglón, van **Desde / Filtrar**, **Titular** (si corresponde), **Mostrar anulados** y el buscador. Si la ventana es angosta pueden pasar a otro renglón. Todos tienen el tamaño compacto del resto de las pantallas; el panel desplegado usa la misma letra chica. En el celular se mantienen los tamaños grandes para tocar.
 - Arriba de la tabla hay un **resumen del período**: saldo anterior a la fecha del filtro, **Débitos** y **Créditos** (con la cantidad de movimientos) y **Saldo actual**. Si hay versiones anteriores o anulaciones que no se muestran y cambian la cuenta, aparece **Ajustes ocultos**: saldo anterior − débitos + créditos + ajustes = saldo actual. Se ven con **Mostrar anulados**. Si tu usuario no puede ver saldos (o la cuenta es reservada), las tarjetas de saldo no se muestran y el saldo de cada fila es `***`.
 - Columnas: **Fecha**, **Operación** (etiqueta con ícono: **Venta**, **Compra**, **Cobro** o **Pago**; un pago que suma a la cuenta es un Cobro y uno que resta es un Pago), **Comprobante**, **Detalle**, **Débito** (en rojo, lo que la persona paga o se le descuenta), **Crédito** (en verde, lo que se le suma) y **Saldo** (en rojo si es negativo). El importe se muestra sin signo en la columna que corresponde.
 - Debajo del detalle, en gris, van el número de registro, **cuántos ítems y kilos** tiene una venta o compra, y la **sucursal** (`#192973 · 2 artículos · 101,3 kg · San Martín`; una compra de media res dice `5 medias · 444 kg`). Si el registro tiene observaciones se ve un ícono de comentario junto al detalle (al pasar el mouse se leen). La primera fila, **Saldo Anterior**, va sombreada y no suma a los totales.
@@ -49,7 +49,7 @@ Si la sesión es la **cuenta compartida de producción**, al abrir una cuenta co
 
 ## En el celular
 - Arriba, el nombre de la persona y, debajo, el **saldo** en grande (verde o rojo).
-- **Agregar pago / cobro** ocupa todo el ancho; PDF, Excel y **Mail** van en una fila.
+- **Agregar pago / cobro** ocupa todo el ancho; PDF, Excel, **Mail** y **WhatsApp** van de a dos (sin WhatsApp, los tres en una fila).
 - Cada movimiento es un renglón de tres líneas: operación y tipo (Crédito / Débito) con el **importe** a la derecha; fecha y número de documento con el **saldo** a la derecha; y sucursal, detalle (con la cantidad de ítems y kilos entre paréntesis), el ícono de observaciones y **Detalle**. Tocar el renglón (o **Detalle**) lo despliega; los ítems y los datos del movimiento quedan uno debajo del otro.
 - El resumen y los totales de la computadora no se muestran en el celular.
 
@@ -58,6 +58,14 @@ La misma lista se ve en el celular al abrir las cuentas corrientes desde el POS 
 
 ## Descargar o enviar por mail (desde 2026-12-21)
 **PDF**, **Excel** y **Enviar por mail** piden el mismo permiso que ver la cuenta, y respetan los **días** que tu permiso te deja ver: si la fecha *Desde* es más vieja, el archivo sale desde el primer día permitido. En la cuenta de producción vale el usuario con el que te identificaste; si venció, pide identificarse de nuevo.
+
+## Enviar por WhatsApp (desde el 2026-12-27)
+**WhatsApp** manda un mensaje con un link para bajar el resumen en PDF, desde esta pantalla o desde el POS (F2). Sigue las reglas del mail: mismo permiso y mismos días, lo que tengas puesto en *Desde*, *Titular* y *Mostrar anulados*, y nunca lleva el control fiscal.
+- Los pasos y el número son los de [Detalle de venta](ayuda:pantalla/Ventas.DetalleVenta). **Falta que toques enviar** en WhatsApp.
+- El mensaje dice el **saldo** al día de hoy; lo podés borrar. No lo dice si filtraste por un titular o si es una cuenta reservada que no podés ver.
+- La página que abre el cliente **no muestra su nombre ni el saldo**; el PDF sí. Cualquiera que tenga el link puede bajarlo: revisá el número antes de enviar.
+- El link vence a los 30 días y muestra la cuenta **como estaba al enviarlo**. Los enviados se ven, y se anulan, en la misma ventana.
+- No aparece si el sistema usa SQL Server. PENDIENTE: no probado con un envío real.
 
 ## Resto de la pantalla
 PENDIENTE: documentar el uso desde el POS (no verificado contra el código en esta revisión).

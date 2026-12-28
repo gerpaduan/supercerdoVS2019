@@ -1,0 +1,37 @@
+@inject WebCore.Services.IUsuarioSesionService Sesion
+@* Envio por WhatsApp (2026-12-27): direcciones por tipo de registro y el script que arma la ventana. Va una sola vez por pagina, con
+   jQuery ya cargado: lo incluyen _Layout y los dos puntos de venta (Ventas/POS y PuntosExpendio/POS). Sin la funcion disponible en
+   este servidor no sale nada y window.ComprobanteWhatsApp no existe: asi saben las pantallas si ofrecerla. *@
+@if (Sesion.UsuarioActual != null && WebCore.Helpers.ComprobanteLinkSettings.Disponible(Sesion.Empresa))
+{
+    <div id="tokenWhatsAppComprobante" class="d-none">@Html.AntiForgeryToken()</div>
+    <script>
+        window.ComprobanteWhatsAppConfig = {
+            venta: {
+                datos: '@Url.Action("DatosWhatsAppComprobante", "Ventas")',
+                crear: '@Url.Action("CrearLinkWhatsApp", "Ventas")',
+                links: '@Url.Action("LinksWhatsApp", "Ventas")',
+                anular: '@Url.Action("AnularLinkWhatsApp", "Ventas")'
+            },
+            expendio: {
+                datos: '@Url.Action("DatosWhatsAppExpendio", "PuntosExpendio")',
+                crear: '@Url.Action("CrearLinkWhatsAppExpendio", "PuntosExpendio")',
+                links: '@Url.Action("LinksWhatsAppExpendio", "PuntosExpendio")',
+                anular: '@Url.Action("AnularLinkWhatsAppExpendio", "PuntosExpendio")'
+            },
+            ctacte: {
+                datos: '@Url.Action("DatosWhatsAppCtaCte", "Finanzas")',
+                crear: '@Url.Action("CrearLinkWhatsAppCtaCte", "Finanzas")',
+                links: '@Url.Action("LinksWhatsAppCtaCte", "Finanzas")',
+                anular: '@Url.Action("AnularLinkWhatsAppCtaCte", "Finanzas")'
+            },
+            pago: {
+                datos: '@Url.Action("DatosWhatsAppPago", "Finanzas")',
+                crear: '@Url.Action("CrearLinkWhatsAppPago", "Finanzas")',
+                links: '@Url.Action("LinksWhatsAppPago", "Finanzas")',
+                anular: '@Url.Action("AnularLinkWhatsAppPago", "Finanzas")'
+            }
+        };
+    </script>
+    <script src="~/Scripts/app/comprobante-whatsapp.js" asp-append-version="true"></script>
+}

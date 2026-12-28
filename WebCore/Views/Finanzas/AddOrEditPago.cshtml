@@ -1,4 +1,5 @@
 ﻿@model Entidades.Pago
+@inject WebCore.Services.IUsuarioSesionService SesionWhatsApp
 @*
     Port simplificado de Web/Views/Finanzas/AddOrEditPago.cshtml (1541 lineas) +
     _AddOrEditPagoScripts.cshtml (698 lineas) -- ver docs/10-migracion-aspnet-core/
@@ -384,12 +385,36 @@
                 }
                 @if (!esNuevo)
                 {
-                    <a class="btn btn-outline-secondary" id="btnPdfPago" href="@ViewBag.ImprimirPagoPdfUrl" target="_blank" rel="noopener">
-                        <i class="fas fa-file-pdf mr-1"></i>Ver PDF
-                    </a>
-                    <button type="button" class="btn btn-outline-success" id="btnEmailPago" data-pago-fijo="true">
-                        <i class="fas fa-envelope mr-1"></i>Enviar por email
-                    </button>
+                    @* Menu «Recibo» (2026-12-27): ticket, PDF, email y WhatsApp en un boton, para no llenar la fila. *@
+                    <div class="dropup" id="menuReciboPago">
+                        <button type="button" class="btn btn-outline-primary dropdown-toggle" id="btnReciboPago" data-pago-fijo="true"
+                                data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-file-alt mr-1"></i>Recibo
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-right pago-menu-recibo" aria-labelledby="btnReciboPago">
+                            <div class="d-flex align-items-center">
+                                <button type="button" class="dropdown-item" id="btnTicketPago" data-pago-fijo="true">
+                                    <i class="fas fa-receipt fa-fw mr-2"></i>Imprimir ticket
+                                </button>
+                                <div class="btn-group btn-group-sm mr-2" role="group" aria-label="Ancho del ticket">
+                                    <button type="button" class="btn btn-outline-secondary btnPagoMm" data-pago-fijo="true" data-mm="58" title="Ticket de 58 mm">58</button>
+                                    <button type="button" class="btn btn-outline-secondary btnPagoMm" data-pago-fijo="true" data-mm="80" title="Ticket de 80 mm">80</button>
+                                </div>
+                            </div>
+                            <a class="dropdown-item" id="btnPdfPago" href="@ViewBag.ImprimirPagoPdfUrl" target="_blank" rel="noopener">
+                                <i class="fas fa-file-pdf fa-fw mr-2"></i>Ver PDF
+                            </a>
+                            <button type="button" class="dropdown-item" id="btnEmailPago" data-pago-fijo="true">
+                                <i class="fas fa-envelope fa-fw mr-2"></i>Enviar por email
+                            </button>
+                            @if (!pagoEliminado && WebCore.Helpers.ComprobanteLinkSettings.Disponible(SesionWhatsApp.Empresa))
+                            {
+                                <button type="button" class="dropdown-item" id="btnWhatsAppPago" data-pago-fijo="true">
+                                    <i class="fab fa-whatsapp fa-fw mr-2"></i>Enviar por WhatsApp
+                                </button>
+                            }
+                        </div>
+                    </div>
                 }
                 <button type="button" class="btn btn-outline-secondary" id="btnCancelarPago" data-pago-fijo="true" title="Cancelar (Alt+C o Esc)">
                     <i class="fas fa-times mr-1"></i>Cancelar
@@ -1170,6 +1195,7 @@
                         emailEnviarUrl: resp.emailSendUrl,
                         emailIdCampo: 'idPago',
                         id: resp.pagoId,
+                        whatsApp: envioWhatsAppPago(resp.pagoId),
                         onClose: continuarTrasGuardarPago
                     });
                     return;
@@ -1333,8 +1359,19 @@
         if (window.__pagoAtajosSalida) {
             document.removeEventListener('keydown', window.__pagoAtajosSalida.teclado, true);
             document.removeEventListener('click', window.__pagoAtajosSalida.clic, true);
+            window.removeEventListener('keydown', window.__pagoAtajosSalida.menu, true);
         }
         window.__pagoAtajosSalida = {
+            // Con el menu «Recibo» abierto, Esc cierra solo el menu. En window para llegar antes que Bootstrap: si el lo
+            // cierra primero, el Esc de abajo ya no lo ve abierto y sale del pago.
+            menu: function (e) {
+                if (e.key !== 'Escape' || !document.querySelector('.pago-menu-recibo.show')) return;
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                var boton = document.getElementById('btnReciboPago');
+                bootstrap.Dropdown.getOrCreateInstance(boton).hide();
+                boton.focus();
+            },
             teclado: function (e) {
                 if (e.key !== 'Escape') return;
                 if (!document.getElementById('addOrEditPagoContainer')) return;
@@ -1358,6 +1395,7 @@
         };
         document.addEventListener('keydown', window.__pagoAtajosSalida.teclado, true);
         document.addEventListener('click', window.__pagoAtajosSalida.clic, true);
+        window.addEventListener('keydown', window.__pagoAtajosSalida.menu, true);
 
         // Observaciones: el interruptor despliega/pliega el area de texto. Con texto cargado no se puede
         // plegar (quedaria oculto algo que se va a guardar).
@@ -1509,6 +1547,39 @@
         actualizarBotonPrincipalPago();
         actualizarAlertaFechaDistinta();
 
+        // ===== Menu «Recibo» (2026-12-27): ticket y WhatsApp. El ticket usa el mismo ancho recordado que la ventana posterior a guardar. =====
+        function envioWhatsAppPago(id) {
+            return { id: id, origen: 'pago', parametros: { desdePos: desdePosPago, posInstanceId: posInstanceIdPago } };
+        }
+
+        function marcarMmPago() {
+            var mm = window.PostComprobanteModal.medidaTicket.leer();
+            $('.btnPagoMm').each(function () {
+                var elegido = Number($(this).data('mm')) === mm;
+                $(this).toggleClass('active', elegido).attr('aria-pressed', String(elegido));
+            });
+        }
+
+        $('.btnPagoMm').on('click', function (e) {
+            e.stopPropagation();   // elegir el ancho no cierra el menu
+            window.PostComprobanteModal.medidaTicket.guardar(Number($(this).data('mm')));
+            marcarMmPago();
+        });
+        if (!esNuevoPago) marcarMmPago();
+
+        $('#btnTicketPago').on('click', function () {
+            var consulta = '?id=' + idPago + '&mm=' + window.PostComprobanteModal.medidaTicket.leer();
+            window.TicketPrint.imprimir({
+                ticketUrl: '@Url.Action("ImprimirTicketPago", "Finanzas")' + consulta,
+                payloadUrl: '@Url.Action("ImprimirTicketPagoPayload", "Finanzas")' + consulta
+            });
+        });
+
+        $('#btnWhatsAppPago').on('click', function () {
+            var envio = envioWhatsAppPago(idPago);
+            window.ComprobanteWhatsApp.abrir(envio.id, envio);
+        });
+
         $('#btnEmailPago').on('click', function () {
             $('#pagoEmailError').addClass('d-none').text('');
 
@@ -1641,6 +1712,7 @@
     #addOrEditPagoContainer .pago-op-card.active .pago-op-icono { background: rgba(255,255,255,.22); color: #fff; }
 
     /* Atajo escrito dentro del boton */
+    #addOrEditPagoContainer .pago-menu-recibo { font-size: .85rem; }
     #addOrEditPagoContainer .pago-atajo { margin-left: .4rem; opacity: .75; font-size: .68rem; font-weight: 500; }
 
     /* Botones de accion juntos y alineados a la derecha, bajo el ultimo campo */

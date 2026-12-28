@@ -56,7 +56,7 @@ public sealed class Tutorial : IEscenario
         public const string NumerosSigue = "Cuatro cuenta corriente, cinco QR y seis transferencia.";
         public const string Extras = "Más activa el pago mixto, y la barra hace un descuento o recargo a toda la venta.";
         public const string Uno = "Cobramos en efectivo con el uno.";
-        public const string Opciones = "Venta completada: uno, nueva venta; dos, ticket; tres, PDF; cuatro, email; y cinco, factura.";
+        public const string Opciones = "Venta completada: uno, nueva venta; dos, ticket; tres, factura; cuatro, PDF; cinco, email; y seis, WhatsApp.";
         public const string Dos = "Con el dos sale el ticket, y el punto de venta queda listo para la próxima.";
         public const string Listo = "Listo. Cada tema tiene su video con más detalle en esta misma ayuda.";
 
@@ -366,7 +366,7 @@ public sealed class Tutorial : IEscenario
         await g.NarrarAsync(Frases.Uno, 100);
         await PosComun.ApretarAsync(page, "1", "1");
 
-        // 12) Venta completada: las cinco opciones y el ticket con el dos (impresora simulada).
+        // 12) Venta completada: las seis opciones y el ticket con el dos (impresora simulada).
         string idVenta = await PosComun.EsperarPostVentaAsync(page);
         await page.WaitForTimeoutAsync(400);
         await g.NarrarAsync(Frases.Opciones);
@@ -1678,7 +1678,7 @@ public sealed class Tutorial : IEscenario
         public const string Lista = "La factura quedó registrada con su número, y la venta sigue como siempre.";
         public const string Ticket = "El dos imprime el ticket de la factura.";
         public const string Otras = "Lo mismo pasa con crédito, QR y transferencia, y con la parte que no es efectivo de un pago mixto.";
-        public const string Efectivo = "En efectivo o cuenta corriente no se abre sola: si el cliente la pide, usá el cinco en Venta completada.";
+        public const string Efectivo = "En efectivo o cuenta corriente no se abre sola: si el cliente la pide, usá el tres en Venta completada.";
         public const string Listo = "Listo. Así se factura una venta con tarjeta o transferencia.";
 
         public static readonly string[] Todas =

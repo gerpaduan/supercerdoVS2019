@@ -4,8 +4,8 @@ namespace WebCore.E2ETests;
 
 // Modal de post-venta: atajos numericos 1-5, ticket termico HTML (58/80mm, con memoria de tamaño)
 // y PDF con eleccion de tipo de comprobante (2026-09-06, pedido explicito del usuario -- ver
-// docs/DECISIONS.md). Orden de botones/atajos: 1=Nueva venta, 2=Ticket, 3=PDF, 4=Email,
-// 5=Factura electronica.
+// docs/DECISIONS.md). Orden de botones/atajos: 1=Nueva venta, 2=Ticket, 3=Factura
+// electronica, 4=PDF, 5=Email (orden del 2026-12-27).
 [Collection("WebCore browser")]
 public sealed class PostVentaPOSTests
 {
@@ -42,7 +42,7 @@ public sealed class PostVentaPOSTests
         var page = await _fixture.NewAuthenticatedPageAsync();
         await FinalizarVentaSimpleAsync(page);
 
-        var botones = new[] { "#btnPvbContinuar", "#btnPvbTicket", "#btnPvbImprimir", "#btnPvbEmail", "#btnPvbFactura" };
+        var botones = new[] { "#btnPvbContinuar", "#btnPvbTicket", "#btnPvbFactura", "#btnPvbImprimir", "#btnPvbEmail" };
         for (int i = 0; i < botones.Length; i++)
         {
             Assert.Equal((i + 1).ToString(), (await page.Locator(botones[i] + " .badge").InnerTextAsync()).Trim());
@@ -99,7 +99,7 @@ public sealed class PostVentaPOSTests
     }
 
     [Fact]
-    public async Task PostVenta_AtajoNumerico3_SinFacturaAbrePdfDetalleDirecto()
+    public async Task PostVenta_AtajoNumerico4_SinFacturaAbrePdfDetalleDirecto()
     {
         var page = await _fixture.NewAuthenticatedPageAsync();
         await FinalizarVentaSimpleAsync(page);
@@ -111,10 +111,30 @@ public sealed class PostVentaPOSTests
         // de la pestaña nueva, asi que se espera el evento de descarga en vez de una URL de pagina.
         var download = await page.RunAndWaitForDownloadAsync(async () =>
         {
-            await page.Keyboard.PressAsync("3");
+            await page.Keyboard.PressAsync("4");
         });
         Assert.Contains("/Ventas/Imprimir", download.Url);
         Assert.Contains("documento=detalle", download.Url);
+
+        await page.CloseAsync();
+    }
+
+    // Cancelar el email (tecla 5) vuelve a "Venta completada" con la misma venta: no pasa a una venta nueva.
+    [Fact]
+    public async Task PostVenta_CancelarEmail_VuelveAVentaCompletada()
+    {
+        var page = await _fixture.NewAuthenticatedPageAsync();
+        await FinalizarVentaSimpleAsync(page);
+        var resumen = await page.Locator("#pvbResumenVenta").InnerTextAsync();
+
+        await page.Keyboard.PressAsync("5");
+        await page.Locator("#modalEmailPostVentaPOS.show").WaitForAsync(new LocatorWaitForOptions { Timeout = 10000 });
+        await page.WaitForTimeoutAsync(500);
+        await page.ClickAsync("#modalEmailPostVentaPOS .modal-footer [data-dismiss='modal']");
+        await page.WaitForTimeoutAsync(1000);
+
+        Assert.True(await page.Locator("#modalPostVentaBasico.show").IsVisibleAsync());
+        Assert.Equal(resumen, await page.Locator("#pvbResumenVenta").InnerTextAsync());
 
         await page.CloseAsync();
     }

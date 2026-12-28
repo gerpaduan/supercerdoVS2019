@@ -10,6 +10,25 @@
 
 ---
 
+## 2026-12-27 (f) - WhatsApp en punto de expendio, cuenta corriente y pagos
+
+- **Cambio:** «Enviar por WhatsApp» en Punto de expendio guardado (5; 6 en presupuesto), Expendios generados, cuenta corriente (página y POS), pago recién guardado (5) y menú «Recibo» de la edición del pago, que suma el ticket. Detalle: `docs/DECISIONS.md` (2026-12-27 (f)).
+- **Archivos nuevos:** `Helpers/EnvioWhatsApp.cs`, `{PuntosExpendio,Finanzas}Controller.WhatsApp.cs`, `Views/Shared/_EnvioWhatsApp.cshtml`. Tocados: la migración 20261229 y todo `ComprobanteLink` (origen), `VentasController.WhatsApp.cs`, `FinanzasController.cs` (el PDF devuelve su saldo), `_Layout`, `Ventas/POS`, `PuntosExpendio/{POS,_ModalPostPuntoExpendioBasico,ExpendiosGenerados}`, `Finanzas/{CtaCtePersona,AddOrEditPago}`, `_ModalPostComprobante`, `{comprobante-whatsapp,post-comprobante,punto-expendio-pos}.js`.
+- **Verificado:** WebCore.Tests 1397/1397; Negocio.Tests 1069/1070 y JS 585/591 (las mismas fallas de antes). En el navegador, sobre una copia descartable de la base: guardar un expendio y un presupuesto, un cobro en la página y en el POS (F2), menú «Recibo» y Esc, enviar, anular y volver; pago y cuenta corriente también a 375 px. Rechazos: sin sesión, sin permiso, otro registro, otro filtro, pago eliminado. Cuenta reservada con un empleado: sin saldo.
+- **Sin probar:** un envío real, la cuenta de producción, imprimir el ticket en papel, los E2E.
+- **PENDIENTE:** publicar, con la migración 20261229.
+
+---
+
+## 2026-12-27 (e) - «Venta completada»: orden nuevo y cancelar el email
+
+- **Cambio:** 3 Factura, 4 PDF, 5 Email; cancelar el email vuelve a «Venta completada». Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-27 (e)).
+- **Archivos:** `Views/Ventas/{POS,_ModalPostVentaBasico}.cshtml`, `WebCore.E2ETests/PostVentaPOSTests.cs`, `Scripts/AyudaMedia/Escenarios/Tutorial.cs` (frases).
+- **Verificado:** WebCore.Tests 1393/1393. En el navegador, sobre una copia descartable de la base, con una venta cobrada: teclas 3 a 6, cancelar el email (Cancelar, X, Escape, después de una falla simulada) y cerrarlo con el envío en camino. **Sin probar:** enviar un email real, registrar una factura, los E2E (solo compilan).
+- **PENDIENTE:** publicar, avisar a los cajeros y volver a grabar dos videos.
+
+---
+
 ## 2026-12-27 (d) - Tablero que abre registros y «Volver» al origen (etapa 1)
 
 - **Cambio:** ventas, elaborados y movimientos se despliegan en el tablero; deudores y acreedores abren la cuenta corriente; volver, guardar o anular regresa a donde se abrió. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-27 (d)).
@@ -17,6 +36,16 @@
 - **Verificado:** en el navegador, sobre una copia descartable de la base: ida y vuelta de venta, cuenta, pago, movimiento y elaborado; guardar movimiento y elaborado; anular elaborado; salir de la edición de una venta; celular (375 px) y oscuro. La consulta de movimientos corrió en SQL Server local y dio lo mismo que en Postgres.
 - **Sin probar:** guardar una venta modificada; eliminar un movimiento (pide clave; se revisó solo a dónde vuelve); un usuario no administrador; un celular de verdad.
 - **PENDIENTE:** publicar. La etapa 2 está en 2026-12-27 (f).
+
+---
+
+## 2026-12-27 (c) - Comprobante por WhatsApp con link de descarga
+
+- **Cambio:** «Enviar por WhatsApp» en Venta completada (tecla 6), «Factura / Imprimir» y el detalle; página pública `/f/<código>` para bajar el PDF; lista de links en el detalle, con «Anular link». Detalle: `docs/DECISIONS.md` (2026-12-27 (c)).
+- **Archivos nuevos:** migración `20261229-Create_comprobantelink.sql`; `{Entidades,Negocio}/ComprobanteLink.cs`, `Contratos/IComprobanteLinkRepository.cs`, `DatosPostgres/ComprobanteLinkPg.cs`; `VentasController.WhatsApp.cs`, `ComprobantePublicoController.cs`, `Views/ComprobantePublico/Ver.cshtml`, `Views/Shared/_EnvioWhatsApp.cshtml`, `Scripts/app/comprobante-whatsapp.js`, `Helpers/{ComprobanteLinkSettings,SelloComprobanteLink}.cs`, `WebCore.Tests/ComprobanteLinkTests.cs`. Tocados: `NegocioFactory.cs`, `POS.cshtml`, `_ModalPostVentaBasico`, `_ModalComprobanteVenta`, `_DetalleVentaCard`, `detalle-venta-comprobante.js`.
+- **Verificado:** WebCore.Tests completo. En el navegador, sobre una copia descartable de la base: detalle, POS con la tecla 6, detalle dentro del POS (F6), factura, sin factura, nota de crédito, guardar el número en la ficha, anular, vencer, página pública sin usuario, a 1211 y 375 px. Rechazos: sin sesión, código de otra venta, otra empresa, número inválido.
+- **Sin probar:** abrir un chat real de WhatsApp y mandar el mensaje (se simuló la apertura de la ventana), la cuenta de producción y un celular de verdad.
+- **Migración 20261229:** corrida solo en la base local. **PENDIENTE:** VPS, y publicar.
 
 ---
 

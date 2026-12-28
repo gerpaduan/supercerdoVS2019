@@ -45,6 +45,14 @@ Igual que en el POS de Ventas (ver [Punto de venta](ayuda:pantalla/Ventas.POS), 
 - El **Total** suma el **Subtotal** del producto cargado antes de **Agregar a la venta** (con la etiqueta «con producto sin agregar» junto a «Total») y cambia en vivo con la cantidad; es solo visual, el expendio guarda lo agregado.
 - **Finalizar** no avanza mientras el campo **Código** tenga algo escrito: avisa «El campo Código tiene un valor sin agregar…» y devuelve el cursor al campo. Hay que agregar el producto o borrar el código.
 
+## Expendio guardado: qué hacer (WhatsApp desde el 2026-12-27)
+Al finalizar, la ventana **Punto de expendio guardado** ofrece: **1** Nuevo expendio, **2** Imprimir ticket, **3** Ver / imprimir PDF, **4** Enviar por email y **5** Enviar por WhatsApp. En el sector **PRESUPUESTO** la **5** es *PDF lista de precios (sin cantidades)* y WhatsApp es la **6**. La misma ventana se abre al reimprimir desde **Mis expendios**.
+- **WhatsApp:** abre el chat del cliente con un mensaje y un link para bajar el PDF; **falta que toques enviar**. Los pasos, el número y el vencimiento son los de [Detalle de venta](ayuda:pantalla/Ventas.DetalleVenta).
+- Si elegiste un cliente con celular en su ficha, el número ya viene puesto. Si escribiste el nombre a mano, el mensaje saluda sin nombre y el número se escribe cada vez.
+- **Presupuesto:** en **PDF a enviar** elegís completo o lista de precios. Con la lista de precios no se dice el total.
+- **Cancelar** vuelve a las opciones. Los links ya enviados de ese expendio se ven, y se anulan, en la misma ventana.
+- No aparece si el sistema usa SQL Server. PENDIENTE: no probado con un envío real.
+
 ## Balanza y la tecla * (2026-11-19)
 - **Sin balanza conectada, `*` deja el campo de cantidad vacío.** Si ya habías tipeado un valor a mano (por ejemplo 1,5) y apretás `*` para leer la balanza, aparece el aviso de que no hay balanza y la cantidad queda **vacía**: así un Enter distraído no guarda el valor viejo.
 - **Al desactivar la balanza** (`*` otra vez o destildar el icono) mientras se estaba leyendo, la cantidad también se **vacía**.

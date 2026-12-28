@@ -7,6 +7,24 @@
 - **Borrador de Stock ya guardado:** lo borraba solo el listado; ahora también la próxima carga de Stock que se abra.
 - **Autorizar el módulo Compras** ya no acepta una dirección de otro sitio como vuelta.
 
+## 2026-12-27 (f) - WhatsApp también en punto de expendio, cuenta corriente y pagos; menú «Recibo»
+
+- **Pedido (usuario, con mockup aprobado):** el mismo envío con link de (c), más abajo, para expendios, resumen de cuenta corriente y recibos. Un solo armado (`Helpers/EnvioWhatsApp.cs` y `comprobante-whatsapp.js`); cada controlador decide quién puede y qué PDF va. `comprobantelink` guarda `origen` + `idorigen` (reemplaza a `idventa`, nunca publicada). El sello incluye el origen y, en cuenta corriente, los filtros.
+- **Teclas sin saltear números (pedido del usuario):** en el expendio WhatsApp es la 5; en PRESUPUESTO, donde la 5 ya es la lista de precios, es la 6. En pagos es la 5. Egresos, apertura y cierre de caja no lo tienen.
+- **El saldo va en el mensaje (editable), no en la página pública,** que tampoco dice de quién es la cuenta: el link se puede reenviar. No va con filtro de titular (no es el saldo de la cuenta) ni en cuenta reservada para quien no la puede ver. El mensaje de un pago no dice el saldo; el PDF del recibo sí, como el del mail.
+- **Mismos permisos que las salidas que ya había:** cuenta corriente con `ValidarSalidaCtaCte`, expendio por sectores, pago con `ProtegerRegistroReservado`. Un pago eliminado no se envía (el PDF no lo dice), pero sus links se pueden anular.
+- **Menú «Recibo» en la edición del pago** (ticket, PDF, email, WhatsApp). **Descartado** sumar dos botones sueltos: en el celular la fila no entraba. Eliminar, Cancelar y Modificar siguen a la vista.
+- **Los links se ven y anulan en la ventana de WhatsApp;** los de venta siguen en su detalle.
+- **Riesgo aceptado:** modificar o eliminar un pago no anula sus links; hay que anularlos a mano.
+
+## 2026-12-27 (e) - «Venta completada»: la factura pasa al 3 y cancelar el email vuelve a la ventana
+
+- **Orden nuevo (pedido del usuario):** 1 Nueva venta, 2 Ticket, 3 Factura, 4 PDF, 5 Email, 6 WhatsApp. Es el del sistema clásico (1 a 5).
+- **Cancelar el email vuelve a «Venta completada»** (antes pasaba a una venta nueva): quien aprieta 5 por costumbre buscando la factura no pierde la venta. Si se cierra con el envío ya en camino, sigue pasando a la venta nueva: la respuesta cerraría después lo que se estuviera haciendo.
+- **Con el email abierto** el foco va a «Email destino» y las teclas 1 a 6 no actúan sobre los botones de atrás. Antes el foco quedaba en «Nueva venta» y un Enter pasaba a la venta siguiente.
+- **No cambia:** el punto de venta sin conexión y los demás comprobantes siguen con 3 = PDF. **Riesgo aceptado:** convivencia de dos números para el PDF; apretar 3 por error abre la factura, que no se emite sola.
+- **PENDIENTE:** volver a grabar `tutorial-venta` y `tutorial-factura`: dicen los números viejos (los guiones ya están corregidos).
+
 ## 2026-12-27 (d) - Volver al origen, y tablero que abre registros
 
 - **Pedido (usuario, con mockup aprobado):** al volver de un registro se vuelve a la pantalla desde donde se abrió. **Etapa 1:** tablero, cuenta corriente, pago, venta, movimiento y elaborado. **Etapa 2:** Stock, Compras, Personas y las vistas de Líneas, en 2026-12-27 (f).
@@ -16,6 +34,21 @@
 - **Elaborados del tablero:** sin anulados. La fórmula secreta sin autorizar no muestra kilos ni entra en el total, y se dice cuántos faltan: sumarlos callado dejaría deducirlos.
 - **Movimientos del tablero:** siguen siendo los últimos 5 de todas las sucursales, sin filtros; el subtítulo lo aclara.
 - **La cuenta corriente abre desde el tablero con el último mes,** igual que desde Cuentas corrientes.
+
+## 2026-12-27 (c) - Comprobante por WhatsApp con link de descarga
+
+- **Pedido (usuario, con mockup aprobado):** mandarle la factura al cliente por WhatsApp, gratis, desde el POS (tecla 6), «Factura / Imprimir» y el detalle de la venta, con o sin factura electrónica. Las teclas 1 a 5 no cambian.
+- **El mensaje lo manda la persona** desde su WhatsApp (`wa.me`): el sistema abre el chat con el texto escrito y no puede saber si se tocó enviar. **Descartada** la API de Meta: es paga y pide un número propio por comercio. Lo que hay de esa API en el sistema clásico queda sin usar.
+- **El link guarda una copia del PDF** y los datos de la página (`comprobantelink`). Quien lo abre no tiene sesión, y así nunca llega a ventas, clientes ni facturas. **Consecuencia:** si la venta se modifica después, el link sigue mostrando lo que se envió; hay que mandar otro. **Descartado** armar el PDF al abrir: la página pública tendría que leer las ventas de cualquier empresa.
+- **Código de 32 bytes al azar; en la base queda solo su SHA-256.** No se puede adivinar ni reconstruir desde la base; tampoco volver a mostrarlo. La página lee por dos funciones `SECURITY DEFINER` que devuelven un solo link vigente a quien trae su código; el resto va por RLS.
+- **Vence a los 30 días** (decisión del usuario) y se puede anular. Vencido, anulado e inexistente responden lo mismo. Al anular se borra el PDF; al vencer, con el siguiente envío de la empresa.
+- **Nada se guarda hasta tocar «Abrir WhatsApp»:** el código viaja sellado (Data Protection) atado a empresa, venta y documento. Cancelar no deja links sueltos.
+- **La página no muestra DNI, CUIT ni domicilio** (el PDF sí, como cualquier factura). Lleva al pie la publicidad de CarniSys con link a carnisys.com; el mensaje de WhatsApp no.
+- **Cuenta descargas, no visitas:** WhatsApp abre la página solo para la vista previa.
+- **Solo celulares argentinos con código de área** (549 + 10 dígitos). Sin código de área no se adivina: se avisa.
+- **Riesgo aceptado:** quien reciba el link reenviado puede bajar el comprobante mientras esté vigente. El link también queda en el registro de accesos del proxy, si lo guarda.
+- **Solo Postgres:** con SQL Server (SM y San Lorenzo hoy) el botón no aparece.
+- **Sin hacer (acordado para después):** medir visitas y publicidad para el superadministrador.
 
 ## 2026-12-27 (b) - «Hasta» anterior a «Desde»: un solo control para todos los filtros
 

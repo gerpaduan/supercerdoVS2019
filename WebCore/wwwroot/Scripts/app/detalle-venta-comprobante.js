@@ -4,7 +4,7 @@
 // HTML, PDF con eleccion de tipo de comprobante, email, factura electronica AFIP) adaptada a una
 // venta ya guardada (ventaId FIJO desde window.DetalleVentaComprobanteConfig, no dinamico como en
 // POS). Ver el comentario de cabecera de _ModalComprobanteVenta.cshtml para el detalle de que se
-// dejo deliberadamente afuera (agente de impresion local ESC/POS, WhatsApp, atajos numericos,
+// dejo deliberadamente afuera (agente de impresion local ESC/POS, atajos numericos,
 // "Nueva venta").
 (function ($, window) {
     'use strict';
@@ -204,6 +204,21 @@
                 $('#cvEmailError').removeClass('d-none').text((xhr.responseJSON && xhr.responseJSON.msg) || 'No se pudo enviar el email.');
             });
         });
+
+        // ===== WhatsApp (2026-12-27): la ventana es de comprobante-whatsapp.js. El boton esta en "Acciones sobre este
+        // comprobante" y en la tarjeta; ninguno existe si la funcion no esta disponible. Va antes del return del POS embebido. =====
+        if (window.ComprobanteWhatsApp) {
+            var contenedorLinks = document.getElementById('linksWhatsAppVenta');
+            $('#btnCvWhatsApp, #btnWhatsAppDetalle').on('click', function () {
+                $('#modalComprobanteVenta').modal('hide');
+                window.ComprobanteWhatsApp.abrir(ventaId, {
+                    alCerrar: function (seAbrio) {
+                        if (seAbrio) window.ComprobanteWhatsApp.mostrarLinks(ventaId, contenedorLinks);
+                    }
+                });
+            });
+            window.ComprobanteWhatsApp.mostrarLinks(ventaId, contenedorLinks);
+        }
 
         // ===== Factura Electronica (AFIP) -- port acotado de Web/Scripts/app/modal-postventa.js,
         // mismo patron que Ventas/POS.cshtml (abrirFacturaVentaModal/traerModalFacturaAlFrente).

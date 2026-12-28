@@ -1,4 +1,5 @@
 ﻿@model System.Data.DataTable
+@inject WebCore.Services.IUsuarioSesionService SesionWhatsApp
 @using System.Collections.Generic
 @*
     Port simplificado de Web/Views/Finanzas/CtaCtePersona.cshtml (1201 lineas en el original) --
@@ -16,6 +17,7 @@
     bool ocultarSaldo = ViewBag.OcultarSaldo != null && (bool)ViewBag.OcultarSaldo;
     bool puedeExportarCuentaCorriente = ViewBag.PuedeExportarCuentaCorriente != null && (bool)ViewBag.PuedeExportarCuentaCorriente;
     bool desdePos = ViewBag.DesdePOS != null && (bool)ViewBag.DesdePOS;
+    bool conWhatsApp = puedeExportarCuentaCorriente && WebCore.Helpers.ComprobanteLinkSettings.Disponible(SesionWhatsApp.Empresa);
 
     // Titular propio (2026-11-09, solo Postgres y solo con 2 o mas titulares; ver docs/DECISIONS.md): selector, titular de cada
     // compra/pago y resumen por titular. null = no aplica y la pantalla queda como siempre. El "Control fiscal" del resumen solo
@@ -242,7 +244,7 @@
                         }
                     </div>
 
-                    <div class="d-flex justify-content-end align-items-center ctacte-acciones-row" id="ctacteAcciones">
+                    <div class="d-flex justify-content-end align-items-center ctacte-acciones-row @(conWhatsApp ? "ctacte-con-whatsapp" : "")" id="ctacteAcciones">
                         @* Boton "Agregar Pago / Cobro" (Batch 10 de la quinta ronda, 2026-09-10,
                            ver docs/DECISIONS.md) -- SIN condicionar a puedeExportarCuentaCorriente
                            (antes vivia adentro de ese mismo @if, acoplado sin necesidad a un
@@ -284,6 +286,12 @@
                             <button type="button" class="btn btn-outline-primary ctacte-btn-mail" id="btnEnviarMailCtaCte" title="Enviar por mail">
                                 <i class="fas fa-envelope"></i> <span class="ctacte-solo-desktop">@(desdePos ? "Enviar por mail" : "Mail")</span><span class="ctacte-solo-movil">Mail</span>
                             </button>
+                            @if (conWhatsApp)
+                            {
+                                <button type="button" class="btn btn-outline-success ml-2" id="btnWhatsAppCtaCte" title="Enviar por WhatsApp">
+                                    <i class="fab fa-whatsapp"></i> WhatsApp
+                                </button>
+                            }
                         }
                     </div>
                 </div>
@@ -959,6 +967,7 @@
         .ctacte-page .ctacte-orden-movil > label { margin: 0; }
         .ctacte-page .ctacte-acciones-row { width: 100%; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; padding-top: .55rem; border-top: 1px solid #e9ecef; }
         .ctacte-page .ctacte-acciones-row .btn { flex: 1 1 0; margin: 0 !important; min-height: 2.1rem; white-space: nowrap; }
+        .ctacte-page .ctacte-con-whatsapp .btn { flex-basis: calc(50% - .4rem); } /* cuatro botones: de a dos */
         .ctacte-page .ctacte-acciones-row #btnAgregarPagoCtaCte { flex-basis: 100%; min-height: 2.75rem; font-weight: 700; }
 
         .ctacte-page .ctacte-movimientos-card { border: 0; background: transparent; box-shadow: none !important; }
@@ -1661,6 +1670,18 @@
 
         var btnMail = document.getElementById('btnEnviarMailCtaCte');
         if (btnMail) btnMail.addEventListener('click', abrirModalEmail);
+
+        // WhatsApp (2026-12-27): el mismo PDF que el mail, con lo que se esta viendo. La ventana es de comprobante-whatsapp.js.
+        var btnWhatsApp = document.getElementById('btnWhatsAppCtaCte');
+        if (btnWhatsApp) btnWhatsApp.addEventListener('click', function () {
+            window.ComprobanteWhatsApp.abrir(idPersona, {
+                origen: 'ctacte',
+                parametros: {
+                    fechaDesde: fechaDesde, mostrarAnulados: mostrarAnuladosActual(), idTitular: idTitularFiltro,
+                    desdePos: desdePosCtaCte, posInstanceId: posInstanceIdMailCtaCte
+                }
+            });
+        });
 
         var btnConfirmar = document.getElementById('btnConfirmarEmailCtaCte');
         if (btnConfirmar) btnConfirmar.addEventListener('click', confirmarEmail);

@@ -567,6 +567,7 @@
                     + '<div>'
                     + '<a class="btn btn-sm btn-outline-secondary mr-1" href="' + escapeHtml(item.pdfUrl || '#') + '" target="_blank">PDF</a>'
                     + '<button type="button" class="btn btn-sm btn-outline-primary btnEmailExpendioGenerado" data-email-url="' + escapeHtml(item.emailUrl || '') + '" data-id-expendio="' + escapeHtml(item.idExpendio || 0) + '">Email</button>'
+                    + (window.ComprobanteWhatsApp ? '<button type="button" class="btn btn-sm btn-outline-success ml-1 btnWhatsAppExpendioGenerado" data-id-expendio="' + escapeHtml(item.idExpendio || 0) + '"><i class="fab fa-whatsapp mr-1"></i>WhatsApp</button>' : '')
                     + '</div>'
                     + '</div>'
                     + '<div class="expendio-card-body">'
@@ -819,6 +820,11 @@
 
             $('#btnBuscarExpendiosGenerados').on('click', function () {
                 loadData();
+            });
+
+            // WhatsApp (2026-12-27): la ventana es de comprobante-whatsapp.js; sin la funcion disponible el boton no se dibuja.
+            $(document).on('click', '.btnWhatsAppExpendioGenerado', function () {
+                window.ComprobanteWhatsApp.abrir($(this).data('id-expendio'), { origen: 'expendio' });
             });
 
             // Flujo minimo de envio de comprobante por email (sin modal rico -- ver

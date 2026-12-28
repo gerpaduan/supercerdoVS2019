@@ -1,0 +1,69 @@
+@model Entidades.ComprobanteLink
+@* Pagina que abre el cliente desde el link de WhatsApp (2026-12-27). Sin menu ni sesion y sin recursos externos. Model null: el link no
+   existe, vencio o se anulo (no se dice cual). No muestra DNI, CUIT ni domicilio: cualquiera con el link la puede ver. *@
+@{
+    Layout = null;
+    bool disponible = Model != null;
+    var ar = System.Globalization.CultureInfo.GetCultureInfo("es-AR");
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>@(disponible ? "Comprobante de " + Model.Comercio : "Link no disponible")</title>
+    <link rel="icon" href="@Url.Content("~/favicon.ico")" />
+    <style>
+        :root { --navy: #062d63; --orange: #ee5c0b; --ink: #1f2d3d; --muted: #5b6b7f; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+               padding: 24px 16px; font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #f4f7fb; }
+        .tarjeta { width: 100%; max-width: 420px; padding: 28px 24px; text-align: center; background: #fff; border: 1px solid #e3eaf4;
+                   border-radius: 16px; box-shadow: 0 14px 34px rgba(6, 45, 99, .10); }
+        h1 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
+        p { margin: 0; font-size: .95rem; line-height: 1.5; color: var(--muted); }
+        .total { margin: 18px 0 20px; font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .bajar { display: block; margin-top: 20px; padding: 14px 20px; font-weight: 700; color: #fff; text-decoration: none; background: #c94a05; border-radius: 12px; }
+        .bajar:hover { background: #b04104; }
+        a:focus-visible { outline: 3px solid rgba(6, 45, 99, .45); outline-offset: 2px; }
+        .hasta { margin-top: 12px; font-size: .85rem; }
+        .aviso { width: 100%; max-width: 420px; text-align: center; font-size: .85rem; line-height: 1.5; color: var(--muted); }
+        .aviso img { display: block; width: 130px; height: auto; margin: 0 auto 8px; }
+        .aviso strong { color: var(--ink); }
+        .aviso a { color: var(--navy); font-weight: 700; }
+    </style>
+</head>
+<body>
+    <main class="tarjeta">
+        @if (disponible)
+        {
+            <h1>@Model.Comercio</h1>
+            <p>@Model.Comprobante</p>
+            @* Sin fecha ni total: resumen de cuenta corriente (no se dice el saldo) y lista de precios. *@
+            if (Model.FechaComprobante.HasValue)
+            {
+                <p>@Model.FechaComprobante.Value.ToString("dd/MM/yyyy")</p>
+            }
+            if (Model.Total.HasValue)
+            {
+                <p class="total">$ @Model.Total.Value.ToString("N2", ar)</p>
+            }
+            <a class="bajar" href="@Url.Action("Descargar", "ComprobantePublico", new { codigo = (string)ViewBag.Codigo })">Descargar PDF</a>
+            <p class="hasta">Disponible hasta el @Model.Vence.ToString("dd/MM/yyyy")</p>
+        }
+        else
+        {
+            <h1>Este link ya no está disponible</h1>
+            <p>Puede haber vencido. Pedile al comercio que te envíe uno nuevo.</p>
+        }
+    </main>
+    <footer class="aviso">
+        <img src="@Url.Content("~/Content/img/CarniSys_Login.png")" alt="CarniSys" width="1087" height="241" />
+        Enviado con CarniSys<br />
+        <strong>¿Tenés un comercio?</strong> Ventas con balanza, stock y facturación en un solo sistema.
+        Conocelo en <a href="https://carnisys.com/" rel="noopener">carnisys.com</a>
+    </footer>
+</body>
+</html>

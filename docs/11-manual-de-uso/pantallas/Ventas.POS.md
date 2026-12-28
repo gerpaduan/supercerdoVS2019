@@ -262,17 +262,20 @@ Mientras espera, debajo se lee *¿No ves el monto en el aparato «nombre»? Toc�
 Otros avisos: *Hay un cobro pendiente en este Point* (dice de qué cajero es y hace cuánto se mandó; si es de un compañero que está cobrando, no lo canceles: esperá y volvé a enviar. Si lo cancelás y el cliente de la otra caja ya había pagado, no se cancela: su venta queda registrada en la caja que lo mandó y el tuyo sale igual); *El Point no tomó el cobro* (está apagado o sin internet: usá otro Point o el cobro manual); *la cuenta de Mercado Pago necesita reconectarse* (avisá al administrador). Si cerrás el POS mientras se cobra, la venta se registra igual al aprobarse y, al volver a abrir el POS, pasa a facturación. No van al Point: el **pago mixto**, el **cobro del saldo**, la **modificación** de una venta ni «solo forma de pago»: siguen como siempre. El Point de cada PC se configura en [Dispositivos seguros](ayuda:pantalla/DispositivosSeguros.Index); el elegido en el POS vale hasta cerrar sesión. PENDIENTE: no probado con un Point real.
 
 ## Después de cobrar: la ventana «Venta completada»
-Al cobrar aparece **Venta completada** con cinco opciones. Cada una tiene su **tecla** (el número del botón) y funciona solo mientras el foco no esté en un campo de texto:
+Al cobrar aparece **Venta completada** con seis opciones. Cada una tiene su **tecla** (el número del botón) y funciona solo mientras el foco no esté en un campo de texto:
 
 | Tecla | Botón | Qué hace |
 |---|---|---|
 | **1** | Nueva venta | Cierra la ventana y deja el POS listo para la próxima venta, sin comprobante. |
 | **2** | Imprimir ticket | Imprime el ticket térmico (58 u 80 mm, con **cambiar** debajo del botón) y pasa solo a una venta nueva. |
-| **3** | Imprimir PDF | Abre el comprobante en PDF (hoja común) y pasa solo a una venta nueva. |
-| **4** | Enviar por email | Abre el envío: email destino, asunto y mensaje (los dos últimos ya vienen completos). Al enviar, pasa a una venta nueva; si cancelás, también. |
-| **5** | Factura electrónica | Abre la factura electrónica de esa venta; con **Registrar factura** (o **Alt+R**) se emite y vuelve a esta ventana con el aviso «Factura registrada correctamente» y su número, para imprimirla o mandarla por email. |
+| **3** | Factura electrónica | Abre la factura electrónica de esa venta; con **Registrar factura** (o **Alt+R**) se emite y vuelve a esta ventana con el aviso «Factura registrada correctamente» y su número, para imprimirla o mandarla por email. |
+| **4** | Imprimir PDF | Abre el comprobante en PDF (hoja común) y pasa solo a una venta nueva. |
+| **5** | Enviar por email | Abre el envío: email destino, asunto y mensaje (los dos últimos ya vienen completos). Al enviar, pasa a una venta nueva; si cancelás, vuelve a **Venta completada**. |
+| **6** | Enviar por WhatsApp | (Desde el 2026-12-27.) Abre la ventana con el celular del cliente y el mensaje con el link. Al terminar pasa a una venta nueva; si cancelás, vuelve a **Venta completada**. Cómo funciona: [Detalle de venta](ayuda:pantalla/Ventas.DetalleVenta). No aparece si el sistema usa SQL Server. |
 
-**Con una compra o una carga minimizada (desde 2026-11-25):** si arriba hay un botón amarillo «Compra en curso» o «<carga> en curso» (por ejemplo «Nuevo elaborado en curso»), pasar a la venta nueva **no recarga la pantalla**: la venta queda en blanco (Consumidor Final, sin productos ni comentario, fecha y hora de ahora, sin forma de pago elegida) y la compra o la carga **siguen ahí con lo que tenían**; se retoman con su botón amarillo. Vale para las cinco opciones y también para **Cancelar Venta**. Sin nada en curso, el POS se recarga como siempre. En un **POS duplicado** con algo en curso, la pestaña ya no se cierra sola al terminar la venta (cerrarla perdería lo cargado). PENDIENTE: probado en el navegador con ventas simuladas (sin registrar ventas reales), no con un cobro real ni con Cancelar Venta.
+**El orden cambió el 2026-12-27:** la factura era el 5 y ahora es el **3**; el PDF pasó del 3 al **4** y el email del 4 al **5**. Si apretás 3 buscando el PDF, se abre la factura, pero no se emite hasta registrarla: cerrala y seguís en **Venta completada**. En el **punto de venta sin conexión** el **3** sigue siendo el PDF.
+
+**Con una compra o una carga minimizada (desde 2026-11-25):** si arriba hay un botón amarillo «Compra en curso» o «<carga> en curso» (por ejemplo «Nuevo elaborado en curso»), pasar a la venta nueva **no recarga la pantalla**: la venta queda en blanco (Consumidor Final, sin productos ni comentario, fecha y hora de ahora, sin forma de pago elegida) y la compra o la carga **siguen ahí con lo que tenían**; se retoman con su botón amarillo. Vale para todas las opciones y también para **Cancelar Venta**. Sin nada en curso, el POS se recarga como siempre. En un **POS duplicado** con algo en curso, la pestaña ya no se cierra sola al terminar la venta (cerrarla perdería lo cargado). PENDIENTE: probado en el navegador con ventas simuladas (sin registrar ventas reales), no con un cobro real ni con Cancelar Venta.
 
 En la factura electrónica, **Alt+R** registra la factura (Enter dentro de sus campos no la registra, a propósito, para no emitirla sin querer).
 
@@ -329,6 +332,8 @@ Son de ejemplo: datos ficticios, la balanza, el lector y la impresora están sim
 
 ### Todas las acciones del punto de venta, en resumen
 Recorrido rápido (2:34, rehecho el 2026-12-07) con una frase por acción: abrir la caja (y la venta rápida sin abrirla); la barra de arriba (Cargas, campana, colores, brillo, letra del carrito, Duplicar POS, Inicio); cargar con código y Enter, con balanza y con lector, y buscar con F10; cliente (F9, CF, F8); corregir un renglón (F4); los atajos de F1 (F2, F3, F5, F6, F7, AvPag); Comentario y Cancelar venta; cobrar con Fin y el número de la forma de pago (pago mixto con +, descuento con /); y **Venta completada** con el ticket. El detalle de cada tema está en los videos de abajo.
+
+PENDIENTE: este video dice los números de antes del 2026-12-27 en **Venta completada**; valen los de la tabla de arriba.
 
 ![Video: todas las acciones del punto de venta, en resumen](media:Ventas.POS/tutorial-venta.mp4)
 
@@ -393,6 +398,8 @@ AvPag, buscar por número y Enter, Cargar en la fila, el filtro Persona para un 
 
 ### Factura con débito, crédito, QR o transferencia
 La factura electrónica que se abre sola al cobrar con débito: registrarla con Alt+R, la opción de cerrar sin facturar y el ticket de la factura.
+
+PENDIENTE: este video dice los números de antes del 2026-12-27 en **Venta completada**; valen los de la tabla de arriba.
 
 ![Video: la factura electrónica que se abre al cobrar con débito](media:Ventas.POS/tutorial-factura.mp4)
 

@@ -1,4 +1,5 @@
 @model Entidades.Venta
+@inject WebCore.Services.IUsuarioSesionService SesionWhatsApp
 @*
     Card de detalle de una venta -- extraida como partial compartida entre DetalleVenta.cshtml
     (pantalla completa) y DetalleFactura.cshtml (embebida bajo el detalle de la factura), porque
@@ -32,11 +33,11 @@
     bool? desdeVentasLinks = ViewBag.DesdeVentas is true ? true : (bool?)null;
     int idCierreActividad = ViewBag.IdCierreActividad != null ? (int)ViewBag.IdCierreActividad : 0;
     string returnUrlDetalle = ViewBag.ReturnUrlDetalle as string ?? "";
-    bool mostrarBotonVolver = modoModal || !string.IsNullOrWhiteSpace(returnUrlDetalle);
     // Al guardar o salir de la edicion: desde el POS, al POS; si no, a este detalle conservando su propio origen (2026-12-27).
     string returnUrlEdicion = desdePos ? Url.Action("POS", "Ventas", new { posInstanceId = posInstanceIdLinks })
         : string.IsNullOrWhiteSpace(returnUrlDetalle) ? null
         : Url.Action("DetalleVenta", "Ventas", new { id = Model.IdVenta, returnUrl = returnUrlDetalle });
+    bool mostrarBotonVolver = modoModal || !string.IsNullOrWhiteSpace(returnUrlDetalle);
     string hrefBotonVolver = (!modoModal && !string.IsNullOrWhiteSpace(returnUrlDetalle)) ? returnUrlDetalle : "#";
     bool tieneFacturaVenta = ViewBag.TieneFacturaVenta != null && (bool)ViewBag.TieneFacturaVenta;
     bool tieneNotaCreditoVenta = ViewBag.TieneNotaCreditoVenta != null && (bool)ViewBag.TieneNotaCreditoVenta;
@@ -234,6 +235,9 @@
         }
 
         <partial name="_VentaLineas" model="Model" />
+
+        @* Links enviados por WhatsApp (2026-12-27): lo completa comprobante-whatsapp.js; oculto si no hay ninguno. *@
+        <div id="linksWhatsAppVenta" class="d-none mt-3"></div>
     </div>
 
     <div class="dv-acciones">
@@ -249,6 +253,12 @@
         <button type="button" class="btn btn-outline-secondary dv-accion" id="btnFacturaImprimirDetalle">
             <i class="fas fa-print"></i> Factura / Imprimir
         </button>
+        @if (WebCore.Helpers.ComprobanteLinkSettings.Disponible(SesionWhatsApp.Empresa))
+        {
+            <button type="button" class="btn btn-outline-secondary dv-accion" id="btnWhatsAppDetalle">
+                <i class="fab fa-whatsapp"></i> Enviar por WhatsApp
+            </button>
+        }
         @if (ViewBag.PuedeModificarVenta != null && (bool)ViewBag.PuedeModificarVenta)
         {
             @* Bug real reportado 2026-09-11 (ver docs/DECISIONS.md): al modificar una venta

@@ -48,7 +48,7 @@ using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
-    public class PuntosExpendioController : Controller
+    public partial class PuntosExpendioController : Controller
     {
         private readonly WebCore.Services.IUsuarioSesionService _sesion;
         private readonly IEmpresaContext _empresa;

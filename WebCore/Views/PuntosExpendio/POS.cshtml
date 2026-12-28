@@ -832,6 +832,7 @@
     @Html.Partial("~/Views/Shared/_BloqueoPOS.cshtml")
 
     <script src="~/Scripts/app/producto-pendiente-guard.js" asp-append-version="true"></script>
+    @await Html.PartialAsync("~/Views/Shared/_EnvioWhatsApp.cshtml")
     <script src="~/Scripts/app/punto-expendio-pos.js" asp-append-version="true"></script>
 
     <script>

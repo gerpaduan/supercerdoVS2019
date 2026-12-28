@@ -486,6 +486,20 @@ namespace WebCore.Infrastructure
             return new DatosPostgres.PesadaBalanzaPg(PgConnString, empresa.IdEmpresa);
         }
 
+        // Links de descarga de comprobantes enviados por WhatsApp (comprobantelink). Solo Postgres: quien la llame debe haber chequeado
+        // antes ComprobanteLinkSettings.Disponible.
+        public static Contratos.IComprobanteLinkRepository CrearComprobanteLinkRepository(IEmpresaContext empresa)
+        {
+            if (!UsarPostgres) throw new InvalidOperationException("Los links de comprobantes solo se registran con Postgres.");
+            return new DatosPostgres.ComprobanteLinkPg(PgConnString, empresa.IdEmpresa);
+        }
+
+        // Pagina publica del link: sin sesion ni empresa. null en SQL Server.
+        public static Contratos.IComprobanteLinkPublicoRepository CrearComprobanteLinkPublicoRepository()
+        {
+            return UsarPostgres ? new DatosPostgres.ComprobanteLinkPublicoPg(PgConnString) : null;
+        }
+
         // Presupuestos de un cliente para el historial de precios (2026-10-04, ver
         // docs/DECISIONS.md). Solo Postgres: en SQL Server devuelve null y quien lo usa lo trata
         // como "sin presupuestos" (el historial sigue mostrando solo Compras).

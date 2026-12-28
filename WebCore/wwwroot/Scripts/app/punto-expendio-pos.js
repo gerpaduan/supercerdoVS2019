@@ -920,7 +920,7 @@
             ppebActualizarTextoMedida();
             $('#ppebResumen').text('Expendio #' + resp.idExpendio + ' registrado correctamente.');
             $('#btnPpebPdf').attr('href', resp.pdfUrl);
-            $('#btnPpebPdf, #btnPpebEmail, #btnPpebTicket').data('id-expendio', resp.idExpendio);
+            $('#btnPpebPdf, #btnPpebEmail, #btnPpebTicket, #btnPpebWhatsApp').data('id-expendio', resp.idExpendio);
 
             // Presupuesto: ademas del PDF completo se ofrece la lista de precios (sin cantidades
             // ni totales) y, en el email, elegir cual se adjunta. Otros sectores no cambian.
@@ -931,6 +931,8 @@
                 .toggleClass('d-none', !esPresupuesto);
             $('#ppebEmailFormatoWrap').toggleClass('d-none', !esPresupuesto);
             $('#ppebEmailFormato').val('completo');
+            // Los numeros van seguidos: WhatsApp es la 5, o la 6 si la 5 es la lista de precios.
+            $('#ppebWhatsAppNumero').text(esPresupuesto ? '6' : '5');
             $('#modalPostPuntoExpendioBasico').modal('show');
         }
 
@@ -974,21 +976,23 @@
 
         // Atajos numericos en el modal de "Expendio guardado" (pedido del usuario 2026-09-12 y
         // ampliado 2026-09-30, mismo patron que el post-venta de Ventas): 1 Nuevo expendio,
-        // 2 Ticket, 3 PDF, 4 Email, 5 PDF lista de precios (solo PRESUPUESTO, boton oculto en el
-        // resto). Escape no tiene atajo propio: cierra el modal y deja la vista como esta.
+        // 2 Ticket, 3 PDF, 4 Email, 5 WhatsApp; en PRESUPUESTO 5 PDF lista de precios y 6 WhatsApp
+        // (2026-12-27). Escape no tiene atajo propio: cierra el modal y deja la vista como esta.
         $(document).on('keydown', function (e) {
             if (!$('#modalPostPuntoExpendioBasico').hasClass('show')) return;
-            // Con el modal de email encima, los numeros son para escribir, no atajos.
-            if ($('#modalEmailPostPuntoExpendio').hasClass('show')) return;
+            // Con la ventana de email o la de WhatsApp encima, los numeros son para escribir, no atajos.
+            if ($('#modalEmailPostPuntoExpendio, #modalWhatsAppComprobante').hasClass('show')) return;
             var tag = (e.target.tagName || '').toUpperCase();
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
+            var esPresupuesto = esSectorPresupuesto();
             var mapaAtajos = {
                 '1': '#btnPpebContinuar',
                 '2': '#btnPpebTicket',
                 '3': '#btnPpebPdf',
                 '4': '#btnPpebEmail',
-                '5': '#btnPpebPdfPrecios'
+                '5': esPresupuesto ? '#btnPpebPdfPrecios' : '#btnPpebWhatsApp',
+                '6': esPresupuesto ? '#btnPpebWhatsApp' : ''
             };
             var selector = mapaAtajos[e.key];
             if (!selector) return;
@@ -997,6 +1001,18 @@
             var boton = $(selector).not('.d-none')[0];
             // click nativo: para los <a target=_blank> jQuery.trigger no abre el enlace.
             if (boton) boton.click();
+        });
+
+        // WhatsApp: si se abrio, al cerrar la ventana termina como las otras opciones; si se cancela, vuelve a este modal.
+        $('#btnPpebWhatsApp').on('click', function () {
+            window.ComprobanteWhatsApp.abrir($(this).data('id-expendio'), {
+                origen: 'expendio',
+                parametros: { posInstanceId: config.posInstanceId || '' },
+                alCerrar: function (seAbrio) {
+                    if (seAbrio) ppebTerminarOpcion();
+                    else $('#modalPostPuntoExpendioBasico').trigger('focus');
+                }
+            });
         });
 
         $('#btnPpebEmail').on('click', function () {

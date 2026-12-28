@@ -1,5 +1,6 @@
 @model Entidades.Venta
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment WebHostEnv
+@inject WebCore.Services.IUsuarioSesionService Sesion
 @*
     Item 1 de la segunda ronda de pedidos (2026-09-10, ver docs/DECISIONS.md "Batch 9: Factura/
     Imprimir en DetalleVenta/DetalleFactura"): "agregar las opciones que faltan y estan en
@@ -20,7 +21,7 @@
     EnviarComprobanteEmail/GenerarFactura/ImprimirTicket (VentasController.cs) -- todos
     "id"-driven (_oVentaN.getVentaById(id)), sin ninguna dependencia de sesion/estado de POS
     activo (confirmado leyendo el codigo antes de comprometerse a este batch).
-    Fuera de alcance, decision explicita confirmada con el usuario: envio por WhatsApp. El agente
+    Envio por WhatsApp (2026-12-27): Scripts/app/comprobante-whatsapp.js arma la ventana. El agente
     de impresion local se usa en silencio para el ticket (2026-09-23, ver ticket-print.js), sin
     UI de estado/configuracion en este modal.
 *@
@@ -39,6 +40,7 @@
     };
     string facturaElectronicaSrc = versionedScriptSrc("Scripts/app/factura-electronica.js");
     string detalleVentaComprobanteSrc = versionedScriptSrc("Scripts/app/detalle-venta-comprobante.js");
+    bool whatsAppDisponible = WebCore.Helpers.ComprobanteLinkSettings.Disponible(Sesion.Empresa);
 }
 <div class="modal fade" id="modalComprobanteVenta" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
@@ -67,6 +69,12 @@
                     <button type="button" class="btn btn-outline-info" id="btnCvFactura">
                         <i class="fas fa-file-invoice mr-1"></i>Factura electrónica
                     </button>
+                    @if (whatsAppDisponible)
+                    {
+                        <button type="button" class="btn btn-outline-success" id="btnCvWhatsApp">
+                            <i class="fab fa-whatsapp mr-1"></i>Enviar por WhatsApp
+                        </button>
+                    }
                 </div>
             </div>
         </div>

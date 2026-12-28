@@ -34,7 +34,7 @@ using WebCore.Helpers;
 
 namespace WebCore.Controllers
 {
-    public class FinanzasController : Controller
+    public partial class FinanzasController : Controller
     {
         private readonly IUsuarioSesionService _sesion;
         private readonly IEmpresaContext _empresa;
@@ -2688,10 +2688,13 @@ namespace WebCore.Controllers
             return System.Text.Encoding.UTF8.GetBytes(csv);
         }
 
-        private byte[] GenerarPdfCuentaCorrienteBytes(int idPersona, DateTime fecha, bool mostrarAnulados, int idTitular, bool incluirControlFiscal, out string fileName)
+        private byte[] GenerarPdfCuentaCorrienteBytes(int idPersona, DateTime fecha, bool mostrarAnulados, int idTitular, bool incluirControlFiscal, out string fileName) =>
+            GenerarPdfCuentaCorrienteBytes(idPersona, fecha, mostrarAnulados, idTitular, incluirControlFiscal, out fileName, out _);
+
+        // saldoFinal: el mismo saldo que dice el PDF (lo usa el mensaje de WhatsApp).
+        private byte[] GenerarPdfCuentaCorrienteBytes(int idPersona, DateTime fecha, bool mostrarAnulados, int idTitular, bool incluirControlFiscal, out string fileName, out decimal saldoFinal)
         {
             bool conTitulares;
-            decimal saldoFinal;
             DataTable dtMov = ObtenerMovimientosCuentaCorrienteParaExportacion(idPersona, fecha, mostrarAnulados, idTitular, out conTitulares, out saldoFinal);
             var titulares = conTitulares
                 ? ArmarTitularesCtaCte(idPersona, fecha, idTitular, UsuarioConsultaCtaCte(), _ctaCteReservada.SaldoOculto(idPersona), incluirControlFiscal)

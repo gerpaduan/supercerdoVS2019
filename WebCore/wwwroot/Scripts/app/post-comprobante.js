@@ -1,5 +1,6 @@
 // Modal generico "¿Qué querés hacer ahora?" que se abre tras GUARDAR un comprobante (pago/cobro, egreso de caja):
-//   1 cerrar sin imprimir · 2 ticket térmico (58 / 80 mm) · 3 PDF · 4 enviar por mail con el PDF adjunto.
+//   1 cerrar sin imprimir · 2 ticket térmico (58 / 80 mm) · 3 PDF · 4 enviar por mail con el PDF adjunto ·
+//   5 enviar por WhatsApp (solo si quien abre lo pide y la funcion esta disponible).
 // Markup en Views/Shared/_ModalPostComprobante.cshtml. Base: modal-postmovimiento.js (tamaño de ticket recordado
 // en localStorage, impresión vía TicketPrint = agente ESC/POS o iframe) + el flujo de mail del post-venta.
 // Depende de: jQuery, Bootstrap 5 (modal), SweetAlert2 (Swal), ticket-print.js.
@@ -11,6 +12,7 @@
 //   pdfUrl,                                // PDF del comprobante (se abre en pestaña nueva)
 //   emailDatosUrl,                         // GET -> { ok, email, asunto, mensaje, msg }
 //   emailEnviarUrl, emailIdCampo, id,      // POST emailEnviarUrl con { [emailIdCampo]: id, emailDestino, asunto, mensaje }
+//   whatsApp: { id, origen, parametros },  // para ComprobanteWhatsApp.abrir (comprobante-whatsapp.js); opcional
 //   onClose                                // se llama UNA vez al terminar el flujo (cerrar / imprimir / PDF / mail enviado)
 // })
 (function (window, $) {
@@ -159,6 +161,21 @@
             });
     }
 
+    // Si se abrio WhatsApp, termina como las otras opciones; si se cancela, se vuelve a elegir.
+    function enviarWhatsApp() {
+        var envio = opciones && opciones.whatsApp;
+        if (!envio) return;
+        window.ComprobanteWhatsApp.abrir(envio.id, {
+            origen: envio.origen,
+            parametros: envio.parametros,
+            alCerrar: function (seAbrio) {
+                if (seAbrio) { terminar(); return; }
+                reajustarFocusTraps();
+                $('#btnPcCerrar').trigger('focus');
+            }
+        });
+    }
+
     // El apilado sobre otros modales (z-index, backdrop propio, saneo) lo resuelve de forma global modal-stack.js
     // (ModalStack): este modal se abre sobre el de Pago/Egreso del POS y queda arriba solo. Antes habia aca una copia
     // propia (2026-10-06, ver docs/DECISIONS.md).
@@ -186,6 +203,8 @@
     }
 
     window.PostComprobanteModal = {
+        // Ancho de ticket recordado (58 u 80): lo comparte el menu "Recibo" de la edicion del pago.
+        medidaTicket: { leer: leerMm, guardar: guardarMm },
         open: function (opts) {
             opciones = $.extend({}, opts || {});
             cerrado = false;
@@ -205,6 +224,7 @@
             $('#btnPcTicket').toggleClass('d-none', !opciones.ticketUrl);
             $('#btnPcPdf').toggleClass('d-none', !opciones.pdfUrl);
             $('#btnPcEmail').toggleClass('d-none', !opciones.emailDatosUrl);
+            $('#btnPcWhatsApp').toggleClass('d-none', !(opciones.whatsApp && window.ComprobanteWhatsApp));
             $('.btnPcMm').closest('.btn-group').toggleClass('d-none', !opciones.ticketUrl);
             marcarMm(leerMm());
 
@@ -232,6 +252,7 @@
         $('#btnPcTicket').on('click', imprimirTicket);
         $('#btnPcPdf').on('click', abrirPdf);
         $('#btnPcEmail').on('click', prepararMail);
+        $('#btnPcWhatsApp').on('click', enviarWhatsApp);
         $('#btnPcEmailEnviar').on('click', enviarMail);
 
         // Cancelar el mail vuelve al modal de opciones (no cierra el flujo): se puede elegir otra opción.
@@ -247,9 +268,9 @@
             marcarMm(mm);
         });
 
-        // Atajos 1-4 mientras el modal de opciones está visible (y no se está escribiendo en el de mail).
+        // Atajos 1-5 mientras el modal de opciones está visible (y no se está escribiendo en el de mail o el de WhatsApp).
         $(document).on('keydown.postComprobante', function (e) {
-            if (!$(MODAL).hasClass('show') || $(MODAL_EMAIL).hasClass('show')) return;
+            if (!$(MODAL).hasClass('show') || $(MODAL_EMAIL + ', #modalWhatsAppComprobante').hasClass('show')) return;
 
             var tag = (e.target && e.target.tagName || '').toLowerCase();
             if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
@@ -258,6 +279,7 @@
             else if (e.key === '2') { e.preventDefault(); if (!$('#btnPcTicket').hasClass('d-none')) $('#btnPcTicket').trigger('click'); }
             else if (e.key === '3') { e.preventDefault(); if (!$('#btnPcPdf').hasClass('d-none')) $('#btnPcPdf').trigger('click'); }
             else if (e.key === '4') { e.preventDefault(); if (!$('#btnPcEmail').hasClass('d-none')) $('#btnPcEmail').trigger('click'); }
+            else if (e.key === '5') { e.preventDefault(); if (!$('#btnPcWhatsApp').hasClass('d-none')) $('#btnPcWhatsApp').trigger('click'); }
         });
     });
 })(window, window.jQuery);

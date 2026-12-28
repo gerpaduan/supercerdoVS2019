@@ -33,13 +33,22 @@ Registrar un **pago** (entregás dinero a una persona) o un **cobro** (recibís 
 - Cancelar o cerrar el contador sin aceptar no cambia nada.
 
 ## Al guardar: comprobante
-Se muestra una ventana con cuatro opciones (teclas **1** a **4**):
+Se muestra una ventana con cinco opciones (teclas **1** a **5**; sin WhatsApp son cuatro):
 1. **Cerrar sin imprimir.**
 2. **Imprimir ticket térmico:** el ancho (**58 mm** u **80 mm**) se elige con los botones de al lado y se recuerda para la próxima vez.
 3. **Generar PDF:** se abre el recibo en otra pestaña.
 4. **Enviar por mail:** abre un formulario con el email de la persona (si lo tiene cargado), asunto y mensaje; el recibo se adjunta en PDF. **Cancelar** vuelve a las opciones.
+5. **Enviar por WhatsApp** (desde el 2026-12-27): ver abajo.
 
 El comprobante dice **Recibo de pago** o **Recibo de cobro** según la operación. En un **pago** la persona figura como quien **recibió** el dinero; en un **cobro**, como quien lo **entregó**. Las observaciones salen primero y, a continuación, el conteo de billetes si lo hay.
+
+## Recibo de un pago ya guardado (desde el 2026-12-27)
+Al abrir un pago o cobro guardado, el botón **Recibo** despliega: **Imprimir ticket** (con el ancho **58** u **80**, el mismo que se recuerda al guardar), **Ver PDF**, **Enviar por email** y **Enviar por WhatsApp**. Antes PDF y email eran botones sueltos y el ticket no estaba. **Esc** cierra el menú sin salir del pago.
+
+**Enviar por WhatsApp** manda un mensaje con un link para bajar el recibo en PDF; **falta que toques enviar**. Los pasos y el número son los de [Detalle de venta](ayuda:pantalla/Ventas.DetalleVenta).
+- El mensaje dice el número de recibo, el importe y la fecha, no el saldo. El recibo en PDF sí trae el saldo, igual que el del mail.
+- El link vence a los 30 días y muestra el recibo **como estaba al enviarlo**: si modificás o eliminás el pago, anulá ese link. Los enviados se ven, y se anulan, en la misma ventana.
+- Un pago **eliminado** no se puede enviar por WhatsApp. Tampoco aparece si el sistema usa SQL Server. PENDIENTE: no probado con un envío real.
 
 ## Campos
 - **Sucursal, Fecha, N° Recibo, Forma de pago, Importe, Observaciones.** Con *Efectivo + Cheques* se carga además el efectivo y los cheques.

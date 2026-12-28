@@ -1,6 +1,7 @@
 @*
     Modal "Que deseas hacer ahora?" que se muestra DESPUES de guardar un comprobante (hoy: pago/cobro y egreso de
-    caja): 1 cerrar sin imprimir, 2 ticket termico (58 / 80 mm), 3 PDF, 4 enviar por mail (con el PDF adjunto).
+    caja): 1 cerrar sin imprimir, 2 ticket termico (58 / 80 mm), 3 PDF, 4 enviar por mail (con el PDF adjunto), 5 WhatsApp (solo
+    pagos y cobros, 2026-12-27).
     Generico a proposito: el texto y las URLs las pasa quien lo abre (post-comprobante.js, PostComprobanteModal.open),
     asi no se suma una copia mas de los modales post-venta / post-movimiento. Mismo look que _ModalPostVentaBasico.
     Incluido en _Layout y _LayoutPOS. Ver docs/DECISIONS.md (2026-10-05).
@@ -46,6 +47,11 @@
                     <button type="button" class="btn btn-outline-success" id="btnPcEmail">
                         <span class="badge badge-light mr-1">4</span>
                         <i class="fas fa-envelope mr-1"></i>Enviar por mail (PDF adjunto)
+                    </button>
+
+                    <button type="button" class="btn btn-outline-success d-none" id="btnPcWhatsApp">
+                        <span class="badge badge-light mr-1">5</span>
+                        <i class="fab fa-whatsapp mr-1"></i>Enviar por WhatsApp
                     </button>
                 </div>
             </div>

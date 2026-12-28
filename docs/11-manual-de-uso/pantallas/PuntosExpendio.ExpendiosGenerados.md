@@ -34,7 +34,10 @@ El botón **Ver solo líneas** cambia de una tarjeta por expendio a **una tabla 
 - Columnas: Fecha, Expendio, Estado, Cliente, Nro remito, Sector, Usuario, Sucursal, Código, Producto, Kgs., Precio, Total y un botón para abrir el **PDF** del expendio.
 - **Ordenar**: tocá el título de una columna; otro toque invierte el orden (▲▼ marca la activa). Arranca por **Fecha**, de la más reciente a la más vieja.
 - Los filtros y los totales funcionan igual en las dos vistas. El navegador **recuerda la vista elegida**.
-- Los botones **Email** de cada expendio solo están en la vista de tarjetas.
+- Los botones **Email** y **WhatsApp** de cada expendio solo están en la vista de tarjetas.
+
+## Enviar por WhatsApp (desde el 2026-12-27)
+El botón **WhatsApp** de cada tarjeta manda el mismo link de descarga que el [punto de expendio](ayuda:pantalla/PuntosExpendio.POS). En la ventana se ven los links ya enviados de ese expendio y se pueden anular. No aparece si el sistema usa SQL Server.
 
 ## Exportar a PDF o Excel
 1. Dejá la pantalla como la querés (fechas ya aplicadas con **Buscar** y filtros).
