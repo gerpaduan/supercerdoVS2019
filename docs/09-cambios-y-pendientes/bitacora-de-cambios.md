@@ -5,9 +5,8 @@
 - **Cambio:** *Administración del sistema → Visitas y publicidad*: visitas a la página de presentación por mes, por dónde llegaron, provincia, qué trajeron los comprobantes enviados y links para publicar (con QR). A quien llega por un comprobante, WhatsApp le abre "Hola, vi CARNISYS en una factura". Detalle: `docs/DECISIONS.md` (2026-12-27 (g)).
 - **Archivos nuevos:** migración `20261230-Create_visitaweb.sql`, `VisitaWebPg`, `IVisitaWebRepository`, `Entidades/VisitasWeb.cs`, `Negocio/VisitaWeb.cs`, `{VisitaPublica,VisitasPlataforma}Controller.cs`, `Helpers/VisitasPublicas.cs`, `Views/VisitasPlataforma/Index.cshtml`, `visita.js`, `Scripts/visitas/preparar-provincias.js` y sus tests. Tocados: `ComprobantePublicoController` y su vista, `Landing/Index`, `_Layout` (menú), `NegocioFactory`.
 - **Verificado:** WebCore.Tests 1428/1428; JS 588/594 (las 6 de Mercado Pago Point que ya fallaban). Sobre una copia descartable de la base: recarga, segundo dispositivo, otra IP, robot, aviso desde otro sitio, cookies inválidas, tope por IP y equipo del sistema; en el navegador, del comprobante a la presentación y al botón de WhatsApp; la pantalla en computadora, 375 px, claro y oscuro; sin ser superadministrador se rechaza.
-- **Sin probar:** detrás del proxy real (que llegue la IP del visitante).
 - **Provincias:** cargadas en la base local desde DB-IP City Lite 2026-12 (37.068 rangos). Una muestra de 1.340 renglones del original coincide.
-- **Publicado** en la VPS el 2026-12-27 (22:15). **PENDIENTE:** publicar la corrección de hora (migración 20261231) y que llegue la IP real detrás de Cloudflare (`Security:TrustedProxies`).
+- **Publicado** en la VPS el 2026-12-27 (22:15). A las 22:55, corrección de hora (migración 20261231) e IP real detrás de Cloudflare (`Security:TrustedProxies`), comprobadas desde afuera.
 
 ---
 
