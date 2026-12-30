@@ -1,5 +1,14 @@
 # Bitacora de cambios
 
+## 2026-12-30 - Eliminar usuario (solo Postgres)
+
+- **Cambio:** un administrador puede eliminar un usuario sin registros a su nombre, desde el menú ⋯ de Usuarios o desde la ficha. Si tiene registros, muestra cuáles y ofrece desactivarlo. La Auditoría de accesos sigue mostrando los ingresos de los eliminados y dice quién eliminó a quién. `EliminacionUsuarioPg.cs`, `Negocio/EliminacionUsuario.cs`, `UsuariosController.Eliminar.cs`, `_EliminarUsuario.cshtml`, `usuarios-eliminar.js`. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-30).
+- **Verificado:** en una base Postgres desechable, un registro en cada una de las 101 columnas que guardan un usuario: 86 impiden eliminar y las otras 15 son las previstas. En el navegador, contra otra copia: cada caso del diálogo, eliminar, desactivar, pedidos forzados rechazados, celular y modo oscuro. La revisión tarda entre 0,8 y 2,6 s con 586.000 ventas. Pruebas nuevas: `Negocio.Tests/EliminarUsuarioTests.cs`, `WebCore.Tests/EliminarUsuarioTests.cs` y `usuarios-eliminar.test.js`.
+- **Sin probar:** con SQL Server (la opción no se muestra) y las pruebas E2E (su ingreso ya fallaba).
+- **Publicado:** PENDIENTE en VPS. En San Martín y San Lorenzo no cambia nada a la vista.
+
+---
+
 ## 2026-12-30 - Color por sucursal
 
 - **Cambio:** el nombre de la sucursal va sobre su color en el panel, el punto de venta, expendio, el cartel «Autorizate», las ventanas independientes y Mis Sucursales. El administrador lo elige en Configuración → Mis Sucursales → Editar; no se repite dentro de la empresa. Con una sola sucursal, sin color. Detalle: `docs/DECISIONS.md` (2026-12-30).

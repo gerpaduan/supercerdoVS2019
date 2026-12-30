@@ -94,7 +94,29 @@ table.usr-lst { width: 100%; border-collapse: collapse; }
     border-radius: .4rem; cursor: pointer; font-size: .8rem; text-decoration: none; }
 .usr-menu a:hover, .usr-menu button:hover { background: var(--usr-gray-soft); }
 .usr-menu .bad { color: var(--usr-danger); }
+.usr-menu.arriba { top: auto; bottom: 110%; }
+.usr-menu hr { border: 0; border-top: 1px solid var(--usr-line); margin: .25rem 0; }
+.usr-menu button:disabled { opacity: .55; cursor: not-allowed; }
+.usr-menu .por { display: block; font-size: .72rem; color: var(--usr-muted); white-space: normal; }
 .usr-vacio { text-align: center; color: var(--usr-muted); padding: 1.6rem; }
+
+/* dialogo de eliminar usuario (_EliminarUsuario.cshtml) */
+.usr-dlg { border: 1px solid var(--usr-line); border-radius: .8rem; background: var(--usr-card); color: var(--usr-text); padding: 0; margin: auto;
+    width: min(30rem, calc(100vw - 1.5rem)); box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
+.usr-dlg::backdrop { background: rgba(15, 18, 30, .5); }
+.usr-dlg .cab { display: flex; gap: .7rem; align-items: center; padding: 1rem 1rem .6rem; }
+.usr-dlg h2 { font-size: 1.02rem; font-weight: 700; margin: 0; }
+.usr-dlg .cue { padding: 0 1rem .4rem; }
+.usr-dlg p { margin: 0 0 .6rem; }
+.usr-dlg p.fuerte { font-weight: 700; }
+.usr-dlg .caja { background: var(--usr-gray-soft); border-radius: .6rem; padding: .6rem .8rem; margin-bottom: .6rem; }
+.usr-dlg .caja.ojo { background: var(--usr-warn-soft); color: var(--usr-warn); }
+.usr-dlg .caja ul { margin: .25rem 0 0; padding: 0; list-style: none; }
+.usr-dlg .caja li { display: flex; justify-content: space-between; gap: 1rem; padding: .12rem 0; }
+.usr-dlg .caja li b { font-variant-numeric: tabular-nums; }
+.usr-dlg .pie { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; padding: .8rem 1rem; border-top: 1px solid var(--usr-line); }
+.usr-btn-borrar { background: #c0392b; border-color: #c0392b; color: #fff; }
+.usr-btn-borrar:hover { color: #fff; filter: brightness(1.08); }
 
 /* ficha */
 .usr-cab { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: .9rem 1rem; }

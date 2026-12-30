@@ -423,6 +423,14 @@ namespace WebCore.Infrastructure
             return new Negocio.Sucursal(repo, empresa, param);
         }
 
+        // "Eliminar usuario" (2026-12-30, ver docs/DECISIONS.md): solo Postgres. null con SQL Server: la opcion no se muestra.
+        public static Negocio.EliminacionUsuario CrearEliminacionUsuario(IEmpresaContext empresa)
+        {
+            return UsarPostgres
+                ? new Negocio.EliminacionUsuario(new DatosPostgres.EliminacionUsuarioPg(PgConnString, empresa.IdEmpresa))
+                : null;
+        }
+
         public static Negocio.Usuario CrearUsuario(IEmpresaContext empresa, IParametrosContext param = null)
         {
             if (!UsarPostgres) return new Negocio.Usuario(empresa, param);

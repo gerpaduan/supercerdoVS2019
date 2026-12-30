@@ -1,3 +1,14 @@
+## 2026-12-30 - Eliminar usuario
+
+- **Pedido (usuario, con maqueta aprobada):** eliminar un usuario solo si no tiene registros a su nombre; los datos propios (permisos, etc.) no cuentan. Va en el menú ⋯ de Usuarios y en la ficha, solo para administradores.
+- **Solo Postgres** (decisión del usuario). Con SQL Server no se muestra y las acciones dan 404.
+- **Las columnas que guardan un usuario se buscan en el catálogo de la base** (`DatosPostgres/EliminacionUsuarioPg.cs`), por nombre: `usuario`, `operador`, `vendedor`, `autorizador` o terminadas en `por`. Ninguna tabla tiene clave foránea hacia `usuarios`, así que un `DELETE` no falla y deja ventas sin vendedor. **Descartado:** una lista escrita a mano, porque una tabla nueva quedaría afuera sin aviso. **Regla:** toda columna nueva que guarde un usuario usa uno de esos nombres; si no debe impedir la eliminación, se agrega a `NoCuentan`.
+- **Cuentan** los registros anulados y los de auditoría, igual que en Eliminar persona (2026-11-02). `cierrecaja` guarda el número de usuario como texto y se mira aparte.
+- **No cuentan:** accesos, avisos descartados, último vendedor de una PC y borradores ya cerrados. Un borrador sin guardar frena la eliminación hasta recuperarlo o descartarlo.
+- **Empleado vinculado:** impide eliminar. No hay forma de quitar ese vínculo, así que se ofrece desactivar.
+- **Constancia:** en `loginubicacionlog`, a nombre del administrador, en la misma transacción. La Auditoría de accesos sigue mostrando los ingresos del eliminado: sin fila en `usuarios`, la empresa sale de la sucursal del acceso. **Descartado:** una tabla de usuarios eliminados, porque alcanza sin scripts de base.
+- **Límites conocidos:** (a) un registro cargado en el instante del borrado quedaría sin dueño; (b) los accesos sin sucursal de un eliminado no se listan; (c) si después se borra la empresa, los accesos de sus usuarios ya eliminados quedan en la tabla.
+
 ## 2026-12-30 - Color por sucursal
 
 - **Pedido (usuario, con mockups aprobados):** la etiqueta de la sucursal va llena de su color en todas las pantallas; el administrador lo elige y no se repite. Con una sola sucursal queda neutra.

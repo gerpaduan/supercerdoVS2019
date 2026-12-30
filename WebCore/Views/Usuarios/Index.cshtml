@@ -118,6 +118,16 @@
                                                     <button type="submit" role="menuitem" class="bad" onclick="return confirm('¿Quitar la clave rápida de este usuario? Seguirá ingresando con su contraseña.');">Quitar PIN</button>
                                                 </form>
                                             }
+                                            @if (Model.PuedeEliminar)
+                                            {
+                                                bool esPropio = u.Id == Model.IdUsuarioActual;
+                                                <hr />
+                                                <button type="button" role="menuitem" class="bad" disabled="@esPropio" data-eliminar-usuario="@u.Id" data-nombre="@u.Nombre"
+                                                        data-iniciales="@WebCore.Helpers.UsuarioPresentacion.Iniciales(u.Nombre)" data-color="@WebCore.Helpers.UsuarioPresentacion.ColorAvatar(u.Id)">
+                                                    Eliminar usuario
+                                                    @if (esPropio) { <span class="por">Es tu propio usuario</span> }
+                                                </button>
+                                            }
                                         </div>
                                     </div>
                                 }
@@ -129,9 +139,14 @@
         </div>
         <div class="usr-vacio" id="usrVacio" hidden>No hay usuarios que coincidan con la búsqueda y el filtro.</div>
     </div>
+    @if (Model.PuedeEliminar)
+    {
+        <partial name="_EliminarUsuario" model="false" />
+    }
 </div>
 
 @section Scripts {
+    <script src="@Url.Content("~/Scripts/app/usuarios-eliminar.js")" asp-append-version="true"></script>
     <script>
         (function () {
             var filas = Array.prototype.slice.call(document.querySelectorAll('#usrTabla tbody .usr-fila-lst'));
@@ -184,7 +199,15 @@
                     var menu = boton.nextElementSibling;
                     var abierto = menu.classList.contains('on');
                     cerrarMenus();
-                    if (!abierto) { menu.classList.add('on'); boton.setAttribute('aria-expanded', 'true'); }
+                    if (!abierto) {
+                        menu.classList.remove('arriba');
+                        menu.classList.add('on');
+                        boton.setAttribute('aria-expanded', 'true');
+                        // En las ultimas filas la tabla lo cortaria: se abre hacia arriba si ahi entra.
+                        var marco = menu.closest('.table-responsive').getBoundingClientRect();
+                        var alto = menu.offsetHeight;
+                        if (menu.getBoundingClientRect().bottom > marco.bottom && boton.getBoundingClientRect().top - alto > marco.top) menu.classList.add('arriba');
+                    }
                     return;
                 }
                 if (e.target.closest('.usr-menu')) return;

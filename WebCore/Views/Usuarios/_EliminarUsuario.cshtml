@@ -1,0 +1,17 @@
+@*
+    Dialogo de "Eliminar usuario" (docs/DECISIONS.md, 2026-12-30). Lo usan el listado y la ficha: cualquier boton con
+    data-eliminar-usuario lo abre. Va dentro de .usr-page (usa sus colores). Comportamiento: wwwroot/Scripts/app/usuarios-eliminar.js.
+    El modelo indica si se abrio desde la ficha, para volver a ella despues de desactivar.
+*@
+@model bool
+
+<dialog class="usr-dlg" id="usrDlgEliminar" aria-labelledby="usrDlgTitulo" data-url-revisar="@Url.Action("RevisarEliminar", "Usuarios")">
+    <div class="cab"><span class="usr-avatar" id="usrDlgAvatar" aria-hidden="true"></span><h2 id="usrDlgTitulo"></h2></div>
+    <div class="cue" id="usrDlgCuerpo" aria-live="polite"></div>
+    <div class="pie" id="usrDlgPie"></div>
+</dialog>
+<form id="usrFormEliminar" asp-controller="Usuarios" asp-action="Eliminar" method="post" class="d-none"><input type="hidden" name="id" /></form>
+<form id="usrFormDesactivar" asp-controller="Usuarios" asp-action="Desactivar" method="post" class="d-none">
+    <input type="hidden" name="id" />
+    <input type="hidden" name="desdeFicha" value="@(Model ? "true" : "false")" />
+</form>

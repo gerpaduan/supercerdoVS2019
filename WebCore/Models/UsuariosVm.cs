@@ -7,6 +7,9 @@ namespace WebCore.Models
     public class UsuarioIndexVm
     {
         public bool PuedeAdministrar { get; set; }
+        // "Eliminar usuario" (2026-12-30): solo administradores y solo Postgres. El propio usuario la ve apagada.
+        public bool PuedeEliminar { get; set; }
+        public int IdUsuarioActual { get; set; }
         public List<UsuarioResumenVm> Items { get; set; } = new List<UsuarioResumenVm>();
     }
 
@@ -88,6 +91,9 @@ namespace WebCore.Models
     {
         public int Id { get; set; }
         public bool EsEdicion { get; set; }
+        // "Eliminar usuario" en la ficha (2026-12-30): ver UsuarioIndexVm.PuedeEliminar.
+        public bool PuedeEliminar { get; set; }
+        public bool EsUsuarioActual { get; set; }
         public string Nombre { get; set; } = "";
         public string Usuario { get; set; } = "";
         public string Clave { get; set; } = "";

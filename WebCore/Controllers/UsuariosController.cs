@@ -19,7 +19,7 @@ using WebCore.Models;
 
 namespace WebCore.Controllers
 {
-    public class UsuariosController : Controller
+    public partial class UsuariosController : Controller
     {
         // idForm del formulario "Ventas" (formConsulta='formVentas', formEdicion='formNuevaVenta')
         // -- mismo hardcodeo que el original (no hay tabla de mapeo clave->idform en el proyecto).
@@ -56,6 +56,8 @@ namespace WebCore.Controllers
             var model = new UsuarioIndexVm
             {
                 PuedeAdministrar = PuedeAdministrarUsuarios(_usuarioActual),
+                PuedeEliminar = PuedeEliminarUsuarios(),
+                IdUsuarioActual = _usuarioActual?.Id ?? 0,
                 Items = usuarios.Select(MapResumen).ToList()
             };
 
@@ -382,6 +384,8 @@ namespace WebCore.Controllers
                 model.PinActualizadoUtc = usuario.PinUpdatedAtUtc;
                 model.Bloqueado = usuario.Bloqueado;
                 model.BloqueadoNoSeguro = usuario.BloqueadoNoSeguro;
+                model.PuedeEliminar = PuedeEliminarUsuarios();
+                model.EsUsuarioActual = usuario.Id == _usuarioActual.Id;
                 model.TipoUsuario = usuario.Admin ? UsuarioAsistenteVm.TipoUsuarioAdmin
                     : usuario.EsUsuarioProduccion ? UsuarioAsistenteVm.TipoUsuarioProduccion
                     : UsuarioAsistenteVm.TipoUsuarioEmpleado;

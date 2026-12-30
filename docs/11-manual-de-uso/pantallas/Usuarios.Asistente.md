@@ -14,7 +14,7 @@ Crear un usuario y **modificar** uno existente (datos, ingreso y seguridad, y pe
 > PENDIENTE (2026-11-10): capturas y video de esta pantalla (rediseño del mismo día).
 
 ## Modificar un usuario existente: la ficha
-Arriba, la **cabecera** muestra quién es (iniciales, nombre, usuario, email y sucursal) y su estado con etiquetas: tipo (Empleado / Administrador / Producción), Activo o Inactivo, **si entra al POS** (se actualiza solo al cambiar permisos), si tiene PIN y si está bloqueado. A la derecha, **Desbloquear** (solo si está bloqueado, pide confirmación) y **Quitar PIN** (solo si tiene PIN, pide confirmación).
+Arriba, la **cabecera** muestra quién es (iniciales, nombre, usuario, email y sucursal) y su estado con etiquetas: tipo (Empleado / Administrador / Producción), Activo o Inactivo, **si entra al POS** (se actualiza solo al cambiar permisos), si tiene PIN y si está bloqueado. A la derecha, **Desbloquear** (solo si está bloqueado, pide confirmación) y **Quitar PIN** (solo si tiene PIN, pide confirmación). Un administrador ve además **Eliminar usuario** (no en San Martín ni San Lorenzo): ver [Eliminar un usuario](ayuda:pantalla/Usuarios.Index).
 
 Tres pestañas, **un solo guardado**:
 - **Datos:** nombre, usuario (el que escribe para ingresar), email, sucursal, **clave nueva** (vacía = se mantiene la actual; el ojito 👁 deja ver lo que escribís) y **tipo de usuario** (Empleado / Administrador / Producción). Cambiar el tipo cambia qué permisos aplican: un administrador no necesita permisos y una cuenta de producción nunca tiene Ventas, POS, Finanzas, Fórmulas ni Personal.

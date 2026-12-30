@@ -89,6 +89,12 @@
                         <button type="submit" form="usrFormQuitarPin" class="usr-btn" title="Elimina la clave rápida (PIN): el usuario sigue entrando con su contraseña y puede crear otro"
                                 onclick="return confirm('¿Quitar la clave rápida de este usuario? Seguirá ingresando con su contraseña.');">Quitar PIN</button>
                     }
+                    @if (Model.PuedeEliminar)
+                    {
+                        <button type="button" class="usr-btn usr-btn-danger" disabled="@Model.EsUsuarioActual" title="@(Model.EsUsuarioActual ? "Es tu propio usuario: no se puede eliminar" : null)"
+                                data-eliminar-usuario="@Model.Id" data-nombre="@Model.Nombre"
+                                data-iniciales="@WebCore.Helpers.UsuarioPresentacion.Iniciales(Model.Nombre)" data-color="@WebCore.Helpers.UsuarioPresentacion.ColorAvatar(Model.Id)">Eliminar usuario</button>
+                    }
                 </div>
             </div>
             <div class="usr-tabs" id="usrTabs" role="tablist">
@@ -294,6 +300,11 @@
         <form id="usrFormQuitarPin" asp-controller="Usuarios" asp-action="QuitarPin" method="post" class="d-none"><input type="hidden" name="id" value="@Model.Id" /></form>
     }
 
+    @if (ficha && Model.PuedeEliminar)
+    {
+        <partial name="_EliminarUsuario" model="true" />
+    }
+
     <div class="usr-toast" id="usrToast" role="status" aria-live="polite"></div>
 </div>
 
@@ -301,4 +312,5 @@
 
 @section Scripts {
     <script src="@Url.Content("~/Scripts/app/usuarios-asistente.js")" asp-append-version="true"></script>
+    <script src="@Url.Content("~/Scripts/app/usuarios-eliminar.js")" asp-append-version="true"></script>
 }

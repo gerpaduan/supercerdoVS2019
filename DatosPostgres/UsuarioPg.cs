@@ -768,12 +768,14 @@ namespace DatosPostgres
                 });
         }
 
+        // Los accesos de un usuario eliminado se siguen viendo (2026-12-30 "Eliminar usuario"): sin fila en usuarios, la empresa sale
+        // de la sucursal del acceso. Si ese acceso no tenia sucursal, queda guardado pero no se lista.
         public DataTable obtenerLoginUbicacionLog(int idEmpresa, DateTime desde, DateTime hasta)
         {
             return DbPg.DataTable(_connectionString, _idEmpresa, @"
                 SELECT
                     l.idusuario AS ""IdUsuario"",
-                    u.nombre AS ""UsuarioNombre"",
+                    COALESCE(u.nombre, 'Usuario eliminado (n.º ' || l.idusuario || ')') AS ""UsuarioNombre"",
                     l.idsucursal AS ""IdSucursal"",
                     s.sucursal AS ""SucursalNombre"",
                     l.fechahora AS ""FechaHora"",
@@ -788,10 +790,10 @@ namespace DatosPostgres
                     l.dispositivo AS ""Dispositivo"",
                     ds.emailalta AS ""DispositivoEmail""
                 FROM loginubicacionlog l
-                INNER JOIN usuarios u ON u.id = l.idusuario
+                LEFT JOIN usuarios u ON u.id = l.idusuario
                 LEFT JOIN sucursal s ON s.idsucursal = l.idsucursal
                 LEFT JOIN dispositivosseguros ds ON ds.id = l.iddispositivoseguro
-                WHERE u.idempresa = @idEmpresa
+                WHERE (u.idempresa = @idEmpresa OR (u.id IS NULL AND s.idempresa = @idEmpresa))
                   AND l.fechahora BETWEEN @desde AND @hasta
                 ORDER BY l.fechahora DESC
                 LIMIT 500;",
