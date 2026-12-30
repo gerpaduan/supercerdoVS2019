@@ -74,6 +74,9 @@
     var sucursalesParaElegir = WebCore.Infrastructure.NegocioFactory.CrearSucursal(Sesion.Empresa, Sesion.Parametros).findAll() ?? new List<Entidades.Sucursal>();
     // Con una sola sucursal (y ya puesta) no hay nada para elegir: se ve el nombre, sin lista.
     bool puedeElegirSucursal = sucursalesParaElegir.Count > 1 || (sinSucursal && sucursalesParaElegir.Count > 0);
+    // Color de la sucursal actual ("" = neutra: una sola sucursal o sin color). ViewData lo comparte con _SeccionVentana (franja de las ventanas).
+    string claseColorSucursal = sinSucursal ? "" : WebCore.Helpers.SucursalColorVista.Clase(sucursalesParaElegir, usuarioActual.IdSucursal);
+    ViewData["ClaseColorSucursal"] = claseColorSucursal;
 
     bool puedeAdministrarUsuarios = esAdmin;
     if (!puedeAdministrarUsuarios && usuarioActual.Permisos != null)
@@ -192,6 +195,7 @@
        que custom.css (dark mode del input "resaltado") ya asume que existen. *@
     <link rel="stylesheet" href="~/Content/css/custom.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Content/css/ui-refresh.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Content/css/sucursal-color.css" asp-append-version="true" />
     @* Tablas a tarjetas en celular (clase "tabla-cards"): despues de ui-refresh.css para ganarle al marco de .table-responsive. *@
     <link rel="stylesheet" href="~/Content/css/tabla-cards.css" asp-append-version="true" />
     @* Columnas compactas del listado y detalle desplegable de Stock/Movimientos/Elaborados (solo desktop; ver docs/DECISIONS.md 2026-11-12). *@
@@ -932,7 +936,7 @@
                             <span class="navbar-text h5 mb-0 fw-bold text-dark page-section-title">@ViewData["Title"]</span>
                             @* Sucursal en la que esta parado el usuario, siempre a la vista (2026-12-30, docs/DECISIONS.md). Reemplaza al renglon del menu de
                                usuario. modal-sucursales.js lee #lblSucursalActual: tiene que contener solo el nombre. *@
-                            <div class="topbar-sucursal dropdown @(sinSucursal ? "sin-sucursal" : "")">
+                            <div class="topbar-sucursal dropdown @(sinSucursal ? "sin-sucursal" : claseColorSucursal)">
                                 @if (puedeElegirSucursal)
                                 {
                                     <button type="button" class="topbar-sucursal-pastilla" id="btnSucursalActual" data-bs-toggle="dropdown" aria-expanded="false"
@@ -952,6 +956,7 @@
                                                 <button type="button" class="dropdown-item js-elegir-sucursal @(!sinSucursal && sucursalOpcion.IdSucursal == usuarioActual.IdSucursal ? "es-actual" : "")"
                                                         data-id="@sucursalOpcion.IdSucursal" data-nombre="@sucursalOpcion.SucursalNombre">
                                                     <i class="fas fa-check" aria-hidden="true"></i>
+                                                    <span class="sucursal-muestra @WebCore.Helpers.SucursalColorVista.Clase(sucursalesParaElegir, sucursalOpcion.IdSucursal)" aria-hidden="true"></span>
                                                     <span class="topbar-sucursal-opcion">@sucursalOpcion.SucursalNombre</span>
                                                     <small class="topbar-sucursal-aca">Estás acá</small>
                                                 </button>

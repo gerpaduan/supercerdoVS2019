@@ -14,6 +14,7 @@ namespace NegocioTests.Fakes
         public Empresa findEmpresaById(int idEmpresa) => null;
         public Empresa findEmpresaByCuit(long cuit) => null;
         public void ActualizarDatosBasicos(Sucursal oSucursalE) { }
+        public bool GuardarColor(int idSucursal, string color) => true;
         public DataTable obtenerSucursalSanMartin() => new DataTable();
         public DataTable obtenerSucursalSanLorenzo() => new DataTable();
         public DataTable obtenerConexiones(bool? mostrarEnPrincipal, bool? mostrarEnStockActual) => new DataTable();

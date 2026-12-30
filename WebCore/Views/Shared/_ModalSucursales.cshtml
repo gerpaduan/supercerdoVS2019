@@ -33,6 +33,7 @@
                     bool activa = usuario != null && s.IdSucursal == usuario.IdSucursal;
                     <button class="btn btn-block mb-2 btnSucursal @(activa ? "btn-primary" : "btn-outline-secondary")"
                             data-id="@s.IdSucursal" data-nombre="@s.SucursalNombre">
+                        <span class="sucursal-muestra me-1 @WebCore.Helpers.SucursalColorVista.Clase(sucursales, s.IdSucursal)" aria-hidden="true"></span>
                         @s.SucursalNombre@(activa ? " (seguir acá)" : "")
                     </button>
                 }

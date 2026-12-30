@@ -1,5 +1,15 @@
 # Bitacora de cambios
 
+## 2026-12-30 - Color por sucursal
+
+- **Cambio:** el nombre de la sucursal va sobre su color en el panel, el punto de venta, expendio, el cartel «Autorizate», las ventanas independientes y Mis Sucursales. El administrador lo elige en Configuración → Mis Sucursales → Editar; no se repite dentro de la empresa. Con una sola sucursal, sin color. Detalle: `docs/DECISIONS.md` (2026-12-30).
+- **Scripts de base** (antes del código; si faltan, la web anda sin colores): Postgres `DatosPostgres/DB-Migrations/20261231b-Alter_sucursal_add_color.sql` como `carnisys_admin`; SQL Server `Datos/DB-Procedures/20261230-Alter_Sucursal_add_Color.sql`. PENDIENTE de correr en todos los servidores.
+- **Verificado:** los dos scripts, dos veces y con más de 8 sucursales, en bases desechables (Postgres: copia de la local; SQL Server: LocalDB con una tabla equivalente). En el navegador, con la copia de Postgres: panel, punto de venta, expendio, «Autorizate» y ventana independiente; la barra y el selector también en oscuro y celular; elegir, color ocupado, no administrador, una sola sucursal y base sin la columna. Guardado de SQL Server con el código real. Pruebas nuevas: `SucursalColorTests.cs` (WebCore.Tests y Negocio.Tests).
+- **Sin probar:** el script en un SQL Server 2008 real (se probó con compatibilidad 2008), el navegador contra SQL Server, las pruebas E2E y las apps instaladas.
+- **Publicado:** PENDIENTE en San Lorenzo, VPS y SM.
+
+---
+
 ## 2026-12-30 - Sucursal siempre a la vista en el panel, el punto de venta y expendio
 
 - **Cambio:** la sucursal se ve y se cambia en la barra del panel; en el punto de venta, en expendio y en las ventanas independientes solo se ve. Avisa si se cambió desde otra pestaña o PC, y expendio ya no guarda en otra sucursal. «Ir a Inicio» del cartel «Autorizate» cierra el punto de venta y vuelve al panel; antes dejaba Inicio sin menú. Se quitó «Dividir pantalla» de la barra. Sin scripts de base ni configuraciones nuevas. Detalle: `docs/DECISIONS.md` (2026-12-30).

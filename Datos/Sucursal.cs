@@ -137,6 +137,30 @@ namespace Datos
             );
         }
 
+        // Un solo UPDATE con la condicion adentro (y bloqueo de las filas miradas): dos administradores a la vez no pueden dejar el mismo color en dos
+        // sucursales. La base no tiene indice unico, ver Datos/DB-Procedures/20261230-Alter_Sucursal_add_Color.sql.
+        public bool GuardarColor(int idSucursal, string color)
+        {
+            const string sql = @"
+                UPDATE Sucursal
+                SET color = @Color
+                WHERE idSucursal = @IdSucursal AND idEmpresa = @IdEmpresa
+                  AND NOT EXISTS (SELECT 1 FROM Sucursal x WITH (UPDLOCK, HOLDLOCK)
+                                  WHERE x.idEmpresa = @IdEmpresa AND x.idSucursal <> @IdSucursal AND x.color = @Color);";
+
+            return Db.NonQuery(
+                _empresa,
+                sql,
+                CommandType.Text,
+                setParams: p =>
+                {
+                    p.Add("@IdSucursal", SqlDbType.Int).Value = idSucursal;
+                    p.Add("@IdEmpresa", SqlDbType.Int).Value = _empresa.IdEmpresa;
+                    p.Add("@Color", SqlDbType.VarChar, 20).Value = color;
+                }
+            ) > 0;
+        }
+
         public DataTable obtenerSucursalSanMartin()
         {
             return Db.DataTable(
@@ -210,7 +234,9 @@ namespace Datos
                 Latitud = GetOptionalDecimal(dr, "Latitud"),
                 Longitud = GetOptionalDecimal(dr, "Longitud"),
                 RadioLoginMetros = GetOptionalInt(dr, "RadioLoginMetros", 200),
-                ValidarUbicacionLogin = GetOptionalBool(dr, "ValidarUbicacionLogin")
+                ValidarUbicacionLogin = GetOptionalBool(dr, "ValidarUbicacionLogin"),
+                Color = HasColumn(dr, "color") ? dr["color"] as string : null,
+                ColorDisponible = HasColumn(dr, "color")
             };
         }
 

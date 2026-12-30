@@ -20,7 +20,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 
 **Regla**: toda vista o comportamiento nuevo/modificado actualiza su `.md` y, si hay una configuracion nueva, `referencia/configuraciones.md`, en el mismo commit. Lo no verificado contra el codigo se marca `PENDIENTE`; si la doc contradice al codigo, manda el codigo. Control: `powershell -File scripts\check-ayuda.ps1`.
 
-## Cobertura (90 de 120 pantallas)
+## Cobertura (92 de 120 pantallas)
 
 ## Manual del usuario
 
@@ -76,6 +76,8 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Pagos y cobros | Finanzas | `pantallas/Finanzas.Pagos.md` | 2026-12-27 |
 | pantallas | Pantalla dividida (varios módulos lado a lado) | Inicio | `pantallas/PantallaDividida.Index.md` | 2026-12-30 |
 | pantallas | Tablero diario (inicio) | Inicio | `pantallas/Home.Index.md` | 2026-12-30 |
+| pantallas | Editar sucursal | Mi empresa | `pantallas/Sucursal.Editar.md` | 2026-12-30 |
+| pantallas | Mis Sucursales | Mi empresa | `pantallas/Sucursal.Index.md` | 2026-12-30 |
 | pantallas | Líneas de movimiento | Movimientos | `pantallas/Movimientos.Lineas.md` | 2026-12-28 |
 | pantallas | Movimientos | Movimientos | `pantallas/Movimientos.Index.md` | 2026-12-28 |
 | pantallas | Nuevo movimiento entre sucursales | Movimientos | `pantallas/Movimientos.Editar.md` | 2026-12-27 |
@@ -163,7 +165,6 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 - **Productos**: EmbedGuardado
 - **PuntosExpendio**: Sectores
 - **SeleccionUsuario**: Index
-- **Sucursal**: Editar, Index
 - **SucursalesSpike**: Index
 - **SystemAdministration**: EditarSucursal, Sucursales
 - **Ventas**: AutorizarModulo, DetalleFactura

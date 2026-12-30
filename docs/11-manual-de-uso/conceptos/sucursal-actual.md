@@ -16,6 +16,9 @@ Desde el 2026-12-30 la sucursal en la que estás trabajando se ve siempre, en to
 | **Cartel «Autorizate»** del punto de venta o de expendio | «Vas a vender en (sucursal)». | No: **No es esta: ir a Inicio y cambiarla** te lleva al panel |
 | **Ventanas independientes** | El nombre a la derecha de la franja azul. | No |
 
+## El color
+Cada sucursal tiene su color, y el nombre va sobre ese color en todas las pantallas. Lo elige un administrador en [Editar sucursal](ayuda:pantalla/Sucursal.Editar). Si la empresa tiene una sola sucursal, el nombre va sin color.
+
 ## Cambiarla desde el panel
 1. Tocá el botón de la sucursal. La actual dice **Estás acá**.
 2. Elegí la otra. La pantalla se vuelve a cargar con los datos de esa sucursal y avisa «Ahora estás en (sucursal)».

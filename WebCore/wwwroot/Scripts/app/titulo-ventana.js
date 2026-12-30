@@ -114,7 +114,8 @@
         franja.addEventListener('pointercancel', terminar);
     }
 
-    function crearFranja(seccion, icono, pantalla, sucursal) {
+    // color: clases de sucursal-color.css ('' = sin color).
+    function crearFranja(seccion, icono, pantalla, sucursal, color) {
         var franja = document.createElement('div');
         franja.className = 'vt-titulo';
         franja.setAttribute('role', 'banner');
@@ -133,7 +134,7 @@
         }
         if (sucursal) {
             var lugar = document.createElement('span');
-            lugar.className = 'vt-sucursal';
+            lugar.className = 'vt-sucursal' + (color ? ' ' + color : '');
             var tienda = document.createElement('i');
             tienda.className = 'fas fa-store';
             tienda.setAttribute('aria-hidden', 'true');
@@ -161,6 +162,6 @@
         if (!envoltorio || !document.documentElement.classList.contains('modo-ventana')) return;
         inyectarEstilos();
         envoltorio.insertBefore(crearFranja(seccion, (meta.getAttribute('data-icono') || 'fa-window-maximize'), pantalla,
-            (meta.getAttribute('data-sucursal') || '').trim()), envoltorio.firstChild);
+            (meta.getAttribute('data-sucursal') || '').trim(), (meta.getAttribute('data-color') || '').trim()), envoltorio.firstChild);
     });
 })(window);

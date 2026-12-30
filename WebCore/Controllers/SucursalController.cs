@@ -49,7 +49,8 @@ namespace WebCore.Controllers
                     SucursalNombre = s.SucursalNombre ?? "",
                     Direccion = s.Direccion ?? "",
                     Localidad = s.Localidad ?? "",
-                    ValidarUbicacionLogin = s.ValidarUbicacionLogin
+                    ValidarUbicacionLogin = s.ValidarUbicacionLogin,
+                    ClaseColor = WebCore.Helpers.SucursalColorVista.Clase(sucursales, s.IdSucursal)
                 }).ToList()
             };
 
@@ -71,6 +72,7 @@ namespace WebCore.Controllers
             }
 
             var model = CrearViewModel(sucursal, _usuarioActual, true);
+            model.BloqueColor = ArmarBloqueColor(sucursal);
             model.Titular = ArmarBloqueTitular(sucursal);
             ViewBag.Title = "Editar sucursal";
             ViewBag.Seccion = "Mis Sucursales";
@@ -111,6 +113,12 @@ namespace WebCore.Controllers
                 ModelState.AddModelError("", "Para activar la validación de ubicación primero tenés que cargar Latitud y Longitud.");
             }
 
+            // El color va primero: si no se puede usar, no se guarda nada y se avisa. Vacio o sin cambios = se deja como esta.
+            model.BloqueColor = ArmarBloqueColor(sucursalActual);
+            bool cambiaColor = model.BloqueColor?.Disponible == true && !string.IsNullOrEmpty(model.Color) && model.Color != sucursalActual.Color;
+            if (cambiaColor && Entidades.ColorSucursal.Buscar(model.Color) == null)
+                ModelState.AddModelError("", "El color elegido no existe. Elegí uno de la lista.");
+
             if (!ModelState.IsValid)
             {
                 ViewBag.Title = "Editar sucursal";
@@ -121,6 +129,15 @@ namespace WebCore.Controllers
 
             try
             {
+                if (cambiaColor && !_oSucursalN.GuardarColor(model.IdSucursal, model.Color!))
+                {
+                    ModelState.AddModelError("", "Ese color ya lo usa otra sucursal. Elegí uno libre.");
+                    ViewBag.Title = "Editar sucursal";
+                    ViewBag.Seccion = "Mis Sucursales";
+                    model.Titular = ArmarBloqueTitular(sucursalActual);
+                    return View("~/Views/Sucursal/Editar.cshtml", model);
+                }
+
                 _oSucursalN.ActualizarDatosBasicos(new Entidades.Sucursal
                 {
                     IdSucursal = model.IdSucursal,
@@ -254,6 +271,24 @@ namespace WebCore.Controllers
             return bloque;
         }
 
+        // Colores para elegir, con la sucursal que ocupa cada uno. null = una sola sucursal: queda neutra y no hay nada para elegir.
+        private SucursalColorBloqueVm? ArmarBloqueColor(Entidades.Sucursal sucursal)
+        {
+            var sucursales = _oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
+            if (sucursales.Count < 2) return null;
+
+            var bloque = new SucursalColorBloqueVm { Disponible = sucursal.ColorDisponible };
+            if (!bloque.Disponible) return bloque;
+
+            bloque.Opciones = Entidades.ColorSucursal.Todos.Select(c => new SucursalColorOpcionVm
+            {
+                Codigo = c.Codigo,
+                Nombre = c.Nombre,
+                UsadoPor = sucursales.FirstOrDefault(s => s.IdSucursal != sucursal.IdSucursal && s.Color == c.Codigo)?.SucursalNombre ?? ""
+            }).ToList();
+            return bloque;
+        }
+
         private SucursalEditVm CrearViewModel(Entidades.Sucursal sucursal, Entidades.Usuario usuario, bool soloLecturaInicial)
         {
             bool puedeAdministrar = PuedeAdministrar(usuario);
@@ -274,7 +309,8 @@ namespace WebCore.Controllers
                 Latitud = sucursal.Latitud.HasValue ? sucursal.Latitud.Value.ToString(CultureInfo.InvariantCulture) : "",
                 Longitud = sucursal.Longitud.HasValue ? sucursal.Longitud.Value.ToString(CultureInfo.InvariantCulture) : "",
                 RadioLoginMetros = sucursal.RadioLoginMetros > 0 ? sucursal.RadioLoginMetros : 200,
-                ValidarUbicacionLogin = sucursal.ValidarUbicacionLogin
+                ValidarUbicacionLogin = sucursal.ValidarUbicacionLogin,
+                Color = sucursal.Color
             };
         }
 

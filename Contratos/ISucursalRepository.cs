@@ -13,6 +13,8 @@ namespace Contratos
         Entidades.Empresa findEmpresaById(int idEmpresa);
         Entidades.Empresa findEmpresaByCuit(long cuit);
         void ActualizarDatosBasicos(Entidades.Sucursal oSucursalE);
+        // Cambia el color de una sucursal de la empresa. false = no se guardo porque ya lo usa otra.
+        bool GuardarColor(int idSucursal, string color);
         DataTable obtenerSucursalSanMartin();
         DataTable obtenerSucursalSanLorenzo();
         DataTable obtenerConexiones(bool? mostrarEnPrincipal, bool? mostrarEnStockActual);

@@ -2,6 +2,7 @@
    Emite <meta name="carnisys-seccion" content="Stock" data-icono="fa-boxes">; titulo-ventana.js lo lee y arma el titulo del sistema («Stock · Gestión de stock»)
    y la franja de titulo de la ventana. La seccion sale del controller (los mismos nombres del menu lateral); un controller sin entrada usa su propio nombre.
    data-sucursal (2026-12-30): sucursal en la que esta parado el usuario, para mostrarla en la franja (ahi no se ve la barra superior).
+   data-color: clases del color de esa sucursal (las deja _Layout en ViewData; vacio = sin color).
    Solo emite datos: nada se ve fuera de una ventana independiente. *@
 @inject WebCore.Services.IUsuarioSesionService Sesion
 @{
@@ -44,4 +45,4 @@
         _ => (string.IsNullOrEmpty(controladorSeccion) ? "CarniSys" : controladorSeccion, "fa-window-maximize")
     };
 }
-<meta name="carnisys-seccion" content="@seccion.Nombre" data-icono="@seccion.Icono" data-sucursal="@sucursalSeccion" />
+<meta name="carnisys-seccion" content="@seccion.Nombre" data-icono="@seccion.Icono" data-sucursal="@sucursalSeccion" data-color="@(ViewData["ClaseColorSucursal"] as string ?? "")" />

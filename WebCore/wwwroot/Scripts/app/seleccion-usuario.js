@@ -260,12 +260,13 @@
             $('#seleccionUsuarioPasswordWrap').addClass('d-none');
         }
 
-        // Recuadro «Vas a vender en X» (2026-12-30): solo si quien abre el modal pasa opciones.sucursal {nombre, haySucursales}. El enlace «No es esta»
+        // Recuadro «Vas a vender en X» (2026-12-30): solo si quien abre el modal pasa opciones.sucursal {nombre, haySucursales, claseColor}. El enlace «No es esta»
         // sale igual que «Ir a Inicio» y aparece en los mismos casos, si ademas hay otra sucursal para elegir.
         function mostrarSucursal(sucursal, mostrarIrInicio, urlInicio) {
             var hay = !!(sucursal && sucursal.nombre);
             $('#seleccionUsuarioSucursal').toggleClass('d-none', !hay);
-            $('#seleccionUsuarioSucursalNombre').text(hay ? sucursal.nombre : '');
+            $('#seleccionUsuarioSucursalNombre').text(hay ? sucursal.nombre : '')
+                .attr('class', hay && sucursal.claseColor ? 'sucursal-etiqueta ' + sucursal.claseColor : '');
             $('#lnkOtraSucursalSeleccionUsuario')
                 .toggleClass('d-none', !(hay && sucursal.haySucursales && mostrarIrInicio))
                 .attr('href', urlInicio || '#');

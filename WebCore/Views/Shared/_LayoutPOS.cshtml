@@ -53,13 +53,17 @@
     string pantallaPOS = string.IsNullOrWhiteSpace(posBrandLabel) ? "Punto de venta" : posBrandLabel;
     string empresaPOS = usuarioActualPOS?.Empresa?.NombreFantasia ?? "";
     // Con una sola sucursal no se explica como cambiarla (no hay a donde).
-    bool haySucursalesPOS = usuarioActualPOS != null
-        && (WebCore.Infrastructure.NegocioFactory.CrearSucursal(Sesion.Empresa, Sesion.Parametros).findAll()?.Count ?? 0) > 1;
+    var sucursalesPOS = usuarioActualPOS != null
+        ? WebCore.Infrastructure.NegocioFactory.CrearSucursal(Sesion.Empresa, Sesion.Parametros).findAll() : null;
+    bool haySucursalesPOS = (sucursalesPOS?.Count ?? 0) > 1;
+    // "" = sin color: una sola sucursal, o la sucursal no tiene (docs/DECISIONS.md "Color por sucursal").
+    string claseColorSucursalPOS = usuarioActualPOS?.Sucursal != null ? WebCore.Helpers.SucursalColorVista.Clase(sucursalesPOS, idSucursalLayoutPOS) : "";
     var configSucursalPOS = new
     {
         idSucursal = idSucursalLayoutPOS,
         nombre = sucursalActualNombrePOS,
         haySucursales = haySucursalesPOS,
+        claseColor = claseColorSucursalPOS,
         preguntarAlSalir = esExpendioPOS,
         urlInicio = Url.Action("Index", "Home"),
         urlEstado = Url.Action("SucursalActual", "Login"),
@@ -154,6 +158,7 @@
     <!-- UI de Expendios (ver docs/10-migracion-aspnet-core/PLAN-POS-EXPENDIOS-UI.md): reglas
          propias ".pos-expendio-*"/"#modalSectoresPuntoExpendio", no pisan nada de Ventas/POS. -->
     <link rel="stylesheet" href="~/Content/css/pos-expendio.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Content/css/sucursal-color.css" asp-append-version="true" />
 
     <style>
         /* ===== TOPBAR: color por modulo + marca real (2026-09-07, pedido explicito del usuario --
@@ -518,7 +523,7 @@
     <div id="pos-layout-content">
         <nav class="card-header pos-topbar bg-primary text-white d-flex justify-content-between align-items-center @(controller == "PuntosExpendio" ? "pos-header-expendio" : "pos-header-venta")">
             <div class="pos-layout-brand dropdown">
-                <button type="button" class="pos-brand-shell" id="btnSucursalPOS" data-bs-toggle="dropdown" data-bs-auto-close="true" aria-expanded="false"
+                <button type="button" class="pos-brand-shell @claseColorSucursalPOS" id="btnSucursalPOS" data-bs-toggle="dropdown" data-bs-auto-close="true" aria-expanded="false"
                         title="Sucursal en la que estás vendiendo: @sucursalActualNombrePOS">
                     <span class="pos-brand-mark">
                         <i class="fas fa-store-alt" aria-hidden="true"></i>

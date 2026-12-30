@@ -80,6 +80,45 @@
                     </div>
                 </div>
 
+                @* ============ Color de la sucursal (2026-12-30, docs/DECISIONS.md) ============
+                   Con una sola sucursal no se muestra. Los colores que usa otra sucursal van deshabilitados y dicen cual; el servidor lo vuelve a controlar. *@
+                @if (Model.BloqueColor != null)
+                {
+                    var colorElegido = Model.BloqueColor.Opciones.FirstOrDefault(o => o.Codigo == Model.Color && o.UsadoPor == "");
+                    var claseElegida = WebCore.Helpers.SucursalColorVista.Clase(colorElegido?.Codigo);
+                    <h2 class="h6 text-gray-700 mt-3" id="tituloColorSucursal">Color de la sucursal</h2>
+                    @if (!Model.BloqueColor.Disponible)
+                    {
+                        <p class="text-muted small">Para elegir colores falta actualizar la base de datos. Avisale al administrador del sistema. El resto de los datos se puede guardar.</p>
+                    }
+                    else
+                    {
+                        <p class="text-muted small mb-2">Se ve junto al nombre en todas las pantallas. Cada sucursal tiene uno distinto.</p>
+                        <div class="sucursal-colores" role="radiogroup" aria-labelledby="tituloColorSucursal">
+                            @foreach (var opcion in Model.BloqueColor.Opciones)
+                            {
+                                bool ocupado = opcion.UsadoPor != "";
+                                <label class="sucursal-color-opcion @(ocupado ? "es-ocupado" : "")" data-nombre="@opcion.Nombre" data-usado="@opcion.UsadoPor">
+                                    <input type="radio" name="Color" value="@opcion.Codigo" checked="@(opcion == colorElegido)" disabled="@ocupado" />
+                                    <span class="sucursal-color-cuadro sucursal-color-@opcion.Codigo" aria-hidden="true"><i class="fas @(ocupado ? "fa-lock" : "fa-check")"></i></span>
+                                    <span>@opcion.Nombre@if (ocupado) {<small>Lo usa @opcion.UsadoPor</small>}</span>
+                                </label>
+                            }
+                        </div>
+                        <div class="small text-muted" id="sucursalColorAviso" aria-live="polite"></div>
+                        <div class="sucursal-color-previa">
+                            <div>
+                                <small class="text-muted d-block mb-1">En el panel</small>
+                                <span class="sucursal-etiqueta js-previa-color @claseElegida"><i class="fas fa-store" aria-hidden="true"></i><span>@Model.SucursalNombre</span></span>
+                            </div>
+                            <div>
+                                <small class="text-muted d-block mb-1">En el punto de venta</small>
+                                <span class="sucursal-color-previa-pos"><span class="sucursal-etiqueta js-previa-color @claseElegida"><i class="fas fa-store-alt" aria-hidden="true"></i><span>@Model.SucursalNombre</span></span></span>
+                            </div>
+                        </div>
+                    }
+                }
+
                 <h2 class="h6 text-gray-700 mt-3">Espacio de trabajo (validación de ubicación al iniciar sesión)</h2>
                 <p class="text-muted small">
                     Si la activás, los empleados (no administradores ni exceptuados) solo van a poder iniciar sesión estando físicamente dentro del radio indicado alrededor de estas coordenadas.
@@ -269,6 +308,96 @@
         min-height: 2.3rem !important;
         padding: .32rem .58rem !important;
     }
+
+    /* Selector de color: cada opcion es un radio con su cuadro de color. */
+    .sucursal-colores {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: .5rem;
+        max-width: 720px;
+        margin-bottom: .4rem;
+    }
+
+    .sucursal-color-opcion {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: .55rem;
+        min-height: 2.8rem;
+        margin: 0;
+        padding: .3rem .6rem;
+        border: 1px solid var(--ui-border);
+        border-radius: 8px;
+        color: var(--ui-text);
+        font-size: .84rem;
+        line-height: 1.15;
+        cursor: pointer;
+    }
+
+    .sucursal-color-opcion input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .sucursal-color-opcion small {
+        display: block;
+        color: var(--ui-text-soft);
+    }
+
+    .sucursal-color-cuadro {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 1.55rem;
+        height: 1.55rem;
+        border-radius: 7px;
+        background: var(--sucursal-color);
+        color: #fff;
+        font-size: .75rem;
+    }
+
+    .sucursal-color-opcion .fa-check {
+        visibility: hidden;
+    }
+
+    .sucursal-color-opcion input:checked + .sucursal-color-cuadro .fa-check {
+        visibility: visible;
+    }
+
+    .sucursal-color-opcion:has(input:checked) {
+        border-color: var(--ui-text);
+        box-shadow: 0 0 0 1px var(--ui-text);
+    }
+
+    .sucursal-color-opcion:has(input:focus-visible) {
+        outline: 2px solid var(--ui-primary);
+        outline-offset: 2px;
+    }
+
+    .sucursal-color-opcion:has(input:disabled) {
+        cursor: default;
+    }
+
+    .sucursal-color-opcion.es-ocupado {
+        background: var(--ui-surface-alt);
+        color: var(--ui-text-soft);
+    }
+
+    .sucursal-color-previa {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .75rem 1.5rem;
+        margin: .6rem 0 1rem;
+    }
+
+    .sucursal-color-previa-pos {
+        display: inline-block;
+        padding: .45rem .7rem;
+        border-radius: 8px;
+        background: #2f4159;
+    }
 </style>
 
 @section Scripts {
@@ -316,6 +445,33 @@
             modifyButtonSelector: "#btnHabilitarEdicionSucursal",
             saveButtonSelector: "#btnGuardarSucursal"
         });
+
+        // Color de la sucursal: la vista previa cambia al elegir (y al escribir el nombre); tocar uno ocupado explica como liberarlo.
+        (function () {
+            var aviso = document.getElementById("sucursalColorAviso");
+            if (!aviso) return;
+            var previas = document.querySelectorAll(".js-previa-color");
+
+            document.querySelectorAll(".sucursal-color-opcion").forEach(function (opcion) {
+                var radio = opcion.querySelector("input");
+                var usadoPor = opcion.dataset.usado;
+                if (usadoPor) {
+                    opcion.addEventListener("click", function () {
+                        aviso.textContent = opcion.dataset.nombre + " lo usa " + usadoPor + ". Para usarlo acá, cambiale primero el color a esa sucursal.";
+                    });
+                    return;
+                }
+                radio.addEventListener("change", function () {
+                    previas.forEach(function (previa) { previa.className = "sucursal-etiqueta js-previa-color con-color sucursal-color-" + radio.value; });
+                    aviso.textContent = "Elegiste " + opcion.dataset.nombre.toLowerCase() + ". Se aplica al guardar.";
+                });
+            });
+
+            var nombre = document.getElementById("SucursalNombre");
+            if (nombre) nombre.addEventListener("input", function () {
+                previas.forEach(function (previa) { previa.lastElementChild.textContent = nombre.value; });
+            });
+        })();
 
         // Mismo patron de geolocalizacion que Web/Views/Login/Index.cshtml (enableHighAccuracy,
         // timeout 15s, sin cache) -- pensado para que el admin lo presione parado en el local.

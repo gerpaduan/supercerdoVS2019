@@ -75,6 +75,14 @@ namespace Negocio
             oSucursalD.ActualizarDatosBasicos(oSucursalE);
         }
 
+        // Color de la etiqueta de la sucursal (Entidades.ColorSucursal). Devuelve false si lo usa otra sucursal de la empresa: no se repiten.
+        public bool GuardarColor(int idSucursal, string color)
+        {
+            if (Entidades.ColorSucursal.Buscar(color) == null)
+                throw new ArgumentException("El color elegido no existe.", nameof(color));
+            return oSucursalD.GuardarColor(idSucursal, color);
+        }
+
         public DataTable obtenerSucursalSanMartin()
         {
             

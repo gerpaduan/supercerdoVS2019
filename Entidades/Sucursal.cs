@@ -24,6 +24,10 @@ namespace Entidades
         public DateTime? Creado { get; set; }
         public string Observaciones { get; set; }
 
+        // Color de la etiqueta (codigo de ColorSucursal); null = sin color. ColorDisponible es false si a la base todavia le falta la columna.
+        public string Color { get; set; }
+        public bool ColorDisponible { get; set; }
+
         public Entidades.Empresa Empresa { get; set; }
 
         public int IdSucursal

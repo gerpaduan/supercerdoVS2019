@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Npgsql;
 
 namespace DatosPostgres
@@ -602,6 +603,34 @@ namespace DatosPostgres
             return list.Count > 0 ? list[0] : null;
         }
 
+        // Al sumar una sucursal, cada una de la empresa que no tenga color recibe el primero libre (tambien la primera, que con una sola no lo necesitaba).
+        // Si ya se usan todos queda sin color. No hace nada si a la base le falta la columna (docs/DECISIONS.md "Color por sucursal").
+        private static void AsignarColoresLibres(NpgsqlConnection cn, NpgsqlTransaction tx, int idEmpresa)
+        {
+            using (var cmd = new NpgsqlCommand(
+                "SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'sucursal'::regclass AND attname = 'color' AND NOT attisdropped);", cn, tx))
+            {
+                if (!Convert.ToBoolean(cmd.ExecuteScalar())) return;
+            }
+
+            using (var cmd = new NpgsqlCommand(@"
+                WITH faltan AS (
+                    SELECT idsucursal, row_number() OVER (ORDER BY idsucursal) AS n FROM sucursal WHERE idempresa = @idEmpresa AND color IS NULL
+                ), libres AS (
+                    SELECT p.color, row_number() OVER (ORDER BY p.orden) AS n
+                    FROM unnest(@colores) WITH ORDINALITY AS p(color, orden)
+                    WHERE NOT EXISTS (SELECT 1 FROM sucursal x WHERE x.idempresa = @idEmpresa AND x.color = p.color)
+                )
+                UPDATE sucursal s SET color = l.color
+                FROM faltan f JOIN libres l ON l.n = f.n
+                WHERE s.idsucursal = f.idsucursal;", cn, tx))
+            {
+                cmd.Parameters.AddWithValue("idEmpresa", idEmpresa);
+                cmd.Parameters.AddWithValue("colores", Entidades.ColorSucursal.Todos.Select(c => c.Codigo).ToArray());
+                cmd.ExecuteNonQuery();
+            }
+        }
+
         public int CrearSucursal(Entidades.Sucursal sucursal, int? idSucursalOrigenPuntoStock)
         {
             using (var cn = AbrirAdmin(out var tx))
@@ -623,6 +652,8 @@ namespace DatosPostgres
 
                     if (idSucursalNueva > 0)
                         SembrarPuntoStockSucursalNueva(cn, tx, sucursal.IdEmpresa, idSucursalNueva, idSucursalOrigenPuntoStock);
+
+                    AsignarColoresLibres(cn, tx, sucursal.IdEmpresa);
 
                     tx.Commit();
                     return idSucursalNueva;

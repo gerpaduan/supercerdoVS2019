@@ -17,6 +17,8 @@ namespace WebCore.Models
         public string Direccion { get; set; } = "";
         public string Localidad { get; set; } = "";
         public bool ValidarUbicacionLogin { get; set; }
+        // Clases CSS del color ("" = etiqueta neutra).
+        public string ClaseColor { get; set; } = "";
     }
 
     public class SucursalEditVm
@@ -56,8 +58,29 @@ namespace WebCore.Models
         [Display(Name = "Validar ubicación al iniciar sesión")]
         public bool ValidarUbicacionLogin { get; set; }
 
+        // Código del color elegido (Entidades.ColorSucursal). Vacío = no se eligió: se deja el que tenía.
+        public string? Color { get; set; }
+        // Bloque "Color de la sucursal" (2026-12-30). null = la empresa tiene una sola sucursal y no se muestra.
+        public SucursalColorBloqueVm? BloqueColor { get; set; }
+
         // Titular de facturación de la sucursal (titulares fiscales, 2026-10-09). null = no aplica (SQL Server).
         public SucursalTitularBloqueVm? Titular { get; set; }
+    }
+
+    // Selector de color de Mis Sucursales.
+    public class SucursalColorBloqueVm
+    {
+        // false = a la base le falta la columna (script sin correr): se avisa y no se ofrecen colores.
+        public bool Disponible { get; set; }
+        public List<SucursalColorOpcionVm> Opciones { get; set; } = new List<SucursalColorOpcionVm>();
+    }
+
+    public class SucursalColorOpcionVm
+    {
+        public string Codigo { get; set; } = "";
+        public string Nombre { get; set; } = "";
+        // Otra sucursal de la empresa que ya lo usa ("" = libre).
+        public string UsadoPor { get; set; } = "";
     }
 
     // Bloque "Titular de facturación" de Mis Sucursales: quien figura como emisor de las facturas de esta sucursal.

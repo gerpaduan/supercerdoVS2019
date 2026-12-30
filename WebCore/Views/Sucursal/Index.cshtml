@@ -36,7 +36,7 @@
                             foreach (var item in Model.Items)
                             {
                                 <tr>
-                                    <td><strong>@item.SucursalNombre</strong></td>
+                                    <td><span class="sucursal-etiqueta @item.ClaseColor"><i class="fas fa-store" aria-hidden="true"></i>@item.SucursalNombre</span></td>
                                     <td>@(!string.IsNullOrWhiteSpace(item.Direccion) ? item.Direccion : "-")</td>
                                     <td>@(!string.IsNullOrWhiteSpace(item.Localidad) ? item.Localidad : "-")</td>
                                     <td class="text-center">

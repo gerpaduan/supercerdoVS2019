@@ -1,3 +1,13 @@
+## 2026-12-30 - Color por sucursal
+
+- **Pedido (usuario, con mockups aprobados):** la etiqueta de la sucursal va llena de su color en todas las pantallas; el administrador lo elige y no se repite. Con una sola sucursal queda neutra.
+- **Campo `sucursal.color`, con un código** (`teal`, `violet`...), no el hexadecimal. La lista es cerrada, de 8 (`Entidades/ColorSucursal.cs`); el tono vive solo en `sucursal-color.css`. **Descartado:** color libre, porque puede quedar ilegible o casi igual a otro. **Sin rojo ni ámbar:** ya significan error y aviso. Todos los tonos dan 4,6 o más de contraste con el texto blanco.
+- **Sin repetir, por empresa:** en Postgres lo asegura el índice único `ux_sucursal_empresa_color`; en SQL Server, el `UPDATE` condicional de `Datos/Sucursal.cs`. **SQL Server va sin índice único a propósito:** un índice filtrado hace fallar los `UPDATE` de los procedimientos creados con `QUOTED_IDENTIFIER OFF`.
+- **Reparto inicial (los scripts):** San Martín verde azulado, San Lorenzo violeta y el resto el primer color libre; de la novena en adelante quedan sin color. Correrlos de nuevo no cambia lo elegido.
+- **Si falta la columna, nada se rompe:** la etiqueta sale neutra y la pantalla de la sucursal avisa.
+- **Regla:** ninguna pantalla decide sola si va color; usa `WebCore/Helpers/SucursalColorVista.cs`.
+- **Límite conocido:** el color se guarda en cada base. San Martín y San Lorenzo tienen servidores separados: si se cambia en uno, hay que cambiarlo en el otro.
+
 ## 2026-12-30 - Sucursal siempre a la vista
 
 - **Pedido (usuario, con mockups aprobados):** ver siempre en qué sucursal está el usuario, en el panel, el punto de venta y todas las pantallas. Se cambia solo en el panel; en el punto de venta y en expendio hay que salir.

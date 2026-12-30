@@ -26,8 +26,17 @@ namespace DatosPostgres
             idsucursal, sucursal, idempresa, codpuntoventaafip, direccion, localidad,
             provincia, pais, latitud, longitud, radiologinmetros, validarubicacionlogin";
 
+        // La columna color (2026-12-30) puede faltar si la migracion todavia no se corrio.
+        private static bool TieneColor(IDataRecord dr)
+        {
+            for (int i = 0; i < dr.FieldCount; i++)
+                if (string.Equals(dr.GetName(i), "color", StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
         private Entidades.Sucursal MapSucursal(IDataRecord dr)
         {
+            bool tieneColor = TieneColor(dr);
             return new Entidades.Sucursal
             {
                 IdSucursal = Convert.ToInt32(dr["idsucursal"]),
@@ -41,7 +50,9 @@ namespace DatosPostgres
                 Latitud = dr["latitud"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(dr["latitud"]),
                 Longitud = dr["longitud"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(dr["longitud"]),
                 RadioLoginMetros = dr["radiologinmetros"] == DBNull.Value ? 200 : Convert.ToInt32(dr["radiologinmetros"]),
-                ValidarUbicacionLogin = dr["validarubicacionlogin"] != DBNull.Value && Convert.ToBoolean(dr["validarubicacionlogin"])
+                ValidarUbicacionLogin = dr["validarubicacionlogin"] != DBNull.Value && Convert.ToBoolean(dr["validarubicacionlogin"]),
+                Color = tieneColor ? dr["color"] as string : null,
+                ColorDisponible = tieneColor
             };
         }
 
@@ -95,8 +106,9 @@ namespace DatosPostgres
 
         public List<Entidades.Sucursal> findAll()
         {
+            // SELECT * (y no la lista de columnas): asi se lee el color si la columna existe, y no falla si todavia no esta.
             return DbPg.Reader(_connectionString, _idEmpresa,
-                $"SELECT {ColumnasSucursal} FROM sucursal WHERE idempresa = @id;",
+                "SELECT * FROM sucursal WHERE idempresa = @id;",
                 MapSucursal,
                 p => p.AddWithValue("id", _idEmpresa));
         }
@@ -104,7 +116,7 @@ namespace DatosPostgres
         public Entidades.Sucursal findById(int id)
         {
             var lista = DbPg.Reader(_connectionString, _idEmpresa,
-                $"SELECT {ColumnasSucursal} FROM sucursal WHERE idsucursal = @id;",
+                "SELECT * FROM sucursal WHERE idsucursal = @id;",
                 MapSucursal,
                 p => p.AddWithValue("id", id));
 
@@ -181,6 +193,28 @@ namespace DatosPostgres
                 p.AddWithValue("radioLoginMetros", oSucursalE.RadioLoginMetros);
                 p.AddWithValue("validarUbicacionLogin", oSucursalE.ValidarUbicacionLogin);
             });
+        }
+
+        // La condicion va en el mismo UPDATE; si dos administradores guardan a la vez, el indice ux_sucursal_empresa_color frena al segundo.
+        public bool GuardarColor(int idSucursal, string color)
+        {
+            const string sql = @"
+                UPDATE sucursal SET color = @color
+                WHERE idsucursal = @idSucursal AND idempresa = @idEmpresa
+                  AND NOT EXISTS (SELECT 1 FROM sucursal x WHERE x.idempresa = @idEmpresa AND x.idsucursal <> @idSucursal AND x.color = @color);";
+            try
+            {
+                return DbPg.NonQuery(_connectionString, _idEmpresa, sql, p =>
+                {
+                    p.AddWithValue("idSucursal", idSucursal);
+                    p.AddWithValue("idEmpresa", _idEmpresa);
+                    p.AddWithValue("color", color);
+                }) > 0;
+            }
+            catch (Npgsql.PostgresException ex) when (ex.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation)
+            {
+                return false;
+            }
         }
 
         // --- Fuera de alcance: topologia legacy de 3 servidores (San Martin/San Lorenzo,
