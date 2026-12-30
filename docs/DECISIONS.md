@@ -1,3 +1,21 @@
+## 2026-12-30 - El usuario se crea en el paso 1, sin permisos
+
+- **Pedido (usuario):** crear primero el usuario y después darle los permisos. En San Lorenzo un usuario nuevo daba error y no aparecía en el listado.
+- **Causa:** `Datos/Usuario.cs` `addOrEditUser` no mandaba `@idEmpresa`, y la base `SuperCerdo` no usa `SESSION_CONTEXT`. El procedimiento de San Lorenzo guardaba el usuario sin empresa y el listado lo filtraba. Ahora la empresa va siempre.
+- **Alta en dos guardados:** `UsuariosController.CrearDesdeAsistente` crea el usuario al terminar el paso 1 y le quita los permisos por defecto que pone la base; `GuardarAsistente` le guarda después los elegidos. Si se abandona en el medio, queda creado, visible y sin acceso a nada.
+- **Usuario 0:** en San Martín y San Lorenzo existe el id 0 ("Admin") y el alta mostraba sus permisos como iniciales. `FilasDePermisosUnicas` los ignora cuando el usuario es nuevo.
+- **Nombre repetido:** se avisa en el paso 1 también si lo tiene otra empresa o un usuario sin empresa.
+- **Descartado:** cambiar el procedimiento en cada base; mandar el dato desde el código alcanza en todas.
+
+## 2026-12-30 - La clave cifrada manda
+
+- **Pedido (usuario):** las contraseñas ya cargadas sin cifrar siguen sirviendo; si el usuario tiene una cifrada, vale la cifrada. **Reemplaza el riesgo aceptado del 2026-10-02:** la web aceptaba la contraseña anterior después de cambiarla.
+- **Regla:** `Negocio.Usuario.PasswordMatchesForWeb` (ingreso web y todas las autorizaciones con clave). Con hash, solo vale el hash; sin hash, vale `usuarios.clave` y en ese primer ingreso se guarda el hash.
+- **Se cifra la clave cargada, no lo tecleado:** sin hash no se distinguen mayúsculas y con hash sí. **Consecuencia:** quien entraba escribiéndola con otras mayúsculas tiene que escribirla como está cargada desde el segundo ingreso.
+- **No cambia:** `usuarios.clave` no se borra y las altas la siguen guardando. El escritorio valida con `PasswordMatches`, que acepta las dos.
+- **Límites en SM y San Lorenzo:** el escritorio sigue aceptando la contraseña anterior, y una cambiada desde el escritorio no sirve en la web si el usuario ya tiene hash: cambiarla desde la web.
+- **Descartado por ahora:** borrar las contraseñas sin cifrar en Postgres. **No vaciarlas en SQL Server mientras se use el escritorio:** con la clave vacía, `formPOS.desbloquear` desbloquea sin escribir nada.
+
 ## 2026-12-28 - Login: pantalla «Solicitud enviada» y aviso al aprobarse
 
 - **Pedido (usuario, con mockup aprobado):** después de pedirle la autorización al administrador, la pantalla seguía ofreciendo cómo autorizar el dispositivo y la vuelta al login casi no se veía (en el celular, nada). Ahora `Login/DispositivoNoAutorizado` tiene tres estados: las vías de siempre, «Solicitud enviada» y «Ya podés ingresar».
@@ -9717,7 +9735,7 @@ Al redesplegar el código de Actividades en Servidor SM, se hizo `Stop-Scheduled
 - **IP real del cliente (Fase 4)**: `Negocio.ClientIpResolver` + `WebCore.Helpers.ClientIp`. `X-Forwarded-For` solo se mira si la conexion directa viene de un proxy de confianza (loopback, redes privadas y lo configurado en `Security:TrustedProxies`) y aun asi se toma la primera IP NO confiable leyendo de derecha a izquierda (la primera entrada la puede haber puesto el cliente). Antes se tomaba la primera entrada venga de donde venga: el limite por IP era esquivable cambiando el header. Falla segura: ante cualquier duda se usa la IP de la conexion. **Al cambiar de servidor**: Caddy/IIS+ARR/Docker en la misma maquina o red privada funcionan sin tocar nada; si el proxy nuevo esta en una IP publica distinta hay que cargarla en `Security:TrustedProxies` del `WebCore.dll.config` del host (ver `docs/07-operacion-y-soporte/despliegue-y-publicacion.md`).
 - **CUIT unico por empresa**: indice `ux_empresas_cuit` (Postgres, parcial; el script NO lo crea si ya hay duplicados y lo avisa con NOTICE). SQL Server no aplica (una empresa por base).
 
-**Riesgo aceptado (decision del usuario, sin cambios)**: la clave original en texto plano (`usuarios.clave`, la usa WinForms) sigue aceptandose en el login web aunque exista hash y se haya cambiado la clave; no se toca en este cambio.
+**Riesgo aceptado (decision del usuario, sin cambios)**: la clave original en texto plano (`usuarios.clave`, la usa WinForms) sigue aceptandose en el login web aunque exista hash y se haya cambiado la clave; no se toca en este cambio. **Reemplazado el 2026-12-30** ("La clave cifrada manda").
 
 **Migraciones** (aditivas, default neutro; ver `despliegue-y-publicacion.md` para el orden de aplicacion): Postgres `DatosPostgres/DB-Migrations/20261002-Alter_usuarios_login_por_cuit_pin.sql`, `20261002b-Create_dispositivosseguros_solicitudes.sql`, `20261002c-Alter_empresas_cuit_unico.sql`; SQL Server `Datos/DB-Procedures/20261002-Alter_Usuarios_LoginPorCuit_Pin.sql`, `20261002b-Create_DispositivosSeguros_Solicitudes.sql` (sin linea `USE`: correr sobre la base correcta; el codigo SQL Server omite los contadores nuevos si las columnas no existen, pero `ActualizarPin` y las solicitudes exigen el script).
 

@@ -6,7 +6,7 @@ modulo: Usuarios
 orden: 2
 alias: Usuarios.GuardarAsistente
 permiso: Usuario.NuevoUsuario (editar)
-revisada: 2026-12-24
+revisada: 2026-12-30
 ---
 ## Para qué sirve
 Crear un usuario y **modificar** uno existente (datos, ingreso y seguridad, y permisos) en una sola pantalla, con los permisos agrupados por módulo y explicados en llano. Se llega desde [Usuarios](ayuda:pantalla/Usuarios.Index): tocando la fila de un usuario (o **Modificar** / **Permisos** en el menú ⋯ de la fila) para uno existente, o **Nuevo usuario** para un alta. La grilla completa anterior sigue disponible como **Vista avanzada de permisos** ([Permisos del usuario](ayuda:pantalla/Usuarios.Permisos)). La dirección vieja *Usuarios/Editar* redirige acá.
@@ -26,12 +26,12 @@ Al **tocar cualquier cosa** aparece abajo una **barra flotante** «N cambios sin
 Un administrador no usa los permisos: el editor se ve apagado con un aviso y lo que se toque ahí **no se guarda**.
 
 ## Crear un usuario nuevo: tres pasos
-1. **Quién es:** elegí el **tipo de usuario** (tarjetas) y completá los **datos** (nombre, usuario, email, sucursal, clave inicial con ojito). Debajo, *Opciones de ingreso (opcional)*. Al tocar **Siguiente** se validan en el servidor las mismas reglas del guardado y los errores salen junto a cada campo. Si el tipo es **Administrador**, el paso 2 se saltea.
+1. **Quién es:** elegí el **tipo de usuario** (tarjetas) y completá los **datos** (nombre, usuario, email, sucursal, clave inicial con ojito). Debajo, *Opciones de ingreso (opcional)*. Al tocar **Crear usuario y seguir**, el usuario **queda creado, sin ningún permiso**, y ya aparece en el listado. Si algo está mal (por ejemplo, el nombre de usuario ya existe), el error sale junto al campo y no se crea. Un **Administrador** no necesita permisos: el botón dice **Crear usuario** y ahí termina.
    - **Empleado con permisos:** solo puede hacer lo que le des en el paso siguiente. Es lo habitual.
    - **Administrador:** puede todo en su empresa, sin permisos.
    - **Cuenta de producción (PC compartida):** para la PC de un sector. Nunca tiene Ventas, POS, Finanzas, Fórmulas ni Personal (Empleados y Liquidación), sin importar lo que se elija.
-2. **Qué puede hacer:** el mismo editor de permisos de la ficha.
-3. **Revisar y crear:** lista, por módulo, lo que podrá hacer (con sus días y alcance) y si **entra al POS**. Si no eligió ningún permiso avisa que solo verá el inicio. **Crear usuario** guarda los datos y los permisos juntos: *"El usuario se creó correctamente."*
+2. **Qué puede hacer:** el mismo editor de permisos de la ficha. Si preferís dejarlo para otro momento, tocá **Dar permisos después**: el usuario ya está creado y se los das desde el listado.
+3. **Revisar y guardar:** lista, por módulo, lo que podrá hacer (con sus días y alcance) y si **entra al POS**. Si no elegiste ningún permiso avisa que solo verá el inicio. **Guardar permisos** termina el alta. Los permisos elegidos no valen hasta tocar ese botón.
 
 ## El editor de permisos
 Tres columnas: a la izquierda los **módulos** con un contador de permisos con acceso (por ejemplo *4/5*); en el centro los **permisos del módulo elegido**; a la derecha un **resumen en vivo** de lo que va a poder hacer (si entra al POS, qué tiene en cada módulo y una sección **Atención** con efectos colaterales, por ejemplo *puede vender sin caja abierta y cambiar la fecha de las ventas*). En pantallas angostas las columnas se apilan.
@@ -79,6 +79,7 @@ Si un usuario tiene una combinación que el asistente no sabe representar (por e
 - **Cuentas corrientes** (módulo Finanzas) es el **único** permiso del menú para cuentas corrientes, **pagos, cobros y cheques**. **Ver:** muestra hasta los días de *Ve hasta*. **Ver y modificar:** además carga, modifica y elimina con fecha hasta los días de *Modifica hasta* (se propone *Solo hoy*), y *Qué registros* limita a lo suyo o a todos. Los permisos *Pagos y cobros* y *Cheques* ya no habilitan nada y no se muestran.
 - **Ver cuentas corrientes reservadas** es un permiso aparte: ver completas las cuentas reservadas y poder marcar a una persona como reservada. Sin él, una cuenta reservada se ve con el saldo oculto y solo lo que cargó el propio usuario desde que abrió su caja (sus propias ventas, de cualquier caja). Ver [Cuenta corriente de una persona](ayuda:pantalla/Finanzas.CtaCtePersona).
 - **Copiar de otro usuario** copia también los sectores y la casilla «Puede cambiar precios» de los puntos de expendio.
+- **Clave nueva:** al guardarla, la anterior deja de servir en la web. Si el usuario ya entró alguna vez a la web, cambiala siempre desde acá: una cambiada desde el programa de escritorio no sirve para la web.
 - **Un administrador no necesita permisos.**
 - Si los datos del usuario se guardan pero los permisos fallan (son dos guardados seguidos), la pantalla vuelve a abrirse con el usuario ya creado y el motivo del error: reintentá desde la pestaña Permisos.
 - Esta pantalla la ven los administradores y quienes tienen permiso de **edición** de usuarios; los demás vuelven al listado con un aviso.

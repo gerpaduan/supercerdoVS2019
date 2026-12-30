@@ -817,21 +817,25 @@ namespace Negocio
             return coincideLegacy;
         }
 
+        // Clave del ingreso web y de las autorizaciones con clave (2026-12-30, ver docs/DECISIONS.md "La clave cifrada manda"):
+        // - Con clave cifrada (hash) vale solo esa: al cambiarla, la anterior deja de servir aunque siga en la columna clave.
+        // - Sin clave cifrada vale la cargada sin cifrar, y en ese primer ingreso se guarda su version cifrada.
+        // El escritorio valida con PasswordMatches, que sigue aceptando las dos.
         private bool PasswordMatchesForWeb(Entidades.Usuario user, string claveTexto)
         {
-            bool coincideHash = !string.IsNullOrWhiteSpace(user.PasswordHash)
-                && !string.IsNullOrWhiteSpace(user.PasswordSalt)
-                && PasswordSecurity.VerifyPassword(claveTexto, user.PasswordHash, user.PasswordSalt, user.PasswordHashIterations);
+            bool tieneClaveCifrada = !string.IsNullOrWhiteSpace(user.PasswordHash)
+                && !string.IsNullOrWhiteSpace(user.PasswordSalt);
 
-            if (coincideHash)
-                return true;
+            if (tieneClaveCifrada)
+                return PasswordSecurity.VerifyPassword(claveTexto, user.PasswordHash, user.PasswordSalt, user.PasswordHashIterations);
 
             bool coincideLegacy = string.Equals(user.Clave ?? "", claveTexto, StringComparison.OrdinalIgnoreCase);
-            if (coincideLegacy && string.IsNullOrWhiteSpace(user.PasswordHash))
+            if (coincideLegacy)
             {
                 try
                 {
-                    ActualizarPasswordWebSeguro(user.Id, claveTexto);
+                    // Se cifra la clave cargada, no lo tecleado: esta comparacion no distingue mayusculas y la cifrada si.
+                    ActualizarPasswordWebSeguro(user.Id, user.Clave);
                 }
                 catch
                 {

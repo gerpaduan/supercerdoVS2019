@@ -89,7 +89,7 @@ Decision y por que: `docs/DECISIONS.md` 2026-12-27 (g).
 
 ## Password
 
-`usuarios.clave` (columna legacy) guarda el valor en texto plano en ambos motores -- fidelidad al original, no un descuido. El hash real (`passwordhash`/`passwordsalt`/`passwordhashiterations`) se calcula con `Utilidades.PasswordSecurity.HashPassword` en la capa `Web/` (no alcanzable desde `DatosPostgres`, que es `netstandard2.0`) y se persiste en una UPDATE separada, tanto en alta como en edicion (solo si se ingreso una clave nueva).
+`usuarios.clave` (columna legacy) guarda el valor en texto plano en ambos motores -- fidelidad al original, no un descuido. El hash real (`passwordhash`/`passwordsalt`/`passwordhashiterations`) se calcula con `Utilidades.PasswordSecurity.HashPassword` en la capa `Web/` (no alcanzable desde `DatosPostgres`, que es `netstandard2.0`) y se persiste en una UPDATE separada, tanto en alta como en edicion (solo si se ingreso una clave nueva). Desde el 2026-12-30, si hay hash la web valida solo contra el hash; `clave` vale unicamente para quien todavia no lo tiene (ver `docs/DECISIONS.md`).
 
 ## Deuda conocida
 

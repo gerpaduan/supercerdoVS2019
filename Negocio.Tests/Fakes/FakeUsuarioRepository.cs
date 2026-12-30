@@ -4,7 +4,7 @@ using System.Data;
 
 namespace NegocioTests.Fakes
 {
-    // Repositorio de usuarios en memoria para los tests de bloqueo por intentos y clave rapida (PIN).
+    // Repositorio de usuarios en memoria para los tests de bloqueo por intentos, clave rapida (PIN) y clave de ingreso.
     // Solo implementa lo que usan esos tests; el resto lanza NotImplementedException a proposito
     // (si un test nuevo lo necesita, que falle fuerte en vez de devolver datos inventados).
     public sealed class FakeUsuarioRepository : Contratos.IUsuarioRepository
@@ -49,7 +49,12 @@ namespace NegocioTests.Fakes
             return ListaBasica;
         }
 
-        public DataTable obtenerUsuarios(bool soloActivos, bool filtroEmpresa = true, bool soloAdmin = false) => throw new NotImplementedException();
+        // Filas de "usuarios" para los tests que validan la clave (null = el test no las usa y falla fuerte).
+        public DataTable Tabla;
+        public int VecesCifroClave;
+
+        public DataTable obtenerUsuarios(bool soloActivos, bool filtroEmpresa = true, bool soloAdmin = false) =>
+            Tabla != null ? Tabla.Copy() : throw new NotImplementedException();
         public DataTable getUsuarioActivos() => throw new NotImplementedException();
         public Entidades.Usuario getUsuarioById(int idUsuario, bool sinRestriccionDeTenant = false) => throw new NotImplementedException();
         public bool existeUsuario(string usuario, int idExcluir) => throw new NotImplementedException();
@@ -61,8 +66,22 @@ namespace NegocioTests.Fakes
         public void setRequiereDispositivoSeguro(Entidades.Usuario oUsuario) => throw new NotImplementedException();
         public List<Entidades.Usuario> BuscarUsuariosPorIdentificador(string identificador, bool soloActivos) => throw new NotImplementedException();
         public void ActualizarPasswordSeguro(int idUsuario, string claveLegacy, string passwordHash, string passwordSalt, int passwordHashIterations) => throw new NotImplementedException();
-        public void ActualizarPasswordWebSeguro(int idUsuario, string passwordHash, string passwordSalt, int passwordHashIterations, bool sinRestriccionDeTenant = false) => throw new NotImplementedException();
-        public List<Entidades.PermisosUsuarios> getPermisosUsuario(int idUsuario) => throw new NotImplementedException();
+
+        // Igual que en las dos bases: guarda la clave cifrada y NO toca la columna clave.
+        public void ActualizarPasswordWebSeguro(int idUsuario, string passwordHash, string passwordSalt, int passwordHashIterations, bool sinRestriccionDeTenant = false)
+        {
+            if (Tabla == null) throw new NotImplementedException();
+            VecesCifroClave++;
+            foreach (DataRow fila in Tabla.Select("id = " + idUsuario))
+            {
+                fila["passwordHash"] = passwordHash;
+                fila["passwordSalt"] = passwordSalt;
+                fila["passwordHashIterations"] = passwordHashIterations;
+            }
+        }
+
+        public List<Entidades.PermisosUsuarios> getPermisosUsuario(int idUsuario) =>
+            Tabla != null ? new List<Entidades.PermisosUsuarios>() : throw new NotImplementedException();
         public void AddOrEditPermisos(List<Entidades.PermisosUsuarios> permisos) => throw new NotImplementedException();
         public void CrearTokenRecuperacion(Entidades.UsuarioPasswordResetToken token) => throw new NotImplementedException();
         public Entidades.UsuarioPasswordResetToken ObtenerTokenRecuperacion(string tokenHash) => throw new NotImplementedException();

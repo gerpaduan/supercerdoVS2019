@@ -5,7 +5,7 @@
     Ficha y alta de usuarios (rediseno 2026-11-10, ver docs/DECISIONS.md "Rediseno de Usuarios" y "Asistente de usuarios y permisos").
     - Usuario existente (Model.EsEdicion): ficha con pestanas Datos / Ingreso y seguridad / Permisos, un solo guardado y una barra
       flotante de "cambios sin guardar".
-    - Usuario nuevo: asistente de 3 pasos (quien es, que puede hacer, revisar).
+    - Usuario nuevo: asistente de 3 pasos. El usuario se crea al terminar el paso 1, sin permisos; los pasos 2 y 3 se los dan (2026-12-30).
     Los permisos se dibujan desde el JSON del final (catalogo + estado actual) y solo muestran los controles con efecto real.
     Comportamiento: wwwroot/Scripts/app/usuarios-asistente.js. Manual: docs/11-manual-de-uso/pantallas/Usuarios.Asistente.md.
 *@
@@ -33,6 +33,8 @@
      data-modo="@(ficha ? "ficha" : "alta")"
      data-paso-inicial="@Model.PasoInicial"
      data-url-validar="@Url.Action("ValidarDatosAsistente", "Usuarios")"
+     data-url-crear="@Url.Action("CrearDesdeAsistente", "Usuarios")"
+     data-url-listado="@Url.Action("Index", "Usuarios")"
      data-url-copiar="@Url.Action("PermisosParaCopiar", "Usuarios")">
 
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
@@ -188,7 +190,12 @@
                 <div class="usr-pasos" id="usrPasos" aria-label="Pasos para crear el usuario">
                     <div class="usr-paso" data-paso-ind="1"><span class="n">1</span>Quién es</div><div class="usr-paso-sep"></div>
                     <div class="usr-paso" data-paso-ind="2"><span class="n">2</span>Qué puede hacer</div><div class="usr-paso-sep"></div>
-                    <div class="usr-paso" data-paso-ind="3"><span class="n">3</span>Revisar y crear</div>
+                    <div class="usr-paso" data-paso-ind="3"><span class="n">3</span>Revisar y guardar</div>
+                </div>
+
+                @* Se muestra desde que el usuario queda creado (al terminar el paso 1). *@
+                <div class="alert alert-success d-none mx-3 mt-3 mb-0 py-2" id="usrCreado" role="status">
+                    <strong>El usuario ya está creado</strong> y todavía no tiene ningún permiso. Elegí qué puede hacer y guardalo; también podés dárselos más tarde desde el listado.
                 </div>
 
                 @* ===== Paso 1: tipo + datos ===== *@
@@ -236,7 +243,7 @@
                                     <input asp-for="Clave" type="password" class="usr-input" autocomplete="new-password" />
                                     <button type="button" class="usr-ojo" aria-label="Mostrar u ocultar la clave" title="Mostrar u ocultar">👁</button>
                                 </div>
-                                <div class="usr-help">Mínimo 8 caracteres, con letra, número y un carácter especial. Sin espacios.</div>
+                                <div class="usr-help" id="usrAyudaClave">Mínimo 8 caracteres, con letra, número y un carácter especial. Sin espacios.</div>
                                 <div class="usr-bad-txt" data-error-de="Clave"></div>
                             </div>
                         </div>
@@ -260,9 +267,9 @@
                 <div class="usr-pie">
                     <button type="button" class="usr-btn" id="usrAtras"><i class="fas fa-arrow-left"></i> Atrás</button>
                     <div class="d-flex" style="gap:.4rem">
-                        <a class="usr-btn usr-btn-ghost" href="@Url.Action("Index", "Usuarios")">Cancelar</a>
-                        <button type="button" class="usr-btn usr-btn-primary" id="usrSiguiente">Siguiente <i class="fas fa-arrow-right"></i></button>
-                        <button type="submit" class="usr-btn usr-btn-success" id="usrCrear"><i class="fas fa-save"></i> Crear usuario</button>
+                        <a class="usr-btn usr-btn-ghost" id="usrCancelar" href="@Url.Action("Index", "Usuarios")">Cancelar</a>
+                        <button type="button" class="usr-btn usr-btn-primary" id="usrSiguiente"><span id="usrSiguienteTxt">Crear usuario y seguir</span> <i class="fas fa-arrow-right"></i></button>
+                        <button type="submit" class="usr-btn usr-btn-success" id="usrCrear"><i class="fas fa-save"></i> Guardar permisos</button>
                     </div>
                 </div>
             </div>

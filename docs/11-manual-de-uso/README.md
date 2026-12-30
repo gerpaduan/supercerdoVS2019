@@ -46,14 +46,14 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | conceptos | Aviso «Salir sin guardar» | Uso general | `conceptos/aviso-salir-sin-guardar.md` | 2026-11-24 |
 | conceptos | Se cortó internet mientras cargaba | Uso general | `conceptos/corte-de-internet-al-cargar.md` | 2026-12-26 |
 | conceptos | Un doble clic en Guardar no guarda dos veces | Uso general | `conceptos/guardado-unico.md` | 2026-11-26 |
-| pantallas | Cambiar contraseña | Acceso y seguridad | `pantallas/Login.ChangePassword.md` | 2026-10-03 |
+| pantallas | Cambiar contraseña | Acceso y seguridad | `pantallas/Login.ChangePassword.md` | 2026-12-30 |
 | pantallas | Clave rápida (PIN) | Acceso y seguridad | `pantallas/Login.ChangePin.md` | 2026-11-27 |
 | pantallas | Desbloquear usuario (enlace del mail) | Acceso y seguridad | `pantallas/Login.UnlockAccount.md` | 2026-12-08 |
 | pantallas | Esta página no existe (404) | Acceso y seguridad | `pantallas/Error.NoEncontrada.md` | 2026-12-25 |
 | pantallas | Este dispositivo no está autorizado | Acceso y seguridad | `pantallas/Login.DispositivoNoAutorizado.md` | 2026-12-28 |
 | pantallas | Ingreso al sistema | Acceso y seguridad | `pantallas/Login.Index.md` | 2026-12-08 |
 | pantallas | Recuperar contraseña | Acceso y seguridad | `pantallas/Login.ForgotPassword.md` | 2026-12-08 |
-| pantallas | Restablecer contraseña | Acceso y seguridad | `pantallas/Login.ResetPassword.md` | 2026-12-08 |
+| pantallas | Restablecer contraseña | Acceso y seguridad | `pantallas/Login.ResetPassword.md` | 2026-12-30 |
 | pantallas | Egresos de caja | Caja | `pantallas/Cajas.EgresosCaja.md` | 2026-12-27 |
 | pantallas | Cargar, modificar o eliminar una compra | Compras | `pantallas/Compras.Editar.md` | 2026-12-27 |
 | pantallas | Compras | Compras | `pantallas/Compras.Index.md` | 2026-12-27 |
@@ -125,7 +125,7 @@ Encabezado de cada archivo: `pantalla` (solo pantallas), `titulo`, `rol` (`usuar
 | pantallas | Pedidos | Stock | `pantallas/Pedidos.Index.md` | 2026-12-27 |
 | pantallas | Qué pedir | Stock | `pantallas/Reposicion.Index.md` | 2026-10-13 |
 | pantallas | Sugerir puntos de stock | Stock | `pantallas/Reposicion.Puntos.md` | 2026-10-13 |
-| pantallas | Asistente de usuarios y permisos | Usuarios | `pantallas/Usuarios.Asistente.md` | 2026-12-24 |
+| pantallas | Asistente de usuarios y permisos | Usuarios | `pantallas/Usuarios.Asistente.md` | 2026-12-30 |
 | pantallas | Nuevo / Modificar usuario | Usuarios | `pantallas/Usuarios.Editar.md` | 2026-11-10 |
 | pantallas | Permisos del usuario | Usuarios | `pantallas/Usuarios.Permisos.md` | 2026-12-22 |
 | pantallas | Usuarios | Usuarios | `pantallas/Usuarios.Index.md` | 2026-11-10 |

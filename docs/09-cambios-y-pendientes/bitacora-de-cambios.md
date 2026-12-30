@@ -1,5 +1,27 @@
 # Bitacora de cambios
 
+## 2026-12-30 - Alta de usuarios: se crea en el paso 1 y aparece siempre en el listado
+
+- **Síntoma:** en San Lorenzo, los usuarios nuevos `produccion` y `Prod` quedaron guardados pero no aparecían en el listado.
+- **Cambio:** la empresa se manda siempre; el usuario se crea al terminar el paso 1, sin permisos; el nombre repetido se avisa ahí; el alta ya no muestra los permisos del usuario 0. `Datos/Usuario.cs`, `UsuariosController.cs`, `Asistente.cshtml`, `usuarios-asistente.js`. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-30).
+- **Verificado:** en el navegador, contra copias desechables de SQL Server (con el procedimiento de San Lorenzo) y de Postgres. Pruebas nuevas: `AltaUsuarioTests.cs` y `usuarios-asistente-alta.test.js`.
+- **Reparación de San Lorenzo:** `deploy/san-lorenzo/reparar-usuarios-sin-empresa.sql`, ensayado en la copia. PENDIENTE de correr.
+- **Antes de publicar en San Martín:** confirmar que su procedimiento `addOrEditUser` acepta `@idEmpresa`; no se revisó.
+- **Publicado:** PENDIENTE.
+
+---
+
+## 2026-12-30 - Contraseñas: al cambiarla, la anterior deja de servir en la web
+
+- **Síntoma:** después de cambiar la contraseña se podía seguir entrando con la anterior.
+- **Causa:** la web aceptaba la cifrada o la cargada sin cifrar, y el cambio solo actualiza la cifrada.
+- **Cambio:** si hay contraseña cifrada, vale solo esa; si no, sigue sirviendo la cargada. `Negocio/Usuario.cs`, sin scripts de base. El escritorio no cambia. Detalle: `docs/DECISIONS.md` (2026-12-30).
+- **Verificado:** Negocio.Tests 1085/1086 (la de `EliminarCompra_ConEgresoEnCeroPorCtaCte`, que ya fallaba), con 7 casos nuevos en `UsuarioClaveIngresoTests.cs`; WebCore.Tests 1428/1428. En las bases locales, los 22 usuarios activos con contraseña cifrada la tienen igual a la cargada: ninguno queda afuera.
+- **Sin probar:** en el navegador. **Antes de publicar:** repetir ese conteo en VPS, SM y San Lorenzo.
+- **Publicado:** PENDIENTE.
+
+---
+
 ## 2026-12-28 - Login: «Solicitud enviada» y aviso al aprobarse el dispositivo
 
 - **Cambio:** al pedir la autorización al administrador se pasa a «Solicitud enviada», con un botón grande «Volver al login» (a la dirección de la empresa, si entró por ahí). Si queda abierta, cambia sola a «Ya podés ingresar» o avisa el rechazo. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-28).

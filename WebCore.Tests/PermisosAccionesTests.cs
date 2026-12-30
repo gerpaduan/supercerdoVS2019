@@ -119,6 +119,7 @@ namespace WebCore.Tests
 
         // El control tiene que ser lo primero que hace la accion: si alguien lo saca (o lo pone despues de operar), falla aca.
         [Theory]
+        [InlineData("UsuariosController", "CrearDesdeAsistente", "PuedeAdministrarUsuarios(")]
         [InlineData("VentasController", "NuevaFacturaSinVenta", "MotivoSinPermisoFacturar(")]
         [InlineData("VentasController", "CrearVentaManualParaFactura", "MotivoSinPermisoFacturar(")]
         [InlineData("VentasController", "GenerarFactura", "MotivoSinPermisoFacturar(")]

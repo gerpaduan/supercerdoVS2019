@@ -4,7 +4,7 @@ titulo: Cambiar contraseña
 rol: usuario
 modulo: Acceso y seguridad
 orden: 3
-revisada: 2026-10-03
+revisada: 2026-12-30
 ---
 ## Para qué sirve
 Cambiar tu propia contraseña. Se abre desde el menú de tu usuario (arriba a la derecha) → **Cambiar clave**.
@@ -23,5 +23,6 @@ Cambiar tu propia contraseña. Se abre desde el menú de tu usuario (arriba a la
 
 ## Reglas y efectos
 - La regla vale para contraseñas **nuevas o cambiadas**; las que ya existían siguen funcionando hasta que las cambies.
+- Desde que la cambiás, **la contraseña anterior deja de servir** para ingresar y para autorizar en la web. El programa de escritorio puede seguir aceptándola.
 - Cambiar la contraseña **no cambia tu PIN** (la [clave rápida](ayuda:concepto/clave-rapida-pin) es independiente).
 - Si **olvidaste** la contraseña actual, no podés usar esta pantalla: usá *"¿Olvidaste tu contraseña?"* en el [ingreso](ayuda:pantalla/Login.ForgotPassword).

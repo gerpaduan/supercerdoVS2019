@@ -122,6 +122,9 @@ namespace Datos
                     p.Add("@admin", SqlDbType.Bit).Value = oUsuarioE.Admin;
                     p.Add("@activo", SqlDbType.Bit).Value = oUsuarioE.Activo;
                     p.Add("@colorForm", SqlDbType.NVarChar, 50).Value = oUsuarioE.ColorForm ?? "";
+                    // La empresa va siempre: la base SuperCerdo (SM y San Lorenzo) no usa SESSION_CONTEXT y, sin este dato, el
+                    // procedimiento de San Lorenzo guardaba el usuario sin empresa y no aparecia en el listado (2026-12-30).
+                    p.Add("@idEmpresa", SqlDbType.Int).Value = _empresa.IdEmpresa > 0 ? (object)_empresa.IdEmpresa : DBNull.Value;
                 }
             );
         }

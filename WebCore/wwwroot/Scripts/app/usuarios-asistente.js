@@ -1,7 +1,7 @@
 // Ficha y alta de usuarios (Views/Usuarios/Asistente.cshtml; rediseno 2026-11-10, ver docs/DECISIONS.md "Rediseno de Usuarios").
 // Dos modos sobre el mismo editor de permisos:
 //   - ficha (usuario existente): pestanas Datos / Ingreso y seguridad / Permisos, barra de "cambios sin guardar" y un solo guardado.
-//   - alta (usuario nuevo): 3 pasos (quien es, que puede hacer, revisar).
+//   - alta (usuario nuevo): 3 pasos (quien es, que puede hacer, revisar). El usuario se crea al terminar el paso 1, sin permisos.
 // El editor dibuja los permisos desde el JSON de la pagina (catalogo + estado actual: solo muestra los controles que tienen efecto
 // real), aplica perfiles y "copiar de otro usuario" (con "Deshacer"), calcula "Entra al POS" y, al guardar, vuelca el estado de cada
 // permiso en campos ocultos (Permisos[i].*). La traduccion estado <-> fila guardada y las reglas de produccion las repite el servidor
@@ -543,7 +543,7 @@
         if (objetivo.name === 'TipoUsuario') {
             sincronizarTipos();
             if (porId('usrEditor') && porId('usrEditor').firstChild) dibujarEditor();
-            if (!esFicha) marcarPasos();
+            if (!esFicha) { marcarPasos(); actualizarBotonesAlta(); }
         }
         actualizarCambios();
     });
@@ -561,8 +561,8 @@
     });
 
     // ---------- Validacion de los datos en el servidor (mismas reglas que el guardado) ----------
-    function validarDatos() {
-        var url = raiz.getAttribute('data-url-validar');
+    // Devuelve la respuesta del servidor si los datos estan bien, o null (con los errores ya a la vista).
+    function enviarDatos(url) {
         var cuerpo = new FormData(formulario);
         raiz.querySelectorAll('[data-errores-generales]').forEach(function (c) { c.classList.add('d-none'); });
         raiz.querySelectorAll('[data-error-de]').forEach(function (nodo) { nodo.textContent = ''; });
@@ -573,7 +573,7 @@
                 return respuesta.json();
             })
             .then(function (resultado) {
-                if (resultado.ok) return true;
+                if (resultado.ok) return resultado;
                 var sinCampo = [];
                 Object.keys(resultado.errores || {}).forEach(function (campo) {
                     var nodo = raiz.querySelector('[data-error-de="' + campo + '"]');
@@ -589,12 +589,15 @@
                     var panel = primero ? primero.closest('[data-pane]') : null;
                     mostrarTab(panel ? panel.getAttribute('data-pane') : 'datos');
                 }
-                return false;
+                return null;
             })
             .catch(function (error) {
-                raiz.querySelectorAll('[data-errores-generales]').forEach(function (c) { c.textContent = 'No se pudo validar los datos: ' + error.message; c.classList.remove('d-none'); });
-                return false;
+                raiz.querySelectorAll('[data-errores-generales]').forEach(function (c) { c.textContent = 'No se pudieron guardar o validar los datos: ' + error.message; c.classList.remove('d-none'); });
+                return null;
             });
+    }
+    function validarDatos() {
+        return enviarDatos(raiz.getAttribute('data-url-validar')).then(function (resultado) { return !!resultado; });
     }
 
     // ---------- Resumen final (alta) ----------
@@ -638,7 +641,7 @@
                 });
                 html += '</ul>';
             });
-            if (!hayAlguno) html += '<div class="alert alert-warning py-2 mt-2">No tiene ningún permiso: al ingresar solo verá el inicio. Podés crearlo así y darle permisos después.</div>';
+            if (!hayAlguno) html += '<div class="alert alert-warning py-2 mt-2">No tiene ningún permiso: al ingresar solo verá el inicio. Podés dejarlo así y darle permisos después.</div>';
         }
         porId('usrResumenFinal').innerHTML = html;
     }
@@ -676,13 +679,46 @@
         porId('usrAtras').style.visibility = numero === 1 ? 'hidden' : 'visible';
         porId('usrSiguiente').classList.toggle('d-none', numero === 3);
         porId('usrCrear').classList.toggle('d-none', numero !== 3);
+        actualizarBotonesAlta();
         if (numero === 2) dibujarEditor();
         if (numero === 3) dibujarResumenFinal();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    // Id del usuario del alta: 0 hasta que se crea, al terminar el paso 1.
+    function campoId() { return formulario.querySelector('input[name="Id"]'); }
+    function yaCreado() { return parseInt(campoId().value, 10) > 0; }
+
+    function actualizarBotonesAlta() {
+        porId('usrSiguienteTxt').textContent = pasoActual === 1 && !yaCreado() ? (esAdmin() ? 'Crear usuario' : 'Crear usuario y seguir') : 'Siguiente';
+        porId('usrCrear').lastChild.textContent = esAdmin() ? ' Guardar' : ' Guardar permisos';
+        porId('usrCancelar').textContent = yaCreado() ? 'Dar permisos después' : 'Cancelar';
+        porId('usrCreado').classList.toggle('d-none', !yaCreado() || esAdmin());
+    }
+
+    var creando = false;
+    function crearUsuario() {
+        if (creando) return; // evita crearlo dos veces con un doble clic
+        creando = true;
+        porId('usrSiguiente').disabled = true;
+        enviarDatos(raiz.getAttribute('data-url-crear')).then(function (resultado) {
+            creando = false;
+            porId('usrSiguiente').disabled = false;
+            if (!resultado) return;
+            if (resultado.terminado) { window.location.href = raiz.getAttribute('data-url-listado'); return; }
+
+            campoId().value = resultado.id;
+            // Desde aca es un usuario existente: clave vacia = se mantiene, y recargar la pagina abre su ficha.
+            formulario.querySelector('[name="Clave"]').value = '';
+            porId('usrAyudaClave').textContent = 'Ya quedó guardada. Escribí otra solo si querés cambiarla.';
+            window.history.replaceState(null, '', resultado.urlFicha);
+            mostrarPaso(siguienteDe(1));
+        });
+    }
+
     function irAlSiguiente() {
         if (pasoActual === 1) {
+            if (!yaCreado()) { crearUsuario(); return; }
             validarDatos().then(function (ok) { if (ok) mostrarPaso(siguienteDe(1)); });
             return;
         }

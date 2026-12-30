@@ -407,6 +407,47 @@ namespace WebCore.Controllers
             return Json(new { ok = errores.Count == 0, errores });
         }
 
+        // Paso 1 del alta (2026-12-30): crea el usuario apenas se completan sus datos, SIN ningun permiso; los permisos se guardan
+        // despues con GuardarAsistente. Devuelve el id nuevo, o los errores por campo como ValidarDatosAsistente.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult CrearDesdeAsistente(UsuarioAsistenteVm model)
+        {
+            if (!PuedeAdministrarUsuarios(_usuarioActual))
+                return StatusCode(403, "No tiene permisos para guardar usuarios.");
+
+            if (model.Id > 0)
+                return BadRequest("El usuario ya está creado.");
+
+            var errores = ValidarAsistente(model, out var datosUsuario, out _);
+            if (errores.Count > 0)
+                return Json(new { ok = false, errores });
+
+            try
+            {
+                int idUsuario = GuardarDatosUsuario(datosUsuario, null, false, sinPermisosIniciales: true);
+                if (idUsuario <= 0)
+                    throw new InvalidOperationException("No se pudo confirmar el usuario guardado. Avisale a soporte antes de volver a crearlo.");
+
+                // Un administrador no necesita permisos: el alta termina aca.
+                bool terminado = model.TipoUsuario == UsuarioAsistenteVm.TipoUsuarioAdmin;
+                if (terminado)
+                {
+                    TempData["AlertType"] = "success";
+                    TempData["AlertTitle"] = "Usuarios";
+                    TempData["AlertMsg"] = "El usuario se creó correctamente.";
+                }
+
+                return Json(new { ok = true, id = idUsuario, terminado, urlFicha = Url.Action("Asistente", "Usuarios", new { id = idUsuario }) });
+            }
+            catch (Exception ex)
+            {
+                HttpContext.RequestServices.GetRequiredService<ILogger<UsuariosController>>()
+                    .LogWarning(ex, "No se pudo crear el usuario desde el asistente.");
+                return Json(new { ok = false, errores = new Dictionary<string, string> { [""] = ex.Message } });
+            }
+        }
+
         // Permisos de otro usuario de la empresa, ya traducidos al estado del asistente, para el atajo "Copiar de otro usuario".
         // Los permisos "personalizados" (que el asistente no representa) no se copian: se avisa cuantos fueron.
         [HttpGet]
@@ -528,10 +569,24 @@ namespace WebCore.Controllers
         // Filas de permisos del usuario (una por formulario). Con id 0 trae todas las filas sin otorgar (usuario nuevo).
         private List<PermisosUsuarios> FilasDePermisosUnicas(int idUsuario)
         {
-            return (_oUsuarioN.getPermisosUsuario(idUsuario) ?? new List<PermisosUsuarios>())
+            var filas = (_oUsuarioN.getPermisosUsuario(idUsuario) ?? new List<PermisosUsuarios>())
                 .GroupBy(p => p.IdForm)
                 .Select(g => g.First())
                 .ToList();
+
+            // En San Martin y San Lorenzo existe un usuario con id 0 ("Admin"): sin esto, el alta mostraba SUS permisos como si
+            // fueran los del usuario nuevo (2026-12-30).
+            if (idUsuario <= 0)
+            {
+                foreach (var fila in filas)
+                {
+                    fila.DiasPermitidosVer = -1;
+                    fila.DiasPermitidosEditar = -1;
+                    fila.SoloRegistrosPropios = true;
+                }
+            }
+
+            return filas;
         }
 
         // ===== Sectores del permiso "Puntos de expendio" (2026-12-22; solo existe con Postgres, ver docs/DECISIONS.md) =====
@@ -761,8 +816,9 @@ namespace WebCore.Controllers
 
         // Guarda los datos de un usuario (alta o modificacion) y devuelve su id (0 si no se pudo determinar). Lo comparten
         // Guardar (Editar) y GuardarAsistente. aplicarPuedeOperarPos = false cuando los permisos los define otro paso (asistente).
+        // sinPermisosIniciales = true quita los permisos por defecto que la base le pone a todo usuario nuevo.
         // Las excepciones se propagan: cada llamador decide como mostrarlas.
-        private int GuardarDatosUsuario(UsuarioEditVm model, Entidades.Usuario? usuarioOriginal, bool aplicarPuedeOperarPos)
+        private int GuardarDatosUsuario(UsuarioEditVm model, Entidades.Usuario? usuarioOriginal, bool aplicarPuedeOperarPos, bool sinPermisosIniciales = false)
         {
             string claveFinal = usuarioOriginal != null
                 ? (usuarioOriginal.Clave ?? "")
@@ -803,6 +859,10 @@ namespace WebCore.Controllers
 
             if (idUsuarioPersistido > 0)
             {
+                // Primero de todo: si algo de lo que sigue falla, el usuario no queda con permisos que nadie eligio.
+                if (sinPermisosIniciales)
+                    QuitarTodosLosPermisos(idUsuarioPersistido);
+
                 if (!string.IsNullOrWhiteSpace(model.Clave))
                 {
                     _oUsuarioN.ActualizarPasswordWebSeguro(idUsuarioPersistido, model.Clave.Trim());
@@ -846,6 +906,21 @@ namespace WebCore.Controllers
             }
 
             return idUsuarioPersistido;
+        }
+
+        // Deja "sin acceso" todas las filas de permisos del usuario, tambien las que el asistente no muestra.
+        private void QuitarTodosLosPermisos(int idUsuario)
+        {
+            _oUsuarioN.AddOrEditPermisos(FilasDePermisosUnicas(idUsuario)
+                .Select(fila => new PermisosUsuarios
+                {
+                    IdUsuario = idUsuario,
+                    IdForm = fila.IdForm,
+                    DiasPermitidosVer = -1,
+                    DiasPermitidosEditar = -1,
+                    SoloRegistrosPropios = true
+                })
+                .ToList());
         }
 
         private bool PuedeVerUsuarios(Entidades.Usuario usuarioActual)
@@ -994,6 +1069,11 @@ namespace WebCore.Controllers
             bool usuarioDuplicado = usuarios.Any(u =>
                 u.Id != model.Id &&
                 string.Equals(u.User ?? "", model.Usuario ?? "", StringComparison.OrdinalIgnoreCase));
+
+            // El nombre es unico en todo el sistema (se ingresa solo con el): se avisa aca y no recien al guardar, tambien cuando lo
+            // tiene otra empresa o un usuario que quedo sin empresa.
+            if (!usuarioDuplicado && !string.IsNullOrWhiteSpace(model.Usuario))
+                usuarioDuplicado = _oUsuarioN.existeUsuario(model.Usuario, model.Id);
 
             if (usuarioDuplicado)
                 ModelState.AddModelError("Usuario", "Ya existe un usuario con ese nombre de acceso.");
