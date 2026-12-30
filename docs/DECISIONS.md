@@ -9,6 +9,15 @@
 - **Constancia:** en `loginubicacionlog`, a nombre del administrador, en la misma transacción. La Auditoría de accesos sigue mostrando los ingresos del eliminado: sin fila en `usuarios`, la empresa sale de la sucursal del acceso. **Descartado:** una tabla de usuarios eliminados, porque alcanza sin scripts de base.
 - **Límites conocidos:** (a) un registro cargado en el instante del borrado quedaría sin dueño; (b) los accesos sin sucursal de un eliminado no se listan; (c) si después se borra la empresa, los accesos de sus usuarios ya eliminados quedan en la tabla.
 
+## 2026-12-30 - Compras: la lista arranca en el orden de carga
+
+- **Pedido (usuario):** en `Compras/Editar` lo primero cargado va primero, salvo que el usuario invierta el orden con la columna **#**. Reemplaza el arranque en `orden` desc del 2026-10-31.
+- **Vale también en el celular** (se invierte con `#ordenLineasCompra`). Stock, Movimientos y Elaborados siguen arrancando en «últimos primero» en el celular: no se pidió cambiarlos.
+- **La inversión no se recuerda:** al abrir otra compra arranca de nuevo en el orden de carga.
+- **Al abrir una compra guardada:** `ComprasController` ordena las líneas por su id. La consulta `obtenerCortesPorCompra` las trae por código y la usan también Stock y Finanzas: no se tocó. Además, modificar y guardar una compra la regrababa por código.
+- **Límite:** las compras modificadas antes de este cambio ya quedaron grabadas por código; su orden original no se recupera.
+- **Sin cambiar:** el detalle desplegable de `Compras/Index` sigue por código.
+
 ## 2026-12-30 - Color por sucursal
 
 - **Pedido (usuario, con mockups aprobados):** la etiqueta de la sucursal va llena de su color en todas las pantallas; el administrador lo elige y no se repite. Con una sola sucursal queda neutra.

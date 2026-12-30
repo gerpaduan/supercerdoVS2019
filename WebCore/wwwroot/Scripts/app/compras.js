@@ -109,9 +109,10 @@
         return {
             config: config || {},
             lineas: [],
-            // Orden de la tabla de lineas: arranca en "ultimos primero" por # (columna "orden"); ver valorOrdenLineaCompra.
+            // Orden de la tabla de lineas: arranca en el orden de carga (# ascendente, tambien en celular); el usuario lo invierte
+            // con el encabezado "#" o el selector del celular. Ver valorOrdenLineaCompra y docs/DECISIONS.md (2026-12-30).
             sortKey: 'orden',
-            sortDirection: 'desc',
+            sortDirection: 'asc',
             // Editor de una linea ya cargada (precio y cantidad, ver "Corregir una linea" mas abajo): null = cerrado, o
             // { index, fase: 'editar'|'sugerir', cant, precio, error, nuevaCant, nuevoPrecio, iguales, marcados, enfocar }.
             editor: null,

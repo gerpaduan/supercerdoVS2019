@@ -1361,7 +1361,8 @@ namespace WebCore.Controllers
             {
                 var medias = _oCompraN.obtenerMediasPorCompra(compra.IdCompra);
                 int index = 0;
-                foreach (DataRow row in medias.Rows)
+                // Orden de carga (id de la linea): la consulta no fija ninguno. Ver docs/DECISIONS.md (2026-12-30).
+                foreach (DataRow row in medias.Rows.Cast<DataRow>().OrderBy(m => Convert.ToInt64(m["idMedia"])))
                 {
                     index++;
                     float kg = row["kgMedia"] != DBNull.Value ? Convert.ToSingle(row["kgMedia"]) : 0f;
@@ -1381,7 +1382,8 @@ namespace WebCore.Controllers
             {
                 var cortes = _oCompraN.convertCortesPorCompraToList(compra.IdCompra);
                 int index = 0;
-                foreach (var corte in cortes)
+                // Orden de carga (id de la linea): la consulta las trae por codigo de producto. Ver docs/DECISIONS.md (2026-12-30).
+                foreach (var corte in cortes.OrderBy(c => c.IdCortePorCompra))
                 {
                     index++;
                     model.Lineas.Add(new CompraLineaVm

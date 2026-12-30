@@ -9,6 +9,14 @@
 
 ---
 
+## 2026-12-30 - Compras: los productos se listan en el orden en que se cargan
+
+- **Cambio:** al cargar o abrir una compra, lo primero cargado queda arriba y cada producto nuevo va al final, en la computadora y en el celular; antes era al revés. Se invierte tocando **#** o, en el celular, con el selector. Las compras guardadas se abrían por código de producto; ahora también en orden de carga. `compras.js`, `Compras/Editar.cshtml`, `ComprasController.cs`. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-30).
+- **Verificado:** en el navegador, a 1366 y 375 px, solo lectura: 18 medias agregadas quedan 1 a 18, la nueva se ve al final aunque la lista tenga scroll, **#** y el selector del celular invierten, y los datos a guardar siguen en orden de carga. Compras guardadas: 14 de las 16 comparadas con la base local (10 de productos y 4 de medias) se abren en el orden de carga; las otras 2 daban error 500 (corregido aparte, abajo) y su orden no se comparó. JS 630/636 (las 6 de `pos-point.test.js` ya fallaban); WebCore.Tests 1439/1439.
+- **Publicado:** PENDIENTE en San Lorenzo, VPS y SM.
+
+---
+
 ## 2026-12-30 - Color por sucursal
 
 - **Cambio:** el nombre de la sucursal va sobre su color en el panel, el punto de venta, expendio, el cartel «Autorizate», las ventanas independientes y Mis Sucursales. El administrador lo elige en Configuración → Mis Sucursales → Editar; no se repite dentro de la empresa. Con una sola sucursal, sin color. Detalle: `docs/DECISIONS.md` (2026-12-30).

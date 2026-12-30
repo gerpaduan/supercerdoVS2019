@@ -576,15 +576,15 @@
                 <div class="row compra-workspace-row">
                     <div class="col-12 col-lg-9">
                 @* Solo celular (<768px): en la lista no hay encabezado "#" para tocar, el orden se elige aca. Usa el mismo
-                   estado que el encabezado (compras.js, state.sortKey / state.sortDirection; arranca en "ultimos primero"). *@
+                   estado que el encabezado (compras.js, state.sortKey / state.sortDirection; arranca en "primeros primero"). *@
                 <div class="d-flex d-md-none align-items-center mb-2 compra-lineas-toolbar">
                     <span class="font-weight-bold">Productos</span>
                     <button type="button" class="btn btn-outline-primary lectura-voz-abrir ml-2" data-action="leer-lineas" data-edit-readonly-ignore="true"
                             data-sin-foco tabindex="-1" title="Leer en voz alta los productos cargados"><i class="fas fa-volume-up mr-1" aria-hidden="true"></i>Leer</button>
                     <select id="ordenLineasCompra" class="form-control form-control-sm compra-orden-celular"
                             data-edit-readonly-ignore="true" aria-label="Ordenar las líneas">
-                        <option value="desc">Últimos primero</option>
                         <option value="asc">Primeros primero</option>
+                        <option value="desc">Últimos primero</option>
                     </select>
                 </div>
                 @* En celular las lineas son una lista compacta (tabla-cards-lista-edicion, wwwroot/Content/css/tabla-cards.css):
