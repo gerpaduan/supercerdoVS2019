@@ -9,6 +9,17 @@
 
 ---
 
+## 2026-12-30 - Compras que daban error 500 al abrirlas (solo Postgres)
+
+- **Síntoma:** `Compras/Editar` daba error 500 en algunas compras guardadas (`IndexOutOfRangeException` de Npgsql).
+- **Causa:** `ObtenerTotalCompra` suma kilos por precio en `numeric` y el resultado podía tener más de 28 dígitos, que no entran en un `decimal`.
+- **Cambio:** la suma se recorta a 10 decimales en el SQL; el redondeo final a 2 sigue igual. `DatosPostgres/ComprobanteCompraPg.cs`, sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-30).
+- **Verificado:** con el método real sobre las 7571 compras con importe de la base local (solo lectura): antes fallaban 63, ahora ninguna, y las otras 7508 dan el mismo total. 1004275 y 1004153 abren. WebCore.Tests 1439/1439; Negocio.Tests 1085/1086 (la de `EliminarCompra_ConEgresoEnCeroPorCtaCte`, que ya fallaba).
+- **Sin prueba automática:** los tests del repo no usan una base Postgres.
+- **Publicado:** PENDIENTE en VPS.
+
+---
+
 ## 2026-12-30 - Compras: los productos se listan en el orden en que se cargan
 
 - **Cambio:** al cargar o abrir una compra, lo primero cargado queda arriba y cada producto nuevo va al final, en la computadora y en el celular; antes era al revés. Se invierte tocando **#** o, en el celular, con el selector. Las compras guardadas se abrían por código de producto; ahora también en orden de carga. `compras.js`, `Compras/Editar.cshtml`, `ComprasController.cs`. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-30).

@@ -9,6 +9,12 @@
 - **Constancia:** en `loginubicacionlog`, a nombre del administrador, en la misma transacción. La Auditoría de accesos sigue mostrando los ingresos del eliminado: sin fila en `usuarios`, la empresa sale de la sucursal del acceso. **Descartado:** una tabla de usuarios eliminados, porque alcanza sin scripts de base.
 - **Límites conocidos:** (a) un registro cargado en el instante del borrado quedaría sin dueño; (b) los accesos sin sucursal de un eliminado no se listan; (c) si después se borra la empresa, los accesos de sus usuarios ya eliminados quedan en la tabla.
 
+## 2026-12-30 - Total de la compra: se recorta a 10 decimales antes de leerlo
+
+- **Problema:** `cantkg` y `preciokg` son `double`; multiplicados como `numeric` dejan una cola larga. Con más de 28 dígitos el total no entra en un `decimal` de .NET y Npgsql corta con `IndexOutOfRangeException`.
+- **Decisión:** `ROUND(..., 10)` en el SQL de `ComprobanteCompraPg.ObtenerTotalCompra`; el redondeo a 2 decimales sigue en C# (`Math.Round`). **Descartado:** redondear a 2 en el SQL, porque Postgres redondea distinto los medios centavos y cambiaría totales.
+- **Regla:** todo producto o suma `::numeric` que se lea como `decimal` lleva escala (`ROUND` o `numeric(p,s)`). Revisado `DatosPostgres`: era el único caso sin escala; las demás cuentas de kilos por precio operan en `double`.
+
 ## 2026-12-30 - Compras: la lista arranca en el orden de carga
 
 - **Pedido (usuario):** en `Compras/Editar` lo primero cargado va primero, salvo que el usuario invierta el orden con la columna **#**. Reemplaza el arranque en `orden` desc del 2026-10-31.

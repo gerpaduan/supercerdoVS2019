@@ -46,16 +46,19 @@ namespace DatosPostgres
             return lista.Count > 0 ? lista[0] : null;
         }
 
+        // Total de la compra (kilos x precio) a 2 decimales. El ROUND(..., 10) del SQL no es el redondeo final (lo hace Math.Round): recorta
+        // la cola de los double. Sin el, la suma puede tener mas de 28 digitos, no entra en un decimal y Npgsql corta con
+        // IndexOutOfRangeException (la compra no se podia abrir; docs/DECISIONS.md, 2026-12-30).
         public decimal ObtenerTotalCompra(int idCompra, string tipoCompra)
         {
             string sql;
             switch (Entidades.Compra.tipoCompraToEnum(tipoCompra))
             {
                 case Entidades.Compra.tipoCompraEnum.Cortes:
-                    sql = "SELECT COALESCE(SUM(cantkg::numeric * preciokg::numeric), 0) FROM corteporcompra WHERE idcompra = @idCompra;";
+                    sql = "SELECT ROUND(COALESCE(SUM(cantkg::numeric * preciokg::numeric), 0), 10) FROM corteporcompra WHERE idcompra = @idCompra;";
                     break;
                 case Entidades.Compra.tipoCompraEnum.MediaRes:
-                    sql = "SELECT COALESCE(SUM(kgmedia::numeric * preciomedia::numeric), 0) FROM mediares WHERE idcompra = @idCompra;";
+                    sql = "SELECT ROUND(COALESCE(SUM(kgmedia::numeric * preciomedia::numeric), 0), 10) FROM mediares WHERE idcompra = @idCompra;";
                     break;
                 default:
                     return 0m; // las compras de stock no tienen importe ni comprobantes
