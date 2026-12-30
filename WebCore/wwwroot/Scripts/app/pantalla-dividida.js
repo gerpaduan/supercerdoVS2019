@@ -2152,7 +2152,9 @@
     }
     window.PantallaDividida = {
         abrirEnPanelNuevo: abrirDesdeMenu(abrirEnPanelNuevo), abrirEnPanelActivo: abrirDesdeMenu(abrirEnPanelActivo), esUrlPermitida: esUrlPermitida,
-        cerrarPanelDeVentana: cerrarPanelDeVentana, edicionDeVentaTerminada: edicionDeVentaTerminada
+        cerrarPanelDeVentana: cerrarPanelDeVentana, edicionDeVentaTerminada: edicionDeVentaTerminada,
+        // El usuario eligio perder lo cargado en los paneles (cambio de sucursal, modal-sucursales.js): no se devuelve al recargar.
+        descartarCargas: function () { apagarFotos(); soltarProteccionDePaneles(); }
     };
 
     // Por debajo de 992 px la pantalla solo muestra un aviso: los paneles se arman recien si la ventana se agranda.

@@ -1535,6 +1535,8 @@ else
                     requierePassword: true,
                     validarUrl: cfg.urlAutorizar + '?posInstanceId=' + encodeURIComponent(cfg.posInstanceId),
                     obligatorio: esInicial,
+                    // Sucursal en la que se va a vender, antes de poner la clave (2026-12-30).
+                    sucursal: esInicial ? window.PosSucursalConfig : null,
                     // Modo obligatorio: sin X ni Cancelar; en pestana normal queda «Ir a Inicio» (en la app instalada se sale con la X de la ventana).
                     urlInicio: '@Url.Action("Index", "Home")'
                 }).then(function (operador) {

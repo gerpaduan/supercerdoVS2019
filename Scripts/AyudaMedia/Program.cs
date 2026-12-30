@@ -15,7 +15,8 @@ IEscenario[] escenarios =
 {
     new UsuariosIndex(),
     new Tutorial(),
-    new Formula()
+    new Formula(),
+    new Agentes()
 };
 
 string nombre = args.Length > 0 ? args[0] : "usuarios";

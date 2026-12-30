@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Escena: instalar los agentes de impresión y balanza</title>
+<style>
+/* Escena dibujada de 1280x640 que recorre y graba Escenarios/Agentes.cs: no es una pantalla de CarniSys.
+   Textos de los avisos: Chrome 159 (es-419) y Windows (es-MX). Textos de los agentes: PrintAgent/{InstallerForm,ConfigForm}.cs
+   y Carnisys.Balanza.Agent/{InstallerForm,ConfigForm,BalanzaScanner}.cs. Si cambian ahí, cambiar acá y regrabar. */
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:640px;overflow:hidden;font-family:"Segoe UI",Arial,sans-serif;color:#1b2433;background:#dfe5ee;user-select:none}
+.tabs{height:38px;background:#d3dbe8;display:flex;align-items:flex-end;padding-left:12px}
+.tab{background:#fff;border-radius:10px 10px 0 0;padding:7px 18px;font-size:15px}
+.nav{height:46px;background:#fff;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid #d5dce6;font-size:18px;color:#4b5563}
+.url{flex:1;background:#eef1f6;border-radius:20px;padding:6px 18px;font-size:16px}
+.desc{width:38px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:21px}
+.desc.on{background:#dbe7fb;color:#0b57d0}
+.app{position:absolute;top:84px;left:0;right:0;bottom:40px;display:flex;background:#f4f6fa}
+.menu{width:190px;background:#062d63;color:#dbe5f4;padding:16px 14px;font-size:16px;line-height:2.1}
+.menu img{width:100%;background:#fff;border-radius:6px;padding:5px;margin-bottom:8px}
+.menu b{color:#fff;background:rgba(255,255,255,.16);display:block;margin:0 -8px;padding:0 8px;border-radius:6px}
+.cont{flex:1;padding:22px 28px}
+h1{font-size:26px;margin-bottom:14px}
+.card{background:#fff;border:1px solid #d5dce6;border-radius:10px;padding:18px 20px;width:640px}
+.card h2{font-size:18px;color:#0d6efd;margin-bottom:12px}
+.ag{display:flex;justify-content:space-between;align-items:center;border:1px solid #d5dce6;border-left:5px solid #1c8a4d;border-radius:8px;padding:16px 18px;margin-top:12px}
+.ag strong{font-size:20px;display:block}.ag span{font-size:15.5px;color:#5b6676}
+.btn{border:0;border-radius:8px;background:#0d6efd;color:#fff;font:600 18px "Segoe UI";padding:10px 20px}
+.btn.g{background:#fff;color:#3f4957;border:1px solid #8a94a3}
+.barra{position:absolute;left:0;right:0;bottom:0;height:40px;background:#1f2937;color:#e5e7eb;display:flex;align-items:center;justify-content:flex-end;gap:14px;padding-right:18px;font-size:15px}
+.tray{width:26px;height:26px;border-radius:6px;background:#062d63;border:1px solid #6b7a92;display:none;place-items:center;position:relative;font-size:14px}
+.tray:after{content:"";position:absolute;right:-4px;bottom:-4px;width:11px;height:11px;border-radius:50%;background:#22a05a;border:2px solid #1f2937}
+.oculto{display:none!important}
+.sombra{box-shadow:0 14px 40px rgba(0,0,0,.35)}
+/* Descargas de Chrome */
+#globo{position:absolute;top:88px;right:14px;width:500px;background:#fff;border-radius:14px;padding:18px 20px;font-size:18px}
+#globo .t{font-size:17px;color:#4b5563;margin-bottom:12px}
+#globo .n{font-weight:700;font-size:20px}
+#globo .av{color:#8a5200;margin:6px 0 16px;line-height:1.35}
+#globo .pie{text-align:right}
+#btnConservar{border:1px solid #0b57d0;background:#fff;color:#0b57d0;border-radius:22px;font:600 18px "Segoe UI";padding:9px 26px}
+#filaArchivo{display:flex;gap:14px;align-items:center;border-radius:10px;padding:12px;background:#eef4fe}
+.ico{width:46px;height:46px;border-radius:10px;background:#062d63;display:grid;place-items:center;color:#fff;font-size:24px;flex:none}
+/* Ventanas de Windows */
+.velo{position:absolute;inset:0;background:rgba(10,18,32,.45);display:grid;place-items:center;padding-bottom:30px}
+#cartel_{width:680px;height:400px;background:#0a5a9c;color:#fff;padding:30px 34px;display:flex;flex-direction:column;font-size:18px}
+#cartel_ h3{font-size:32px;font-weight:600;margin-bottom:18px}
+#lnkMas{text-decoration:underline;font-weight:600;font-size:20px;align-self:flex-start;padding:2px 4px}
+#datos{line-height:1.7;margin-top:6px}
+#cartel_ .pie{margin-top:auto;display:flex;justify-content:flex-end;gap:14px}
+#cartel_ button{background:transparent;color:#fff;border:2px solid #fff;font:600 18px "Segoe UI";padding:9px 20px}
+.vent{width:620px;background:#fff;border-radius:8px;overflow:hidden}
+.vent header{background:#062d63;color:#fff;padding:15px 22px;font-size:21px;font-weight:700}
+.vent header small{display:block;color:#ff9a5c;font-weight:400;font-size:15.5px}
+.vent .c{padding:20px 24px;font-size:18px}
+.li{display:flex;gap:12px;padding:6px 0;color:#5b6676}.li i{font-style:normal;width:22px;text-align:center;font-weight:700}
+.li.ok{color:#1b2433}.li.ok i{color:#146c35}.li.va i{color:#ee5c0b}
+.res{color:#146c35;font-weight:700;margin-top:12px;min-height:27px}
+.op{border:1px solid #cfd6e0;padding:11px 14px;margin-top:-1px}
+.op.sel{background:#dbe7fb;font-weight:700}
+.vent .pie{padding:0 24px 20px;text-align:right}
+#btnGuardar{background:#062d63;color:#fff;border:0;border-radius:6px;font:600 18px "Segoe UI";padding:10px 26px}
+#vGuia{position:absolute;top:150px;left:216px;width:530px;background:#fff;border-radius:10px;padding:22px 26px;font-size:17px;line-height:1.5}
+#vGuia h2{font-size:23px;margin-bottom:10px}#vGuia .esp{color:#5b6676;font-weight:700;margin-top:12px}
+/* Ayudas del video */
+#portada,#cierre{position:absolute;inset:0;background:#062d63;color:#fff;display:grid;place-items:center;text-align:center;z-index:50}
+#portada img{width:330px;background:#fff;border-radius:12px;padding:14px}
+#portada h2{font-size:42px;margin:24px 0 6px}#portada p,#cierre p{font-size:24px;color:#ffb488}
+#cierre h2{font-size:38px;margin-bottom:16px}#cierre div{max-width:940px}#cierre p{color:#fff;margin-top:14px;line-height:1.4}
+#paso{position:absolute;left:300px;top:3px;z-index:40;background:#ee5c0b;color:#fff;font-size:20px;font-weight:700;border-radius:30px;padding:5px 22px}
+#nota{position:absolute;left:14px;bottom:10px;z-index:41;color:#cbd5e1;font-size:14px}
+.foco{animation:foco 1s steps(6) infinite;position:relative}
+@keyframes foco{0%,100%{box-shadow:0 0 0 4px #ee5c0b}50%{box-shadow:0 0 0 9px rgba(238,92,11,.55)}}
+/* Parte 2: la balanza */
+#trayB{display:none}.tray{background:none;border:0;width:28px;height:28px}.tray img{width:28px;height:28px}
+#lupa{position:absolute;right:70px;bottom:62px;background:#fff;border-radius:12px;padding:16px 22px;display:flex;gap:18px;align-items:center;font-size:20px}#lupa img{width:76px}#lupa.oculto{display:none}#flecha{font-size:15px}
+#vCable{position:absolute;inset:84px 0 40px 0;background:#f4f6fa;z-index:20}
+#vCable h2{position:absolute;left:0;right:0;top:20px;text-align:center;font-size:28px}
+#esc1{position:absolute;left:90px;top:95px;width:470px}
+#cpu{position:absolute;left:830px;top:120px;width:360px}
+#cable{position:absolute;left:0;top:0;width:1280px;height:516px;pointer-events:none}
+.lcd{font:700 40px Consolas,monospace}
+.fondoLcd{fill:#3b4350;transition:fill .4s}.prendida .fondoLcd{fill:#c9efcf}
+.num{fill:transparent}.prendida .num{fill:#12331c}
+.prod{transform:translateY(-190px);opacity:0;transition:transform .8s ease-in,opacity .25s}.apoyado .prod{transform:none;opacity:1}
+#vBal{position:absolute;inset:0;background:rgba(10,18,32,.45);z-index:20}
+#winBal{position:absolute;left:30px;top:50px;width:640px;background:#fff;border-radius:8px;overflow:hidden}
+#winBal header{background:#062d63;color:#fff;padding:9px 22px;font-size:20px;font-weight:700}
+#winBal header small{display:block;color:#ff9a5c;font-weight:400;font-size:14.5px}
+#winBal .c{padding:12px 22px 14px;font-size:16.5px}
+#panel{height:98px;border-radius:4px;padding:8px 16px;position:relative;background:#eef1f5;color:#4b5563}
+#panel.v{background:#e6f4ea;color:#146c35}#panel.a{background:#fff3dc;color:#8a5200}
+#panel .p{font:700 44px Consolas,monospace;line-height:1.15}#panel .p small{font:700 21px "Segoe UI"}
+#panel .d{position:absolute;right:16px;top:10px;text-align:right;line-height:1.6}#panel .d b{font-size:17.5px}
+.sua{color:#5b6676;margin:7px 0 4px}
+.marcas span{display:inline-block;width:120px;text-align:center;border:1px solid #cfd6e0;padding:5px 0;margin-right:6px}
+.marcas .sel{background:#062d63;color:#fff;font-weight:700}
+.pto{display:flex;justify-content:space-between;border:1px solid #cfd6e0;padding:7px 12px;margin-top:-1px}
+.pto.sel{background:#fff1e8;outline:2px solid #ee5c0b;outline-offset:-2px;font-weight:700}
+.pto em{font-style:normal;font-weight:400;font-size:15px;color:#5b6676}.pto em.ok{color:#146c35;font-weight:700}
+#btnBuscar{border:0;border-radius:5px;background:#ee5c0b;color:#fff;font:600 16.5px "Segoe UI";padding:8px 16px;margin-top:12px}
+#btnGuardarB{border:0;border-radius:5px;background:#062d63;color:#fff;font:600 16.5px "Segoe UI";padding:8px 24px;float:right;margin-top:12px}
+#resB{min-height:24px;margin-top:8px;color:#5b6676}#resB.ok{color:#146c35;font-weight:700}
+#fisica{position:absolute;left:715px;top:100px;width:530px;background:#fff;border-radius:12px;padding:18px;text-align:center;font-size:20px;font-weight:700}
+#fisica svg{width:440px}
+#revisar{position:absolute;left:715px;top:170px;width:510px;background:#fff;border-radius:12px;padding:26px 32px;font-size:23px;line-height:1.9}
+#revisar b{display:block}
+</style>
+</head>
+<body>
+<div class="tabs"><div class="tab">CarniSys - Utilidades</div></div>
+<div class="nav"><span>←</span><span>→</span><span>⟳</span><div class="url">carnisys.com/Home/Utilidades</div><div class="desc" id="icoDescargas">⤓</div><span>⋮</span></div>
+<div class="app">
+  <div class="menu"><img src="../../../WebCore/wwwroot/Content/img/CarniSys_Logo_sinSlogan.png" alt=""><div>Inicio</div><div>Ventas</div><div>Stock</div><div>Configuración</div><b>Utilidades</b></div>
+  <div class="cont"><h1>Utilidades</h1>
+    <div class="card"><h2>Agentes de esta PC</h2>
+      <div class="ag"><div><strong>Agente de impresión</strong><span id="estImp">No está instalado en esta PC.</span></div><button class="btn" id="btnInstalar">Instalar</button></div>
+      <div class="ag"><div><strong>Agente de balanza</strong><span id="estBal">No está instalado en esta PC.</span></div><button class="btn" id="btnBalanza">Instalar</button></div>
+    </div>
+  </div>
+</div>
+<div class="barra"><span id="flecha">⌃</span><div class="tray" id="trayB"><img src="../../../Carnisys.Balanza.Agent/agente-balanza.ico" alt=""></div><div class="tray" id="tray"><img src="../../../PrintAgent/agente-impresion.ico" alt=""></div><span>10:24</span></div>
+
+<div id="vGuia" class="sombra oculto"><h2>Instalar el agente de impresión</h2>Se está descargando <b>CarniSys.PrintAgent.exe</b>.<br>Si el navegador avisa, elegí <b>Conservar</b> o <b>Descargar de todos modos</b>.<div class="esp">Esperando que se instale… (esta pantalla lo detecta sola)</div></div>
+
+<div id="globo" class="sombra oculto">
+  <div class="t">Historial de descargas recientes</div>
+  <div id="frenado"><div class="n">CarniSys.PrintAgent.exe</div><div class="av">⚠ Este archivo no se descarga con frecuencia y podría ser peligroso</div><div class="pie"><button id="btnConservar">Conservar</button></div></div>
+  <div id="filaArchivo" class="oculto"><div class="ico">🖶</div><div><div class="n">CarniSys.PrintAgent.exe</div><span style="color:#5b6676">Descargado de carnisys.com</span></div></div>
+</div>
+
+<div class="velo oculto" id="vWin"><div id="cartel_" class="sombra">
+  <h3>Windows protegió su PC</h3>
+  <span id="lnkMas">Más información</span>
+  <div id="datos" class="oculto">Aplicación: CarniSys.PrintAgent.exe<br>Editor: desconocido</div>
+  <div class="pie"><button id="btnEjecutar" class="oculto">Ejecutar de todas formas</button><button>No ejecutar</button></div>
+</div></div>
+
+<div class="velo oculto" id="vInst"><div class="vent sombra">
+  <header>Instalar agente de impresión<small>CarniSys · tickets en la impresora de esta PC</small></header>
+  <div class="c"><div class="li" data-fin="No había una versión anterior abierta"><i>•</i><span>Cerrar la versión anterior</span></div><div class="li" data-fin="Agente copiado en tu usuario"><i>•</i><span>Copiar el agente a tu usuario</span></div><div class="li" data-fin="Se inicia solo al prender la PC y al abrir CarniSys"><i>•</i><span>Iniciar solo al prender la PC</span></div><div class="res" id="res"></div></div>
+</div></div>
+
+<div class="velo oculto" id="vImp"><div class="vent sombra">
+  <header>Impresora de tickets<small>CarniSys · configuración del agente</small></header>
+  <div class="c"><b style="display:block;margin-bottom:8px">Impresora de tickets</b><div class="op">Microsoft Print to PDF</div><div class="op" id="impTermica">Impresora térmica (ej. Epson TM, Xprinter)</div></div>
+  <div class="pie"><button id="btnGuardar">Guardar</button></div>
+</div></div>
+
+<div class="velo oculto" id="vOk"><div class="vent sombra" style="width:560px;text-align:center;padding:34px 30px">
+  <div style="font-size:60px;color:#1c8a4d;line-height:1">✓</div><h1 style="margin:12px 0 8px">Agente de impresión instalado</h1><div style="font-size:19px;color:#146c35;font-weight:700">Listo: el agente está funcionando.</div>
+</div></div>
+
+<div id="paso" class="oculto"></div><div id="nota">Imagen ilustrativa: los avisos pueden verse un poco distintos.</div>
+<div id="portada"><div><img src="../../../WebCore/wwwroot/Content/img/CarniSys_Logo_sinSlogan.png" alt=""><h2>Instalar los agentes de CarniSys</h2><p>Impresión y balanza</p></div></div>
+<div id="cierre" class="oculto"><div><h2>Antes de permitir un archivo</h2><p>✓ Que lo hayas bajado desde CarniSys</p><p>✓ Que se llame CarniSys.PrintAgent.exe o Carnisys.Balanza.Agent.exe</p><p style="color:#ffb488;margin-top:30px">¿Windows no te deja? No desactives nada: escribinos.</p></div></div>
+<!-- Parte 2: la balanza. Textos de Carnisys.Balanza.Agent (InstallerForm, ConfigForm, BalanzaScanner). -->
+
+
+<div id="aparte" style="position:absolute;right:16px;bottom:52px;width:4px;height:4px"></div>
+<div id="vCable" class="oculto"><h2>Conectá la balanza a la computadora</h2>
+  <div id="esc1" class="balanza"></div>
+  <svg id="cpu" viewBox="0 0 360 330"><rect x="0" y="20" width="230" height="160" rx="10" fill="#1f2937"/><rect x="12" y="32" width="206" height="136" fill="#dbe7fb"/><text x="115" y="108" text-anchor="middle" font-size="24" font-weight="700" fill="#062d63">CarniSys</text><rect x="95" y="180" width="40" height="40" fill="#4b5563"/><rect x="55" y="218" width="120" height="14" rx="6" fill="#4b5563"/><rect x="255" y="10" width="100" height="224" rx="8" fill="#374151"/><circle cx="305" cy="40" r="9" fill="#22a05a"/><rect x="263" y="176" width="26" height="14" fill="#0b1220" stroke="#9ca3af"/></svg>
+  <svg id="cable" viewBox="0 0 1280 516"><g id="hiloSuelto"><path d="M 430 395 C 560 490, 700 495, 950 470" fill="none" stroke="#111827" stroke-width="8"/><rect x="946" y="456" width="40" height="24" rx="4" fill="#ee5c0b"/></g><g id="hilo" class="oculto"><path d="M 430 395 C 620 520, 1010 520, 1106 322" fill="none" stroke="#111827" stroke-width="8"/><rect x="1093" y="292" width="27" height="34" rx="4" fill="#ee5c0b"/></g></svg>
+</div>
+
+<div id="lupa" class="sombra oculto"><img src="../../../Carnisys.Balanza.Agent/agente-balanza.ico" alt=""><div><b>Este es el ícono</b><br>CarniSys Balanza · 0,000 kg</div></div>
+<div class="velo oculto" id="vAuto"><div class="vent sombra" style="width:600px;text-align:center;padding:32px 34px">
+  <h1 style="margin-bottom:12px">Instalando el agente de balanza</h1><div style="font-size:19px;line-height:1.45">El agente de impresión lo está bajando de CarniSys.<br>No hace falta descargar ni abrir nada.</div>
+</div></div>
+
+<div class="velo oculto" id="vInstB"><div class="vent sombra">
+  <header>Instalar agente de balanza<small>CarniSys · lee la balanza de esta PC para el sistema web</small></header>
+  <div class="c"><div class="lb li" data-fin="No había una versión anterior abierta"><i>•</i><span>Cerrar la versión anterior</span></div><div class="lb li" data-fin="Agente copiado en tu usuario"><i>•</i><span>Copiar el agente a tu usuario</span></div><div class="lb li" data-fin="Se inicia solo al prender la PC"><i>•</i><span>Iniciar solo al prender la PC</span></div><div class="lb li" id="liPuerto" style="font-size:20px"><i>•</i><span>Buscar la balanza</span></div><div class="res" id="resInstB"></div></div>
+</div></div>
+
+<div id="vBal" class="oculto">
+  <div id="winBal" class="sombra"><header>Balanza<small>CarniSys · configuración del agente</small></header><div class="c">
+    <div id="panel"><div style="font-size:15px">Peso en vivo</div><div class="p"><span id="pPeso">—</span> <small>kg</small></div><div class="d"><b id="pEst"></b><br><span id="pEdad"></span></div></div>
+    <div class="sua">Poné algo sobre la balanza: el número tiene que cambiar.</div>
+    <div class="sua">Marca</div><div class="marcas"><span class="sel">Systel</span><span>Kretz</span></div>
+    <div class="sua">Puerto donde está conectada</div>
+    <div class="pto" id="pto1"><span>Puerto de comunicaciones (COM1)</span><em></em></div>
+    <div class="pto" id="pto3"><span>USB-SERIAL CH340 (COM3)</span><em></em></div>
+    <button id="btnBuscar">Buscar balanza automáticamente</button><button id="btnGuardarB">Guardar</button>
+    <div id="resB"></div>
+  </div></div>
+  <div id="fisica" class="sombra oculto"><div id="esc2" class="balanza"></div><div id="iguales" style="min-height:30px;color:#146c35"></div></div>
+  <div id="revisar" class="sombra oculto"><b>Antes de buscar, revisá:</b>✓ Que la balanza esté prendida<br>✓ Que el cable esté bien conectado</div>
+</div>
+<script>
+// Estados de la escena: los clics reales del grabador los disparan, así el puntero y la pantalla siempre coinciden.
+const $ = s => document.querySelector(s);
+const ver = (s, si) => $(s).classList.toggle('oculto', !si);
+const pasos = {
+  impresion1: 'Impresión · Paso 1: Instalar', impresion2: 'Impresión · Paso 2: Conservar', impresion3: 'Impresión · Paso 3: Permitir en Windows', impresion4: 'Impresión · Paso 4: Elegir la impresora',
+  balanza1: 'Balanza · Paso 1: Conectar', balanza2: 'Balanza · Paso 2: Instalar', balanza3: 'Balanza · Paso 3: Detectar el puerto', balanza4: 'Balanza · Paso 4: Comprobar el peso', sinBalanza: 'Balanza · Si no la encontró'
+};
+function portada(si) { ver('#portada', si); document.getElementById('__puntero').style.display = si ? 'none' : 'block'; }
+function paso(n) { ver('#paso', true); $('#paso').textContent = pasos[n]; }
+function resaltar(s) { document.querySelectorAll('.foco').forEach(e => e.classList.remove('foco')); if (s) $(s).classList.add('foco'); }
+$('#btnInstalar').onclick = () => { resaltar(null); $('#icoDescargas').classList.add('on'); ver('#globo', true); ver('#vGuia', true); };
+$('#btnConservar').onclick = () => { resaltar(null); ver('#frenado', false); ver('#filaArchivo', true); };
+$('#filaArchivo').onclick = () => { resaltar(null); ver('#globo', false); ver('#vWin', true); };
+$('#lnkMas').onclick = () => { resaltar(null); ver('#lnkMas', false); ver('#datos', true); ver('#btnEjecutar', true); };
+$('#btnEjecutar').onclick = () => { resaltar(null); ver('#vWin', false); ver('#vInst', true); };
+$('#impTermica').onclick = () => { $('#impTermica').classList.add('sel'); };
+$('#btnGuardar').onclick = () => { resaltar(null); ver('#vImp', false); ver('#vOk', true); ver('#vGuia', false); ver('#paso', false); $('#tray').style.display = 'grid'; };
+const espera = ms => new Promise(r => setTimeout(r, ms));
+async function instalarImpresion() {
+  for (const li of document.querySelectorAll('#vInst .li')) {
+    li.classList.add('va'); li.querySelector('i').textContent = '›'; await espera(1100);
+    li.classList.replace('va', 'ok'); li.querySelector('i').textContent = '✓'; li.querySelector('span').textContent = li.dataset.fin; await espera(250);
+  }
+  $('#res').textContent = 'Instalado. Elegí la impresora de tickets.';
+}
+function abrirImpresora() { ver('#vInst', false); ver('#vImp', true); }
+
+// Balanza física dibujada (la misma en la escena del cable y al lado de la ventana del agente).
+document.querySelectorAll('.balanza').forEach(d => d.innerHTML = '<svg viewBox="0 0 470 330"><g class="prod"><rect x="150" y="62" width="170" height="52" rx="12" fill="#f3f4f6" stroke="#9ca3af"/><path d="M165 88 q20 -34 60 -24 q50 -16 75 10 q12 26 -20 28 h-90 q-26 0 -25 -14" fill="#b3363a"/><path d="M190 84 q30 -14 60 0" stroke="#f3c9c3" stroke-width="6" fill="none"/></g><rect x="60" y="114" width="350" height="16" rx="7" fill="#9ca3af"/><rect x="210" y="130" width="50" height="34" fill="#6b7280"/><path d="M85 164 h300 l30 140 h-360 z" fill="#e5e7eb" stroke="#9ca3af" stroke-width="3"/><rect class="fondoLcd" x="135" y="190" width="200" height="62" rx="6"/><text class="lcd num" x="235" y="235" text-anchor="middle">0,000</text><text x="352" y="232" font-size="22" font-weight="700" fill="#4b5563">kg</text></svg>');
+const numeros = v => document.querySelectorAll('.num').forEach(n => { n.textContent = v; });
+
+// Arranque de la parte 2: el de impresión ya quedó instalado.
+function empezarBalanza() {
+  $('#portada h2').textContent = 'Ahora, la balanza'; $('#portada p').textContent = 'Sirve para balanzas Systel y Kretz';
+  $('#estImp').textContent = 'Instalado.'; $('#btnInstalar').textContent = 'Reinstalar'; $('#btnInstalar').classList.add('g');
+  ver('#vOk', false); $('#icoDescargas').classList.remove('on'); portada(true);
+}
+async function conectar() {
+  await espera(1700);
+  ver('#hiloSuelto', false); ver('#hilo', true); await espera(1500);
+  $('#esc1').classList.add('prendida');
+}
+$('#btnBalanza').onclick = () => { resaltar(null); ver('#vAuto', true); };
+async function instalarBalanza() {
+  ver('#vAuto', false); ver('#vInstB', true);
+  const filas = [...document.querySelectorAll('.lb')], marcar = (li, i, t, c) => { li.className = 'lb li ' + c; li.querySelector('i').textContent = i; if (t) li.querySelector('span').textContent = t; };
+  for (const li of filas.slice(0, 3)) { marcar(li, '›', null, 'va'); await espera(450); marcar(li, '✓', li.dataset.fin, 'ok'); }
+  for (const t of ['Probando COM1 con Systel…', 'Probando COM1 con Kretz…', 'Probando COM3 con Systel…']) { marcar($('#liPuerto'), '›', t, 'va'); await espera(1000); }
+  marcar($('#liPuerto'), '✓', 'Balanza encontrada en COM3 (Systel)', 'ok');
+  $('#estBal').textContent = 'Instalado.'; $('#btnBalanza').textContent = 'Reinstalar'; $('#btnBalanza').classList.add('g'); $('#resInstB').textContent = 'Listo. Ya podés usar la balanza en CarniSys.'; $('#trayB').style.display = 'grid';
+}
+function panel(clase, peso, est, edad) { $('#panel').className = clase; $('#pPeso').textContent = peso; $('#pEst').textContent = est; $('#pEdad').textContent = edad; }
+$('#trayB').ondblclick = () => {
+  resaltar(null); ver('#lupa', false); ver('#vBal', true); ver('#fisica', true); $('#esc2').classList.add('prendida');
+  $('#pto3').classList.add('sel'); panel('v', '0,000', '● Conectada · estable', 'Lectura de hace 0,1 s');
+};
+async function apoyar() {
+  $('#esc2').classList.add('apoyado'); await espera(700);
+  for (const v of ['0,480', '1,310', '1,245']) { numeros(v); panel('a', v, '● Conectada · peso inestable', 'Lectura de hace 0,1 s'); await espera(450); }
+  numeros('1,250'); panel('v', '1,250', '● Conectada · estable', 'Lectura de hace 0,1 s');
+}
+function coinciden() { resaltar('#panel'); $('#iguales').textContent = '✓ Los dos marcan 1,250 kg'; }
+function noEncontrada() {
+  resaltar(null); ver('#fisica', false); ver('#revisar', true); $('#trayB').style.display = 'none';
+  $('#pto3').classList.remove('sel'); $('#pto1').classList.add('sel'); panel('', '—', '● Sin balanza configurada', 'Elegí el puerto y guardá');
+}
+async function buscar() {
+  resaltar(null); $('#resB').className = '';
+  for (const t of ['Probando COM1 con Systel…', 'Probando COM1 con Kretz…', 'Probando COM3 con Systel…']) { $('#resB').textContent = t; await espera(1100); }
+  $('#pto1 em').textContent = 'Sin respuesta de la balanza.'; $('#pto3 em').textContent = 'Responde (Systel)'; $('#pto3 em').className = 'ok';
+  $('#pto1').classList.remove('sel'); $('#pto3').classList.add('sel');
+  $('#resB').className = 'ok'; $('#resB').textContent = 'Balanza encontrada en COM3 (Systel): lee 0,000 kg. Guardá para usarla.';
+}
+$('#btnGuardarB').onclick = () => { resaltar(null); ver('#vBal', false); ver('#paso', false); $('#trayB').style.display = 'grid'; };
+function actualizar() {
+  $('#estImp').textContent = 'Instalado. Hay una versión nueva.'; $('#btnInstalar').textContent = 'Actualizar'; $('#btnInstalar').classList.remove('g');
+  $('#estBal').textContent = 'Instalado.'; $('#btnBalanza').textContent = 'Reinstalar'; $('#btnBalanza').classList.add('g'); resaltar('#btnInstalar');
+}
+function cierre() { resaltar(null); ver('#cierre', true); $('#__puntero').style.display = 'none'; }
+// Cambio invisible para que el navegador entregue un último cuadro (ver Agentes.CierreAsync).
+function ultimoCuadro() { $('#cierre').style.color = '#fefefe'; }
+</script>
+
+</body>
+</html>

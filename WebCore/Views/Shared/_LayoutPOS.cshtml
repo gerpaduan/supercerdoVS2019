@@ -16,11 +16,13 @@
     Menu de usuario (dropdown), 2026-09-10 (item 6 de la segunda ronda de pedidos, ver
     docs/DECISIONS.md): nombre + "Operador: X" si es cuenta de produccion con operador ya
     resuelto (ViewBag.OperadorPOSNombre, ya seteado por VentasController/PuntosExpendioController,
-    solo faltaba leerlo aca), cambiar sucursal DESHABILITADO (bloqueo puramente visual, igual que
-    el clasico -- no hay ni va a haber validacion server-side de "venta abierta" en CambiarSucursal,
-    ninguno de los 2 sistemas la tiene hoy), cambiar clave, cerrar sesion (link directo sin modal
+    solo faltaba leerlo aca), cambiar clave, cerrar sesion (link directo sin modal
     de confirmacion, a diferencia del clasico -- consistente con el dropdown no-POS de
-    _Layout.cshtml, decision confirmada con el usuario). *@
+    _Layout.cshtml, decision confirmada con el usuario).
+
+    Sucursal a la vista (2026-12-30, docs/DECISIONS.md "Sucursal siempre a la vista"): el nombre grande de la barra es la
+    sucursal con la que se abrio este POS; arriba, en chico, la pantalla y la empresa. No se cambia desde aca: al tocarla se
+    explica como, y si la cambian desde otro lado aparece la franja #posAvisoSucursal (pos-sucursal.js). *@
 @inject WebCore.Services.IUsuarioSesionService Sesion
 @{
     var controller = (ViewContext.RouteData.Values["controller"] as string) ?? "";
@@ -44,7 +46,30 @@
     var posBrandName = ViewBag.PosBrandName as string;
     var usuarioActualPOS = Sesion.UsuarioActual;
     var operadorPOSNombre = ViewBag.OperadorPOSNombre as string;
+    // La del POS (con la que el controller lo abrio) es la del usuario en este mismo pedido: siempre abre en la sucursal actual.
     string sucursalActualNombrePOS = usuarioActualPOS?.Sucursal != null ? usuarioActualPOS.SucursalNombre : "Sin sucursal";
+    int idSucursalLayoutPOS = ViewBag.IdSucursalPOS != null ? (int)ViewBag.IdSucursalPOS : (usuarioActualPOS?.IdSucursal ?? 0);
+    bool esExpendioPOS = controller == "PuntosExpendio";
+    string pantallaPOS = string.IsNullOrWhiteSpace(posBrandLabel) ? "Punto de venta" : posBrandLabel;
+    string empresaPOS = usuarioActualPOS?.Empresa?.NombreFantasia ?? "";
+    // Con una sola sucursal no se explica como cambiarla (no hay a donde).
+    bool haySucursalesPOS = usuarioActualPOS != null
+        && (WebCore.Infrastructure.NegocioFactory.CrearSucursal(Sesion.Empresa, Sesion.Parametros).findAll()?.Count ?? 0) > 1;
+    var configSucursalPOS = new
+    {
+        idSucursal = idSucursalLayoutPOS,
+        nombre = sucursalActualNombrePOS,
+        haySucursales = haySucursalesPOS,
+        preguntarAlSalir = esExpendioPOS,
+        urlInicio = Url.Action("Index", "Home"),
+        urlEstado = Url.Action("SucursalActual", "Login"),
+        urlCambiar = Url.Action("CambiarSucursal", "Login"),
+        segundos = WebCore.Helpers.PosCajaVigilanteSettings.Segundos,
+        // {actual}: la sucursal a la que paso el usuario (la completa pos-sucursal.js).
+        avisoCambio = "Este " + (esExpendioPOS ? "punto de expendio" : "punto de venta") + " es de " + sucursalActualNombrePOS + ", pero el usuario "
+            + (usuarioActualPOS?.Nombre ?? "") + " ahora está en {actual}. No vas a poder "
+            + (esExpendioPOS ? "guardar" : "finalizar la venta") + " hasta volver a " + sucursalActualNombrePOS + "."
+    };
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -187,12 +212,102 @@
         }
 
         .pos-layout-brand .pos-brand-label {
-            font-size: .64rem;
-            line-height: 1;
-            text-transform: uppercase;
-            letter-spacing: .12em;
-            color: rgba(255,255,255,.78);
-            margin-bottom: .18rem;
+            font-size: .72rem;
+            line-height: 1.1;
+            /* pos.css la pone en mayusculas y espaciada: asi, con el nombre de la empresa al lado, se lee peor. */
+            text-transform: none;
+            letter-spacing: normal;
+            color: rgba(255,255,255,.85);
+            margin-bottom: .12rem;
+        }
+
+        /* La marca es un boton: al tocarla se abre el globo con la sucursal (2026-12-30). */
+        .pos-layout-brand button.pos-brand-shell {
+            padding: .1rem .35rem .1rem 0;
+            border: 0;
+            border-radius: 10px;
+            background: transparent;
+            color: inherit;
+            max-width: 100%;
+        }
+
+        .pos-layout-brand button.pos-brand-shell:hover,
+        .pos-layout-brand button.pos-brand-shell[aria-expanded="true"] {
+            background: rgba(255,255,255,.12);
+        }
+
+        .pos-layout-brand button.pos-brand-shell:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 2px;
+        }
+
+        .pos-globo-sucursal {
+            width: 300px;
+            max-width: calc(100vw - 1.5rem);
+            padding: .85rem 1rem;
+            font-size: .85rem;
+            line-height: 1.4;
+        }
+
+        .pos-globo-sucursal p {
+            margin-bottom: .7rem;
+        }
+
+        /* Aviso: la sucursal del usuario cambio con este POS abierto (pos-sucursal.js). */
+        .pos-aviso-sucursal {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            margin-bottom: .45rem;
+            padding: .5rem 1rem;
+            background: #ffe8a8;
+            border: 1px solid #e0a800;
+            border-radius: 10px;
+            color: #4d3600;
+            font-size: .88rem;
+            line-height: 1.35;
+        }
+
+        .pos-aviso-sucursal[hidden] {
+            display: none;
+        }
+
+        .pos-aviso-sucursal > span {
+            flex: 1 1 auto;
+        }
+
+        .pos-aviso-sucursal .btn {
+            flex: none;
+            background: #6b4a00;
+            border-color: #6b4a00;
+            color: #fff;
+        }
+
+        html.dark-mode .pos-aviso-sucursal {
+            background: #4a3a10;
+            border-color: #a67c10;
+            color: #ffe9b8;
+        }
+
+        html.dark-mode .pos-aviso-sucursal .btn {
+            background: #ffd36b;
+            border-color: #ffd36b;
+            color: #3a2a00;
+        }
+
+        @@media (max-width: 575.98px) {
+            .pos-aviso-sucursal {
+                flex-wrap: wrap;
+            }
+
+            .pos-aviso-sucursal > span {
+                flex: 1 1 0;
+            }
+
+            .pos-aviso-sucursal .btn {
+                flex: 1 1 100%;
+            }
         }
 
         .pos-layout-brand .pos-empresa {
@@ -402,17 +517,27 @@
 <body id="page-top">
     <div id="pos-layout-content">
         <nav class="card-header pos-topbar bg-primary text-white d-flex justify-content-between align-items-center @(controller == "PuntosExpendio" ? "pos-header-expendio" : "pos-header-venta")">
-            <div class="pos-layout-brand">
-                <div class="pos-brand-shell">
-                    <div class="pos-brand-mark">
-                        <i class="fas fa-store-alt"></i>
-                    </div>
-                    <div class="pos-brand-copy">
-                        <div class="pos-brand-label">@(string.IsNullOrWhiteSpace(posBrandLabel) ? "Punto de venta" : posBrandLabel)</div>
-                        <div class="pos-empresa text-truncate">
-                            @(!string.IsNullOrWhiteSpace(posBrandName) ? posBrandName : (Sesion.UsuarioActual?.Empresa?.NombreFantasia ?? ""))
-                        </div>
-                    </div>
+            <div class="pos-layout-brand dropdown">
+                <button type="button" class="pos-brand-shell" id="btnSucursalPOS" data-bs-toggle="dropdown" data-bs-auto-close="true" aria-expanded="false"
+                        title="Sucursal en la que estás vendiendo: @sucursalActualNombrePOS">
+                    <span class="pos-brand-mark">
+                        <i class="fas fa-store-alt" aria-hidden="true"></i>
+                    </span>
+                    <span class="pos-brand-copy">
+                        <span class="pos-brand-label d-block text-truncate">@pantallaPOS@(string.IsNullOrWhiteSpace(empresaPOS) ? "" : " · " + empresaPOS)</span>
+                        @* Expendio: ademas el sector elegido (PosBrandName lo pone el controller). *@
+                        <span class="pos-empresa d-block text-truncate">@sucursalActualNombrePOS@(string.IsNullOrWhiteSpace(posBrandName) ? "" : " · " + posBrandName)</span>
+                    </span>
+                </button>
+                <div class="dropdown-menu shadow pos-globo-sucursal" aria-labelledby="btnSucursalPOS">
+                    <p>
+                        Estás vendiendo en <strong>@sucursalActualNombrePOS</strong>.
+                        @if (haySucursalesPOS)
+                        {
+                            <text>Para vender en otra sucursal, salí del @pantallaPOS.ToLowerInvariant(), cambiala en el panel y volvé a entrar.</text>
+                        }
+                    </p>
+                    <button type="button" class="btn btn-primary btn-sm w-100" id="btnSalirDesdeSucursal">Salir del @pantallaPOS.ToLowerInvariant()</button>
                 </div>
             </div>
 
@@ -547,9 +672,7 @@
                                 <text><br />Operador: @operadorPOSNombre</text>
                             }
                         </h6>
-                        <span class="dropdown-item disabled" title="Para cambiar de sucursal, cerrá el punto de venta y hacelo desde el menú principal.">
-                            <i class="fas fa-store fa-sm fa-fw mr-2"></i>@sucursalActualNombrePOS
-                        </span>
+
                         @if (usuarioActualPOS != null && !usuarioActualPOS.Admin)
                         {
                             <a class="dropdown-item" href="@Url.Action("ChangePin", "Login")">
@@ -567,6 +690,12 @@
                 </div>
             </div>
         </nav>
+
+        <div id="posAvisoSucursal" class="pos-aviso-sucursal" role="alert" hidden>
+            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+            <span id="posAvisoSucursalTexto"></span>
+            <button type="button" class="btn btn-sm" id="btnVolverSucursalPOS">Volver a @sucursalActualNombrePOS</button>
+        </div>
 
         <div id="pos-container">
             @RenderBody()
@@ -622,9 +751,16 @@
 
     <script>
         window.buscarProductoUrl = '@Url.Action("BuscarProducto", "Ventas")';
+        // Sucursal con la que se abrio este POS: la usan el modal «Autorizate» de la vista y pos-sucursal.js.
+        window.PosSucursalConfig = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(configSucursalPOS));
     </script>
 
     @await RenderSectionAsync("Scripts", required: false)
+
+    @* Sucursal del POS: salir desde el globo y aviso si la cambian desde otra pestaña o PC (2026-12-30). Despues de los scripts de la vista:
+       usa POSVentanaUnica (pos-ventana-unica.js). *@
+    <script src="~/Scripts/app/sucursal-estado.js" asp-append-version="true"></script>
+    <script src="~/Scripts/app/pos-sucursal.js" asp-append-version="true"></script>
 
     @* Historial de pesadas de la balanza (2026-12-26): quien opera y, en Ventas/POS, la subida al servidor. *@
     <partial name="_BalanzaPesadas" />

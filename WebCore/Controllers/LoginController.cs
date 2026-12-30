@@ -1166,6 +1166,18 @@ namespace WebCore.Controllers
             }
         }
 
+        // Sucursal que tiene AHORA el usuario (2026-12-30): la consultan las pantallas abiertas para enterarse de que la cambiaron desde otra pestaña o PC
+        // (sucursal-estado.js). Solo lectura; UsuarioActual ya viene fresco de la base en cada pedido.
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public IActionResult SucursalActual()
+        {
+            // La clase es [AllowAnonymous] y un [Authorize] en la accion no lo pisa: sin sesion se contesta sin datos.
+            if (!_sesion.EstaAutenticado) return Json(new { ok = false });
+            var usuario = _sesion.UsuarioActual;
+            return Json(new { ok = true, idSucursal = usuario.Sucursal != null ? usuario.IdSucursal : 0, sucursalNombre = usuario.Sucursal != null ? usuario.SucursalNombre : "" });
+        }
+
         // ---------------------------------------------------------------------------------
         // Login solo desde dispositivos seguros (2026-09-19, ver docs/DECISIONS.md "Dispositivo
         // seguro como condicion de login"). Flujo: clave valida + usuario que requiere dispositivo

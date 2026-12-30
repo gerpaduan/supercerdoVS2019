@@ -24,5 +24,7 @@ namespace WebCore.Models.DTO
         // > 0: en vez de crear, modifica ese expendio ya guardado (modal post-expendio, "Si, modificar").
         public int IdExpendioModificar { get; set; }
         public string PosInstanceId { get; set; }
+        // Sucursal con la que se abrio el punto de expendio (2026-12-30). 0 = pagina abierta desde antes, no la manda (ver SucursalDelPos.Coincide).
+        public int IdSucursalPOS { get; set; }
     }
 }

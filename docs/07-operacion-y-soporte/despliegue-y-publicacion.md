@@ -1248,6 +1248,22 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Verificar:** como en la sección de SM de abajo, sin el agente (en SL la balanza la toma el CarniSys de escritorio).
 - **Rollback:** el script vuelve solo si falla después de frenar el pool; a mano, el respaldo `CarniSysWeb-backup-<fecha>` que informe. La base queda con las columnas y tablas nuevas, sobrantes.
 
+## Paquete del 2026-12-28 para SM y SL (commit `2ac29375`; paquete `WebCore-sm-20261228.zip`; tag local `pre-deploy-sm-sl-20261228` = `2b4a01f6`, lo que corría en los dos; PUBLICADO en SL el 2026-12-28 a las 20:46; SM: PENDIENTE, sigue con `WebCore-sm-20261226b.zip`)
+
+- **Entra** (10 commits sobre `2b4a01f6`): aviso cuando «Hasta» queda antes que «Desde», observación editable en Egresos de caja, tablero que abre registros, «Volver» al lugar de origen y «Solicitud enviada» en el login. Lo que depende de Postgres (comprobantes por WhatsApp, Visitas y publicidad) queda apagado.
+- **Sin base ni configuración:** ningún script nuevo en `Datos/DB-Procedures`; va sin `-AplicarSql`. Los agentes son los mismos 2.3.0.
+- **Paquete:** `git archive 2ac29375` con `CarniSys.sln` + `dotnet publish` win-x64 self-contained, sin `App.config`/`WebCore.dll.config`; 1383 archivos (21 más que `WebCore-sm-20261226b.zip`, no falta ninguno), 125.927.396 bytes, SHA256 `1B28E53D5FE56E429B4EADA2BBD5CD0C4F238D1C8AC85539771594C3EE79ECE0`, `WebCore.dll` `4602CEF83D73`, `web.config` `1A53F7CBEC6C` (sin cambios).
+- **Probado en la PC de desarrollo:** `WebCore.Tests` 1428/1428; `node --test` 594/600 (los 6 de Mercado Pago Point que ya fallaban). El `WebCore.exe` del zip arranca, y 29 pantallas y consultas abren sin errores contra `SuperCerdo` local (SQL Server 2022, sesión simulada, solo lectura). **Sin probar:** guardar con SQL Server (en especial la observación de un egreso) y el SQL Server 2008 de los servidores.
+- **Antes de publicar:** el 2026-12-28 los estáticos de SM y SL coincidían con `2b4a01f6` (`WebCore.dll` esperado `EDC971982C2F`).
+- **SL (20:45-20:46)**, con el OK del usuario de que la PC estaba libre: `subir-y-publicar-sl.ps1 -Modo Publicar -Zip WebCore-sm-20261228.zip -DllVivoEsperado EDC971982C2F`, sin `-AplicarSql`. Ahora `4602CEF83D73`; config `695A8D5BF47C` y `web.config` sin cambios, AFIP 4/4, los tres pools Started. Respaldo `C:\inetpub\wwwroot\web\CarniSysWeb-backup-20261228-2046`. Desde afuera responden login, pantallas protegidas y `/SuperCerdoWeb/`, y los 29 estáticos nuevos o cambiados coinciden con el commit. **PENDIENTE:** pantallas con sesión y guardar la observación de un egreso.
+- **Corte previo en SL:** dos intentos del usuario, minutos antes, terminaron en «Connection reset by <IP SL> port 2222» en el paso 1/3, sin tocar nada; a las 20:44 el puerto ya saludaba. Igual que el 2026-12-20. Causa probable, sin confirmar: el SSH abierto a internet se queda sin lugares (MaxStartups), como en SM. Si corta en 1/3 o 2/3, esperar unos minutos y repetir; si corta en 3/3 con mensajes del servidor, revisar antes de repetir.
+- **SM: PENDIENTE.** Desde la LAN:
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File deploy\servidor-sm\subir-y-publicar-sm.ps1 -Zip WebCore-sm-20261228.zip
+  ```
+- **Rollback:** el respaldo de cada servidor; en código, `WebCore-sm-20261226b.zip`.
+
 ## Paquete del 2026-12-26 (2.º del día) para SL y SM (commit `2b4a01f6`; paquete `WebCore-sm-20261226b.zip`; tag local `pre-deploy-sm-sl-20261226b` = `473d7881`, lo que corría en los dos más el arreglo del punto de miles; PUBLICADO el 2026-12-26 en SM a las 21:06 y en SL a las 21:07)
 
 - **Entra** (3 commits): ancho de Cuentas corrientes, filtros de la cuenta de una persona, columna Creado de Movimientos y aviso de copia de seguridad al cortarse la conexión, con el fin de la falsa alarma de «Sin conexión» en SL.
@@ -1795,6 +1811,16 @@ Solo Postgres / VPS luden. Detalle del modulo: `docs/03-modulos/mercadopago-poin
 5. **Codigo**: publish + build + `up -d web` como siempre (el compose nuevo agrega `env_file`: copiar `deploy/luden/docker-compose.yml` a `/srv/carnisys/` en el mismo paso). Sin dependencias NuGet nuevas.
 6. **Verificar**: `web` healthy; *Configuracion > Lectores Point* y *Ver cobros y conciliación* abren (admin); `docker compose logs web | grep -i "mercado pago"` sin errores. Conectar una cuenta real lo hace el usuario (login en MP). Etapa 3: el webhook responde `401` a un POST sin firma (`curl -s -o /dev/null -w '%{http_code}' -X POST https://carnisys.com/MercadoPago/Webhook`); la URL `https://carnisys.com/MercadoPago/Webhook` (evento *Order*) y la clave secreta las configura el usuario en la aplicación de MP. Dos servicios en segundo plano nuevos dentro de `web` (`MpEventosService` cada 2 s, `MpConciliacionService` diario desde las 05:00): no hay contenedor aparte.
 7. **Rollback**: codigo -> re-taggear la imagen `prev-` y `up -d web` (las tablas nuevas quedan sin uso y no molestan). Esquema -> `DROP TABLE mp_conciliacion_items, mp_tiendas, mp_cobros_eventos, mp_cobros, mp_points, mp_cuentas, mp_webhook_eventos, mp_ultimo_point_dispositivo;` + `ALTER TABLE ... DROP COLUMN` de las 3 columnas + `DROP OWNED BY carnisys_mp_tokens_job; DROP ROLE carnisys_mp_tokens_job;` (como `postgres`). Las tablas heredadas borradas en el paso 3 solo vuelven desde el `pg_dump` del paso 1.
+
+## Redeploy VPS luden (solo código, base intacta) -- 2026-12-28 (20:34; commit `2ac29375`; imagen `carnisys-web:20261228-2034`; anterior `20261227-2255`, re-taggeada `prev-20261228`; tag local `pre-deploy-luden-20261228` = `4a7c1ea7`, lo que estaba desplegado)
+
+- A pedido del usuario («Subilo a GitHub y publicalo en la VPS»). `codex_ia` pusheada (`a09fd619..2ac29375`). Desde un `git worktree` limpio. SM y San Lorenzo no se tocaron. Sin migraciones ni cambios de configuración.
+- **Qué entra:** `20872946` (ejemplo del celular en Enviar por WhatsApp), `e7f52f9b` (login: «Solicitud enviada» y aviso al aprobarse) y `2ac29375` (Movimientos y Elaborados: sin permiso se vuelve al origen).
+- **Pruebas:** WebCore.Tests 1428/1428 en la copia limpia; Negocio.Tests 1078/1079 y JS 594/600 (las fallas de siempre: `EliminarCompra_ConEgresoEnCeroPorCtaCte` y las 6 de Mercado Pago Point).
+- **Paquete:** `linux-x64 --self-contained false`, sin `App.config` ni `WebCore.dll.config`; 77.020.590 bytes, SHA256 `c51c8dc653dc…` igual en origen y destino. Respaldo `backups/carnisys-pre-deploy-20261228.dump` (chmod 600, 111 tablas con datos).
+- **Verificado desde afuera:** `/` y `/Login` 200; `/Ventas/POS`, `/Movimientos` y `/Elaborados` sin sesión van al ingreso; `espera-autorizacion.js`, `passkey.js` y `comprobante-whatsapp.js` iguales al paquete; la consulta de espera sin haber ingresado responde «vencida» y sin caché; `web` healthy, sin errores en el log; los demás contenedores del host, sin cambios.
+- **NO probado en la VPS:** pantallas con sesión, y pedir y aprobar un dispositivo de verdad.
+- **Rollback:** en `/srv/carnisys`: `docker tag carnisys-web:prev-20261228 carnisys-web:latest` y `docker compose up -d --no-deps web`. La base no cambió.
 
 ## Redeploy VPS luden + 1 migración + IP real detrás de Cloudflare -- 2026-12-27 (22:55; commit `4a7c1ea7`; imagen `carnisys-web:20261227-2255`; anterior `20261227-2215`, re-taggeada `prev-20261227b`; tag local `pre-deploy-luden-20261227b` = `5d08c14a`)
 

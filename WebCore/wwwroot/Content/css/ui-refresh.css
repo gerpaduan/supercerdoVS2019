@@ -923,12 +923,166 @@ body.app-shell .topbar > .container-fluid {
     min-width: 0;
 }
 
-body.app-shell .topbar > .container-fluid > .page-section-title {
+/* Titulo + sucursal (2026-12-30): ocupan el ancho libre. El que cede es el titulo; la sucursal queda pegada a los iconos. */
+body.app-shell .topbar .topbar-titulo {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+body.app-shell .topbar .topbar-titulo > .page-section-title {
     flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Sucursal en la que esta parado el usuario, siempre a la vista (2026-12-30, docs/DECISIONS.md "Sucursal siempre a la vista"). */
+body.app-shell .topbar .topbar-sucursal {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-right: 0.75rem;
+}
+
+body.app-shell .topbar .topbar-sucursal-pastilla {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    max-width: 260px;
+    height: 42px;
+    padding: 0 0.85rem;
+    border: 1px solid var(--ui-border);
+    border-radius: 999px;
+    background: var(--ui-surface-alt);
+    color: var(--ui-text);
+    text-align: left;
+    line-height: 1.15;
+    transition: all 0.18s ease;
+}
+
+body.app-shell .topbar button.topbar-sucursal-pastilla:hover,
+body.app-shell .topbar button.topbar-sucursal-pastilla[aria-expanded="true"] {
+    background: var(--ui-primary-soft);
+    border-color: rgba(47, 124, 246, 0.35);
+}
+
+body.app-shell .topbar .topbar-sucursal-pastilla:focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: 2px;
+}
+
+body.app-shell .topbar .topbar-sucursal-icono {
+    flex: none;
+    font-size: 0.95rem;
+    color: var(--ui-primary);
+}
+
+body.app-shell .topbar .topbar-sucursal-flecha {
+    flex: none;
+    font-size: 0.65rem;
+    opacity: 0.7;
+}
+
+body.app-shell .topbar .topbar-sucursal-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+body.app-shell .topbar .topbar-sucursal-texto small {
+    font-size: 0.66rem;
+    opacity: 0.75;
+}
+
+body.app-shell .topbar .topbar-sucursal-texto strong {
+    font-size: 0.86rem;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Sin sucursal: ambar, para que se note que falta elegir. */
+body.app-shell .topbar .sin-sucursal .topbar-sucursal-pastilla {
+    background: #fff4d6;
+    border-color: #e0a800;
+    color: #6b4a00;
+}
+
+body.app-shell .topbar .sin-sucursal .topbar-sucursal-icono {
+    color: #b57900;
+}
+
+html.dark-mode body.app-shell .topbar .sin-sucursal .topbar-sucursal-pastilla {
+    background: #3d2f0c;
+    border-color: #a67c10;
+    color: #ffe2a0;
+}
+
+/* Lista de sucursales. */
+body.app-shell .topbar .topbar-sucursal-lista {
+    width: 290px;
+    max-width: calc(100vw - 1.5rem);
+    font-size: 0.85rem;
+}
+
+body.app-shell .topbar .topbar-sucursal-lista .dropdown-header {
+    white-space: normal;
+    font-size: 0.76rem;
+}
+
+body.app-shell .topbar .topbar-sucursal-opciones {
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+body.app-shell .topbar .js-elegir-sucursal {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+}
+
+body.app-shell .topbar .js-elegir-sucursal .topbar-sucursal-opcion {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+}
+
+body.app-shell .topbar .js-elegir-sucursal > .fa-check {
+    flex: none;
+    visibility: hidden;
+    color: var(--ui-primary);
+}
+
+body.app-shell .topbar .js-elegir-sucursal .topbar-sucursal-aca {
+    display: none;
+    flex: none;
+    opacity: 0.8;
+}
+
+body.app-shell .topbar .js-elegir-sucursal.es-actual {
+    font-weight: 700;
+}
+
+body.app-shell .topbar .js-elegir-sucursal.es-actual > .fa-check {
+    visibility: visible;
+}
+
+body.app-shell .topbar .js-elegir-sucursal.es-actual .topbar-sucursal-aca {
+    display: inline;
+}
+
+body.app-shell .topbar .topbar-sucursal-pie {
+    margin: 0.4rem 0 0;
+    padding: 0.55rem 1rem 0.25rem;
+    border-top: 1px solid var(--ui-border);
+    font-size: 0.74rem;
+    line-height: 1.35;
+    color: var(--ui-text-muted);
 }
 
 body.app-shell .topbar > .container-fluid > .navbar-nav {
@@ -948,6 +1102,67 @@ body.app-shell .topbar .topbar-aviso-badge {
 }
 
 @media (max-width: 575.98px) {
+    /* Celular: la sucursal va debajo del titulo, chica y sin forma de pastilla, para no sacarle lugar a los iconos (2026-12-30). */
+    body.app-shell .topbar .topbar-titulo {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0;
+    }
+
+    body.app-shell .topbar .topbar-titulo > .page-section-title {
+        flex: 0 0 auto;
+        max-width: 100%;
+        padding-top: 0;
+        padding-bottom: 0;
+        line-height: 1.25;
+    }
+
+    body.app-shell .topbar .topbar-sucursal {
+        max-width: 100%;
+        margin-right: 0;
+    }
+
+    body.app-shell .topbar .topbar-sucursal-pastilla,
+    html.dark-mode body.app-shell .topbar .sin-sucursal .topbar-sucursal-pastilla {
+        max-width: 100%;
+        height: auto;
+        min-height: 26px;
+        gap: 0.35rem;
+        padding: 0.1rem 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+    }
+
+    body.app-shell .topbar .sin-sucursal .topbar-sucursal-pastilla {
+        padding: 0.1rem 0.5rem;
+        background: #fff4d6;
+    }
+
+    body.app-shell .topbar button.topbar-sucursal-pastilla:hover,
+    body.app-shell .topbar button.topbar-sucursal-pastilla[aria-expanded="true"] {
+        background: transparent;
+    }
+
+    body.app-shell .topbar .topbar-sucursal-texto small {
+        display: none;
+    }
+
+    /* Aca la sucursal esta a la izquierda: la lista se abre hacia la derecha para no salirse de la pantalla. */
+    body.app-shell .topbar .topbar-sucursal-lista {
+        left: 0 !important;
+        right: auto !important;
+    }
+
+    body.app-shell .topbar .topbar-sucursal-texto strong {
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    body.app-shell .topbar .topbar-sucursal-icono {
+        font-size: 0.75rem;
+    }
+
     /* Celular: iconos mas compactos y sin separador para que entren badge + campana + tema + usuario. */
     body.app-shell .topbar #sidebarToggleTop {
         margin-right: 0.35rem !important;

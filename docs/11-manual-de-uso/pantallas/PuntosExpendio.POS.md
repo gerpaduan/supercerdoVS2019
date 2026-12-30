@@ -5,8 +5,15 @@ rol: usuario
 modulo: Punto de Expendio
 orden: 1
 permiso: Venta.PuntosExpendio (Puntos de expendio, solo los sectores elegidos) o Venta.NuevaVenta (Ventas en "Ver y modificar", todos los sectores); no pide permiso POS ni apertura de caja
-revisada: 2026-12-27
+revisada: 2026-12-30
 ---
+## Sucursal siempre a la vista (desde el 2026-12-30)
+- Arriba a la izquierda, en grande, está la **sucursal** y el sector en los que estás trabajando. Acá no se cambia: tocala y **Salir** te lleva al panel, donde la cambiás y volvés a entrar. Si tenés un expendio sin guardar, pregunta antes.
+- **Franja ámbar:** aparece si la sucursal de tu usuario se cambió desde otra pestaña o PC. No vas a poder guardar hasta tocar **Volver a (sucursal)**; lo que tenías cargado sigue ahí.
+- En el cartel «Autorizate» se lee **«Vas a vender en (sucursal)»**, con **No es esta: ir a Inicio y cambiarla** (no aparece en la app instalada).
+- **Ir a Inicio** y **No es esta** cierran la ventana y traen al frente el panel. Si no hay un panel abierto, Inicio se abre en esa misma ventana, siempre con el menú.
+- Ver [Sucursal actual](ayuda:concepto/sucursal-actual). Sin conexión, la pantalla de venta todavía no muestra la sucursal.
+
 ## Permiso y sectores (desde el 2026-12-22)
 - Hace falta el permiso **Puntos de expendio** (con los sectores marcados en la [ficha del usuario](ayuda:pantalla/Usuarios.Asistente)) o **Ventas → Ver y modificar** (todos los sectores).
 - Solo aparecen **tus sectores** para elegir. Sin permiso, el aviso sale **al entrar**: «Acceso Denegado» con tu usuario o, en la cuenta de producción, al identificarte («(Nombre) no tiene permiso para usar los puntos de expendio»).
@@ -34,7 +41,7 @@ Pantalla de trabajo del **Punto de expendio**: se elige el sector y se cargan lo
 - **Desde 2026-11-25, en una PC con mouse, el clic izquierdo común sobre «Abrir punto de expendio» del menú lateral abre siempre una ventana independiente** (ya no reemplaza la pestaña actual); con Ctrl, Mayús o Alt se deja lo del navegador.
 - Abre directo en esta pantalla, sin menú lateral. Los enlaces a otras secciones del sistema no funcionan en esta ventana: muestran «No disponible en esta ventana».
 - El botón **Cerrar** (arriba; fuera de la app instalada se llama **Inicio** y va a Inicio) y **Cancelar** al elegir el sector **cierran la ventana** en lugar de ir a Inicio. Si hay un expendio a medio cargar, el navegador pregunta antes de cerrar.
-- **Elección de operador (cuenta de producción, desde 2026-11-21):** el cartel «Autorizate para operar este Punto de Expendio» **no se puede cerrar**: no tiene X ni «Cancelar», y si se cerrara por algún motivo se vuelve a abrir solo (no queda la pantalla en blanco ni hace falta F5). Para salir, cerrá la ventana con la X; en una pestaña normal queda el enlace **Ir a Inicio**. «Cambiar operario» sigue con su «Cancelar».
+- **Elección de operador (cuenta de producción, desde 2026-11-21):** el cartel «Autorizate para operar este Punto de Expendio» **no se puede cerrar**: no tiene X ni «Cancelar», y si se cerrara por algún motivo se vuelve a abrir solo (no queda la pantalla en blanco ni hace falta F5). Para salir, cerrá la ventana con la X; también está el enlace **Ir a Inicio** (ver «Sucursal siempre a la vista»). «Cambiar operario» sigue con su «Cancelar».
 - **Orden de la lista de operadores (desde 2026-12-08):** arriba aparecen los últimos que se autorizaron en esta PC, el más reciente primero; el resto, alfabético. Ver [los últimos de esta PC aparecen primero](ayuda:concepto/elegir-usuario-ultimos-primero).
 - Si se vence la sesión, la ventana pide usuario y clave y vuelve a esta pantalla. Lo mismo si **cerrás sesión** dentro de la app (o se cierra por inactividad): al volver a ingresar en esa ventana entrás de nuevo acá, no a Inicio (desde 2026-11-21). Con la cuenta de producción aparece la elección de operador y después la del sector.
 - **Sin menú solo en las apps de Utilidades:** únicamente las apps instaladas desde **Utilidades** abren sin menú lateral. Si usás la app general **CarniSys** (o una pestaña del navegador) y entrás a esta pantalla, el **menú se ve** y los enlaces funcionan; la ventana de **Abrir en ventana** sí va sin menú. Si instalaste esta app antes del 2026-11-17, **desinstalala y reinstalala desde Utilidades** para que tome esta regla (Stock, Movimientos y Elaborados ya la traían).

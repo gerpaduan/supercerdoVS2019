@@ -733,6 +733,8 @@
     <script src="~/Scripts/app/pos-comment.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-help.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-multi-instance.js" asp-append-version="true"></script>
+    @* Salir a Inicio cerrando esta ventana (2026-12-30): «Ir a Inicio» del modal «Autorizate» y el globo de la sucursal. *@
+    <script src="~/Scripts/app/pos-ventana-unica.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/pos-compact.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/seleccion-usuario.js" asp-append-version="true"></script>
     @* "Autorizar con otro usuario" para cambiar precios sin el permiso de bonificar (2026-12-23), el mismo del POS de ventas. *@
@@ -777,6 +779,8 @@
                     requierePassword: true,
                     validarUrl: cfg.urlAutorizar + '?posInstanceId=' + encodeURIComponent(cfg.posInstanceId),
                     obligatorio: esInicial,
+                    // Sucursal en la que se va a vender, antes de poner la clave (2026-12-30).
+                    sucursal: esInicial ? window.PosSucursalConfig : null,
                     // Modo obligatorio: sin X ni Cancelar; en pestana normal queda «Ir a Inicio» (en la app instalada se sale con la X de la ventana).
                     urlInicio: '@Url.Action("Index", "Home")'
                 }).then(function (operador) {
@@ -858,7 +862,8 @@
             puedeBonificar: @(ViewBag.PuedeBonificarPuntoExpendio != null && (bool)ViewBag.PuedeBonificarPuntoExpendio ? "true" : "false"),
             mensajeSinPermisoBonificar: 'No tiene permisos para bonificar.',
             ofrecerAutorizacionBonificar: @(ViewBag.OfrecerAutorizacionBonificar == true ? "true" : "false"),
-            posInstanceId: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(posInstanceId))
+            posInstanceId: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(posInstanceId)),
+            idSucursalPOS: @idSucursalPOS
         };
 
         // "Duplicar POS" (batch de Ventas, mismo modulo, ver PLAN-POS-EXPENDIOS-UI.md) --

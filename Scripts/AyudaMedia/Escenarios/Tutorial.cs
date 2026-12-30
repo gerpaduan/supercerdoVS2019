@@ -38,7 +38,7 @@ public sealed class Tutorial : IEscenario
         public const string Aspecto = "Estos tres botones cambian los colores, el brillo y el tamaño de letra del carrito.";
         public const string Duplicar = "Duplicar POS abre otra venta, para atender a dos clientes a la vez.";
         public const string Inicio = "E Inicio abre el menú en otra pestaña, sin cerrar el punto de venta.";
-        public const string Codigo = "Para cargar un producto: código y Enter, después la cantidad y Enter.";
+        public const string Codigo = "Para cargar un producto: código, y Enter. Después, la cantidad, y Enter.";
         public const string Balanza = "Con la balanza conectada, el peso entra solo. El asterisco la activa o la desactiva.";
         public const string EnterBalanza = "Enter, y queda agregado.";
         public const string Lector = "Con el lector de código de barras, el producto se agrega solo.";
@@ -1749,7 +1749,7 @@ public sealed class Tutorial : IEscenario
         public const string Seguir = "Tocá Seguir vendiendo sin conexión: la venta que estabas armando pasa con vos.";
         public const string Vendedor = "Arriba dice que estás sin conexión y quién vende: seguís vos, sin volver a ingresar.";
         public const string Simple = "Sin conexión se vende solo a consumidor final, sin descuentos ni cuenta corriente.";
-        public const string Cargar = "Se carga igual que siempre: código y Enter, la cantidad y Enter.";
+        public const string Cargar = "Se carga igual que siempre. Código, y Enter. La cantidad, y Enter.";
         public const string Buscar = "F10 busca un producto por nombre, y F3 agrega un comentario a la venta.";
         public const string Fin = "Para cobrar, Fin y el número de la forma de pago. El uno es efectivo.";
         public const string PagaCon = "Escribí con cuánto paga, mirá el vuelto, y Enter registra la venta.";
@@ -1900,7 +1900,7 @@ public sealed class Tutorial : IEscenario
         public const string Menu = "Arriba están las cargas nuevas: ingreso, egreso, pesaje y ajuste de stock, movimiento y elaborados.";
         public const string ListaVacia = "Abajo aparece lo que cargaste vos desde que abriste la caja. Todavía no hay nada.";
         public const string Abrir = "Elegimos Ingreso de stock. Se abre la pantalla de siempre, dentro del punto de venta.";
-        public const string Cargar = "Código y Enter, los kilos y Enter: el producto queda en la lista.";
+        public const string Cargar = "Código, y Enter. Los kilos, y Enter. El producto queda en la lista.";
         public const string Minimizar = "Si llega un cliente, tocá Minimizar. La carga queda abierta, con lo que cargaste.";
         public const string EnCurso = "Mientras vendés, este botón amarillo te la recuerda. Tocalo para volver a la carga.";
         public const string Guardar = "Tocá Guardar. La ventana se cierra sola y aparece el aviso.";
@@ -2086,7 +2086,7 @@ public sealed class Tutorial : IEscenario
         public const string Proveedor = "F9 busca el proveedor: escribí parte del nombre y Enter.";
         public const string Remito = "Anotá el número de remito o de factura del proveedor.";
         public const string CtaCte = "Si la pagás más adelante, prendé Cuenta corriente. Si no, el importe sale de la caja.";
-        public const string Productos = "Código y Enter, la cantidad y Enter, el precio y Enter. Otro Enter agrega la línea.";
+        public const string Productos = "Código, y Enter. La cantidad, y Enter. El precio, y Enter. Otro Enter agrega la línea.";
         public const string Otro = "Cargamos otro producto igual.";
         public const string Total = "A la derecha está el total de la compra, con los ítems y la cantidad.";
         public const string Minimizar = "Si llega un cliente, tocá Minimizar. La compra queda abierta, con lo que cargaste.";

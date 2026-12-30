@@ -175,7 +175,7 @@
     // El POS no se abre en un panel (solo ventana independiente); la URL de la pantalla dividida viene de data-pantalla-dividida-url del menu lateral.
     // Va a la pantalla dividida con "ruta" como panel (?abrir=<ruta>). Si esta pantalla tiene cambios sin guardar pide confirmar con el aviso de la app
     // («Salir sin guardar») y apaga el cartel del navegador para no preguntar dos veces (mismo criterio que los enlaces de _Layout.cshtml).
-    // llevarCarga (solo para la pantalla ACTUAL, boton «Dividir pantalla»): si es una carga que sabe pasar lo cargado (DocumentoAbierto:
+    // llevarCarga (solo para la pantalla ACTUAL, item «Pantalla dividida» del menu): si es una carga que sabe pasar lo cargado (DocumentoAbierto:
     // Elaborados, Elaborados rapido, Movimientos, Stock) sigue en el panel con todo lo que tenia, sin el aviso; si no, el aviso de siempre.
     function irAPantallaDividida(ruta, llevarCarga) {
         var urlDividida = menuLateral.getAttribute('data-pantalla-dividida-url');
@@ -196,21 +196,16 @@
         else ir();
     }
 
-    // Boton «Dividir pantalla» de la barra superior: la pantalla actual pasa a ser un panel de la pantalla dividida, con lo que tenga cargado.
-    var botonDividir = document.getElementById('btnDividirPantalla');
-    if (botonDividir) {
-        botonDividir.addEventListener('click', function () { irAPantallaDividida(window.location.pathname + window.location.search, true); });
-    }
-
-    // El item «Pantalla dividida» del menu lateral (2026-11-21): estando en una pantalla normal hace lo mismo que el boton de arriba —la pantalla actual
-    // pasa como primer panel, con lo cargado y sin el aviso «Salir sin guardar», y queda un panel vacio al lado para elegir—. Antes navegaba normal
+    // El item «Pantalla dividida» del menu lateral (2026-11-21; unica entrada desde 2026-12-30, cuando se quito el boton de la barra superior para darle
+    // lugar a la sucursal): estando en una pantalla normal, la pantalla actual
+    // pasa como primer panel, con lo cargado y sin el aviso «Salir sin guardar», y queda un panel vacio al lado para elegir. Antes navegaba normal
     // (sin llevar la pantalla) y los enlaces de _Layout.cshtml pedian confirmar la salida. No se toca si: es una pestaña/ventana nueva (Ctrl, Mayus,
     // Alt; el clic del medio lo atiende el auxclick de abajo), ya estamos en la pantalla dividida, o la pantalla actual no se abre en un panel (Inicio, POS, login): ahi navega normal.
     var RUTA_NO_DIVIDIBLE = /(^|\/)(ventas\/pos|login|logout)(\/|$)/i;
     var RUTA_INICIO = /(^\/$)|(\/home(\/index)?\/?$)/i;
     window.addEventListener('click', function (evento) {
         if (evento.defaultPrevented || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
-        if (window.PantallaDividida || !document.getElementById('btnDividirPantalla')) return;   // ya en la pantalla dividida, o sin el boton de dividir
+        if (window.PantallaDividida) return;   // ya en la pantalla dividida
         var enlace = evento.target && evento.target.closest ? evento.target.closest('a[href]') : null;
         if (!enlace || !menuLateral.contains(enlace)) return;
         var urlDividida = menuLateral.getAttribute('data-pantalla-dividida-url');

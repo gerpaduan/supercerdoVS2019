@@ -1,6 +1,6 @@
 /* Ayuda / manual de uso (2026-10-03, ver docs/DECISIONS.md "Manuales por rol y ayuda en cada pantalla").
    Estilos del panel lateral y del contenido de los .md renderizados. Compacto (~.8-.9rem) como el resto
-   de las pantallas de WebCore. Usa las variables de Bootstrap 5 para respetar el modo oscuro. */
+   de las pantallas de WebCore. Usa las variables de Bootstrap 5; en modo oscuro las redefine el bloque del final. */
 #panelAyuda { width: min(540px, 100vw); }
 #panelAyuda .offcanvas-header { padding: .6rem .9rem; border-bottom: 1px solid var(--bs-border-color, #dee2e6); }
 #panelAyuda .offcanvas-title { font-size: .95rem; font-weight: 700; }
@@ -14,6 +14,8 @@
 .ayuda-contenido .ayuda-grupo { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--bs-secondary-color, #6c757d); margin: .9rem 0 .35rem; }
 .ayuda-contenido .ayuda-fragmento { font-size: .76rem; color: var(--bs-secondary-color, #6c757d); margin-top: .15rem; }
 .ayuda-contenido .ayuda-lista .list-group-item { font-size: .84rem; padding: .45rem .65rem; }
+/* ui-refresh.css le pone letra gris a .badge-secondary, pero .bg-secondary conserva el fondo gris de Bootstrap: gris sobre gris. */
+.ayuda-contenido .ayuda-lista .badge { color: #fff; }
 .ayuda-contenido .ayuda-seccion { margin-top: 1.4rem; padding-top: .8rem; border-top: 1px solid var(--bs-border-color, #dee2e6); }
 .ayuda-contenido .ayuda-seccion-titulo { font-size: 1.05rem; font-weight: 700; }
 .ayuda-contenido .ayuda-toc { font-size: .84rem; padding-left: 1.1rem; }
@@ -31,3 +33,25 @@
 /* Imagenes y videos del manual (2026-10-03): se achican al ancho del panel y no se salen nunca. */
 .ayuda-md img.ayuda-media { max-width: 100%; height: auto; border: 1px solid var(--bs-border-color, #dee2e6); border-radius: .35rem; margin: .4rem 0; cursor: zoom-in; display: block; }
 .ayuda-md video { max-width: 100%; height: auto; border: 1px solid var(--bs-border-color, #dee2e6); border-radius: .35rem; margin: .4rem 0; display: block; }
+
+/* Modo oscuro (2026-12-30): CarniSys marca el tema con html.dark-mode y no con data-bs-theme, asi que Bootstrap nunca oscurecia el panel:
+   fondo blanco con los titulos claros de ui-refresh.css encima. Se redefinen las variables de Bootstrap (mismo criterio que .table y
+   .dropdown-menu en ui-refresh.css) y de ahi las toman el fondo, los enlaces, las listas, las tablas y el buscador. El segundo valor de
+   cada var() es para el POS, que no carga ui-refresh.css. El tema gris del POS (html.pos-gris) sigue en pos.css. */
+html.dark-mode #panelAyuda {
+    --bs-body-bg: var(--ui-surface, #182232);
+    --bs-body-color: var(--ui-text, #ecf2ff);
+    --bs-emphasis-color: var(--ui-text, #ecf2ff);
+    --bs-secondary-color: var(--ui-text-muted, #97a7bd);
+    --bs-tertiary-bg: var(--ui-table-hover, #1f2d41);
+    --bs-border-color: var(--ui-border, #314155);
+    --bs-link-color-rgb: 115, 168, 255;
+    --bs-link-hover-color-rgb: 165, 199, 255;
+    --bs-secondary-rgb: 35, 50, 71; /* fondo de la insignia de los resultados: el mismo tono que --ui-surface-strong */
+    color-scheme: dark;
+}
+/* custom.css pinta todo <code> con un rojo oscuro (--ux-danger-dark) que sobre este fondo no se lee. */
+html.dark-mode #panelAyuda code { color: #ffb4b4; }
+html.dark-mode #panelAyuda .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+html.dark-mode #panelAyuda .btn-outline-secondary { --bs-btn-color: var(--ui-text-soft, #c5d0df); --bs-btn-border-color: var(--ui-border-strong, #3d5168); }
+html.dark-mode #panelAyuda .btn-outline-primary { --bs-btn-color: var(--ui-primary, #73a8ff); --bs-btn-border-color: var(--ui-primary, #73a8ff); }

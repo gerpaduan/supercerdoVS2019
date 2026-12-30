@@ -92,3 +92,34 @@ test('abrir no obligatorio despues de uno obligatorio (Cambiar operario): vuelve
     assert.equal(estado['#btnCancelarSeleccionUsuario'].oculto, false);
     assert.equal(estado['#lnkIrInicioSeleccionUsuario'].oculto, true);
 });
+
+// ---------- Recuadro «Vas a vender en X» (2026-12-30) ----------
+const RECUADRO = '#seleccionUsuarioSucursal';
+const OTRA = '#lnkOtraSucursalSeleccionUsuario';
+const SUCURSAL = { nombre: 'San Martín', haySucursales: true };
+
+test('sucursal: en «Autorizate» se ve el recuadro y el enlace para cambiarla', () => {
+    const { sandbox, estado } = crearSandbox(undefined);
+    sandbox.SeleccionUsuario.abrir({ usuarios: [], obligatorio: true, urlInicio: '/Home/Index', sucursal: SUCURSAL });
+    assert.equal(estado[RECUADRO].oculto, false);
+    assert.equal(estado[OTRA].oculto, false);
+    assert.equal(estado[OTRA].href, '/Home/Index');
+});
+
+test('sucursal: en la app instalada o con una sola sucursal, el recuadro queda sin enlace', () => {
+    const app = crearSandbox({ activa: true });
+    app.sandbox.SeleccionUsuario.abrir({ usuarios: [], obligatorio: true, urlInicio: '/Home/Index', sucursal: SUCURSAL });
+    assert.equal(app.estado[RECUADRO].oculto, false);
+    assert.equal(app.estado[OTRA].oculto, true);
+    const una = crearSandbox(undefined);
+    una.sandbox.SeleccionUsuario.abrir({ usuarios: [], obligatorio: true, urlInicio: '/Home/Index', sucursal: { nombre: 'San Martín', haySucursales: false } });
+    assert.equal(una.estado[OTRA].oculto, true);
+});
+
+test('sucursal: los demas usos del modal (cambiar operario, autorizaciones) no muestran el recuadro', () => {
+    const { sandbox, estado } = crearSandbox(undefined);
+    sandbox.SeleccionUsuario.abrir({ usuarios: [], obligatorio: true, urlInicio: '/', sucursal: SUCURSAL });
+    sandbox.SeleccionUsuario.abrir({ usuarios: [] });
+    assert.equal(estado[RECUADRO].oculto, true);
+    assert.equal(estado[OTRA].oculto, true);
+});

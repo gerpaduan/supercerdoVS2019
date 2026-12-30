@@ -258,3 +258,72 @@ test('openOriginalEntry: usa la misma clave que el latido, respeta la tolerancia
     e.store.set(STATE_KEY(7, 3), '{no es json');
     assert.equal(multi.openOriginalEntry(7, 3, '', 120000), null, 'estado corrupto: se trata como cerrado');
 });
+
+// ---------- Salir del POS a Inicio (2026-12-30): «Ir a Inicio» del modal «Autorizate» y globo de la sucursal ----------
+// cierra: que pasa al llamar window.close(): 'si' (la ventana desaparece), 'no' (el navegador no la cierra) o 'pregunta' (cartel de venta en curso).
+async function salir(opciones, cierra) {
+    const e = crearEntorno(opciones);
+    let cierres = 0;
+    const oyentes = [];
+    e.sandbox.addEventListener = (tipo, fn) => oyentes.push({ tipo, fn });
+    e.sandbox.removeEventListener = () => {};
+    e.sandbox.location = { href: '/Ventas/POS' };
+    let pendiente = null;
+    e.sandbox.setTimeout = (fn) => { pendiente = fn; };
+    e.sandbox.close = () => {
+        cierres++;
+        if (cierra === 'pregunta') oyentes.filter((x) => x.tipo === 'beforeunload').forEach((x) => x.fn({}));
+    };
+    if (opciones.opener) e.sandbox.opener = {};
+    e.sandbox.POSVentanaUnica.salirAInicio('/Home/Index');
+    if (cierra !== 'si' && pendiente) pendiente();
+    return { e, cierres, aca: e.sandbox.location.href };
+}
+
+test('salirAInicio: la ventana que abrio el menu se cierra y trae al frente la principal sin recargarla', async () => {
+    const principal = fakeWindow('http://localhost/Stock');
+    const r = await salir({ nombreVentana: 'carnisys-trabajo-app-pos', ventanas: { CarniSysPrincipal: principal } }, 'si');
+    assert.equal(r.cierres, 1);
+    assert.equal(principal.focused, 1);
+    assert.equal(principal.location.href, 'http://localhost/Stock');
+    assert.equal(r.aca, '/Ventas/POS', 'no navega la ventana que se cierra');
+});
+
+test('salirAInicio: sin principal abierta, abre Inicio en una pestaña nueva', async () => {
+    const nueva = fakeWindow('about:blank');
+    const r = await salir({ opener: true, ventanas: { CarniSysPrincipal: nueva } }, 'si');
+    assert.equal(nueva.location.href, '/Home/Index');
+    assert.equal(r.cierres, 1);
+});
+
+test('salirAInicio: con la ventana emergente bloqueada, Inicio se carga en esta ventana', async () => {
+    const r = await salir({ opener: true }, 'si');
+    assert.equal(r.cierres, 0);
+    assert.equal(r.aca, '/Home/Index');
+});
+
+test('salirAInicio: en una pestaña comun no abre otra ni intenta cerrarla', async () => {
+    const r = await salir({}, 'no');
+    assert.deepEqual(r.e.abiertas, []);
+    assert.equal(r.cierres, 0);
+    assert.equal(r.aca, '/Home/Index');
+});
+
+test('salirAInicio: si el navegador no la cierra, Inicio se carga en esta ventana', async () => {
+    const r = await salir({ opener: true, ventanas: { CarniSysPrincipal: fakeWindow('http://localhost/') } }, 'no');
+    assert.equal(r.aca, '/Home/Index');
+});
+
+test('salirAInicio: si el usuario se queda por la venta en curso, el POS no se toca', async () => {
+    const r = await salir({ opener: true, ventanas: { CarniSysPrincipal: fakeWindow('http://localhost/') } }, 'pregunta');
+    assert.equal(r.aca, '/Ventas/POS');
+});
+
+test('salirAInicio: en la app instalada usa la salida de la app', async () => {
+    const e = crearEntorno({});
+    const salidas = [];
+    e.sandbox.AppInstalada = { activa: true, salir: (u) => salidas.push(u) };
+    e.sandbox.POSVentanaUnica.salirAInicio('/Home/Index');
+    assert.deepEqual(salidas, ['/Home/Index']);
+    assert.deepEqual(e.abiertas, []);
+});

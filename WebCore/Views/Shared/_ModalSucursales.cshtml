@@ -1,14 +1,11 @@
 @using WebCore.Services
+@model List<Entidades.Sucursal>
 @inject IUsuarioSesionService Sesion
 @{
-    // Selector de sucursal desde el menu de usuario (2026-09-07, pedido explicito del usuario --
-    // ver docs/DECISIONS.md). Port literal de Web/Views/Shared/_ModalSucursales.cshtml -- misma
-    // logica y clases, solo Session["Usuario"] -> Sesion.UsuarioActual y ViewBag.Sucursales ->
-    // Negocio.Sucursal.findAll() resuelto aca mismo (no hay un BaseController comun en WebCore que
-    // lo arme para todos los controllers como en el clasico).
+    // Modal de sucursal que se abre solo al ingresar (2026-09-07; port de Web/Views/Shared/_ModalSucursales.cshtml). Desde 2026-12-30 durante el dia
+    // se cambia desde la barra (.topbar-sucursal). Recibe las sucursales ya consultadas por _Layout.cshtml, para no pedirlas dos veces.
     var usuario = Sesion.UsuarioActual;
-    var oSucursalN = WebCore.Infrastructure.NegocioFactory.CrearSucursal(Sesion.Empresa, Sesion.Parametros);
-    var sucursales = oSucursalN.findAll() ?? new List<Entidades.Sucursal>();
+    var sucursales = Model;
 }
 <div class="modal fade" id="modalSucursales" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-dialog-centered">

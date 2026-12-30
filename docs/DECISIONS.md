@@ -1,3 +1,16 @@
+## 2026-12-30 - Sucursal siempre a la vista
+
+- **Pedido (usuario, con mockups aprobados):** ver siempre en qué sucursal está el usuario, en el panel, el punto de venta y todas las pantallas. Se cambia solo en el panel; en el punto de venta y en expendio hay que salir.
+- **Una sola fuente:** `Usuarios.idSucursalUser`, que se relee en cada pedido. Es del usuario, no de la sesión: cambiarla en una pestaña la cambia en todas sus pestañas y PC.
+- **Al cambiar se recarga la pantalla** (`modal-sucursales.js`). Antes solo se actualizaba el nombre y quedaban a la vista los datos de la otra sucursal. Con una carga sin guardar, avisa antes.
+- **El nombre no puede mentir:** `sucursal-estado.js` consulta `Login/SucursalActual` al volver a la pestaña y cuando otra pestaña avisa un cambio. El punto de venta y expendio lo hacen además cada `PosCajaVigilante:Segundos`. El panel ofrece actualizar; el punto de venta muestra la franja con «Volver a».
+- **Expendio controla en el servidor:** `PuntosExpendio/FinalizarPOS` rechaza si la sucursal de la pantalla (`IdSucursalPOS`) no es la del usuario (`Helpers/SucursalDelPos.cs`). Antes guardaba en la sucursal nueva sin avisar. Una página abierta antes de publicar no manda el dato y se acepta. Ventas ya lo controlaba.
+- **«Ir a Inicio» y «No es esta» cierran la ventana del punto de venta** (`POSVentanaUnica.salirAInicio`) y traen al frente la principal; si no se puede cerrar, cargan Inicio ahí mismo. **Regla:** Inicio nunca se muestra sin menú, aunque la ventana se haya abierto como independiente.
+- **Expendio pregunta antes de salir desde el globo** si hay productos cargados: tiene apagado a propósito el aviso del navegador (`deshabilitarAvisoSalida`).
+- **Se quitó el botón «Dividir pantalla» de la barra** y la sucursal del menú de usuario: el ítem del menú lateral hace lo mismo.
+- **Sin permiso nuevo:** cualquier usuario puede cambiar de sucursal, como hasta ahora. Limitarlo por usuario queda para un trabajo aparte.
+- **Límite conocido:** la pantalla de venta sin conexión (`pos-offline.html`) no muestra la sucursal.
+
 ## 2026-12-30 - El usuario se crea en el paso 1, sin permisos
 
 - **Pedido (usuario):** crear primero el usuario y después darle los permisos. En San Lorenzo un usuario nuevo daba error y no aparecía en el listado.
@@ -15,6 +28,14 @@
 - **No cambia:** `usuarios.clave` no se borra y las altas la siguen guardando. El escritorio valida con `PasswordMatches`, que acepta las dos.
 - **Límites en SM y San Lorenzo:** el escritorio sigue aceptando la contraseña anterior, y una cambiada desde el escritorio no sirve en la web si el usuario ya tiene hash: cambiarla desde la web.
 - **Descartado por ahora:** borrar las contraseñas sin cifrar en Postgres. **No vaciarlas en SQL Server mientras se use el escritorio:** con la clave vacía, `formPOS.desbloquear` desbloquea sin escribir nada.
+
+## 2026-12-29 - Ayuda de Utilidades: video y pasos para instalar los agentes
+
+- **Pedido (usuario, con borrador aprobado):** que alguien sin experiencia pueda instalar solo los agentes de impresión y balanza, con los bloqueos de Chrome y Windows, conectar la balanza, detectar el puerto y comprobar el peso. Va al principio de la ayuda de `Home.Utilidades`.
+- **Escena dibujada, no grabación de pantalla:** Playwright no captura los avisos de Chrome ni el de Windows, que quedan fuera de la página. Escenario `agentes` + `Scripts/AyudaMedia/Escenas/agentes.html`, con los textos de Chrome 159 y del código de los agentes. **Límite conocido:** en otra versión los avisos pueden verse distintos; el video y el texto lo dicen.
+- **Regla:** si cambian los textos o los pasos de los instaladores o de las ventanas de configuración, se actualiza la escena y se regraba.
+- **No se enseña a apagar protecciones de Windows:** si no deja continuar, el texto manda a pedir ayuda.
+- **Una página no puede aceptar esos avisos por la persona.** Para que no aparezcan hay que firmar los agentes o publicarlos en Microsoft Store (ahí la firma es gratis). PENDIENTE: sin decidir.
 
 ## 2026-12-28 - Login: pantalla «Solicitud enviada» y aviso al aprobarse
 
@@ -1048,6 +1069,10 @@
 
 - **Decisión (del usuario):** los videos siguen con la voz de Piper es_AR «daniela», ahora a **0,9x** (antes 1,1x). Aplica de ahora en más; los ya grabados quedan a 1,1x hasta que se regraben. Las imágenes siguen a 1,4x.
 - **Por qué:** buscaba una voz más clara y menos robotizada. Escuchó daniela a 1,1x, 1x y 0,9x y dora.
+- **Pausa entre frases (2026-12-29, del usuario; ajustada 2026-12-30):** Piper pasa a `--sentence_silence` (antes 0,2 por defecto) porque al listar pasos hablaba «sin respiro». Comparó 0,35 y 0,6 y eligió 0,35; el 2026-12-30, tras probar «Enter» estirado, volvió a elegir **0,6** («la mejor hasta ahora»), que es el valor vigente (`PausaEntreFrasesSegundos` en `Voz.cs`). Las frases del guion que listan pasos se escriben una por paso («Código, y Enter. La cantidad, y Enter.»): sin punto no hay pausa.
+- **Pronunciación por palabra (2026-12-30, del usuario):** daniela decía poco claras «compra» (sonaba «coma») e «importe» («impote»): la última sílaba salía muy corta. `Voz.cs` (`Pronunciaciones`) le pasa a Piper los sonidos de espeak corregidos (`phoneme_type: "text"`), con la sílaba separada, y baja el azar en esas frases (`noise_scale` 0,333, `noise_w` 0,3). Cada frase se genera entera y se une en las pausas. «compra» lleva pausa corta después; «importe» solo en «importe sale» (con la «e» alargada): en los demás casos va sin alargue ni pausa, porque al final de la frase sonaba «importer». Si la corrección no se aplica, el generador corta con error. Solo se agregan palabras que el usuario escuchó y aprobó. Muestra aprobada: `C:\Users\FPX\tools\ayuda-media\voz-aprobada\` (fuera del repo).
+- **«Enter»: queda como lo dice la voz (2026-12-30, del usuario):** rechazó estirarlo cortando el audio, cinco ortografías (Énter, Ánter, Éntar, En ter, Entér) y la corrección por sonidos («y… énter» y sin la «y»). No volver a tocarlo sin pedido.
+- **Probadas y no adoptadas (2026-12-29):** Supertonic 3 (sherpa-onnx, 128,8 MB, local y libre; el usuario siguió con daniela).
 - **Alternativas descartadas:** Kokoro «ef_dora» (probada con sherpa-onnx 1.13.8; no es rioplatense y quedaría otro motor a mantener) y Azure Speech (de pago/cuenta externa; el usuario pidió solo opciones libres).
 
 ## 2026-12-08 (b) - Login desde el celular: huella automatica y ultimo usuario

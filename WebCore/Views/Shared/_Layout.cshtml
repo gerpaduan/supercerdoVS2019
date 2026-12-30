@@ -69,6 +69,11 @@
     // usuarioActual.Sucursal/.SucursalNombre (UsuarioSesionService), igual que el clasico
     // re-resuelve Session["Usuario"].Sucursal en cada request.
     string sucursalActualNombre = usuarioActual.Sucursal != null ? usuarioActual.SucursalNombre : "Sin sucursal";
+    // Sucursal siempre a la vista (2026-12-30): la lista la usan la pastilla de la barra y el modal del ingreso (_ModalSucursales). Se consulta una vez.
+    bool sinSucursal = usuarioActual.Sucursal == null;
+    var sucursalesParaElegir = WebCore.Infrastructure.NegocioFactory.CrearSucursal(Sesion.Empresa, Sesion.Parametros).findAll() ?? new List<Entidades.Sucursal>();
+    // Con una sola sucursal (y ya puesta) no hay nada para elegir: se ve el nombre, sin lista.
+    bool puedeElegirSucursal = sucursalesParaElegir.Count > 1 || (sinSucursal && sucursalesParaElegir.Count > 0);
 
     bool puedeAdministrarUsuarios = esAdmin;
     if (!puedeAdministrarUsuarios && usuarioActual.Permisos != null)
@@ -137,6 +142,13 @@
         (function () {
             try {
                 var nombre = window.name || "";
+                // Inicio nunca se muestra sin menu (2026-12-30): si una ventana del POS o de una pantalla de trabajo termina en Inicio, deja de ser
+                // «ventana» (se le borra el nombre) y muestra el menu; si no, el usuario quedaba sin forma de navegar. No toca los iframes ni las apps
+                // instaladas. CarniSysPOS*: que «Punto de venta» no tome esta ventana por un POS abierto (pos-ventana-unica.js busca por nombre).
+                var esInicio = @(controller == "Home" && string.Equals(ViewContext.RouteData.Values["action"] as string, "Index", StringComparison.OrdinalIgnoreCase) ? "true" : "false");
+                if (esInicio && window === window.top && window.__appIndependiente !== true && /^(carnisys-trabajo-|CarniSysPOS)/.test(nombre)) {
+                    window.name = nombre = "";
+                }
                 // Sin menu SOLO en (a) las apps independientes instaladas desde Utilidades (window.__appIndependiente, app-independiente.js: standalone + el
                 // ?ventana=1 de su start_url; la app general CarniSys NO la tiene y muestra el menu) y (b) la ventana emergente de «Abrir en ventana»
                 // (window.name carnisys-trabajo-*). Una pestana normal con ?ventana=1 ya no pierde el menu (2026-11-17 i).
@@ -610,30 +622,6 @@
             }
         }
 
-        /* Menu de usuario > sucursal: el nombre a la izquierda y la pista "Cambiar" (letra chica) a la derecha. */
-        .dropdown-item-sucursal {
-            display: flex;
-            align-items: center;
-        }
-
-        .dropdown-item-sucursal-cambiar {
-            margin-left: auto;
-            padding-left: 1rem;
-            font-size: .68rem;
-            font-weight: 600;
-            white-space: nowrap;
-            color: #4e73df;
-        }
-
-        .dropdown-item-sucursal-cambiar i {
-            font-size: .65rem;
-            margin-right: .15rem;
-        }
-
-        html.dark-mode .dropdown-item-sucursal-cambiar,
-        body.dark-mode .dropdown-item-sucursal-cambiar {
-            color: #8fa8ff;
-        }
     </style>
     <script>
         (function () {
@@ -938,7 +926,52 @@
                 <nav class="navbar navbar-expand navbar-light topbar mb-4 static-top shadow">
                     <div class="container-fluid">
                         @* El boton hamburguesa de celular (#sidebarToggleTop) se quito el 2026-12-04: el menu se abre desde «Más» de la barra del pie. *@
-                        <span class="navbar-text h5 mb-0 fw-bold text-dark page-section-title">@ViewData["Title"]</span>
+                        @* Titulo + sucursal: en escritorio van en la misma fila (la sucursal queda a la derecha, antes de los iconos); en celular, la
+                           sucursal va chica debajo del titulo. Estilos .topbar-sucursal en ui-refresh.css. *@
+                        <div class="topbar-titulo">
+                            <span class="navbar-text h5 mb-0 fw-bold text-dark page-section-title">@ViewData["Title"]</span>
+                            @* Sucursal en la que esta parado el usuario, siempre a la vista (2026-12-30, docs/DECISIONS.md). Reemplaza al renglon del menu de
+                               usuario. modal-sucursales.js lee #lblSucursalActual: tiene que contener solo el nombre. *@
+                            <div class="topbar-sucursal dropdown @(sinSucursal ? "sin-sucursal" : "")">
+                                @if (puedeElegirSucursal)
+                                {
+                                    <button type="button" class="topbar-sucursal-pastilla" id="btnSucursalActual" data-bs-toggle="dropdown" aria-expanded="false"
+                                            title="Cambiar de sucursal">
+                                        <i class="fas fa-store topbar-sucursal-icono" aria-hidden="true"></i>
+                                        <span class="topbar-sucursal-texto">
+                                            <small>@(sinSucursal ? "Elegí una" : "Sucursal")</small>
+                                            <strong id="lblSucursalActual">@sucursalActualNombre</strong>
+                                        </span>
+                                        <i class="fas fa-chevron-down topbar-sucursal-flecha" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-end shadow topbar-sucursal-lista" aria-labelledby="btnSucursalActual">
+                                        <h6 class="dropdown-header">Elegí la sucursal en la que vas a trabajar</h6>
+                                        <div class="topbar-sucursal-opciones">
+                                            @foreach (var sucursalOpcion in sucursalesParaElegir)
+                                            {
+                                                <button type="button" class="dropdown-item js-elegir-sucursal @(!sinSucursal && sucursalOpcion.IdSucursal == usuarioActual.IdSucursal ? "es-actual" : "")"
+                                                        data-id="@sucursalOpcion.IdSucursal" data-nombre="@sucursalOpcion.SucursalNombre">
+                                                    <i class="fas fa-check" aria-hidden="true"></i>
+                                                    <span class="topbar-sucursal-opcion">@sucursalOpcion.SucursalNombre</span>
+                                                    <small class="topbar-sucursal-aca">Estás acá</small>
+                                                </button>
+                                            }
+                                        </div>
+                                        <p class="topbar-sucursal-pie">Cambia en todas las pestañas y PC donde esté abierta la cuenta <strong>@usuarioActual.Nombre</strong>.</p>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="topbar-sucursal-pastilla es-fija" title="Sucursal en la que estás trabajando">
+                                        <i class="fas fa-store topbar-sucursal-icono" aria-hidden="true"></i>
+                                        <span class="topbar-sucursal-texto">
+                                            <small>Sucursal</small>
+                                            <strong id="lblSucursalActual">@sucursalActualNombre</strong>
+                                        </span>
+                                    </span>
+                                }
+                            </div>
+                        </div>
 
                         <ul class="navbar-nav ml-auto">
                             @* Aviso al super-admin: el certificado de padron de la plataforma esta por vencer o vencido
@@ -990,16 +1023,7 @@
                                     </div>
                                 </li>
                             }
-                            @* Dividir pantalla (2026-11-20, docs/DECISIONS.md "Pantalla dividida"): lleva ESTA pantalla a la pantalla dividida como panel. Solo en
-                               escritorio (menu-ventana-independiente.js lo maneja); es un button: la salida con cambios sin guardar la confirma ese script. *@
-                            @if (controller != "PantallaDividida")
-                            {
-                                <li class="nav-item no-arrow d-none d-lg-flex align-items-center">
-                                    <button type="button" class="nav-link topbar-icon-btn border-0 bg-transparent" id="btnDividirPantalla" title="Dividir pantalla: ver esta pantalla junto a otras" aria-label="Dividir pantalla">
-                                        <i class="fas fa-columns"></i>
-                                    </button>
-                                </li>
-                            }
+
                             <li class="nav-item no-arrow d-flex align-items-center">
                                 <a class="nav-link topbar-icon-btn" href="#" id="btnToggleTheme" role="button" title="Activar modo oscuro" aria-label="Cambiar tema">
                                     <i id="icoTheme" class="fas fa-moon"></i>
@@ -1014,10 +1038,10 @@
                                 </button>
                             </li>
                             <div class="topbar-divider d-none d-sm-block"></div>
-                            @* Menu de usuario (dropdown) + sucursal actual, 2026-09-07 (pedido
+                            @* Menu de usuario (dropdown), 2026-09-07 (pedido
                                explicito del usuario -- ver docs/DECISIONS.md). Port de
                                Web/Views/Shared/_LayoutBase.cshtml:512-568 -- mismas opciones
-                               (sucursal actual -> abre #modalSucursales, logout -> ya portado en
+                               (la sucursal salio de aca el 2026-12-30: esta en la barra, .topbar-sucursal; logout -> ya portado en
                                LoginController.Logout, cambiar clave -> Login/ChangePassword,
                                portado 2026-09-10 junto con el mismo dropdown para _LayoutPOS.cshtml,
                                item 6 de la segunda ronda de pedidos). *@
@@ -1033,17 +1057,9 @@
                                    boton (cerca del extremo derecho de la pantalla) y se salia del viewport. *@
                                 <div class="dropdown-menu dropdown-menu-end shadow animated--grow-in" aria-labelledby="userDropdown">
                                     <h6 class="dropdown-header d-lg-none">@usuarioActual.Nombre</h6>
-                                    @* "Cambiar" a la derecha (2026-10-14, pedido del usuario): sin esa pista el usuario no
-                                       sabia que tocar el nombre de la sucursal abre el modal de cambio. modal-sucursales.js
-                                       lee #lblSucursalActual: tiene que contener solo el nombre. *@
-                                    <a class="dropdown-item dropdown-item-sucursal" href="#" data-bs-toggle="modal" data-bs-target="#modalSucursales" title="Cambiar de sucursal">
-                                        <i class="fas fa-store fa-sm fa-fw mr-2 text-gray-400"></i>
-                                        <strong id="lblSucursalActual">@sucursalActualNombre</strong>
-                                        <span class="dropdown-item-sucursal-cambiar"><i class="fas fa-exchange-alt fa-fw"></i>Cambiar</span>
-                                    </a>
+
                                     @* Autoservicio de numero de serie (2026-09-10, ver docs/DECISIONS.md
                                        "Batch 6"): visible para CUALQUIER usuario logueado -- a diferencia
-                                       del link de arriba (sucursal, siempre visible tambien) y a diferencia
                                        de "Dispositivos seguros" (admin-only, dentro de Configuracion), un
                                        no-admin necesita poder ver el numero de serie de SU PC para pasarselo
                                        a un administrador. *@
@@ -1169,9 +1185,9 @@
     @* Modal post-guardado de comprobantes (pago/cobro, egreso de caja): cerrar / ticket / PDF / mail. *@
     @Html.Partial("~/Views/Shared/_ModalPostComprobante.cshtml")
 
-    @* Selector de sucursal (menu de usuario), 2026-09-07 -- ver docs/DECISIONS.md. *@
+    @* Modal de sucursal que se abre al ingresar (2026-09-07 / 2026-09-10); durante el dia se cambia desde la barra. *@
     @await Html.PartialAsync("_PanelAyuda")
-    @Html.Partial("~/Views/Shared/_ModalSucursales.cshtml")
+    @Html.Partial("~/Views/Shared/_ModalSucursales.cshtml", sucursalesParaElegir)
 
     @* Autoservicio de numero de serie (menu de usuario), 2026-09-10 -- ver docs/DECISIONS.md
        "Batch 6: Dispositivos Seguros -- numero de serie + auto-deteccion + autoservicio". *@
@@ -1333,11 +1349,15 @@
         }
     </script>
 
-    @* Selector de sucursal desde el menu de usuario, 2026-09-07 (pedido explicito del usuario --
-       ver docs/DECISIONS.md). window.urlCambiarSucursal la consume modal-sucursales.js. *@
+    @* Sucursal de la barra y modal del ingreso: cambio con recarga y aviso si la cambian desde otra pestaña o PC (modal-sucursales.js, 2026-12-30). *@
     <script>
-        window.urlCambiarSucursal = '@Url.Action("CambiarSucursal", "Login")';
+        window.SucursalPanelConfig = {
+            idSucursal: @(sinSucursal ? 0 : usuarioActual.IdSucursal),
+            urlCambiar: '@Url.Action("CambiarSucursal", "Login")',
+            urlEstado: '@Url.Action("SucursalActual", "Login")'
+        };
     </script>
+    <script src="~/Scripts/app/sucursal-estado.js" asp-append-version="true"></script>
     <script src="~/Scripts/app/modal-sucursales.js" asp-append-version="true"></script>
 
     @* Toggle de tema oscuro -- port literal de Web/Views/Shared/_LayoutBase.cshtml (mismas

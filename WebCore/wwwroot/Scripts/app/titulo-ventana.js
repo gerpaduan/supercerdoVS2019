@@ -5,6 +5,7 @@
    2) Franja de titulo dentro de la ventana (solo en _Layout, que es el que oculta la barra superior en modo ventana): 28 px visibles con el icono, el nombre de la
       seccion y la pantalla al lado. Va EN el flujo (primer hijo de #content-wrapper, que es una columna flex): las pantallas de trabajo, que fijan #content-wrapper
       a 100dvh, le restan ese alto a la tabla; el resto crece sin cambios. Arriba lleva 7 px de relleno (filete naranja 2 + azul 5) porque el marco (marco-ventana.js) dibuja su linea encima.
+   A la derecha, la sucursal en la que esta parado el usuario (2026-12-30): en estas ventanas no se ve la barra superior. Es solo informativa.
    La franja tambien sirve para MOVER la ventana arrastrandola (window.moveTo, ver habilitarArrastre).
    La seccion y el icono los emite _SeccionVentana.cshtml (<meta name="carnisys-seccion">). Decision: docs/DECISIONS.md (2026-11-20 d). */
 (function (window) {
@@ -42,6 +43,9 @@
             '.vt-titulo i{font-size:1rem;flex:none}' +
             '.vt-titulo b{font-size:1rem;font-weight:600;flex:none}' +
             '.vt-titulo span{font-size:.8rem;opacity:.85;padding-left:.65rem;border-left:1px solid rgba(255,255,255,.4);overflow:hidden;text-overflow:ellipsis}' +
+            // El marco se corre hacia adentro el ancho de la barra de desplazamiento (--vt-sbx, marco-ventana.js): sin este margen tapaba el final del nombre.
+            '.vt-titulo .vt-sucursal{margin-left:auto;margin-right:var(--vt-sbx,0px);padding-left:.65rem;border-left:0;opacity:1;font-weight:600;flex:0 1 auto;min-width:6rem;text-align:right}' +
+            '.vt-titulo .vt-sucursal i{font-size:.75rem;margin-right:.35rem;opacity:.85}' +
             'html.dark-mode .vt-titulo{background:#3b4a9c}' +
             '@media print{.vt-titulo{display:none}}';
         document.head.appendChild(estilo);
@@ -110,7 +114,7 @@
         franja.addEventListener('pointercancel', terminar);
     }
 
-    function crearFranja(seccion, icono, pantalla) {
+    function crearFranja(seccion, icono, pantalla, sucursal) {
         var franja = document.createElement('div');
         franja.className = 'vt-titulo';
         franja.setAttribute('role', 'banner');
@@ -126,6 +130,16 @@
             var detalle = document.createElement('span');
             detalle.textContent = pantalla;
             franja.appendChild(detalle);
+        }
+        if (sucursal) {
+            var lugar = document.createElement('span');
+            lugar.className = 'vt-sucursal';
+            var tienda = document.createElement('i');
+            tienda.className = 'fas fa-store';
+            tienda.setAttribute('aria-hidden', 'true');
+            lugar.appendChild(tienda);
+            lugar.appendChild(document.createTextNode(sucursal));
+            franja.appendChild(lugar);
         }
         return franja;
     }
@@ -146,6 +160,7 @@
         var envoltorio = document.getElementById('content-wrapper');
         if (!envoltorio || !document.documentElement.classList.contains('modo-ventana')) return;
         inyectarEstilos();
-        envoltorio.insertBefore(crearFranja(seccion, (meta.getAttribute('data-icono') || 'fa-window-maximize'), pantalla), envoltorio.firstChild);
+        envoltorio.insertBefore(crearFranja(seccion, (meta.getAttribute('data-icono') || 'fa-window-maximize'), pantalla,
+            (meta.getAttribute('data-sucursal') || '').trim()), envoltorio.firstChild);
     });
 })(window);

@@ -1046,6 +1046,16 @@ namespace WebCore.Controllers
             if (!string.IsNullOrEmpty(errorCaducidad))
                 return Json(new { ok = false, mensaje = errorCaducidad });
 
+            // El expendio se guarda en la sucursal ACTUAL del usuario: si la cambiaron desde otra pestaña o PC con esta pantalla abierta, se rechaza
+            // en vez de guardarlo en la otra sin avisar (2026-12-30; mismo criterio que VentasController.FinalizarVenta).
+            int idSucursalPos = request != null ? request.IdSucursalPOS : 0;
+            if (!WebCore.Helpers.SucursalDelPos.Coincide(idSucursalPos, user.IdSucursal))
+                return Json(new
+                {
+                    ok = false,
+                    mensaje = WebCore.Helpers.SucursalDelPos.MensajeCambio(_oSucursalN.findById(idSucursalPos)?.SucursalNombre, user.Sucursal?.SucursalNombre)
+                });
+
             var operador = ResolverOperadorPOS(request?.PosInstanceId, user);
 
             // Port de Web/Controllers/PuntosExpendioController.cs:198-204 (accion "Guardar" del

@@ -5,6 +5,8 @@
    2) Desde Home / menu lateral: el enlace «Punto de Venta» (atributo data-pos-unico + data-pos-usuario / data-pos-sucursal) trae al frente
       el POS original ya abierto de ese usuario+sucursal en vez de abrir otro. Nunca abre un segundo original: si lo sabe abierto pero no puede
       alcanzarlo (otra familia de pestanas del navegador) lo avisa y deja elegir.
+   3) Salir del POS a Inicio (2026-12-30, POSVentanaUnica.salirAInicio): «Ir a Inicio» del modal «Autorizate» y «Salir» del globo de la sucursal. Cierra
+      esta ventana y trae al frente la principal. Antes el enlace cargaba Inicio en la propia ventana del POS, que no tiene menu, y no se podia navegar.
    Como se encuentra el POS: pos-multi-instance.js registra el POS original en localStorage con su nombre de ventana (entry.windowName); aca se lee
    con POSMultiInstance.openOriginalEntry y se llega a la ventana con window.open('', nombre), que devuelve la ya existente SIN recargarla.
    Limite del navegador: solo se alcanzan ventanas de la misma familia (abiertas una desde la otra o la misma pestana); focus() solo funciona
@@ -20,6 +22,8 @@
     // Cuanto tiempo se considera «abierto» un POS por su ultimo latido (ver nota de arriba sobre timers en segundo plano).
     var POS_PRESENCE_TOLERANCE_MS = 120000;
     var TOAST_MS = 4000;
+    // Espera para saber si el navegador acepto cerrar esta ventana (igual que app-instalada.js).
+    var CLOSE_WAIT_MS = 800;
 
     function notify(text, icon) {
         if (window.Swal && typeof window.Swal.fire === 'function') {
@@ -77,6 +81,38 @@
         event.stopImmediatePropagation();
         goHome(button.href);
     }, true);
+
+    // ---------- 3) Salir del POS: cerrar esta ventana y mostrar Inicio ----------
+    // Una pagina solo puede cerrar ventanas que abrio otra pagina (el menu abre el POS asi). En una pestaña comun no se intenta.
+    function abiertaPorOtraVentana() {
+        try { return !!window.opener || /^carnisys-trabajo-/.test(window.name || ''); } catch (e) { return false; }
+    }
+
+    // Debe llamarse DENTRO del clic (window.open exige gesto del usuario). Si no se puede cerrar o el navegador bloquea la otra ventana, Inicio se carga
+    // aca mismo (_Layout.cshtml le devuelve el menu). Una venta en curso la protege el cartel del navegador (beforeunload de pos-cart.js):
+    // si el usuario elige quedarse, no se hace nada mas.
+    function salirAInicio(homeUrl) {
+        if (isInstalledApp() && window.AppInstalada) {
+            window.AppInstalada.salir(homeUrl);
+            return;
+        }
+        var principal = abiertaPorOtraVentana() ? openNamed(HOME_WINDOW_NAME) : null;
+        if (!principal || principal.win === window) {
+            window.location.href = homeUrl;
+            return;
+        }
+        if (!principal.existed) principal.win.location.href = homeUrl;
+        focusQuietly(principal.win);
+
+        var preguntoElNavegador = false;
+        function marcar() { preguntoElNavegador = true; }
+        window.addEventListener('beforeunload', marcar);
+        window.close();
+        window.setTimeout(function () {
+            window.removeEventListener('beforeunload', marcar);
+            if (!preguntoElNavegador) window.location.href = homeUrl;
+        }, CLOSE_WAIT_MS);
+    }
 
     // ---------- 2) Desde Home: «Punto de Venta» trae al frente el POS abierto ----------
     // Lee los atributos data-pos-usuario / data-pos-sucursal del enlace (los pone _Layout.cshtml con el usuario de la sesion).
@@ -149,6 +185,7 @@
 
     window.POSVentanaUnica = {
         traerPosAlFrente: bringPosToFront,
+        salirAInicio: salirAInicio,
         configDeEnlace: configFromLink
     };
 })(window, document);

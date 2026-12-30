@@ -1,5 +1,14 @@
 # Bitacora de cambios
 
+## 2026-12-30 - Sucursal siempre a la vista en el panel, el punto de venta y expendio
+
+- **Cambio:** la sucursal se ve y se cambia en la barra del panel; en el punto de venta, en expendio y en las ventanas independientes solo se ve. Avisa si se cambió desde otra pestaña o PC, y expendio ya no guarda en otra sucursal. «Ir a Inicio» del cartel «Autorizate» cierra el punto de venta y vuelve al panel; antes dejaba Inicio sin menú. Se quitó «Dividir pantalla» de la barra. Sin scripts de base ni configuraciones nuevas. Detalle: `docs/DECISIONS.md` (2026-12-30).
+- **Verificado:** en el navegador, contra una copia desechable de Postgres: panel, punto de venta, expendio y pantalla dividida; claro, oscuro, gris y celular. Pruebas nuevas: `SucursalDelPosTests.cs` y `sucursal-visible.test.js`. WebCore.Tests 1439/1439; JS 630/636 (las 6 de `pos-point.test.js` ya fallaban antes del cambio).
+- **Sin probar:** las pruebas E2E (su ingreso ya fallaba) y las apps instaladas.
+- **Publicado:** PENDIENTE.
+
+---
+
 ## 2026-12-30 - Alta de usuarios: se crea en el paso 1 y aparece siempre en el listado
 
 - **Síntoma:** en San Lorenzo, los usuarios nuevos `produccion` y `Prod` quedaron guardados pero no aparecían en el listado.
@@ -22,13 +31,34 @@
 
 ---
 
+## 2026-12-30 - Panel de Ayuda legible en modo oscuro
+
+- **Síntoma:** en modo oscuro el panel de Ayuda quedaba blanco y los títulos, casi blancos, no se leían. El estilo es común a todas las pantallas; en el punto de venta el panel también quedaba blanco.
+- **Causa:** el panel toma los colores de las variables de Bootstrap y CarniSys marca el tema con `html.dark-mode`, no con `data-bs-theme`: nunca se oscurecían.
+- **Cambio:** `ayuda.css` redefine esas variables solo en `html.dark-mode #panelAyuda`, con la paleta de `ui-refresh.css` (y valores de respaldo para el POS, que no la carga). También se corrigen los nombres de archivo (`code`) y la insignia de los resultados de búsqueda.
+- **Verificado:** en el navegador, con la pantalla, el índice, una referencia con tablas y una búsqueda: en oscuro, contraste mínimo 5,4 en Utilidades y en el POS, y sin textos por debajo de 4,5 a 375 px; en claro y en el gris del POS, ningún otro color cambió.
+- **También en modo claro:** la insignia de los resultados («Pantalla») era gris sobre gris; ahora lleva letra blanca (contraste de 1,2 a 4,7). Medida con las hojas de estilo reales en una página de prueba, en las pantallas, la página completa del manual y el POS.
+- **Publicado:** PENDIENTE.
+
+---
+
+## 2026-12-29 - Ayuda de Utilidades: video y pasos para instalar los agentes
+
+- **Cambio:** la ayuda de Utilidades empieza con un video de unos 3 minutos y los mismos pasos escritos: descarga y avisos de Chrome y Windows, impresora, conexión de la balanza, puerto y peso. Sin cambios en pantallas ni scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-29).
+- **Archivos nuevos:** `Scripts/AyudaMedia/Escenarios/Agentes.cs`, `Scripts/AyudaMedia/Escenas/agentes.html` y `WebCore/wwwroot/ayuda/media/Home.Utilidades/tutorial-agentes.mp4`. Tocados: `Home.Utilidades.md`, el README del manual y `Scripts/AyudaMedia/Program.cs`.
+- **Verificado:** video grabado con el escenario del repo y revisado por cuadros (3:11); WebCore y el generador compilan. En el navegador, a 1366 y 375 px: el panel muestra el video y los pasos, el video se reproduce y el enlace interno funciona. La pronunciación no se escuchó.
+- **Sin probar:** los avisos reales de Chrome y Windows, y una balanza conectada.
+- **Publicado:** PENDIENTE.
+
+---
+
 ## 2026-12-28 - Login: «Solicitud enviada» y aviso al aprobarse el dispositivo
 
 - **Cambio:** al pedir la autorización al administrador se pasa a «Solicitud enviada», con un botón grande «Volver al login» (a la dirección de la empresa, si entró por ahí). Si queda abierta, cambia sola a «Ya podés ingresar» o avisa el rechazo. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-28).
 - **Archivos nuevos:** `Scripts/app/espera-autorizacion.js`, `Views/Login/_DispositivoCodigoMail.cshtml` y `WebCore.Tests/js/espera-autorizacion.test.js`. Tocados: `LoginController`, `DispositivoNoAutorizadoVm`, `Views/Login/{DispositivoNoAutorizado,Index}.cshtml`, `passkey.js`, `Negocio/{DispositivoSeguro,VerificacionDispositivoStore}.cs` y sus tests.
 - **Verificado:** WebCore.Tests 1428/1428; Negocio.Tests 1078/1079 (la de `EliminarCompra_ConEgresoEnCeroPorCtaCte`, que ya fallaba); JS 594/600 (las 6 de Mercado Pago Point que ya fallaban). En el navegador, sobre una copia descartable de la base y con mail simulado: pedir, aprobar y rechazar con la pantalla abierta, volver a entrar con la solicitud pendiente, código por mail correcto e incorrecto, reinicio del servidor y el ingreso final; en computadora y a 375 px.
 - **Sin probar:** un celular de verdad, el ingreso con huella y SQL Server.
-- **PENDIENTE:** publicar.
+- **Publicado** el 2026-12-28 en la VPS (20:34) y en San Lorenzo (20:46). SM: PENDIENTE.
 
 ---
 
@@ -37,7 +67,7 @@
 - **Síntoma:** el ejemplo del campo («341 555-0134») parecía una máscara obligatoria, aunque el número corrido siempre se aceptó.
 - **Cambio:** el ejemplo pasa a «Ej.: 3415550134» y, con el campo vacío, abajo dice «Todo seguido o con espacios: es lo mismo.». El aviso de número incompleto usa el mismo ejemplo. La validación no cambia. Archivos: `comprobante-whatsapp.js`, `Helpers/EnvioWhatsApp.cs` y el manual (`Ventas.DetalleVenta.md`). Sin scripts de base.
 - **Verificado:** WebCore.Tests 1428/1428; JS 594/600 (las 6 de Mercado Pago Point que ya fallaban). La ventana, en una página de prueba con el servidor simulado, en computadora y a 375 px. **Sin probar:** dentro del sistema con sesión iniciada.
-- **PENDIENTE:** publicar.
+- **Publicado** el 2026-12-28 en la VPS (20:34) y en San Lorenzo (20:46). SM: PENDIENTE.
 
 ---
 
@@ -46,7 +76,7 @@
 - **Síntoma:** al abrir un movimiento o un elaborado sin permiso para verlo, el aviso salía pero la persona terminaba en el listado de Movimientos o en «Ingreso rápido», aunque viniera de Líneas. **Causa:** esos rechazos no usaban `returnUrl` (Stock, Compras y Personas sí).
 - **Cambio:** `MovimientosController.Editar` y `ElaboradosController.{EditarIngresoRapido,Carga}`. Sin origen, o con una dirección de otro sitio, van a donde iban antes. Los rechazos al cargar uno nuevo no cambian. Sin scripts de base.
 - **Verificado:** WebCore.Tests 1428/1428. En el navegador, sobre una copia descartable de la base, con un usuario sin el permiso y otro con pocos días: los dos listados y las dos Líneas. **Sin probar:** la cuenta de producción.
-- **PENDIENTE:** publicar.
+- **Publicado** el 2026-12-28 en la VPS (20:34) y en San Lorenzo (20:46). SM: PENDIENTE.
 
 ---
 
@@ -687,9 +717,9 @@
 
 ## 2026-12-08 (e) - Videos tutoriales: voz a 0,9x
 
-- **Cambio:** `PosComun.VelocidadVoz` pasa de 1,1 a 0,9 (voz daniela de Piper). Ver DECISIONS 2026-12-08 (c).
-- **Archivos:** `Scripts/AyudaMedia/Escenarios/PosComun.cs`.
-- **Verificado:** el generador compila; no se regrabó ningún video (los existentes siguen a 1,1x).
+- **Cambio:** `PosComun.VelocidadVoz` pasa de 1,1 a 0,9 (voz daniela de Piper). Desde 2026-12-29 Piper también lleva `--sentence_silence 0.6` (pausa entre frases, elegida por el usuario; primero 0,35 y el 2026-12-30 pasó a 0,6) y cuatro frases del guion que listaban pasos corridos («código y Enter, la cantidad y Enter») se separan en una frase por paso (Codigo y Cargar de venta/sin conexión, Cargar de Cargas, Productos de compra). Desde 2026-12-30 «compra» e «importe» llevan pronunciación corregida (`Pronunciaciones` en `Voz.cs`); «Enter» queda como estaba (se probaron variantes y el usuario las rechazó). Ver DECISIONS 2026-12-08 (c).
+- **Archivos:** `Scripts/AyudaMedia/Escenarios/PosComun.cs`, `Scripts/AyudaMedia/Comun/Voz.cs`, `Scripts/AyudaMedia/Escenarios/Tutorial.cs`.
+- **Verificado:** el generador compila y las 15 frases de los guiones con esas palabras se sintetizan con la corrección aplicada; no se regrabó ningún video (los existentes siguen a 1,1x y sin la pausa nueva).
 
 ## 2026-12-08 (d) - Login desde el celular: la huella aparece sola y recuerda el último usuario
 

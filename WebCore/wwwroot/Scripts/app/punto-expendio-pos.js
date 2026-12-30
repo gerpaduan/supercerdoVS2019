@@ -820,7 +820,9 @@
                 // Solo sector REMITOS (existe #nroRemito); en los demas sectores no se envia nada.
                 NroRemito: ($('#nroRemito').val() || '').trim(),
                 LineasVenta: lineas,
-                PosInstanceId: config.posInstanceId || ''
+                PosInstanceId: config.posInstanceId || '',
+                // Sucursal con la que se abrio la pantalla: el servidor rechaza el guardado si el usuario ya no esta en ella.
+                IdSucursalPOS: config.idSucursalPOS || 0
             };
         }
 

@@ -5,7 +5,7 @@ rol: usuario
 modulo: Inicio
 orden: 1
 permiso: PENDIENTE (no verificado contra el código en esta revisión; lo que sí se sabe: los datos comerciales los ven solo los administradores, el estado de la balanza lo ve cualquiera)
-revisada: 2026-12-27
+revisada: 2026-12-30
 ---
 ## Para qué sirve
 Pantalla de inicio: resumen del negocio en una sola pantalla (ventas, gráficos y últimos movimientos). Cada bloque se carga por separado, así que la pantalla aparece enseguida y los datos van llegando.
@@ -29,6 +29,9 @@ Lista de las **últimas 10** actividades del período (cambios de precio, ventas
 - Si la misma actividad se repite seguida, aparece **una sola vez** con un **×2**, **×3**, etc.
 - Cuando la actividad es de una venta, el número de venta (*#48213*) abre su detalle, y **Volver** te trae de nuevo al tablero.
 - **Ver todas** (arriba a la derecha) abre la pantalla completa de Actividades, con filtros y el detalle de cada advertencia.
+
+## Sucursal en la que estás (desde el 2026-12-30)
+En la barra de arriba, en todas las pantallas, está la sucursal en la que trabajás; tocala para cambiarla (ver [Sucursal actual](ayuda:concepto/sucursal-actual)). No es el filtro **Sucursal** del tablero: ese solo elige qué datos ves acá.
 
 ## Campana de notificaciones (desde el 2026-12-24)
 Está en la barra de arriba de todo el sistema (no solo del Inicio). La ven los administradores; quien puede modificar presupuestos ve únicamente los presupuestos por vencer o vencidos de su sucursal. Los avisos vienen en grupos, con el total de cada uno:

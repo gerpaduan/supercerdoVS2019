@@ -5,10 +5,40 @@ rol: usuario
 modulo: Configuración
 orden: 1
 permiso: ninguno (el ítem Utilidades del menú Configuración lo ve todo usuario; verificado en `Views/Shared/_Layout.cshtml`)
-revisada: 2026-12-20
+revisada: 2026-12-29
 ---
 ## Para qué sirve
 Reúne las herramientas auxiliares que cualquier usuario puede necesitar sin entrar a otra pantalla: el **contador de billetes** y la descarga de los **agentes locales** (impresora y balanza) que se instalan en cada PC.
+
+## Instalar los agentes paso a paso
+El agente de impresión imprime los tickets y el de balanza lee el peso. Se instalan una sola vez en cada computadora. La primera vez, Chrome y Windows pueden mostrar avisos: es normal, porque todavía son programas poco conocidos.
+
+![Video: instalar los agentes de impresión y balanza, y comprobar el peso](media:Home.Utilidades/tutorial-agentes.mp4)
+
+El video dura 3:11 y la balanza empieza en 1:23. Los avisos están dibujados: en tu computadora pueden verse un poco distintos.
+
+### Agente de impresión
+1. En **Agentes de esta PC**, tocá **Instalar** en *Agente de impresión*.
+2. Si Chrome frena el archivo, fijate que se llame `CarniSys.PrintAgent.exe` y tocá **Conservar** o **Descargar de todos modos**. Si no ves el aviso, apretá **Ctrl + J**.
+3. Tocá el archivo para abrirlo. Si aparece «Windows protegió su PC», tocá **Más información** y después **Ejecutar de todas formas**.
+4. Esperá a que termine. No pide ninguna clave.
+5. Elegí tu impresora de tickets en la lista y tocá **Guardar**.
+
+### Agente de balanza
+Sirve para balanzas Systel y Kretz.
+1. Conectá el cable de la balanza a la computadora y prendela.
+2. En **Agentes de esta PC**, tocá **Instalar** en *Agente de balanza*. Si ya tenés el de impresión, se baja solo. Si aparecen los avisos, permitilos igual que antes; este archivo se llama `Carnisys.Balanza.Agent.exe`.
+3. El instalador busca en qué puerto está la balanza y lo muestra, por ejemplo «Balanza encontrada en COM3 (Systel)».
+4. **Comprobá el peso:** hacé doble clic en el ícono de la balanza, junto al reloj de Windows (si no lo ves, tocá la flechita ^). Sin nada encima tiene que marcar 0,000. Poné algo y esperá a que diga **estable**: el número tiene que ser el mismo que muestra la balanza.
+
+**Si no encuentra la balanza:** se abre esa misma ventana. Revisá que esté prendida y con el cable conectado, tocá **Buscar balanza automáticamente** y, cuando diga «Balanza encontrada», tocá **Guardar**.
+
+### Importante
+- Permití **solo** archivos que bajaste desde CarniSys y que se llamen como los de arriba. Con cualquier otro, hacele caso al aviso.
+- Si Windows no te deja continuar, no desactives nada: escribinos y te ayudamos.
+- Cuando haya una versión nueva, tocá **Actualizar** en esta misma pantalla. El detalle está más abajo, en [Agentes de esta PC](#agentes-de-esta-pc-desde-2026-12-09).
+
+Voz del video: Piper, voz «daniela» (es_AR) de rhasspy/piper-voices, entrenada con el corpus OpenSLR 61 (licencia CC BY-SA 4.0).
 
 ## Contador de billetes
 - Arriba de la pantalla hay una tarjeta **Contador de billetes** con el botón **Abrir contador**. También se abre con **Alt + B** desde esta pantalla y desde cualquier otra pantalla del sistema con menú lateral, siempre que no haya una ventana (modal) abierta; si la hay y no trae su propio botón del contador, Alt + B no hace nada. En el punto de venta Alt + B / F3 abren el mismo contador.

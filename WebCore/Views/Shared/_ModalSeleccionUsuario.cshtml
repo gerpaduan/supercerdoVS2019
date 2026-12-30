@@ -33,6 +33,37 @@
     .seleccion-usuario-item.is-selected .seleccion-usuario-num {
         color: rgba(255, 255, 255, .75);
     }
+
+    .seleccion-usuario-sucursal {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .25rem .55rem;
+        margin-bottom: .9rem;
+        padding: .55rem .75rem;
+        border: 1px solid #b9d4f5;
+        border-radius: 8px;
+        background: #e8f2fd;
+        color: #17406d;
+        font-size: .9rem;
+    }
+
+    .seleccion-usuario-sucursal a {
+        margin-left: auto;
+        font-size: .8rem;
+        color: #0b57a4;
+        text-decoration: underline;
+    }
+
+    html.dark-mode .seleccion-usuario-sucursal {
+        background: #1c3552;
+        border-color: #35597f;
+        color: #dcebfb;
+    }
+
+    html.dark-mode .seleccion-usuario-sucursal a {
+        color: #9ccbff;
+    }
 </style>
 
 <div class="modal fade" id="modalSeleccionUsuario" tabindex="-1" role="dialog" aria-labelledby="modalSeleccionUsuarioTitle" aria-hidden="true">
@@ -49,6 +80,12 @@
             </div>
 
             <div class="modal-body">
+                @* Sucursal del POS que se va a operar (2026-12-30): solo si quien abre el modal la pasa (opciones.sucursal, «Autorizate para operar…»). *@
+                <div id="seleccionUsuarioSucursal" class="seleccion-usuario-sucursal d-none">
+                    <i class="fas fa-store" aria-hidden="true"></i>
+                    <span>Vas a vender en <strong id="seleccionUsuarioSucursalNombre"></strong></span>
+                    <a href="#" id="lnkOtraSucursalSeleccionUsuario" class="d-none">No es esta: ir a Inicio y cambiarla</a>
+                </div>
                 <div id="seleccionUsuarioFormulario">
                     <label for="txtSeleccionUsuario" class="small text-muted">Usuario</label>
                     <input type="text"

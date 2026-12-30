@@ -47,7 +47,7 @@ public sealed class ModalSucursalesTests
     }
 
     [Fact]
-    public async Task DropdownDeUsuario_DisparoManual_SigueFuncionandoIgualQueAntes()
+    public async Task PastillaDeLaBarra_AbreLaListaDeSucursales()
     {
         var page = await _fixture.NewAuthenticatedPageAsync();
         await page.WaitForTimeoutAsync(500);
@@ -60,12 +60,12 @@ public sealed class ModalSucursalesTests
             await page.WaitForTimeoutAsync(400);
         }
 
-        await page.ClickAsync("#userDropdown");
-        await page.WaitForTimeoutAsync(200);
-        await page.ClickAsync("a[data-bs-target='#modalSucursales']");
+        // Desde 2026-12-30 la sucursal se cambia desde la pastilla de la barra (salio del menu de usuario).
+        await page.ClickAsync("#btnSucursalActual");
         await page.WaitForTimeoutAsync(400);
 
-        Assert.Equal(1, await page.Locator("#modalSucursales.show").CountAsync());
+        Assert.Equal(1, await page.Locator(".topbar-sucursal-lista.show").CountAsync());
+        Assert.Equal(1, await page.Locator(".js-elegir-sucursal.es-actual").CountAsync());
 
         await page.CloseAsync();
     }

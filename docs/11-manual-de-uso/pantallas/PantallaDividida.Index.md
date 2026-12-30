@@ -5,7 +5,7 @@ rol: usuario
 modulo: Inicio
 orden: 2
 permiso: ninguno propio (el ítem del menú lo ve todo usuario; cada panel muestra la pantalla real y aplica los permisos de esa pantalla)
-revisada: 2026-11-24
+revisada: 2026-12-30
 ---
 ## Para qué sirve
 Ver **varios módulos a la vez en una sola pantalla** para compararlos: por ejemplo **Stock** en una columna, **Movimientos** en otra y un **Reporte** en la tercera. Vos decidís cuántos paneles hay y cómo se reparten el espacio.
@@ -23,14 +23,14 @@ Solo está en **computadora** (pantalla de 992 px o más). En el celular o la ta
 
 Hay un máximo de **6 paneles**; el contador (*n/6 paneles*) está arriba a la derecha.
 
-## Entrar desde cualquier pantalla: «Dividir pantalla»
-Podés entrar de **dos maneras**, y las dos hacen lo mismo con la pantalla que tenés abierta: el ícono de columnas de la **barra superior** o el ítem **Pantalla dividida** del **menú lateral** (desde 2026-11-21; antes el menú lateral navegaba sin llevar la pantalla y pedía confirmar «Salir sin guardar»). Con Ctrl, Mayús o clic del medio, o estando en Inicio, el POS o el login, el ítem del menú navega normal. **Estando ya en la pantalla dividida**, el ítem **Pantalla dividida** del menú queda **inhabilitado** (atenuado, con el aviso «Ya estás en la pantalla dividida»): tocarlo no hace nada, ya no recarga la página ni los paneles (desde 2026-11-24). El botón *Dividir pantalla* de la barra superior directamente no aparece acá.
+## Entrar desde cualquier pantalla
+Se entra con el ítem **Pantalla dividida** del **menú lateral**, que lleva la pantalla que tenés abierta. El ícono de columnas de la barra superior se quitó el 2026-12-30: hacía lo mismo. Con Ctrl, Mayús o clic del medio, o estando en Inicio, el POS o el login, el ítem del menú navega normal. **Estando ya en la pantalla dividida**, el ítem **Pantalla dividida** del menú queda **inhabilitado** (atenuado, con el aviso «Ya estás en la pantalla dividida»): tocarlo no hace nada, ya no recarga la página ni los paneles (desde 2026-11-24).
 
-En la **barra superior** de todas las pantallas del layout (a la izquierda del modo oscuro; solo en computadora) está el botón **Dividir pantalla**: lleva **esa pantalla** a la pantalla dividida como un panel y deja **un panel vacío y activo al lado** (con la lista de módulos y el buscador) para que elijas con cuál compararla. Si ya había un panel vacío se usa ese; con 6 paneles no se agrega y avisa. Si ya tenías una distribución guardada se **suma**: la pantalla entra en el primer panel vacío o en uno nuevo a la derecha. Si estabas **a mitad de una carga**, seguís con ella en el panel (ver *Seguir con lo cargado*).
+El ítem lleva **la pantalla en la que estás** a la pantalla dividida como un panel y deja **un panel vacío y activo al lado** (con la lista de módulos y el buscador) para que elijas con cuál compararla. Si ya había un panel vacío se usa ese; con 6 paneles no se agrega y avisa. Si ya tenías una distribución guardada se **suma**: la pantalla entra en el primer panel vacío o en uno nuevo a la derecha. Si estabas **a mitad de una carga**, seguís con ella en el panel (ver *Seguir con lo cargado*).
 
 ## Seguir con lo cargado
 En una carga **nueva** de **Elaborados**, **Elaborados rápido** (ingreso rápido), **Movimientos** o **Stock**, y en el alta de una **compra**, de una **persona** o de un **producto**, lo que tenés cargado **viaja con la pantalla**, sin el aviso «Salir sin guardar», al:
-- **Dividir pantalla** (de la pantalla normal al panel),
+- Entrar a **Pantalla dividida** (de la pantalla normal al panel),
 - **Cerrar pantalla dividida** (del panel a la pantalla normal),
 - **Pasar a una ventana independiente** y **Traer de vuelta al panel**.
 
@@ -69,7 +69,7 @@ El botón **Pasar a ventana independiente** (en la barra de arriba, junto a *3 c
 - **La ventana de origen queda abierta (desde 2026-11-24; antes volvía a Inicio):** sigue en la pantalla dividida, con el menú lateral, y en lugar de los paneles muestra **«La pantalla dividida está en una ventana independiente»** con **Ir a esa ventana** (la trae al frente) y **Traerla de vuelta acá** (la ventana devuelve todos los paneles, con lo cargado, y se cierra; si algún panel tiene cambios que no pueden viajar, la ventana pide confirmar ahí). Mientras tanto, la barra de arriba (*3 columnas*, *4 en cuadro*…) se oculta y el menú lateral navega normal.
 - **Dentro de la ventana**, el botón pasa a llamarse **Devolver a la ventana principal** y hace lo mismo que *Traerla de vuelta acá*. Si la ventana de origen ya no está en la pantalla dividida (o se cerró), avisa y **no se pierde nada**: entrá a *Pantalla dividida* desde el menú y tocá *Traerla de vuelta acá*.
 - Si **cerrás la ventana**, el aviso pasa a **«La ventana independiente se cerró»** con **Volver a cargarla acá** (trae lo que la ventana tenía al cerrarse). Si la ventana de origen se recarga o entrás de nuevo a *Pantalla dividida* y la ventana ya no está, la distribución **vuelve sola**.
-- Con la distribución en la ventana, **Dividir pantalla**, *Abrir en pantalla dividida* y el clic derecho del menú abren la pantalla **en un panel nuevo de la ventana** (avisa; tocá *Ir a esa ventana* para verla).
+- Con la distribución en la ventana, **Pantalla dividida** del menú, *Abrir en pantalla dividida* y el clic derecho del menú abren la pantalla **en un panel nuevo de la ventana** (avisa; tocá *Ir a esa ventana* para verla).
 - PENDIENTE: probado en el navegador integrado con la ventana simulada (pestañas del mismo sitio); falta probarlo en la app instalada real (foco entre ventanas, cierre).
 - Una carga **nueva** de Elaborados, Elaborados rápido, Movimientos, Stock, Compras, Personas o Productos **viaja con lo cargado**, sin avisos. Si algún panel tiene **cambios sin guardar que no pueden viajar** (por ejemplo, la edición de un registro ya guardado), aparece **una vez** el aviso «Salir sin guardar».
 - Los paneles que ya estaban en su **propia ventana independiente** siguen apuntando a esa ventana.

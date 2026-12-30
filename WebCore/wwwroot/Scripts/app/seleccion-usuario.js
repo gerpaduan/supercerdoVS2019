@@ -260,6 +260,17 @@
             $('#seleccionUsuarioPasswordWrap').addClass('d-none');
         }
 
+        // Recuadro «Vas a vender en X» (2026-12-30): solo si quien abre el modal pasa opciones.sucursal {nombre, haySucursales}. El enlace «No es esta»
+        // sale igual que «Ir a Inicio» y aparece en los mismos casos, si ademas hay otra sucursal para elegir.
+        function mostrarSucursal(sucursal, mostrarIrInicio, urlInicio) {
+            var hay = !!(sucursal && sucursal.nombre);
+            $('#seleccionUsuarioSucursal').toggleClass('d-none', !hay);
+            $('#seleccionUsuarioSucursalNombre').text(hay ? sucursal.nombre : '');
+            $('#lnkOtraSucursalSeleccionUsuario')
+                .toggleClass('d-none', !(hay && sucursal.haySucursales && mostrarIrInicio))
+                .attr('href', urlInicio || '#');
+        }
+
         function abrir(opciones) {
             opciones = opciones || {};
             // Últimos elegidos en esta PC arriba (ver ordenarPorRecientes); el filtro por texto respeta este orden.
@@ -287,6 +298,7 @@
             $('#btnCerrarSeleccionUsuario').toggleClass('d-none', !salidas.mostrarCerrar);
             $('#btnCancelarSeleccionUsuario').toggleClass('d-none', !salidas.mostrarCancelar);
             $('#lnkIrInicioSeleccionUsuario').toggleClass('d-none', !salidas.mostrarIrInicio).attr('href', opciones.urlInicio || '#');
+            mostrarSucursal(opciones.sucursal, salidas.mostrarIrInicio, opciones.urlInicio);
 
             reset();
             $('#seleccionUsuarioTitulo').text(opciones.titulo || 'Seleccionar usuario');
@@ -420,6 +432,15 @@
                 .off('focus.seleccionUsuario', '#passSeleccionUsuario')
                 .on('focus.seleccionUsuario', '#passSeleccionUsuario', function () {
                     this.select();
+                })
+                // «Ir a Inicio» y «No es esta» (2026-12-30): cierran la ventana del POS y muestran la principal. Con Ctrl / Mayus / rueda, o si la
+                // pagina no cargo pos-ventana-unica.js, queda el enlace comun.
+                .off('click.seleccionUsuario', '#lnkIrInicioSeleccionUsuario, #lnkOtraSucursalSeleccionUsuario')
+                .on('click.seleccionUsuario', '#lnkIrInicioSeleccionUsuario, #lnkOtraSucursalSeleccionUsuario', function (e) {
+                    var unica = window.POSVentanaUnica;
+                    if (!unica || typeof unica.salirAInicio !== 'function' || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    unica.salirAInicio(this.href);
                 })
                 .off('click.seleccionUsuario', '#btnConfirmarSeleccionUsuario')
                 .on('click.seleccionUsuario', '#btnConfirmarSeleccionUsuario', confirmar);
