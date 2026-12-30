@@ -1248,6 +1248,25 @@ Cambio: los cajeros (no administradores también) modifican sus propios egresos 
 - **Verificar:** como en la sección de SM de abajo, sin el agente (en SL la balanza la toma el CarniSys de escritorio).
 - **Rollback:** el script vuelve solo si falla después de frenar el pool; a mano, el respaldo `CarniSysWeb-backup-<fecha>` que informe. La base queda con las columnas y tablas nuevas, sobrantes.
 
+## Redeploy WebCore en San Lorenzo -- 2026-12-30 (2.º del día, 11:49; commit `b5e408d2`; paquete `WebCore-sm-20261230b.zip`; tag local `pre-deploy-sl-20261230b` = `6266ff86`, lo que estaba publicado)
+
+- **Entra:** `b5e408d2` (sucursal a la vista en panel, punto de venta y expendio; video y pasos para instalar los agentes; panel de Ayuda legible en modo oscuro). Sin scripts de base ni configuración nueva; sin `-AplicarSql`.
+- **Pruebas** en una copia limpia del commit: WebCore.Tests 1439/1439; JS 630/636 (las 6 de `pos-point.test.js` ya fallaban). Con sesión simulada contra SQL Server local: Inicio, Utilidades, punto de venta, expendio, Usuarios y su asistente, pantalla dividida y Ventas responden 200.
+- **Paquete:** `git archive b5e408d2` + `dotnet publish` win-x64 self-contained, sin `App.config`/`WebCore.dll.config`; 1390 archivos (7 más que `WebCore-sm-20261230.zip`, no falta ninguno), 130.169.140 bytes, SHA256 `27DFD08884D2644B535FD575EE148810E272E2DE0C36B1F7693301E589F4AA8D`, `WebCore.dll` `28D0950E4C32`, `web.config` `1A53F7CBEC6C` (sin cambios).
+- **Publicado** con `subir-y-publicar-sl.ps1 -Modo Publicar -Zip WebCore-sm-20261230b.zip -DllVivoEsperado 2C0E3EFE744F` (el primer intento, 11:43, cortó en el paso 1/3 con «Connection reset», sin tocar nada). Config `695A8D5BF47C` sin cambios, AFIP 4/4, los tres pools Started. Desde afuera: login 200, pantallas protegidas van al ingreso, `/SuperCerdoWeb/` 200 y los 12 estáticos del commit, con el video, iguales byte a byte.
+- **PENDIENTE:** mirar la sucursal y el video con sesión iniciada en SL. SM y la VPS no se tocaron.
+- **Rollback:** `C:\inetpub\wwwroot\web\CarniSysWeb-backup-20261230-1149`; en código, `WebCore-sm-20261230.zip`.
+
+## Redeploy WebCore en San Lorenzo -- 2026-12-30 (10:26; commit `6266ff86`; paquete `WebCore-sm-20261230.zip`; tag local `pre-deploy-sl-20261230` = `2ac29375`, lo que estaba publicado)
+
+- **Entra:** solo `6266ff86` (alta de usuarios en el paso 1, con empresa y sin permisos; con contraseña cifrada vale solo esa). `b5e408d2`, commiteado mientras se armaba el paquete, **no** va. Sin scripts de base ni configuración nueva; sin `-AplicarSql`.
+- **Antes de publicar:** conteo de solo lectura en SL: 11 usuarios activos, 5 con contraseña cifrada igual a la cargada, 6 sin cifrar y 0 distintas; nadie queda afuera. El SSH cortó tres veces con «Connection reset» antes de entrar; se resolvió con `Restart-Service sshd` hecho por el usuario en SL.
+- **Paquete:** `git archive 6266ff86` + `dotnet publish` win-x64 self-contained, sin `App.config`/`WebCore.dll.config`; los mismos 1383 archivos que `WebCore-sm-20261228.zip`, 125.932.517 bytes, SHA256 `40A3B7B85737CA18506AE1A0363A0DD2C2DEB66CFB63E8F520054A4A031A0271`, `WebCore.dll` `2C0E3EFE744F`, `web.config` `1A53F7CBEC6C` (sin cambios).
+- **Publicado** con `subir-y-publicar-sl.ps1 -Modo Publicar -Zip WebCore-sm-20261230.zip -DllVivoEsperado 4602CEF83D73`. Config `695A8D5BF47C` sin cambios, AFIP 4/4, los tres pools Started. Desde afuera: login 200, pantallas protegidas van al ingreso, `/SuperCerdoWeb/` 200 y `usuarios-asistente.js` igual al commit.
+- **Reparación de usuarios:** `reparar-usuarios-sin-empresa.sql` aplicado en SL el 2026-12-30, con el OK del usuario y después de simularlo: `produccion` (27) quedó con empresa 1, sucursal 1, tipo producción y sin permisos; `Prod` (28) se borró (no tenía registros). El SSH volvió a cortar dos veces antes de poder aplicarlo; causa sin confirmar.
+- **PENDIENTE:** crear un usuario y cambiar una contraseña con sesión iniciada en SL. SM y la VPS no se tocaron.
+- **Rollback:** `C:\inetpub\wwwroot\web\CarniSysWeb-backup-20261230-1026`; en código, `WebCore-sm-20261228.zip`.
+
 ## Paquete del 2026-12-28 para SM y SL (commit `2ac29375`; paquete `WebCore-sm-20261228.zip`; tag local `pre-deploy-sm-sl-20261228` = `2b4a01f6`, lo que corría en los dos; PUBLICADO en SL el 2026-12-28 a las 20:46; SM: PENDIENTE, sigue con `WebCore-sm-20261226b.zip`)
 
 - **Entra** (10 commits sobre `2b4a01f6`): aviso cuando «Hasta» queda antes que «Desde», observación editable en Egresos de caja, tablero que abre registros, «Volver» al lugar de origen y «Solicitud enviada» en el login. Lo que depende de Postgres (comprobantes por WhatsApp, Visitas y publicidad) queda apagado.

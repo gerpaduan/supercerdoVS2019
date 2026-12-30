@@ -43,7 +43,7 @@
 - **Cambio:** la sucursal se ve y se cambia en la barra del panel; en el punto de venta, en expendio y en las ventanas independientes solo se ve. Avisa si se cambió desde otra pestaña o PC, y expendio ya no guarda en otra sucursal. «Ir a Inicio» del cartel «Autorizate» cierra el punto de venta y vuelve al panel; antes dejaba Inicio sin menú. Se quitó «Dividir pantalla» de la barra. Sin scripts de base ni configuraciones nuevas. Detalle: `docs/DECISIONS.md` (2026-12-30).
 - **Verificado:** en el navegador, contra una copia desechable de Postgres: panel, punto de venta, expendio y pantalla dividida; claro, oscuro, gris y celular. Pruebas nuevas: `SucursalDelPosTests.cs` y `sucursal-visible.test.js`. WebCore.Tests 1439/1439; JS 630/636 (las 6 de `pos-point.test.js` ya fallaban antes del cambio).
 - **Sin probar:** las pruebas E2E (su ingreso ya fallaba) y las apps instaladas.
-- **Publicado:** PENDIENTE.
+- **Publicado** el 2026-12-30 en San Lorenzo (11:49). VPS y SM: PENDIENTE.
 
 ---
 
@@ -52,9 +52,9 @@
 - **Síntoma:** en San Lorenzo, los usuarios nuevos `produccion` y `Prod` quedaron guardados pero no aparecían en el listado.
 - **Cambio:** la empresa se manda siempre; el usuario se crea al terminar el paso 1, sin permisos; el nombre repetido se avisa ahí; el alta ya no muestra los permisos del usuario 0. `Datos/Usuario.cs`, `UsuariosController.cs`, `Asistente.cshtml`, `usuarios-asistente.js`. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-30).
 - **Verificado:** en el navegador, contra copias desechables de SQL Server (con el procedimiento de San Lorenzo) y de Postgres. Pruebas nuevas: `AltaUsuarioTests.cs` y `usuarios-asistente-alta.test.js`.
-- **Reparación de San Lorenzo:** `deploy/san-lorenzo/reparar-usuarios-sin-empresa.sql`, ensayado en la copia. PENDIENTE de correr.
+- **Reparación de San Lorenzo:** `deploy/san-lorenzo/reparar-usuarios-sin-empresa.sql`, ensayado en la copia y aplicado en San Lorenzo el 2026-12-30.
 - **Antes de publicar en San Martín:** confirmar que su procedimiento `addOrEditUser` acepta `@idEmpresa`; no se revisó.
-- **Publicado:** PENDIENTE.
+- **Publicado** el 2026-12-30 en San Lorenzo (10:26). VPS y SM: PENDIENTE.
 
 ---
 
@@ -64,8 +64,8 @@
 - **Causa:** la web aceptaba la cifrada o la cargada sin cifrar, y el cambio solo actualiza la cifrada.
 - **Cambio:** si hay contraseña cifrada, vale solo esa; si no, sigue sirviendo la cargada. `Negocio/Usuario.cs`, sin scripts de base. El escritorio no cambia. Detalle: `docs/DECISIONS.md` (2026-12-30).
 - **Verificado:** Negocio.Tests 1085/1086 (la de `EliminarCompra_ConEgresoEnCeroPorCtaCte`, que ya fallaba), con 7 casos nuevos en `UsuarioClaveIngresoTests.cs`; WebCore.Tests 1428/1428. En las bases locales, los 22 usuarios activos con contraseña cifrada la tienen igual a la cargada: ninguno queda afuera.
-- **Sin probar:** en el navegador. **Antes de publicar:** repetir ese conteo en VPS, SM y San Lorenzo.
-- **Publicado:** PENDIENTE.
+- **Sin probar:** en el navegador. En San Lorenzo, 0 de 11 activos quedan afuera. **Antes de publicar:** repetir ese conteo en VPS y SM.
+- **Publicado** el 2026-12-30 en San Lorenzo (10:26). VPS y SM: PENDIENTE.
 
 ---
 
@@ -76,7 +76,7 @@
 - **Cambio:** `ayuda.css` redefine esas variables solo en `html.dark-mode #panelAyuda`, con la paleta de `ui-refresh.css` (y valores de respaldo para el POS, que no la carga). También se corrigen los nombres de archivo (`code`) y la insignia de los resultados de búsqueda.
 - **Verificado:** en el navegador, con la pantalla, el índice, una referencia con tablas y una búsqueda: en oscuro, contraste mínimo 5,4 en Utilidades y en el POS, y sin textos por debajo de 4,5 a 375 px; en claro y en el gris del POS, ningún otro color cambió.
 - **También en modo claro:** la insignia de los resultados («Pantalla») era gris sobre gris; ahora lleva letra blanca (contraste de 1,2 a 4,7). Medida con las hojas de estilo reales en una página de prueba, en las pantallas, la página completa del manual y el POS.
-- **Publicado:** PENDIENTE.
+- **Publicado** el 2026-12-30 en San Lorenzo (11:49). VPS y SM: PENDIENTE.
 
 ---
 
@@ -86,7 +86,7 @@
 - **Archivos nuevos:** `Scripts/AyudaMedia/Escenarios/Agentes.cs`, `Scripts/AyudaMedia/Escenas/agentes.html` y `WebCore/wwwroot/ayuda/media/Home.Utilidades/tutorial-agentes.mp4`. Tocados: `Home.Utilidades.md`, el README del manual y `Scripts/AyudaMedia/Program.cs`.
 - **Verificado:** video grabado con el escenario del repo y revisado por cuadros (3:11); WebCore y el generador compilan. En el navegador, a 1366 y 375 px: el panel muestra el video y los pasos, el video se reproduce y el enlace interno funciona. La pronunciación no se escuchó.
 - **Sin probar:** los avisos reales de Chrome y Windows, y una balanza conectada.
-- **Publicado:** PENDIENTE.
+- **Publicado** el 2026-12-30 en San Lorenzo (11:49). VPS y SM: PENDIENTE.
 
 ---
 
