@@ -97,10 +97,10 @@
     <add key="ComprobantesLink:Habilitado" value="true" />
     <add key="ComprobantesLink:DiasVigencia" value="30" />
     <add key="ComprobantesLink:UrlPublica" value="" />
-    <!-- Mini-apps instalables (Stock, Movimientos, Elaborados, Punto de venta, Punto de expendio, Existencia): true las vuelve a ofrecer en
-         Utilidades y cada pantalla enlaza su manifest propio. Sin la clave o false (por defecto, desde 2026-12-20): ocultas; solo se instala la app
-         general CarniSys (con ella instalada Chrome no deja instalar las mini-apps). Ver WebCore/Helpers/MiniAppsPwa.cs. -->
-    <add key="Pwa:MiniAppsInstalables" value="false" />
+    <!-- Mini-apps instalables (Stock, Movimientos, Elaborados, Punto de venta, Punto de expendio, Existencia): Utilidades ofrece instalarlas como apps
+         con icono propio. Sin la clave o true (por defecto, desde 2026-12-31): se ofrecen. false: no; las ya instaladas siguen andando.
+         Ver WebCore/Helpers/MiniAppsPwa.cs. -->
+    <add key="Pwa:MiniAppsInstalables" value="true" />
   </appSettings>
   <connectionStrings>
     <add name="ConexionPrincipal"

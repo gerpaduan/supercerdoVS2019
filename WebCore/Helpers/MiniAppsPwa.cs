@@ -1,42 +1,27 @@
-// Mini-apps instalables (Stock, Movimientos, Elaborados, Punto de venta, Punto de expendio, Existencia): interruptor de configuracion y eleccion
-// del manifest de cada pantalla. Desde 2026-12-20 estan OCULTAS por defecto (App.config, clave "Pwa:MiniAppsInstalables", default false): con la
-// app general CarniSys instalada, Chrome no deja instalar las mini-apps (su scope "./" cubre las carpetas de todas), asi que ofrecerlas confundia
-// al usuario. El codigo de las mini-apps queda entero para volver a usarlas prendiendo la clave. Ver docs/DECISIONS.md (2026-12-20 (c)).
+// Mini-apps instalables (Stock, Movimientos, Elaborados, Punto de venta, Punto de expendio, Existencia): interruptor de configuracion y carpeta de
+// cada una. Se instalan desde Utilidades (utilidades-instalar-apps.js), que le pasa al navegador la ficha de la app (wwwroot/manifest-*.json); por
+// eso las pantallas enlazan SIEMPRE el manifest general y Chrome, por su cuenta, solo ofrece instalar CarniSys. Ver docs/DECISIONS.md (2026-12-31).
 namespace WebCore.Helpers
 {
     public static class MiniAppsPwa
     {
-        public const string ManifestGeneral = "manifest.json";
+        // true (por defecto) = Utilidades ofrece instalarlas. "Pwa:MiniAppsInstalables"=false en App.config las oculta; las ya instaladas siguen andando.
+        public static bool Instalables => LeerBool("Pwa:MiniAppsInstalables", true);
 
-        // true = se ofrecen las mini-apps (tarjeta de Utilidades, paginas InstalarApp y manifest propio en cada pantalla). Por defecto false.
-        public static bool Instalables => LeerBool("Pwa:MiniAppsInstalables", false);
-
-        // Manifest que enlaza la pantalla y carpeta (scope) de su mini-app.
-        // - CarpetaScope se devuelve SIEMPRE (con el interruptor apagado tambien): app-instalada.js la usa para que las mini-apps que ya estan
-        //   instaladas en alguna PC sigan funcionando como hasta ahora (sin menu, enlaces de la propia app). En la app general no hace nada.
-        // - Manifest: el de la mini-app solo si estan prendidas; si no, el general, asi Chrome solo ofrece instalar CarniSys.
-        // controlador / accion: los de la ruta, en cualquier mayuscula.
-        public static (string Manifest, string? CarpetaScope) Elegir(string? controlador, string? accion, bool instalables)
+        // Carpeta (scope) de la mini-app a la que pertenece la pantalla, o null si no es de ninguna. La usa app-instalada.js para que la app instalada
+        // funcione sin menu y solo con sus enlaces; en la app general no hace nada. controlador / accion: los de la ruta, en cualquier mayuscula.
+        public static string? CarpetaScope(string? controlador, string? accion)
         {
-            var c = (controlador ?? "").ToLowerInvariant();
             var a = (accion ?? "").ToLowerInvariant();
-            (string Manifest, string Carpeta)? miniApp = c switch
+            return (controlador ?? "").ToLowerInvariant() switch
             {
-                "stock" => ("manifest-stock.json", "Stock"),
-                "movimientos" => ("manifest-movimientos.json", "Movimientos"),
-                "elaborados" => ("manifest-elaborados.json", "Elaborados"),
-                "ventas" when a == "pos" => ("manifest-pos.json", "Ventas"),
-                "puntosexpendio" when a == "pos" => ("manifest-expendio.json", "PuntosExpendio"),
+                "stock" => "Stock",
+                "movimientos" => "Movimientos",
+                "elaborados" => "Elaborados",
+                "ventas" when a == "pos" => "Ventas",
+                "puntosexpendio" when a == "pos" => "PuntosExpendio",
                 _ => null
             };
-            if (miniApp == null) return (ManifestGeneral, null);
-            return (instalables ? miniApp.Value.Manifest : ManifestGeneral, miniApp.Value.Carpeta);
-        }
-
-        // Manifest de una ventana que pide uno propio (ViewBag.ManifestVentana, hoy Existencia por sucursal): el pedido solo si estan prendidas.
-        public static string ManifestDeVentana(string manifestPedido, bool instalables)
-        {
-            return instalables && !string.IsNullOrWhiteSpace(manifestPedido) ? manifestPedido : ManifestGeneral;
         }
 
         private static bool LeerBool(string clave, bool porDefecto)

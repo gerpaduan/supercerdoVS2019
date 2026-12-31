@@ -5,7 +5,7 @@ rol: usuario
 modulo: Elaborados
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-12-28
+revisada: 2026-12-31
 ---
 ## Para qué sirve
 Listado de los **elaborados registrados** (por sucursal y fechas) con el total de kilos, la cantidad de elaborados mostrados y un detalle desplegable de cada uno.
@@ -22,6 +22,9 @@ Listado de los **elaborados registrados** (por sucursal y fechas) con el total d
 - **Desde** y **Hasta** no se usan (se ven apagados) y no hay totales. Los demás filtros buscan dentro de esos últimos.
 - Desplegar la fila muestra el detalle; para **abrir** un registro con fecha vieja hace falta el permiso de siempre.
 - Al modificar un elaborado se anula el anterior y se carga uno nuevo: por eso uno viejo que se modificó hoy aparece arriba, y puede llevar la marca aunque su fecha esté bien.
+
+## Botones − / + de ancho (desde 2026-12-31)
+- En la **ventana independiente** y en la **app instalada**, a la derecha de la franja azul de arriba están los botones **−** y **+**: cada clic achica o agranda el ancho de la ventana un 10 %. Podés tocar varias veces sin mover el mouse: los botones quedan debajo, aunque la ventana cambie, y vuelven a su lugar al alejarlo. Son los mismos de la carga (ver [detalle](ayuda:pantalla/Elaborados.Carga)). En una pestaña normal no aparecen.
 
 ## Tarjetas de totales
 - **Total Kg**: suma de la cantidad de los elaborados visibles en la tabla, **sin contar los anulados** (las filas que tienen algo en *Estado*).

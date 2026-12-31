@@ -46,6 +46,15 @@
             // El marco se corre hacia adentro el ancho de la barra de desplazamiento (--vt-sbx, marco-ventana.js): sin este margen tapaba el final del nombre.
             '.vt-titulo .vt-sucursal{margin-left:auto;margin-right:var(--vt-sbx,0px);padding-left:.65rem;border-left:0;opacity:1;font-weight:600;flex:0 1 auto;min-width:6rem;text-align:right}' +
             '.vt-titulo .vt-sucursal i{font-size:.75rem;margin-right:.35rem;opacity:.85}' +
+            // Botones − / + de ancho corridos para seguir bajo el mouse (ventana-tamano.js): con fondo, porque tapan un momento lo de al lado.
+            '.vt-fijado{position:relative;z-index:5;background:var(--ui-surface,#fff);border-radius:.55rem}' +
+            // Botones − / + de ancho en los listados (ventana-tamano.js): al final de la franja, a distancia fija del borde derecho.
+            '.vt-titulo .vt-sucursal:has(+ .vt-grupo){margin-right:0}' +
+            '.vt-titulo .vt-grupo{flex:none;margin-left:.2rem;margin-right:var(--vt-sbx,0px);padding:0;border:0;opacity:1;overflow:visible;position:relative;z-index:1;background:inherit}' +
+            '.vt-titulo > :not(.vt-sucursal) + .vt-grupo{margin-left:auto}' +
+            '.vt-titulo .vt-grupo .btn{width:34px;height:24px;min-height:0;padding:0;line-height:1;color:#fff;border:1px solid rgba(255,255,255,.7);background:transparent}' +
+            '.vt-titulo .vt-grupo .btn:hover,.vt-titulo .vt-grupo .btn:focus-visible{background:rgba(255,255,255,.22)}' +
+            '.vt-titulo .vt-grupo .btn i{font-size:.75rem}' +
             'html.dark-mode .vt-titulo{background:#3b4a9c}' +
             '@media print{.vt-titulo{display:none}}';
         document.head.appendChild(estilo);
@@ -161,7 +170,9 @@
         var envoltorio = document.getElementById('content-wrapper');
         if (!envoltorio || !document.documentElement.classList.contains('modo-ventana')) return;
         inyectarEstilos();
-        envoltorio.insertBefore(crearFranja(seccion, (meta.getAttribute('data-icono') || 'fa-window-maximize'), pantalla,
-            (meta.getAttribute('data-sucursal') || '').trim(), (meta.getAttribute('data-color') || '').trim()), envoltorio.firstChild);
+        var franja = crearFranja(seccion, (meta.getAttribute('data-icono') || 'fa-window-maximize'), pantalla,
+            (meta.getAttribute('data-sucursal') || '').trim(), (meta.getAttribute('data-color') || '').trim());
+        envoltorio.insertBefore(franja, envoltorio.firstChild);
+        window.VentanaTamano.ponerEnFranja(franja);
     });
 })(window);

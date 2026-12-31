@@ -8,6 +8,8 @@
 }
 
 <div class="container-fluid px-2 px-md-3 elaborados-page" data-elaborados-page="ingreso-rapido-lista">
+    @* Este listado lleva los botones − / + de ancho en la franja de título de la ventana independiente (ventana-tamano.js). *@
+    <span class="vt-lugar" hidden></span>
     @if (!string.IsNullOrWhiteSpace(successMessage))
     {
         <div id="elaboradosSuccessAlert" class="alert alert-success alert-dismissible fade show" role="alert">

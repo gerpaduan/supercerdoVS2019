@@ -8,6 +8,8 @@
 }
 
 <div class="container-fluid px-2 px-md-3" data-movimientos-index="1" data-detalle-url="@Url.Action("Detalle", "Movimientos")" data-imprimir-info-url="@Url.Action("ImprimirInfo", "Movimientos")">
+    @* Este listado lleva los botones − / + de ancho en la franja de título de la ventana independiente (ventana-tamano.js). *@
+    <span class="vt-lugar" hidden></span>
     @* Bloque superior: en escritorio (>= 1200 px) los filtros van en una sola fila (fechas primero) y debajo una barra
        con el estado y los botones; por debajo de 1200 px conserva el orden de siempre. Estilos en Shared/_FiltrosCompactosStyles. *@
     <div class="fc-top fc-angosto">

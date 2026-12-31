@@ -3,8 +3,8 @@
 //      descarga guiada de agente-instalador.js (detecta solo cuando queda instalado);
 //   3) inicio automatico: abre carnisys-agentes://asegurar para que Chrome pregunte AHORA (con la explicacion en pantalla) y no en medio
 //      de una venta; con «Permitir siempre» no vuelve a preguntar;
-//   4) acceso en el escritorio: instala Punto de venta / Punto de expendio como app (reusa los botones de «Aplicaciones instalables»); solo si esa
-//      tarjeta se muestra (desde 2026-12-20 esta oculta por defecto: el asistente queda en 4 pasos);
+//   4) acceso en el escritorio: instala Punto de venta / Punto de expendio como app (utilidades-instalar-apps.js); solo si este navegador puede
+//      instalar apps y Utilidades las ofrece: si no, el asistente queda en 4 pasos;
 //   5) resumen.
 // Con un agente instalado pero mas viejo que el publicado, ofrece «Actualizar» / «Seguir sin actualizar» (2026-12-20).
 // Se abre con el boton #btnPrepararPc o solo, con ?preparar=1 (lo usa el aviso de agentes-locales.js). Detalle del arranque de los agentes:
@@ -20,9 +20,9 @@
         { clave: 'balanza', titulo: 'Balanza', pregunta: '¿Esta PC tiene una balanza conectada?', para: 'pesar desde CarniSys (POS, Elaborados, Stock)' },
         { clave: 'impresion', titulo: 'Impresora de tickets', pregunta: '¿Esta PC tiene una impresora de tickets?', para: 'imprimir los tickets del POS sin el cuadro de impresión del navegador' }
     ];
-    // El paso 4 (apps en el escritorio) existe solo si Utilidades muestra los botones de «Aplicaciones instalables». Desde 2026-12-20 esa tarjeta
-    // esta oculta por defecto (Pwa:MiniAppsInstalables, WebCore/Helpers/MiniAppsPwa.cs): entonces el asistente tiene 4 pasos y el resumen no muestra esa fila.
-    var HAY_PASO_ESCRITORIO = !!(document.getElementById('btnUtilidadesInstalarVentas') || document.getElementById('btnUtilidadesInstalarPuntosExpendio'));
+    // El paso 4 (apps en el escritorio) existe solo si Utilidades ofrece las apps (Pwa:MiniAppsInstalables) y este navegador las puede instalar
+    // (Chrome o Edge 158 o mas nuevo, en computadora). Si no, el asistente tiene 4 pasos y el resumen no muestra esa fila.
+    var HAY_PASO_ESCRITORIO = !!(window.CarnisysInstalarApps && window.CarnisysInstalarApps.disponible());
     var TOTAL_PASOS = HAY_PASO_ESCRITORIO ? 5 : 4;
 
     function encabezado(numero, titulo) {
@@ -124,33 +124,39 @@
         });
     }
 
-    // Paso 4: apps en el escritorio. Reusa los botones de «Aplicaciones instalables» (utilidades-instalar-apps.js abre la ventana chica).
+    // Paso 4: apps en el escritorio. Instala con utilidades-instalar-apps.js: el pedido sale del mismo clic (preConfirm / preDeny), porque el navegador
+    // solo deja instalar justo despues de un clic. Si se cancela o falla, el motivo queda a la vista y se puede reintentar o saltar.
     function pasoEscritorio() {
-        var enAppInstalada = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
-        var pos = document.getElementById('btnUtilidadesInstalarVentas');
-        var expendio = document.getElementById('btnUtilidadesInstalarPuntosExpendio');
-        if (!pos && !expendio) return Promise.resolve('omitido');
+        if (!HAY_PASO_ESCRITORIO) return Promise.resolve('omitido');
+
+        function instalarApp(clave) {
+            return function () {
+                return window.CarnisysInstalarApps.instalar(clave).then(function (r) {
+                    if (r.estado === 'instalada') return true;
+                    window.Swal.showValidationMessage(r.texto);
+                    return false;
+                });
+            };
+        }
 
         return window.Swal.fire({
             icon: 'info',
             title: encabezado(4, 'Acceso en el escritorio'),
             html:
                 '<div class="text-start small">' +
-                '<p class="mb-2">Instalá el punto de venta como aplicación: se abre desde su ícono, en su propia ventana.' +
-                (enAppInstalada ? ' (Estás usando CarniSys como aplicación: si el botón no hace nada, hacelo desde Chrome o Edge.)' : '') + '</p>' +
-                '<p class="mb-0">Se abre una ventana chica: tocá <strong>Instalar</strong> y confirmá. Después, clic derecho sobre el ícono → <strong>Anclar a la barra de tareas</strong>.</p>' +
+                '<p class="mb-2">Instalá el punto de venta como aplicación: se abre desde su ícono, en su propia ventana.</p>' +
+                '<p class="mb-0">Elegí cuál y confirmá en el cartel del navegador. La primera vez pide además permiso para instalar aplicaciones: tocá <strong>Permitir</strong>. Después, clic derecho sobre el ícono → <strong>Anclar a la barra de tareas</strong>.</p>' +
                 '</div>',
-            showDenyButton: !!expendio,
+            showDenyButton: true,
             showCancelButton: true,
             confirmButtonText: 'Punto de venta',
             denyButtonText: 'Punto de expendio',
             denyButtonColor: '#7066e0', // mismo color que «Punto de venta»: el rojo por defecto de «deny» sugiere algo peligroso
-            cancelButtonText: 'Saltar'
+            cancelButtonText: 'Saltar',
+            preConfirm: instalarApp('Ventas'),
+            preDeny: instalarApp('PuntosExpendio')
         }).then(function (r) {
-            // El clic del usuario en el boton del cuadro sigue vigente: la ventana chica no la bloquea el navegador.
-            if (r.isConfirmed && pos) { pos.click(); return 'ok'; }
-            if (r.isDenied && expendio) { expendio.click(); return 'ok'; }
-            return 'omitido';
+            return r.isConfirmed || r.isDenied ? 'ok' : 'omitido';
         });
     }
 

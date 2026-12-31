@@ -5,7 +5,7 @@ rol: usuario
 modulo: Ventas
 orden: 0
 permiso: al menos uno de los cuatro permisos "POS - …"; para modificar una venta desde el menú Ventas alcanza Ventas en "Ver y modificar" (ver "Permisos del POS")
-revisada: 2026-12-30
+revisada: 2026-12-31
 ---
 ## Para qué sirve
 Registrar ventas en el mostrador. **Esta ayuda cubre solo lo que se agregó el 2026-10-19: el saldo de cuenta corriente del cliente y su opción en el ticket, y la opción de no imprimir el nombre de la empresa en el ticket no fiscal; y, desde el 2026-10-20, qué muestra **Mis ventas** (F6); y, desde el 2026-10-21, cobrar el saldo del cliente junto con la venta («El cliente paga ahora»). y, desde el 2026-10-29, el filtro «Persona» del modal Expendios; y, desde el 2026-11-02, el tema gris del POS; y, desde el 2026-11-03, el aviso «Tu sesión se cerró» del POS bloqueado; y, desde el 2026-11-09, la ventana «Venta completada», los atajos, la ventana «Línea de venta» (cantidad, eliminar, bonificar) y los videos tutoriales; y, desde el 2026-11-10, el aviso «Peso inestable» debajo de Cantidad; y, desde el 2026-11-11, qué pasa si te cierran la caja con el POS abierto, el tema gris más oscuro y el botón de brillo de pantalla; y, desde el 2026-11-13, el botón de tamaño de letra del carrito; y, desde el 2026-11-26, vender sin conexión; y, desde el 2026-12-03, la fecha al modificar una venta; y, desde el 2026-12-07, el aviso de tara de la balanza.** El resto del POS (formas de pago, apertura de caja, borradores) está pendiente de documentar.
@@ -433,7 +433,7 @@ Voz: Piper, voz «daniela» (es_AR) de rhasspy/piper-voices, entrenada con el co
 - PENDIENTE: el resto de la pantalla (carrito, forma de pago, caja, borradores) no se documentó en esta revisión.
 
 ## Como aplicación instalada (desde 2026-11-17)
-- Se instala desde **Configuración → Utilidades → Aplicaciones instalables → Punto de venta → Instalar** (ver [Utilidades](ayuda:pantalla/Home.Utilidades)). Queda con el nombre **Punto de venta**, su propio ícono y su propia ventana.
+- Se instala desde **Configuración → Utilidades → Aplicaciones con ícono propio**, marcando **Punto de venta** (ver [Utilidades](ayuda:pantalla/Home.Utilidades)). Queda con el nombre **Punto de venta**, su propio ícono y su propia ventana.
 - Abre directo en el POS, sin ir por Inicio. Los enlaces a otras secciones del sistema no funcionan en esta ventana: muestran «No disponible en esta ventana».
 - El botón **Cerrar** (arriba, en la app instalada) y cancelar la apertura de caja **cierran la ventana** en lugar de ir a Inicio. Si hay una venta en curso, el navegador pregunta antes de cerrar. Ver una venta o cobrar siguen funcionando dentro de la ventana.
 - **Elección de operador (cuenta de producción, desde 2026-11-21):** el cartel «Autorizate para operar este Punto de Venta» **no se puede cerrar**: no tiene X ni «Cancelar», y si se cerrara por algún motivo se vuelve a abrir solo. Así la pantalla nunca queda en blanco ni hace falta F5. Para salir, cerrá la ventana con la X de arriba a la derecha; también está el enlace **Ir a Inicio** abajo a la izquierda (ver «Sucursal siempre a la vista»). «Cambiar operario» sigue con su «Cancelar».

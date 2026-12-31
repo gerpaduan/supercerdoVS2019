@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-12-28
+revisada: 2026-12-31
 ---
 ## Para qué sirve
 Ver los **movimientos de mercadería entre sucursales** de un período (origen, destino, totales) y abrir el detalle de cada uno.
@@ -25,6 +25,9 @@ Ver los **movimientos de mercadería entre sucursales** de un período (origen, 
 - Debajo de los filtros, en una misma barra con el texto de estado (*Resultados actualizados.*): **Nuevo movimiento** (Alt+N), **Ver lineas** (Alt+V; lleva las sucursales y fechas ya aplicadas) y **Ver eliminados** (solo para quien puede verlos; lleva a [Registros eliminados](ayuda:pantalla/RegistrosEliminados.Index) de movimientos). Si la ventana es angosta, el texto de estado inactivo se oculta.
 - En cada fila: **Ver** (abre el movimiento), **Imprimir** y **Detalle** (despliega las líneas debajo de la fila).
 - El **detalle** lista cada línea con *Código*, *Producto*, *Cantidad*, *Kilos*, *Balanza*, *Permitir ingreso* y, desde el 2026-11-11, **Hora de carga**: la **fecha y hora** en que se cargó esa línea al movimiento (en el celular, solo la hora con un reloj; si se cargó otro día que el guardado, con la fecha y en ámbar). Las líneas de movimientos anteriores a ese cambio muestran «-» (o no muestran hora en el celular). Ver [Movimientos](ayuda:pantalla/Movimientos.Editar) y [Líneas de movimiento](ayuda:pantalla/Movimientos.Lineas).
+
+## Botones − / + de ancho (desde 2026-12-31)
+- En la **ventana independiente** y en la **app instalada**, a la derecha de la franja azul de arriba están los botones **−** y **+**: cada clic achica o agranda el ancho de la ventana un 10 %. Podés tocar varias veces sin mover el mouse: los botones quedan debajo, aunque la ventana cambie, y vuelven a su lugar al alejarlo. Son los mismos de la carga (ver [detalle](ayuda:pantalla/Movimientos.Editar)). En una pestaña normal no aparecen.
 
 ## Lista
 - **De a 100 (desde 2026-12-21):** se muestran los primeros 100 movimientos y, al bajar, se cargan solos los siguientes (o con **Mostrar más**). Al pie dice cuántos se ven del total (*Mostrando 100 de 685*). Buscar con Ctrl+F del navegador encuentra solo lo ya cargado.

@@ -1,5 +1,17 @@
 # Bitacora de cambios
 
+## 2026-12-31 - Aplicaciones con ícono propio, de vuelta en Utilidades
+
+- **Cambio:** Utilidades ofrece otra vez instalar Punto de venta, Movimientos, Elaborados, Stock, Punto de expendio y Existencia por sucursal como apps aparte, ahora aunque CarniSys ya esté instalada. Se marcan y un asistente las instala de a una. «Preparar esta PC» recupera el paso del escritorio. `utilidades-instalar-apps.js`, `agentes-preparar-pc.js`, `Utilidades.cshtml`, `MiniAppsPwa.cs`, `_PwaHead`, `_LayoutEmbed`; se quitó la ventana chica vieja. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-31).
+- **Verificado:** CarniSys local en solo lectura con Chrome 159, perfil aislado y la app general instalada: el cartel de instalación se abre con la app correcta desde adentro de CarniSys (Punto de venta, Movimientos y Existencia), desde una pestaña y desde «Preparar esta PC»; el de «ya instalada» y el permiso bloqueado; celular y modo oscuro. Las seis conviven con la general y abren sin menú; la general conserva el suyo. WebCore.Tests 1448/1448; Node: 6 fallas de `pos-point.test.js` que ya estaban.
+- **Tamaño (mismo día):** la primera vez cada app abre a la mitad de la pantalla (`app-independiente.js`); los listados de Stock, Movimientos, Elaborados e Ingreso rápido suman los botones − / + de sus cargas, en la franja de título (`ventana-tamano.js`, `titulo-ventana.js`). Los botones quedan quietos bajo el mouse al tocarlos varias veces, también en las cargas. El + ya no se traba contra el borde izquierdo y las apps no crecen solas al reabrirlas.
+- **Verificado (tamaño):** apps instaladas en Chrome 159: abren a la mitad también con CarniSys maximizada, + y − cambian el ancho, al reabrir se conserva y la carga queda igual. Los cuatro listados a 500 y 1500 px. Clics seguidos en el mismo punto de la pantalla, con la ventana a la izquierda y a la derecha, en los cuatro listados y las cargas de Stock, Movimientos y Elaborados: todos caen en el botón. WebCore.Tests 1448/1448; Node 654, con las mismas 6 fallas de Point.
+- **Verificado a mano:** el 31/12 se instalaron Punto de venta y Elaborados confirmando el cartel de Chrome; el asistente avanzó solo.
+- **Sin probar:** Edge y los servidores publicados.
+- **Publicado:** PENDIENTE en SM, SL y VPS. No hace falta agregar ninguna clave.
+
+---
+
 ## 2026-12-30 - Eliminar usuario (solo Postgres)
 
 - **Cambio:** un administrador puede eliminar un usuario sin registros a su nombre, desde el menú ⋯ de Usuarios o desde la ficha. Si tiene registros, muestra cuáles y ofrece desactivarlo. La Auditoría de accesos sigue mostrando los ingresos de los eliminados y dice quién eliminó a quién. `EliminacionUsuarioPg.cs`, `Negocio/EliminacionUsuario.cs`, `UsuariosController.Eliminar.cs`, `_EliminarUsuario.cshtml`, `usuarios-eliminar.js`. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-30).

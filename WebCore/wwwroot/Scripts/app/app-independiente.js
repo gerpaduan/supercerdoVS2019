@@ -9,12 +9,16 @@
    Expone window.__appIndependiente (true/false). Script SINCRONO en el <head> (lo cargan _PwaHead.cshtml y _LayoutEmbed.cshtml): lo leen el script de modo ventana de
    _Layout.cshtml, app-instalada.js y ventana-tamano.js. Decision: docs/DECISIONS.md (2026-11-17 i).
    Ademas guarda la direccion con la que arranco la app (su start_url, ej. /Ventas/POS?ventana=1) y la expone en window.__appInicio (o null): el login la usa
-   para volver a la app despues de cerrar sesion dentro de esta ventana, en vez de ir al dashboard (login-volver-app.js, docs/DECISIONS.md 2026-11-21 «Login en una app instalada vuelve a la app»). */
+   para volver a la app despues de cerrar sesion dentro de esta ventana, en vez de ir al dashboard (login-volver-app.js, docs/DECISIONS.md 2026-11-21 «Login en una app instalada vuelve a la app»).
+   Y la PRIMERA vez que se abre cada app en esta PC le pone a la ventana la mitad del ancho de la pantalla (docs/DECISIONS.md 2026-12-31). */
 (function () {
     'use strict';
 
     var CLAVE = 'carnisys-app-independiente';
     var CLAVE_INICIO = 'carnisys-app-inicio';
+    // localStorage + direccion de arranque: esa app ya se abrio una vez en esta PC. utilidades-instalar-apps.js la borra al instalarla de nuevo.
+    var CLAVE_ANCHO_INICIAL = 'carnisys-app-ancho-inicial-';
+    var FRACCION_ANCHO_INICIAL = 1 / 2;
     var standalone = false;
     try {
         standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
@@ -36,6 +40,24 @@
         // sin sessionStorage (modo restringido): solo cuenta la carga que trae ?ventana=1 y no se puede recordar el inicio
         esApp = standalone && /[?&]ventana=1(&|$)/.test(window.location.search);
     }
+
+    // Primera apertura de la app: mitad del ancho de la pantalla donde esta, mismo alto. Despues no se toca mas: Chrome recuerda el tamaño que le deje el
+    // usuario. Se corre la ventana solo si asi se saldria por la derecha.
+    function ponerAnchoInicial() {
+        var clave = CLAVE_ANCHO_INICIAL + window.location.pathname.toLowerCase();
+        var pantalla = window.screen;
+        try {
+            if (window.localStorage.getItem(clave)) return;
+            window.localStorage.setItem(clave, '1');
+        } catch (e) {
+            return; // sin almacenamiento no se podria recordar y pisaria el tamaño del usuario en cada apertura
+        }
+        var ancho = Math.round(pantalla.availWidth * FRACCION_ANCHO_INICIAL);
+        var izquierda = Math.max(pantalla.availLeft, Math.min(window.screenX, pantalla.availLeft + pantalla.availWidth - ancho));
+        window.resizeTo(ancho, window.outerHeight);
+        window.moveTo(izquierda, window.screenY);
+    }
+    if (esApp && /[?&]ventana=1(&|$)/.test(window.location.search)) ponerAnchoInicial();
 
     window.__appIndependiente = esApp;
     window.__appInicio = inicio || null;

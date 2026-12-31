@@ -20,6 +20,8 @@
      data-detalle-url="@Url.Action("Detalle", "Elaborados")"
      data-formula-autorizar-url="@Url.Action("AutorizarVerFormula", "Elaborados")"
      data-formula-ocultar-url="@Url.Action("OcultarFormula", "Elaborados")">
+    @* Este listado lleva los botones − / + de ancho en la franja de título de la ventana independiente (ventana-tamano.js). *@
+    <span class="vt-lugar" hidden></span>
     @* Token antiforgery para "Ver fórmula" (formula-secreta.js lo lee del DOM; esta pagina no tiene un POST propio). *@
     @Html.AntiForgeryToken()
     @if (!string.IsNullOrWhiteSpace(successMessage))

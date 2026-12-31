@@ -48,7 +48,7 @@ test('el panel de stock del destino (Existencia en modo movimiento) no lleva el 
     assert.equal(buscarAncla(pantallaCon(['.ex-modo-mov', '#btnPantallaCompleta'])), null);
 });
 
-test('pantallas sin ninguno de los botones (listados, POS, Expendio) no muestran nada', () => {
+test('pantallas sin ninguno de los botones (listados, POS, Expendio) no tienen ancla en su barra', () => {
     assert.equal(buscarAncla(pantallaCon([])), null);
 });
 
@@ -91,4 +91,67 @@ test('pestana normal: no es independiente', () => {
 test('carga dentro del POS (iframe): nunca, aunque este en modo ventana', () => {
     assert.equal(con({ enPos: true, modoVentana: true }), false);
     assert.equal(con({ enPos: true, enApp: true, appIndependiente: true }), false);
+});
+
+// ---------- decidirReaplicar y el ancho al tocar − / + (2026-12-31) ----------
+test('el ancho recordado no se reaplica en la app instalada (lo recuerda Chrome); si en las ventanas que abrimos nosotros, tambien desde la app', () => {
+    const { decidirReaplicar } = sandbox.VentanaTamano;
+    assert.equal(decidirReaplicar({ ...base, enApp: true, appIndependiente: true }), false);
+    // regresion: las apps instaladas tambien llevan html.modo-ventana, y al reabrir crecian solas
+    assert.equal(decidirReaplicar({ ...base, enApp: true, appIndependiente: true, modoVentana: true }), false);
+    assert.equal(decidirReaplicar({ ...base, enApp: true, appIndependiente: true, modoVentana: true, abiertaPorNosotros: true }), true);
+    assert.equal(decidirReaplicar({ ...base, modoVentana: true, abiertaPorNosotros: true }), true);
+});
+
+// Carga la pantalla entera con una ventana simulada y toca un boton; devuelve [izquierda, ancho] final.
+function tocar(boton, { screenX, outerWidth, veces = 1, name = 'carnisys-trabajo-app', recordado }) {
+    const almacen = () => { const d = {}; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = v; } }; };
+    const alTocar = {};
+    const grupo = { setAttribute() {}, addEventListener() {}, querySelector: (s) => ({ addEventListener: (_, f) => { alTocar[s] = f; } }) };
+    let alCargar;
+    const w = {
+        screenX, outerWidth, screenY: 0, outerHeight: 800, screen: { availLeft: 0, availWidth: 1536 }, navigator: {}, location: { pathname: '/Stock/Index' },
+        __appIndependiente: true, matchMedia: () => ({ matches: true }), localStorage: almacen(), sessionStorage: almacen(), setTimeout: (f) => f(),
+        resizeTo(a) { w.outerWidth = a; }, moveTo(x) { w.screenX = x; },
+        document: {
+            addEventListener: (tipo, f) => { if (tipo === 'DOMContentLoaded') alCargar = f; }, querySelector: (s) => (s === '.vt-lugar' ? {} : null), querySelectorAll: () => [],
+            documentElement: { classList: { contains: () => false } }, body: { classList: { contains: () => false } }, createElement: () => grupo,
+        },
+    };
+    if (recordado) w.localStorage.setItem('carnisys-ventana-nivel-stock', JSON.stringify({ ratio: recordado }));
+    w.name = name;
+    w.window = w.top = w.parent = w;
+    vm.runInNewContext(SCRIPT, w);
+    alCargar();
+    w.VentanaTamano.ponerEnFranja({ appendChild() {} });
+    for (let i = 0; i < veces; i++) alTocar[boton]();
+    return [w.screenX, w.outerWidth];
+}
+
+test('con la ventana a la derecha crece hacia la izquierda con el borde derecho fijo', () => {
+    assert.deepEqual(tocar('.vt-mas', { screenX: 768, outerWidth: 768 }), [691, 845]);
+});
+
+test('con la ventana contra el borde izquierdo (app recien abierta a la mitad) crece hacia la derecha, hasta el ancho de la pantalla', () => {
+    assert.deepEqual(tocar('.vt-mas', { screenX: 0, outerWidth: 768 }), [0, 845]);
+    assert.deepEqual(tocar('.vt-mas', { screenX: 0, outerWidth: 768, veces: 15 }), [0, 1536]);
+});
+
+test('− achica un 10 % con el borde derecho fijo', () => {
+    assert.deepEqual(tocar('.vt-menos', { screenX: 0, outerWidth: 768 }), [77, 691]);
+});
+
+test('al reabrir la app instalada no crece sola; una ventana abierta por el menu si recupera el ancho recordado', () => {
+    assert.deepEqual(tocar('.vt-mas', { screenX: 0, outerWidth: 922, veces: 0, recordado: 1.2 }), [0, 922]);
+    assert.deepEqual(tocar('.vt-mas', { screenX: 1024, outerWidth: 512, veces: 0, recordado: 1.2, name: 'carnisys-trabajo-menu-stock' }), [922, 614]);
+});
+
+// ---------- calcularDesplazamiento: los botones quedan en el mismo punto de la pantalla ----------
+test('si el par se corrio, se lo devuelve al punto donde estaba; sin salirse de la ventana', () => {
+    const { calcularDesplazamiento } = sandbox.VentanaTamano;
+    const calcular = (...a) => ({ ...calcularDesplazamiento(...a) });
+    const lugar = { left: 780, top: 8, width: 68, height: 24 }, ventana = { w: 850, h: 700 };
+    assert.deepEqual(calcular({ x: 700, y: 8 }, { x: 780, y: 8 }, lugar, ventana), { x: -80, y: 0 });
+    assert.deepEqual(calcular({ x: 780, y: 8 }, { x: 780, y: 8 }, lugar, ventana), { x: 0, y: 0 });
+    assert.deepEqual(calcular({ x: 900, y: 8 }, { x: 780, y: 8 }, lugar, ventana), { x: 2, y: 0 });
 });

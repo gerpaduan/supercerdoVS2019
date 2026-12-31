@@ -5,7 +5,7 @@ rol: usuario
 modulo: Stock
 orden: 1
 permiso: PENDIENTE
-revisada: 2026-12-27
+revisada: 2026-12-31
 ---
 ## Para qué sirve
 Ver los **movimientos de stock** de un período (ingresos, egresos, cierres, pesajes y ajustes) por sucursal, con el total de kilos, y cargar uno nuevo.
@@ -26,6 +26,9 @@ Ver los **movimientos de stock** de un período (ingresos, egresos, cierres, pes
 - **Control** (solo bases Postgres): compara lo pesado con el stock sin modificarlo (ver [Control de stock](ayuda:pantalla/Stock.Editar)).
 - **Ver lineas** (lleva los filtros ya aplicados) y **Ver eliminados** (solo para quien puede verlos; lleva a [Registros eliminados](ayuda:pantalla/RegistrosEliminados.Index) de stock).
 - En la computadora, los siete botones van en la **barra de abajo de los filtros**, junto al **Total Kg**, el texto de estado (*Resultados actualizados.*) y **Ver detalles**. Si la ventana no alcanza, la barra baja a un segundo renglón y el texto de estado inactivo se oculta.
+
+## Botones − / + de ancho (desde 2026-12-31)
+- En la **ventana independiente** y en la **app instalada**, a la derecha de la franja azul de arriba están los botones **−** y **+**: cada clic achica o agranda el ancho de la ventana un 10 %. Podés tocar varias veces sin mover el mouse: los botones quedan debajo, aunque la ventana cambie, y vuelven a su lugar al alejarlo. Son los mismos de la carga (ver [detalle](ayuda:pantalla/Stock.Editar)). En una pestaña normal no aparecen.
 
 ## Totales y lista
 - **De a 100 (desde 2026-12-21):** se muestran los primeros 100 registros y, al bajar, se cargan solos los siguientes (o con **Mostrar más**). Al pie dice cuántos se ven del total (*Mostrando 100 de 685*). El **Total Kg** es de todo el período. Buscar con Ctrl+F del navegador encuentra solo lo ya cargado.

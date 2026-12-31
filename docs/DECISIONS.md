@@ -1,3 +1,23 @@
+## 2026-12-31 (b) - Apps con ícono propio: abren a la mitad la primera vez, y − / + de ancho también en los listados
+
+- **Pedido (usuario):** que las apps se abran al principio con la mitad del ancho de la pantalla, y que los listados cuya carga tiene los botones − / + también los tengan.
+- **Mitad de la pantalla:** `app-independiente.js` cambia el ancho una sola vez por app y PC (`localStorage`, `carnisys-app-ancho-inicial-` + dirección de arranque); la ficha de una app no permite fijar el tamaño. Después manda el que recuerda Chrome. Instalar desde Utilidades borra esa marca. **Límite:** una página no puede achicar una ventana maximizada. No cambia el tercio de pantalla de las ventanas que abre el menú.
+- **− / + en listados:** Stock, Movimientos, Elaborados e Ingreso rápido se marcan con `<span class="vt-lugar" hidden>` y llevan el par en la franja de título (`ponerEnFranja`). Primero se puso en la barra de cada listado: se reacomoda con el ancho y el botón se iba de abajo del mouse tras el primer clic (aviso del usuario al probarlo). Reemplaza el «sin ellos: listados» de 2026-11-17 (e) y 2026-11-24 (i). POS y Expendio siguen sin el par.
+- **Regla (pedido del usuario):** los botones − / + quedan en el mismo punto de la **pantalla** al achicar y al agrandar, para tocar varias veces sin mover el mouse. `fijarBajoElMouse` corre el par con `transform` mientras el mouse no se aleje; vale también para las cargas.
+- **Regla:** el borde derecho sigue fijo, pero al llegar al borde izquierdo de la pantalla la ventana crece hacia la derecha: una app a la mitad queda contra la izquierda y el + no hacía nada.
+- **Regla:** en la ventana propia de una app instalada (`window.name` = `carnisys-trabajo-app`) no se reaplica el ancho recordado: Chrome ya lo recuerda y crecía en cada apertura. En las ventanas que abre CarniSys se reaplica como antes.
+
+## 2026-12-31 - Apps con ícono propio: vuelven a ofrecerse y se instalan con CarniSys ya instalada (`navigator.install`)
+
+- **Pedido (usuario, con maqueta aprobada):** recuperar las apps independientes (Punto de venta, Movimientos, Elaborados, Stock, Punto de expendio, Existencia) e instalarlas desde Utilidades aunque CarniSys ya esté instalada.
+- **Qué se decidió:** `utilidades-instalar-apps.js` llama `navigator.install({ manifest })` (Web Install API, Chrome y Edge 158 o más nuevos, solo computadora) con la ficha de cada app. Un asistente las recorre de a una: el navegador exige un clic y una confirmación por app. `Pwa:MiniAppsInstalables` pasa a **true** por defecto.
+- **Por qué ahora sí:** Chrome no ofrece instalar (`beforeinstallprompt`) dentro del scope de una app ya instalada, y el de CarniSys abarca todo el sitio. `navigator.install` no tiene ese límite. **Reemplaza** a 2026-12-20 (b) y (c). El 2026-11-17 se había descartado porque la firma todavía cambiaba e instaló la app equivocada; desde Chrome 158 es estable.
+- **Las pantallas enlazan siempre `manifest.json`:** la ficha propia ya no hace falta para instalar, y así Chrome por su cuenta solo ofrece CarniSys. **Límite:** si cambia el nombre o el ícono de una app, las ya instaladas no se enteran: hay que reinstalarlas.
+- **Se quitó** el mecanismo de la ventana chica (`InstalarAppController`, `Views/InstalarApp`, `AppInstalableVm`, `pwa-instalar.js`): no servía con CarniSys instalada.
+- **Descartado:** un asistente que desinstale CarniSys, instale las otras y la reinstale (idea del usuario): una página no puede desinstalar apps, y ya no hace falta. Un subdominio por app: DNS, certificados y sesión compartida.
+- **Regla:** Chrome informa el permiso bloqueado y «ya estaba instalada» igual que una cancelación (`AbortError`). El permiso se distingue con `navigator.permissions`; lo otro no se puede saber (es a propósito) y el mensaje lo contempla.
+- **Riesgo aceptado:** Chromium desaconseja apps con scopes anidados. En la prueba convivieron las siete, cada una en su ventana.
+
 ## 2026-12-30 - Eliminar usuario
 
 - **Pedido (usuario, con maqueta aprobada):** eliminar un usuario solo si no tiene registros a su nombre; los datos propios (permisos, etc.) no cuentan. Va en el menú ⋯ de Usuarios y en la ficha, solo para administradores.
@@ -749,6 +769,8 @@
 - **Verificado:** con el CSS real del layout sobre una página estática a 418 y 800 px, y en el POS real con login (usuario de prueba descartable) a 418 px: los menús de campana, Cargas y usuario quedan dentro de la pantalla y no hay scroll horizontal. Sin probar «Compra en curso» visible en el POS real (solo en la página estática).
 
 ## 2026-12-20 (c) - Mini-apps instalables OCULTAS (interruptor `Pwa:MiniAppsInstalables`, por defecto apagado): todo dentro de la app general CarniSys
+
+> **Reemplazada el 2026-12-31:** vuelven a ofrecerse, con `navigator.install`.
 
 - **Pedido:** con la app general CarniSys instalada no se pueden instalar las mini-apps (Punto de venta, Elaborados…), ni desde la app ni desde una pestaña de Chrome (probado por el usuario en SL). «Que queden dentro de la general CarniSys, para no marear al usuario»; ocultarlas, **no borrarlas**, por si se vuelven a usar.
 - **Causa (deducida de las pruebas del usuario; Chrome no lo documenta explícito):** el scope de la app general es `./` y cubre las carpetas de todas las mini-apps; con ella instalada Chrome no ofrece instalar otra app cuyo scope cae adentro (y abre esas ventanas dentro de CarniSys). Ya se sabía que los scopes anidados chocan: por eso Existencia vive en `/Existencia` y no en `/Stock/` (`InstalarAppController`).

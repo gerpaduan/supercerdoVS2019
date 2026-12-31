@@ -5,7 +5,7 @@ rol: usuario
 modulo: Punto de Expendio
 orden: 1
 permiso: Venta.PuntosExpendio (Puntos de expendio, solo los sectores elegidos) o Venta.NuevaVenta (Ventas en "Ver y modificar", todos los sectores); no pide permiso POS ni apertura de caja
-revisada: 2026-12-30
+revisada: 2026-12-31
 ---
 ## Sucursal siempre a la vista (desde el 2026-12-30)
 - Arriba a la izquierda, en grande, está la **sucursal** y el sector en los que estás trabajando. Acá no se cambia: tocala y **Salir** te lleva al panel, donde la cambiás y volvés a entrar. Si tenés un expendio sin guardar, pregunta antes.
@@ -37,7 +37,7 @@ revisada: 2026-12-30
 Pantalla de trabajo del **Punto de expendio**: se elige el sector y se cargan los expendios. **Esta ayuda cubre solo cómo usarlo como aplicación instalada (desde 2026-11-17).** El resto de la pantalla está PENDIENTE de documentar.
 
 ## Como aplicación instalada
-- Se instala desde **Configuración → Utilidades → Aplicaciones instalables → Punto de expendio → Instalar** (ver [Utilidades](ayuda:pantalla/Home.Utilidades)). Queda con el nombre **Punto de expendio**, su propio ícono y su propia ventana.
+- Se instala desde **Configuración → Utilidades → Aplicaciones con ícono propio**, marcando **Punto de expendio** (ver [Utilidades](ayuda:pantalla/Home.Utilidades)). Queda con el nombre **Punto de expendio**, su propio ícono y su propia ventana.
 - **Desde 2026-11-25, en una PC con mouse, el clic izquierdo común sobre «Abrir punto de expendio» del menú lateral abre siempre una ventana independiente** (ya no reemplaza la pestaña actual); con Ctrl, Mayús o Alt se deja lo del navegador.
 - Abre directo en esta pantalla, sin menú lateral. Los enlaces a otras secciones del sistema no funcionan en esta ventana: muestran «No disponible en esta ventana».
 - El botón **Cerrar** (arriba; fuera de la app instalada se llama **Inicio** y va a Inicio) y **Cancelar** al elegir el sector **cierran la ventana** en lugar de ir a Inicio. Si hay un expendio a medio cargar, el navegador pregunta antes de cerrar.

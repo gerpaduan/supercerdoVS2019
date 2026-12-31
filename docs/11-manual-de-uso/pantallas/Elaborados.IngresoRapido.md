@@ -6,7 +6,7 @@ modulo: Elaborados
 orden: 2
 alias: Elaborados.Desarme
 permiso: PENDIENTE (no verificado contra el código en esta revisión)
-revisada: 2026-11-13
+revisada: 2026-12-31
 ---
 ## Para qué sirve
 Elegir el producto que vas a registrar con **Ingreso rápido** o a desarmar con **Desarme de elaborado**. Es la misma pantalla para los dos; cambia la etiqueta (*Modo ingreso rapido* / *Modo desarme*) y el color del botón. Al elegir un producto se abre la carga de ese producto (ver [Ingreso rápido y desarme de elaborado](Elaborados.EditarIngresoRapido.md)).
@@ -24,6 +24,9 @@ Elegir el producto que vas a registrar con **Ingreso rápido** o a desarmar con 
 
 ## En el celular
 Las tarjetas se apilan de a una por fila, a todo el ancho; se toca la tarjeta para abrir el producto. Se oculta la ayuda de teclas.
+
+## Botones − / + de ancho (desde 2026-12-31)
+- En la **ventana independiente** y en la **app instalada**, a la derecha de la franja azul de arriba están los botones **−** y **+**: cada clic achica o agranda el ancho de la ventana un 10 %. Podés tocar varias veces sin mover el mouse: los botones quedan debajo, aunque la ventana cambie, y vuelven a su lugar al alejarlo. Son los mismos de la carga (ver [detalle](ayuda:pantalla/Elaborados.EditarIngresoRapido)). En una pestaña normal no aparecen.
 
 ## Resto de la pantalla
 PENDIENTE: documentar permisos y cuándo un producto aparece en la lista (no verificado contra el código en esta revisión; lo que sí se sabe: aparecen solo los productos de la empresa con ingreso rápido activado y fórmula cargada).

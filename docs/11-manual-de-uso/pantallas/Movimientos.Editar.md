@@ -5,7 +5,7 @@ rol: usuario
 modulo: Movimientos
 orden: 2
 permiso: Movimientos (PENDIENTE: documentar el permiso exacto; esta página describe solo el panel «Stock destino»)
-revisada: 2026-12-27
+revisada: 2026-12-31
 ---
 ## Para qué sirve
 Armar un movimiento de mercadería de una sucursal a otra. Esta página documenta por ahora el **asistente** de origen y destino, el panel **Stock destino** y los temas de abajo; el resto de la pantalla (fecha, agregar productos, guardar) no está documentado todavía (**PENDIENTE**).
@@ -181,13 +181,13 @@ El botón rojo **Eliminar** aparece al abrir un movimiento **ya guardado** para 
 - El doble click no carga el producto: si el movimiento está abierto solo para ver (un movimiento ya guardado), tocá **Modificar** primero.
 
 ## Botones − / + de ancho (ventana independiente y app instalada, desde 2026-11-17)
-- En la **ventana independiente** y en la **app instalada** (no en una pestaña normal) hay dos botones **−** y **+** justo a la izquierda de «… sin guardar», arriba a la derecha. Cada clic achica o agranda el **ancho de la ventana un 10 %** del ancho con que se abrió (mínimo 50 %, máximo hasta el borde izquierdo de la pantalla). **El borde derecho de la ventana queda fijo**: crece o se achica hacia la izquierda; el alto no cambia.
-- Dejá el mouse sobre un botón para ver el nivel actual. Se recuerda el último nivel de cada sección.
+- En la **ventana independiente** y en la **app instalada** (no en una pestaña normal) hay dos botones **−** y **+** justo a la izquierda de «… sin guardar», arriba a la derecha. Cada clic achica o agranda el **ancho de la ventana un 10 %** del ancho con que se abrió (mínimo 50 %, máximo el ancho de la pantalla). **El borde derecho de la ventana queda fijo**: crece o se achica hacia la izquierda y, si llega al borde de la pantalla, sigue creciendo hacia la derecha (desde 2026-12-31); el alto no cambia. Podés tocar varias veces sin mover el mouse: los botones quedan debajo, aunque la ventana cambie, y vuelven a su lugar al alejarlo.
+- Dejá el mouse sobre un botón para ver el nivel actual. Se recuerda el último ancho de cada sección; en la app instalada lo recuerda el navegador.
 - Si el navegador no deja cambiar el tamaño de la ventana, avisa «El navegador no permite cambiar el tamaño de esta ventana».
 - **Marco y agarres (desde 2026-11-20):** la ventana independiente y la app instalada tienen un **marco azul con un filete naranja por fuera** (así se distingue del fondo, sea oscuro o claro). Pasá el cursor por un **lado** (se resalta en blanco y el cursor cambia) y arrastrá para cambiar el **ancho** (lados izquierdo y derecho) o el **alto** (arriba y abajo); en una **esquina** cambia los dos. El borde de enfrente queda fijo, hay un tamaño mínimo y la ventana no sale de la pantalla. Si la pantalla tiene barra de desplazamiento, el marco de ese lado queda junto a ella. No aparece en el punto de venta ni en una pestaña normal.
 - **Título de la ventana (desde 2026-11-20):** en la ventana independiente y en la app instalada, arriba hay una **franja azul con el nombre de la sección** (por ejemplo «Stock» o «Movimientos») y, al lado, el nombre de la pantalla. El título del sistema (barra de título, Alt+Tab, barra de tareas) pasa a ser «Sección · Pantalla», sin el «- CarniSys» del final. La franja le resta unos 28 px de alto a la tabla. **Arrastrando la franja con el botón izquierdo del mouse se mueve la ventana** (como la barra superior del sistema); no sirve en una ventana maximizada.
-- Van a la izquierda de «… sin guardar»; si ese botón no existe (con SQL Server los borradores están apagados, por ejemplo en Servidor SM), van a la izquierda de «Pantalla completa» (desde 2026-11-24; antes no aparecían). Solo en Stock, Movimientos y Elaborados (carga completa); no en listados ni en los POS.
-- PENDIENTE: no se probó en una app instalada real si el navegador permite cambiar el tamaño de la ventana.
+- Van a la izquierda de «… sin guardar»; si ese botón no existe (con SQL Server los borradores están apagados, por ejemplo en Servidor SM), van a la izquierda de «Pantalla completa» (desde 2026-11-24; antes no aparecían). Solo en Stock, Movimientos y Elaborados (carga completa) y, desde 2026-12-31, en sus listados; no en los POS.
+- Probado en la app instalada con Chrome 159 (2026-12-31). PENDIENTE: Edge.
 
 ## Desde el POS (desde 2026-11-18)
 También se abre desde el botón **Cargas** del POS (un movimiento nuevo nuevo, sin salir de la caja): minimizable, con aviso «en curso» y con la lista de lo cargado desde la apertura de la caja. Ver [Punto de venta](ayuda:pantalla/Ventas.POS), sección «Cargas desde el POS».
