@@ -177,7 +177,7 @@
                tipoNormalizado.IndexOf("Cobro", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
-    // Venta vinculada (2026-11-14, ver docs/DECISIONS.md "Forma de pago y venta vinculada"): el egreso "Pago Electronico" / "Cta Cte"
+    // Venta vinculada (2026-11-14 y, en el listado completo, 2026-12-31; ver docs/DECISIONS.md): el egreso "Pago Electronico" / "Cta Cte"
     // de una venta guarda tabla = "Ventas" e idtabla = nro de venta (Negocio.Venta.egresoCajaPagoTarjeta). Devuelve ese nro, o 0 si
     // la fila no tiene venta vinculada (otros tipos, o la consulta no trae las columnas: p. ej. el motor SQL Server).
     int IdVentaVinculada(DataRow row)
@@ -191,9 +191,10 @@
         return int.TryParse(Valor(row, "IdTabla"), NumberStyles.Integer, CultureInfo.InvariantCulture, out idVenta) && idVenta > 0 ? idVenta : 0;
     }
 
-    // Descripcion que se muestra en la fila de Mis actividades cuando hay venta vinculada (2026-11-14, docs/DECISIONS.md "Descripcion
-    // corta"): solo el nombre de la venta ("Venta Mixta", "Venta Debito"...), sin importes, sin "ID:nnn" ni etiqueta de venta; esos datos
-    // estan en el desplegable. Cta Cte: "Venta Cta Cte" (el cliente se muestra aparte). El texto completo se guarda en la base tal cual.
+    // Descripcion que se muestra en la fila cuando hay venta vinculada (2026-11-14, docs/DECISIONS.md "Descripcion corta"): solo el
+    // nombre de la venta ("Venta Mixta", "Venta Débito"...), sin importes ni "ID:nnn"; esos datos estan en el desplegable. Al lado, el
+    // pago electronico lleva el enlace "Venta #N" (2026-12-31). Cta Cte: "Venta Cta Cte" (el cliente se
+    // muestra aparte). El texto completo se guarda en la base tal cual.
     string DescripcionCorta(DataRow row)
     {
         string completa = Descripcion(row);
@@ -203,7 +204,28 @@
             return "Venta Cta Cte";
 
         int corte = completa.IndexOf(" - ", StringComparison.Ordinal);
-        return corte > 0 ? completa.Substring(0, corte).Trim() : completa;
+        string corta = corte > 0 ? completa.Substring(0, corte).Trim() : completa;
+        // En la base el medio se guarda sin acento.
+        return corta.Replace("Debito", "Débito").Replace("Credito", "Crédito");
+    }
+
+    // Recuadro "Venta vinculada #N" del desplegable. El contenido (Ventas/DetalleVentaResumen, el mismo panel de Ventas y Mis ventas) lo
+    // pide el script del final al desplegar. rutaVolver: listado completo, adonde vuelve el detalle de la venta; "" = Mis actividades.
+    void VentaVinculadaRecuadro(DataRow row, int idVenta, int idCierre, string rutaVolver)
+    {
+        <div class="egreso-venta-vinculada" data-id-venta="@idVenta" data-id-cierre="@idCierre" data-ruta-volver="@rutaVolver">
+            @* Encabezado en un renglon: "Venta vinculada #N" y, en Cta Cte, el Cliente al lado (2026-11-16). *@
+            <div class="egreso-venta-vinculada-encab">
+                <div class="egreso-venta-vinculada-cab">Venta vinculada #@idVenta</div>
+                @if (EsCtaCte(row))
+                {
+                    ClienteBloque(row);
+                }
+            </div>
+            <div class="egreso-venta-vinculada-cuerpo venta-detalle-panel">
+                <div class="vr-cargando">Se carga al desplegar…</div>
+            </div>
+        </div>
     }
 
     string ClienteRazonSocial(DataRow row)
@@ -333,7 +355,9 @@
     int idCierreActividad = ViewBag.IdCierreActividad != null ? (int)ViewBag.IdCierreActividad : 0;
     var tiposEgresoCajaLookup = ViewBag.TiposEgresoCaja as DataTable;
     // Hay al menos una fila con venta vinculada: recien ahi se incluyen los estilos/scripts del panel de venta (abajo de todo).
-    bool hayVentasVinculadas = modoActividades && Model != null && Model.Rows.Cast<DataRow>().Any(r => IdVentaVinculada(r) > 0);
+    bool hayVentasVinculadas = Model != null && Model.Rows.Cast<DataRow>().Any(r => IdVentaVinculada(r) > 0);
+    // Listado completo: direccion con los filtros aplicados, para volver desde la venta. En Mis actividades (modal) no hay adonde volver.
+    string rutaVolverListado = modoActividades ? null : WebCore.Helpers.EgresosCajaListado.RutaParaVolver(Context.Request.PathBase + Context.Request.Path, Context.Request.QueryString.Value);
     // En Mis actividades / Actividades (modoActividades) la columna Detalle se oculta: la fila avisa con una etiqueta
     // "Con detalle" y el texto se ve al desplegar la fila (2026-10-06, ver docs/DECISIONS.md). En el listado completo se mantiene.
     // + la columna Creado (antes de Acciones).
@@ -430,7 +454,7 @@
                 {
                     <th>Sucursal</th>
                 }
-                <th class="text-nowrap">Creado</th>
+                <th class="text-nowrap act-creado-th">Creado</th>
                 @if (!modoActividades)
                 {
                     <th class="text-nowrap">Atención</th>
@@ -472,9 +496,9 @@
                         : "";
                     string tipoModificacion = puedeModificarCompra ? "compra" : "egreso";
                     string detalleTexto = Valor(row, "Detalle");
-                    // El conteo de billetes tambien se ve al desplegar la fila: cuenta como "tiene detalle" para la etiqueta.
-                    int idVentaVinculada = modoActividades ? IdVentaVinculada(row) : 0;
-                    // La venta vinculada tambien se ve al desplegar la fila: cuenta como "tiene detalle" para la etiqueta.
+                    int idVentaVinculada = IdVentaVinculada(row);
+                    // El conteo de billetes y la venta vinculada tambien se ven al desplegar la fila: cuentan como detalle. En las
+                    // actividades, la flecha de una fila sin nada de esto se ve mas tenue.
                     bool tieneDetalle = !string.IsNullOrWhiteSpace(detalleTexto) || !string.IsNullOrWhiteSpace(Valor(row, "ConteoBilletes")) || idVentaVinculada > 0;
 
                     <tr class="egreso-row @((esAnulacion || esHistorico) ? "egreso-row-anulado" : "")" data-id="@id" data-esgasto="@(EsGasto(row, tiposEgresoCajaLookup) ? "1" : "0")">
@@ -499,6 +523,10 @@
                             {
                                 @* Con venta vinculada: solo el nombre de la venta (+ el cliente si es a cuenta corriente); el resto va en el desplegable. *@
                                 <span class="egreso-desc-corta">@DescripcionCorta(row)</span>
+                                @if (EsPagoElectronico(row))
+                                {
+                                    <span class="egreso-abrir-venta-sep">·</span> <a class="egreso-abrir-venta" href="@Url.Action("DetalleVenta", "Ventas", new { id = idVentaVinculada, returnUrl = rutaVolverListado })" data-id-venta="@idVentaVinculada" data-id-cierre="@idCierreActividad" title="Abrir el detalle de la venta">Venta #@idVentaVinculada</a>
+                                }
                                 @if (EsCtaCte(row) && ClienteNombreCorto(row).Length > 0)
                                 {
                                     <span class="egreso-cliente">· @ClienteNombreCorto(row)</span>
@@ -512,15 +540,14 @@
                             {
                                 <div class="small text-muted mt-1">@(descripcionesEliminadas.Contains(Descripcion(row)) ? "Compra eliminada: ver el egreso ELIMINADO." : "Registro anterior reemplazado por una modificacion.")</div>
                             }
+                            else if (esEgresoModificado && modoActividades)
+                            {
+                                @* La etiqueta esta en Creado; aca solo se ve en ventana angosta, donde esa columna se oculta. *@
+                                <div class="act-solo-angosta"><span class="badge badge-warning">Modificado</span></div>
+                            }
                             else if (esEgresoModificado)
                             {
                                 <div class="small text-muted mt-1">Registro modificado. Verificar cambios.</div>
-                            }
-                            @if (modoActividades && tieneDetalle)
-                            {
-                                @* Boton "Ver detalle" (2026-11-14): pildora con un circulo que gira al abrir y cambia a "Ocultar detalle".
-                                   El estado abierto lo marca el CSS con :has(.collapse.show) (el aria-expanded no se actualiza con bootstrap4-compat). *@
-                                <div class="mt-1"><button type="button" class="egreso-ver-detalle" data-toggle="collapse" data-target="#@detalleId" aria-expanded="false" aria-controls="@detalleId" title="Desplegá la fila para ver el detalle"><span class="egreso-ver-detalle-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></span><span class="evd-abrir">Ver detalle</span><span class="evd-cerrar">Ocultar detalle</span></button></div>
                             }
                         </td>
                         <td class="text-right text-nowrap egreso-monto cc-destacado egr-c-monto" data-label="Monto">$ @Monto(row)</td>
@@ -541,6 +568,21 @@
                         {
                             <td class="egr-c-sucursal" data-label="Sucursal">@sucursalFila</td>
                         }
+                        @if (modoActividades)
+                        {
+                            @* Version corta para el modal (2026-12-31): un renglon, sin segundos. Quien modifico va solo si es otra persona. *@
+                            string creadoPor = Valor(row, "Creado Por");
+                            string actualizadoPor = Valor(row, "Actualizado Por");
+                            <td class="text-nowrap act-creado">
+                                <div>@Fecha(row, "Creado")@(string.IsNullOrWhiteSpace(creadoPor) ? "" : " · " + creadoPor)</div>
+                                @if (esEgresoModificado && !string.IsNullOrWhiteSpace(Valor(row, "Actualizado")))
+                                {
+                                    <div><span class="badge badge-warning">Modificado</span> @Fecha(row, "Actualizado")@(string.IsNullOrWhiteSpace(actualizadoPor) || actualizadoPor == creadoPor ? "" : " · " + actualizadoPor)</div>
+                                }
+                            </td>
+                        }
+                        else
+                        {
                         <td class="text-nowrap egr-c-creado" data-label="Creado">
                             @* "Modificado" solo si el egreso se modifico de verdad (esEgresoModificado excluye los tipos
                                que se actualizan solos y los registros reemplazados por una anulacion). *@
@@ -553,6 +595,7 @@
                                 MostrarModificado = esEgresoModificado
                             })
                         </td>
+                        }
                         @if (!modoActividades)
                         {
                             atenciones.TryGetValue(int.TryParse(id, out var idAtencion) ? idAtencion : 0, out var atencionFila);
@@ -561,14 +604,19 @@
                             </td>
                         }
                         <td class="text-nowrap egreso-acciones cc-acciones">
+                            @* En las actividades los botones van en una grilla: cada uno queda siempre en el mismo lugar (_MisEgresosCaja). *@
+                            @if (modoActividades)
+                            {
+                                @:<div class="act-iconos">
+                            }
                             <button type="button"
-                                    class="btn btn-sm btn-link text-decoration-none btn-detalle-egreso"
+                                    class="btn btn-sm btn-link text-decoration-none btn-detalle-egreso @(modoActividades && !tieneDetalle ? "act-sin-detalle" : "")"
                                     data-toggle="collapse"
                                     data-target="#@detalleId"
                                     aria-expanded="false"
                                     aria-controls="@detalleId"
-                                    title="Detalles"
-                                    aria-label="Detalles">
+                                    title="@(modoActividades ? "Ver detalle" : "Detalles")"
+                                    aria-label="@(modoActividades ? "Ver detalle" : "Detalles")">
                                 <i class="fas fa-chevron-down"></i><span class="cc-solo-card"> Detalle</span>
                             </button>
                             @* Imprimir: abre el mismo modal que al guardar el egreso (cerrar / ticket 58-80 / PDF / mail). *@
@@ -607,6 +655,10 @@
                                     <i class="fas fa-trash-alt"></i><span class="cc-solo-card"> Eliminar</span>
                                 </button>
                             }
+                            @if (modoActividades)
+                            {
+                                @:</div>
+                            }
                         </td>
                     </tr>
                     <tr class="egreso-detalle-row cc-fila-detalle">
@@ -642,21 +694,10 @@
                                         @if (idVentaVinculada > 0)
                                         {
                                             @* Se carga al desplegar la fila (script del final): Ventas/DetalleVentaResumen, el mismo panel de Mis ventas. *@
-                                            <div class="egreso-venta-vinculada" data-id-venta="@idVentaVinculada" data-id-cierre="@idCierreActividad">
-                                                @* Encabezado en un renglon: "Venta vinculada #N" y, en Cta Cte, el Cliente al lado (2026-11-16). *@
-                                                <div class="egreso-venta-vinculada-encab">
-                                                    <div class="egreso-venta-vinculada-cab">Venta vinculada #@idVentaVinculada</div>
-                                                    @if (EsCtaCte(row))
-                                                    {
-                                                        ClienteBloque(row);
-                                                    }
-                                                </div>
-                                                <div class="egreso-venta-vinculada-cuerpo venta-detalle-panel">
-                                                    <div class="vr-cargando">Se carga al desplegar…</div>
-                                                </div>
-                                            </div>
+                                            VentaVinculadaRecuadro(row, idVentaVinculada, idCierreActividad, "");
                                         }
                                         <div class="egreso-detalle-panel-meta">
+                                            <span class="act-solo-angosta">Creado @Fecha(row, "Creado")@(string.IsNullOrWhiteSpace(Valor(row, "Creado Por")) ? "" : " · " + Valor(row, "Creado Por"))</span>
                                             @if (!ocultarSucursal && !string.IsNullOrWhiteSpace(sucursalFila))
                                             {
                                                 <span><i class="fas fa-store mr-1"></i>@sucursalFila</span>
@@ -669,6 +710,31 @@
                                             {
                                                 <span class="egreso-detalle-panel-num">Egreso N° @id</span>
                                             }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                            else if (idVentaVinculada > 0)
+                            {
+                                @* Listado completo, pago electronico con venta (2026-12-31): el panel de la venta reemplaza al "Detalle" automatico
+                                   (" | Kgs | Precio | TOT"), que ya esta en la fila; debajo, los datos propios del egreso. *@
+                                <div id="@detalleId" class="collapse egreso-detalle-collapse">
+                                    <div class="border-top egreso-detalle-wrap egreso-venta-wrap">
+                                        @{ VentaVinculadaRecuadro(row, idVentaVinculada, 0, rutaVolverListado); }
+                                        <div class="egreso-venta-meta">
+                                            <span>@sucursalFila</span>
+                                            <span>Creado por <b>@Valor(row, "Creado Por")</b> · @Fecha(row, "Creado")</span>
+                                            @if (!string.IsNullOrWhiteSpace(Valor(row, "Actualizado")))
+                                            {
+                                                <span>Actualizado @(string.IsNullOrWhiteSpace(Valor(row, "Actualizado Por")) ? "" : "por ")<b>@Valor(row, "Actualizado Por")</b> · @Fecha(row, "Actualizado")</span>
+                                            }
+                                            <span>Egreso N° @id</span>
+                                            <div class="egreso-historial">
+                                                <button type="button" class="btn btn-sm btn-link p-0 btn-historial-egreso" data-id="@id">
+                                                    <i class="fas fa-history mr-1"></i>Historial
+                                                </button>
+                                                <ul class="egreso-historial-lista d-none"></ul>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -786,6 +852,10 @@
                     @if (modoActividades && IdVentaVinculada(row) > 0)
                     {
                         <span class="egreso-desc-corta">@DescripcionCorta(row)</span>
+                        @if (EsPagoElectronico(row))
+                        {
+                            <span class="egreso-abrir-venta-sep">·</span> <a class="egreso-abrir-venta" href="@Url.Action("DetalleVenta", "Ventas", new { id = IdVentaVinculada(row), returnUrl = rutaVolverListado })" data-id-venta="@(IdVentaVinculada(row))" data-id-cierre="@idCierreActividad" title="Abrir el detalle de la venta">Venta #@(IdVentaVinculada(row))</a>
+                        }
                         @if (EsCtaCte(row) && ClienteNombreCorto(row).Length > 0)
                         {
                             <span class="egreso-cliente">· @ClienteNombreCorto(row)</span>
@@ -869,18 +939,7 @@
                     @if (modoActividades && IdVentaVinculada(row) > 0)
                     {
                         int idVentaVinculadaCard = IdVentaVinculada(row);
-                        <div class="egreso-venta-vinculada" data-id-venta="@idVentaVinculadaCard" data-id-cierre="@idCierreActividad">
-                            <div class="egreso-venta-vinculada-encab">
-                                <div class="egreso-venta-vinculada-cab">Venta vinculada #@idVentaVinculadaCard</div>
-                                @if (EsCtaCte(row))
-                                {
-                                    ClienteBloque(row);
-                                }
-                            </div>
-                            <div class="egreso-venta-vinculada-cuerpo venta-detalle-panel">
-                                <div class="vr-cargando">Se carga al desplegar…</div>
-                            </div>
-                        </div>
+                        VentaVinculadaRecuadro(row, idVentaVinculadaCard, idCierreActividad, "");
                     }
                 </div>
             </div>
@@ -926,9 +985,14 @@
                 var cuerpo = caja.querySelector('.egreso-venta-vinculada-cuerpo');
                 if (!cuerpo || caja.dataset.cargado === 'true' || caja.dataset.cargando === 'true') return;
 
+                // Listado completo: como en Ventas, el detalle es una pagina que vuelve a este listado (sin el boton Eliminar, que solo
+                // esta en Ventas). Mis actividades: el detalle se abre en el mismo modal.
+                var rutaVolver = caja.dataset.rutaVolver || '';
                 var url = URL_RESUMEN + '?id=' + encodeURIComponent(caja.dataset.idVenta)
-                    + '&modal=true&desdePos=' + (enPos() ? 'true' : 'false')
-                    + '&posInstanceId=' + encodeURIComponent((window.POSModo && window.POSModo.instanceId) || '');
+                    + (rutaVolver
+                        ? '&sinEliminar=true&returnUrl=' + encodeURIComponent(rutaVolver)
+                        : '&modal=true&desdePos=' + (enPos() ? 'true' : 'false')
+                            + '&posInstanceId=' + encodeURIComponent((window.POSModo && window.POSModo.instanceId) || ''));
 
                 caja.dataset.cargando = 'true';
                 cuerpo.innerHTML = '<div class="vr-cargando">Cargando venta…</div>';
@@ -937,6 +1001,10 @@
                     .then(function (respuesta) {
                         // Sesion vencida: el servidor redirige al login y el fetch lo sigue solo (devolveria la pagina de login).
                         if (respuesta.redirected) throw new Error('Tu sesión venció. Recargá la página.');
+                        // Cuenta de produccion: Ventas pide su propia identificacion, aparte de la de Egresos.
+                        if (respuesta.status === 401 && rutaVolver) {
+                            throw new Error('Para ver la venta hay que identificarse en Ventas: tocá «Venta #' + caja.dataset.idVenta + '» en la fila.');
+                        }
                         if (!respuesta.ok) {
                             return respuesta.text().then(function (texto) { throw new Error(mensajeDeRespuesta(texto)); });
                         }
@@ -959,20 +1027,59 @@
                     });
             }
 
-            // Bootstrap 5 dispara show.bs.collapse nativo (burbujea hasta document) al desplegar la fila de Mis actividades.
+            // Cada venta se pide recien cuando su recuadro llega a la pantalla: "Vista completa" despliega todas las filas juntas y en el
+            // listado pueden ser cientos.
+            var observador = 'IntersectionObserver' in window
+                ? new IntersectionObserver(function (entradas) {
+                    entradas.forEach(function (entrada) {
+                        if (!entrada.isIntersecting) return;
+                        observador.unobserve(entrada.target);
+                        cargar(entrada.target);
+                    });
+                }, { rootMargin: '150px' })
+                : null;
+
+            // Bootstrap 5 dispara show.bs.collapse nativo (burbujea hasta document) al desplegar la fila.
             document.addEventListener('show.bs.collapse', function (evento) {
                 var destino = evento.target;
                 if (!(destino instanceof Element)) return;
-                destino.querySelectorAll('.egreso-venta-vinculada').forEach(cargar);
+                destino.querySelectorAll('.egreso-venta-vinculada').forEach(function (caja) {
+                    if (observador) observador.observe(caja); else cargar(caja);
+                });
             });
+
+            // Abre el detalle dentro del modal si la pantalla lo permite (POS o Cajas abiertas). Devuelve false si no.
+            function abrirEnModal(idVenta, idCierre) {
+                // El detalle vuelve a estas actividades y no a Mis ventas (lo lee _DetalleVentaCard).
+                window.DetalleVentaDesdeActividades = idVenta;
+                if (enPos()) {
+                    window.POSVentas.abrirDetalle(idVenta);
+                    return true;
+                }
+                if (idCierre > 0 && window.CajasAbiertas && typeof window.CajasAbiertas.abrirDetalleVenta === 'function') {
+                    window.CajasAbiertas.abrirDetalleVenta(idVenta, idCierre);
+                    return true;
+                }
+                return false;
+            }
 
             // "Abrir detalle" de la venta vinculada: en el POS y en Cajas abiertas se abre dentro del mismo modal (como Mis ventas);
             // en otro contexto, navega al detalle completo.
             document.addEventListener('click', function (evento) {
                 var destino = evento.target;
                 if (!(destino instanceof Element)) return;
+
+                // Enlace "Venta #N" de la fila: en el listado completo es un link comun.
+                var enlace = destino.closest('.egreso-abrir-venta');
+                if (enlace) {
+                    if (evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+                    if (abrirEnModal(parseInt(enlace.dataset.idVenta, 10) || 0, parseInt(enlace.dataset.idCierre, 10) || 0)) evento.preventDefault();
+                    return;
+                }
+
                 var boton = destino.closest('.egreso-venta-vinculada .venta-abrir-detalle');
-                if (!boton) return;
+                // Sin numero de venta es el link comun del listado completo (ya lleva la vuelta).
+                if (!boton || !boton.dataset.ventaId) return;
 
                 evento.preventDefault();
                 var idVenta = parseInt(boton.dataset.ventaId, 10) || 0;
@@ -980,11 +1087,7 @@
 
                 var caja = boton.closest('.egreso-venta-vinculada');
                 var idCierre = parseInt(caja && caja.dataset.idCierre, 10) || 0;
-                if (enPos()) {
-                    window.POSVentas.abrirDetalle(idVenta);
-                } else if (idCierre > 0 && window.CajasAbiertas && typeof window.CajasAbiertas.abrirDetalleVenta === 'function') {
-                    window.CajasAbiertas.abrirDetalleVenta(idVenta, idCierre);
-                } else {
+                if (!abrirEnModal(idVenta, idCierre)) {
                     window.location.href = URL_DETALLE + '?id=' + encodeURIComponent(idVenta);
                 }
             });

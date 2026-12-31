@@ -46,6 +46,16 @@ namespace WebCore.Helpers
             return dias >= DiasSinLimiteDeVista ? (DateTime?)null : hoy.Date.AddDays(-Math.Max(dias, 0));
         }
 
+        // Direccion del listado tal como se consulto, para que "Volver" desde la venta vinculada regrese con los mismos filtros.
+        // La busqueda es por AJAX: se sacan sus parametros propios (ajax y el "_" que agrega jQuery para evitar la cache).
+        public static string RutaParaVolver(string ruta, string? consulta)
+        {
+            var filtros = (consulta ?? "").TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+                .Where(p => !p.StartsWith("ajax=", StringComparison.OrdinalIgnoreCase) && !p.StartsWith("_=", StringComparison.Ordinal));
+            string resultado = string.Join("&", filtros);
+            return resultado.Length == 0 ? ruta : ruta + "?" + resultado;
+        }
+
         // Busca el texto en la descripcion y en el detalle (la observacion), sin distinguir mayusculas. Se filtra aca y no en la
         // consulta porque esa busqueda tambien la usan Compras (por numero de compra) y el programa de escritorio.
         // incluirQuienModifico: sin tipo elegido, la consulta tambien buscaba por quien modifico el egreso; se conserva.

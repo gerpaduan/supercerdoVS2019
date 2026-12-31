@@ -425,6 +425,13 @@
         font-weight: 600;
     }
 
+    /* Enlace "Venta #N" de los pagos electronicos: abre el detalle de la venta en el mismo modal (2026-12-31). */
+    .mis-actividades-modal .egreso-abrir-venta {
+        white-space: nowrap;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
     .mis-actividades-modal .egreso-cliente {
         color: #6c7a91;
         font-size: .85em;
@@ -678,6 +685,7 @@
             font-size: .72rem;
             font-weight: 600;
             line-height: 1.25;
+            white-space: nowrap;
         }
 
         .mis-actividades-modal .egresos-actividades-tabla .egreso-tipo-pill-egreso { background: #fdf0d8; color: #7a4a06; }
@@ -685,89 +693,123 @@
         .mis-actividades-modal .egresos-actividades-tabla .egreso-tipo-pill-ctacte { background: #ece9fb; color: #3f3591; }
         .mis-actividades-modal .egresos-actividades-tabla .egreso-tipo-pill-cobro { background: #e9ece8; color: #3d4a3d; }
 
-        /* Boton "Ver detalle" (2026-11-14): pildora con un circulo que gira al abrir; abierto se pinta de azul y dice "Ocultar detalle".
-           El estado abierto se mira con :has(.collapse.show), igual que el chevron de Acciones. */
-        .mis-actividades-modal .egresos-actividades-tabla .egreso-ver-detalle {
-            display: inline-flex;
-            align-items: center;
-            gap: .4rem;
-            margin: 0;
-            padding: .1rem .55rem .1rem .2rem;
-            border: 1px solid #d9e2ef;
-            border-radius: 999px;
-            background: transparent;
-            color: #6c7a91;
-            font-size: .72rem;
-            font-weight: 600;
-            line-height: 1.3;
-            cursor: pointer;
-            transition: background .15s ease, color .15s ease, border-color .15s ease;
+        /* Creado: datos secundarios, en gris y chico. */
+        .mis-actividades-modal .egresos-actividades-tabla .act-creado {
+            color: #5f6d84;
         }
 
-        .mis-actividades-modal .egresos-actividades-tabla .egreso-ver-detalle-ic {
+        /* Acciones: tres botones de solo icono, siempre en el mismo lugar (Detalle, Modificar, Imprimir). El texto lo esconde
+           tabla-cards.css, que el POS no carga: por eso se repite aca (2026-12-31). */
+        .mis-actividades-modal .egresos-actividades-tabla .cc-solo-card { display: none; }
+
+        .mis-actividades-modal .egresos-actividades-tabla .act-iconos {
+            display: grid;
+            grid-template-columns: repeat(3, 2rem);
+            gap: .3rem;
+            justify-content: end;
+        }
+
+        .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 1.25rem;
-            height: 1.25rem;
-            border-radius: 50%;
-            background: #eef1f6;
-            transition: transform .2s ease, background .15s ease;
+            grid-row: 1;
+            width: 2rem;
+            height: 2rem;
+            margin: 0;
+            border: 1px solid #cfd8e5;
+            border-radius: .4rem;
+            background: #fff;
+            box-shadow: none;
+            color: #44516a;
+            font-size: .85rem;
         }
 
-        .mis-actividades-modal .egresos-actividades-tabla .egreso-ver-detalle-ic svg {
-            width: .75rem;
-            height: .75rem;
-            fill: none;
-            stroke: currentColor;
-            stroke-width: 2.4;
-            stroke-linecap: round;
-            stroke-linejoin: round;
+        .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .btn-detalle-egreso { grid-column: 1; }
+        .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .btn-modificar-egreso { grid-column: 2; }
+        .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .btn-imprimir-egreso { grid-column: 3; }
+
+        .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .btn:hover {
+            background: #eef4fc;
+            color: #1f2a3c;
         }
 
-        .mis-actividades-modal .egresos-actividades-tabla .egreso-ver-detalle:hover,
-        .mis-actividades-modal .egresos-actividades-tabla tr.egreso-row:has(+ tr.egreso-detalle-row .collapse.show) .egreso-ver-detalle {
+        /* Fila sin detalle, conteo ni venta: la flecha se ve mas tenue. */
+        .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .act-sin-detalle { color: #a3aec0; }
+
+        .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .btn-modificar-egreso {
+            border-color: #2f6fb3;
+            background: #2f6fb3;
+            color: #fff;
+        }
+
+        .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .btn-modificar-egreso:hover {
+            background: #255b95;
+            color: #fff;
+        }
+
+        .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .btn:focus-visible {
+            outline: 2px solid #2f6fb3;
+            outline-offset: 2px;
+        }
+
+        .mis-actividades-modal .egresos-actividades-tabla .table tr.egreso-row:has(+ tr.egreso-detalle-row .collapse.show) .btn-detalle-egreso {
             border-color: #2f6fb3;
             background: #e7f0ff;
             color: #2f6fb3;
         }
 
-        .mis-actividades-modal .egresos-actividades-tabla .egreso-ver-detalle:hover .egreso-ver-detalle-ic,
-        .mis-actividades-modal .egresos-actividades-tabla tr.egreso-row:has(+ tr.egreso-detalle-row .collapse.show) .egreso-ver-detalle-ic {
-            background: #fff;
+        /* La columna Acciones queda fija a la derecha: si la tabla no entra, se corre lo demas y los botones siguen a la vista. */
+        .mis-actividades-modal .egresos-actividades-tabla .table thead th:last-child { text-align: right; }
+
+        .mis-actividades-modal .egresos-actividades-tabla .table thead th:last-child,
+        .mis-actividades-modal .egresos-actividades-tabla .table .egreso-acciones {
+            position: sticky;
+            right: 0;
+            z-index: 1;
         }
 
-        .mis-actividades-modal .egresos-actividades-tabla tr.egreso-row:has(+ tr.egreso-detalle-row .collapse.show) .egreso-ver-detalle-ic {
-            transform: rotate(180deg);
+        .mis-actividades-modal .egresos-actividades-tabla .table .egreso-acciones { background: #fff; }
+        .mis-actividades-modal .egresos-actividades-tabla .table tr.egreso-row:has(+ tr.egreso-detalle-row .collapse.show) .egreso-acciones { background: #f6f9fd; }
+
+        html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .act-creado { color: #97a7bd; }
+        html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .table .egreso-acciones { background: #132032; }
+        html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .table tr.egreso-row:has(+ tr.egreso-detalle-row .collapse.show) .egreso-acciones { background: #162438; }
+
+        html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .btn {
+            border-color: #35506c;
+            background: #1a2a3f;
+            color: #c3d0e2;
         }
 
-        .mis-actividades-modal .egresos-actividades-tabla .egreso-ver-detalle:focus-visible {
-            outline: 2px solid #2f6fb3;
-            outline-offset: 2px;
+        html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .act-sin-detalle { color: #6b7d96; }
+
+        html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .btn:hover,
+        html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .table tr.egreso-row:has(+ tr.egreso-detalle-row .collapse.show) .btn-detalle-egreso {
+            border-color: #8fc5ff;
+            background: #1f3350;
+            color: #8fc5ff;
         }
 
-        .mis-actividades-modal .egresos-actividades-tabla .evd-cerrar { display: none; }
-
-        .mis-actividades-modal .egresos-actividades-tabla tr.egreso-row:has(+ tr.egreso-detalle-row .collapse.show) .evd-abrir { display: none; }
-
-        .mis-actividades-modal .egresos-actividades-tabla tr.egreso-row:has(+ tr.egreso-detalle-row .collapse.show) .evd-cerrar { display: inline; }
-
-        /* Acciones: iconos del mismo peso, sin bordes ni relleno (el azul de Modificar queda como color del icono). */
-        .mis-actividades-modal .egresos-actividades-tabla .egreso-acciones .btn {
-            border: 0;
-            background: transparent;
-            box-shadow: none;
-            color: #6c7a91;
-            border-radius: .4rem;
+        html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .table .act-iconos .btn-modificar-egreso {
+            border-color: #3b82cf;
+            background: #2f6fb3;
+            color: #fff;
         }
 
-        .mis-actividades-modal .egresos-actividades-tabla .egreso-acciones .btn-modificar-egreso {
-            color: #2f6fb3;
+        /* Ventana angosta: se mira el ancho de la tabla (no el de la pantalla). Creado pasa al detalle desplegado y la etiqueta
+           Modificado, debajo de la descripcion. En rem, para que acompañe el tamaño de letra elegido. */
+        .mis-actividades-modal .egresos-actividades-tabla {
+            container-type: inline-size;
         }
 
-        .mis-actividades-modal .egresos-actividades-tabla .egreso-acciones .btn:hover {
-            background: #eef1f6;
-            color: #1f2a3c;
+        .mis-actividades-modal .act-solo-angosta { display: none; }
+
+        @@container (max-width: 52rem) {
+            .mis-actividades-modal .egresos-actividades-tabla .act-solo-angosta { display: block; }
+
+            .mis-actividades-modal .egresos-actividades-tabla .act-creado,
+            .mis-actividades-modal .egresos-actividades-tabla thead .act-creado-th { display: none; }
         }
     }
 
@@ -786,26 +828,6 @@
     html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .egreso-tipo-pill-electronico { background: #1d3a5a; color: #a9d0f7; }
     html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .egreso-tipo-pill-ctacte { background: #2f2d5a; color: #c8c3f5; }
     html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .egreso-tipo-pill-cobro { background: #2a3b3a; color: #c5d6c8; }
-    html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .egreso-acciones .btn-modificar-egreso { color: #8fc5ff; }
-
-    html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .egreso-ver-detalle {
-        border-color: #2a3b52;
-        color: #97a7bd;
-    }
-
-    html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .egreso-ver-detalle-ic { background: #1d2a3d; }
-
-    html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .egreso-ver-detalle:hover,
-    html.dark-mode .mis-actividades-modal .egresos-actividades-tabla tr.egreso-row:has(+ tr.egreso-detalle-row .collapse.show) .egreso-ver-detalle {
-        border-color: #8fc5ff;
-        background: #1f3350;
-        color: #8fc5ff;
-    }
-
-    html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .egreso-ver-detalle:hover .egreso-ver-detalle-ic,
-    html.dark-mode .mis-actividades-modal .egresos-actividades-tabla tr.egreso-row:has(+ tr.egreso-detalle-row .collapse.show) .egreso-ver-detalle-ic {
-        background: #132032;
-    }
     html.dark-mode .mis-actividades-modal .egresos-actividades-tabla .egreso-fecha-hora,
     html.dark-mode .mis-actividades-modal .mis-actividades-sucursal-badge,
     html.dark-mode .mis-actividades-modal .mis-actividades-items-badge { color: #97a7bd; }

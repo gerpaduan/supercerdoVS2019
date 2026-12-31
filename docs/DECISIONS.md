@@ -1,3 +1,20 @@
+## 2026-12-31 (d) - Mis actividades / Actividades: botones de solo ícono y ventana angosta
+
+- **Pedido (usuario, con maqueta aprobada):** «Detalle» estaba repetido en cada fila y no se veía el botón Modificar.
+- **Causa:** los textos `cc-solo-card` los esconde `tabla-cards.css`, que el POS no carga; se veían «Detalle» e «Imprimir» escritos y empujaban a Modificar fuera de la tabla. Ahora `_MisEgresosCaja` también los esconde.
+- **Qué se decidió:** Detalle, Modificar e Imprimir en solo ícono, en una grilla de lugares fijos (`.act-iconos`) y con la columna Acciones fija a la derecha. Se quitó la píldora «Ver detalle» de la descripción (reemplaza lo de 2026-11-14 y la etiqueta «Con detalle» de 2026-10-06): una fila sin nada que ver tiene la flecha más tenue. Creado va en un renglón, sin segundos.
+- **Ventana angosta:** se mira el ancho de la tabla con `@container` (52rem), no el de la pantalla, porque es un modal. Creado pasa al detalle.
+- **Descartado:** botones con texto (ocupaban el lugar de la descripción). El celular y el listado completo de Egresos no cambian.
+
+## 2026-12-31 (c) - Egresos de caja: la venta de cada pago electrónico
+
+- **Pedido (usuario, con maqueta aprobada):** desde un pago electrónico del listado de Egresos, y también en el POS, ver el detalle de la venta y poder modificarla, como en Ventas.
+- **Qué se decidió:** se reutiliza el panel de Ventas (`Ventas/DetalleVentaResumen`) en el desplegable y un enlace «Venta #N» al detalle. No cambia ningún permiso: cada botón lo decide el mismo código que en Ventas. `SqlEgresos` y `SqlEgresosPorTipo` traen `tabla` e `idtabla`.
+- **Sin botón Eliminar** (aprobado por el usuario): el listado es de movimientos de caja; la venta se elimina desde Ventas.
+- **Vista completa:** la venta se pide recién cuando la fila aparece en pantalla (`IntersectionObserver`). Descartado: pedirlas todas juntas, un día puede tener más de 60.
+- **Regla:** el detalle abierto desde Mis actividades o Actividades vuelve ahí, no a Mis ventas (`window.DetalleVentaDesdeActividades`, que pone quien abre y lee `_DetalleVentaCard`).
+- **Límites:** con SQL Server el listado queda como antes. Con la cuenta compartida de producción el panel no se abre sin identificarse; se avisa y el enlace lleva a hacerlo.
+
 ## 2026-12-31 (b) - Apps con ícono propio: abren a la mitad la primera vez, y − / + de ancho también en los listados
 
 - **Pedido (usuario):** que las apps se abran al principio con la mitad del ancho de la pantalla, y que los listados cuya carga tiene los botones − / + también los tengan.

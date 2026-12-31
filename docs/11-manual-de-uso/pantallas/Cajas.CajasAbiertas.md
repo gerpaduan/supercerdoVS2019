@@ -5,7 +5,7 @@ rol: admin
 modulo: Caja
 orden: 2
 permiso: Caja.CerrarCaja (cerrar cajas y ver el historial; sin el permiso se pide usuario y clave de quien lo tiene, valen 5 minutos) / Caja.CierresDeCaja (modificar un cierre ya hecho)
-revisada: 2026-12-26
+revisada: 2026-12-31
 ---
 ## Para qué sirve
 Ver las **cajas que están abiertas** (una por cajero), **cerrarlas** y consultar el **historial de cierres**. Quien cierra la caja es el encargado: confirma el efectivo que entrega el cajero y el sistema calcula la diferencia.
@@ -123,7 +123,7 @@ Con el [POS sin conexión](Ventas.POS.md), al abrir **Cerrar Caja**:
 - El importe del cajero **no es un egreso**: no cambia el total de EgresosCaja ni la diferencia.
 - El cajero puede corregir su conteo solo **mientras su caja siga abierta**; una vez cerrada queda como lo declaró.
 - Si quien cierra **no tiene el permiso** y se pide usuario y clave de quien lo tiene, hay **5 intentos**: desde el 3.º el mensaje dice cuántos quedan y al 5.º se bloquea 5 minutos (cuenta regresiva en el selector). Ver [intentos de clave al autorizar](ayuda:concepto/intentos-de-clave-al-autorizar).
-- **Actividades** de una caja abierta usa el mismo diseño que **Mis actividades** del POS (ver [Ventas.POS](ayuda:pantalla/Ventas.POS)): la tarjeta con el total la ven solo los administradores y la columna **Sucursal** aparece solo si hay movimientos de otra sucursal.
+- **Actividades** de una caja abierta usa el mismo diseño que **Mis actividades** del POS (ver [Ventas.POS](ayuda:pantalla/Ventas.POS)): la tarjeta con el total la ven solo los administradores y la columna **Sucursal** aparece solo si hay movimientos de otra sucursal. En los **Pago Electronico**, **Venta #…** abre el detalle de la venta y la flecha de volver regresa a Actividades (desde 2026-12-31).
 - **PENDIENTE:** documentar el cambio de sucursal de una caja y el botón Actividades de este modal.
 - **PENDIENTE:** prueba manual en el navegador con sesión de este flujo (no verificado todavía).
 - Diseño del Historial (9 columnas agrupadas, scroll propio, columnas fijas; 2026-11-04) verificado en el navegador con datos reales (1973 cierres) a 1366, 1024 y 820 px, en modo oscuro y en celular (375 px). **PENDIENTE:** el botón **Reabrir** y el aviso **Modificada** no se vieron en pantalla (no había cierres con esos datos a la vista).

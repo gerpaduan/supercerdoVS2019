@@ -366,6 +366,19 @@
                 return;
             }
 
+            // Abierto desde la venta vinculada de Mis actividades (POS) o Actividades (Cajas abiertas): se vuelve ahi (2026-12-31).
+            if (@(modoModal ? "true" : "false") && window.DetalleVentaDesdeActividades === @Model.IdVenta) {
+                window.DetalleVentaDesdeActividades = 0;
+                if (@(desdePos ? "true" : "false") && window.POSEgresos && typeof window.POSEgresos.abrirMis === "function") {
+                    window.POSEgresos.abrirMis();
+                    return;
+                }
+                if (@idCierreActividad > 0 && window.CajasAbiertas && typeof window.CajasAbiertas.abrirActividades === "function") {
+                    window.CajasAbiertas.abrirActividades(@idCierreActividad);
+                    return;
+                }
+            }
+
             if (@(desdePos ? "true" : "false") && window.POSVentas && typeof window.POSVentas.abrirMis === "function") {
                 window.POSVentas.abrirMis();
                 return;

@@ -1,5 +1,22 @@
 # Bitacora de cambios
 
+## 2026-12-31 - Mis actividades: un solo «Detalle» y «Modificar» siempre a la vista
+
+- **Cambio:** en Mis actividades del POS y en Actividades de Cajas abiertas, los botones de cada fila son solo íconos y quedan fijos a la derecha; se quitó el «Ver detalle» repetido y Creado va en un renglón. En ventana angosta, Creado pasa al detalle. `_EgresosCajaTabla.cshtml`, `_MisEgresosCaja.cshtml`. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-31 d).
+- **Verificado:** en el navegador, con una copia desechable de la base: ventana normal y angosta, letra agrandada, claro y oscuro, desplegar, Vista completa, doble clic, Imprimir y Modificar; Cajas abiertas; el celular y el listado de Egresos siguen igual. WebCore.Tests 1453/1453.
+- **Publicado:** PENDIENTE en SM, SL y VPS.
+
+---
+
+## 2026-12-31 - Egresos de caja: ver y modificar la venta de cada pago electrónico (solo Postgres)
+
+- **Cambio:** en el listado de Egresos (Tipo Pago Electronico), «Venta #N» abre el detalle de la venta y al desplegar la fila se ven productos, forma de pago y los botones Modificar venta, Cambiar forma de pago y Abrir detalle. En Mis actividades del POS y en Actividades de Cajas abiertas se suma el mismo enlace, y el detalle vuelve a esa ventana. `CierreCajaPg.cs`, `EgresosCajaListado.cs`, `_EgresosCajaTabla.cshtml`, `EgresosCaja.cshtml`, `_MisEgresosCaja.cshtml`, `_DetalleVentaCard.cshtml`, `_MisVentas.cshtml`. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-31 c).
+- **Verificado:** en el navegador con la base local en solo lectura: un día con 68 pagos, Vista completa (6 ventas pedidas al abrir, no 68), búsqueda, ida y vuelta con los filtros, venta mixta, venta inexistente, pago sin venta y celular. En una copia desechable: POS y Cajas abiertas, y un cambio de QR a Transferencia desde el listado hasta volver a él. WebCore.Tests 1453/1453; Node 654, con las mismas 6 fallas de Point.
+- **Sin probar:** con SQL Server, con un usuario no administrador y con la cuenta de producción real (el aviso se probó simulando la respuesta).
+- **Publicado:** PENDIENTE en SM, SL y VPS.
+
+---
+
 ## 2026-12-31 - Aplicaciones con ícono propio, de vuelta en Utilidades
 
 - **Cambio:** Utilidades ofrece otra vez instalar Punto de venta, Movimientos, Elaborados, Stock, Punto de expendio y Existencia por sucursal como apps aparte, ahora aunque CarniSys ya esté instalada. Se marcan y un asistente las instala de a una. «Preparar esta PC» recupera el paso del escritorio. `utilidades-instalar-apps.js`, `agentes-preparar-pc.js`, `Utilidades.cshtml`, `MiniAppsPwa.cs`, `_PwaHead`, `_LayoutEmbed`; se quitó la ventana chica vieja. Sin scripts de base. Detalle: `docs/DECISIONS.md` (2026-12-31).

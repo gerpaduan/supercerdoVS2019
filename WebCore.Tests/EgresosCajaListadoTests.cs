@@ -77,6 +77,17 @@ namespace WebCore.Tests
             Assert.Equal(3, Buscar(null).Length);
         }
 
+        [Theory]
+        [InlineData("", "/Cajas/EgresosCaja")]
+        [InlineData(null, "/Cajas/EgresosCaja")]
+        [InlineData("?ajax=true&_=1767200000", "/Cajas/EgresosCaja")]
+        [InlineData("?idTipoEgresoCaja=200&descripcion=a%26b&fechaDesde=2026-12-30T00%3A00&ajax=true&_=17", "/Cajas/EgresosCaja?idTipoEgresoCaja=200&descripcion=a%26b&fechaDesde=2026-12-30T00%3A00")]
+        [InlineData("?recientes=true", "/Cajas/EgresosCaja?recientes=true")]
+        public void RutaParaVolver_ConservaLosFiltrosYSacaLosDeAjax(string? consulta, string esperada)
+        {
+            Assert.Equal(esperada, EgresosCajaListado.RutaParaVolver("/Cajas/EgresosCaja", consulta));
+        }
+
         // 1 = pendiente, 2 = atendido, 3 = no requiere atencion (no viene en el diccionario).
         private static int[] Filtrar(string filtro)
         {

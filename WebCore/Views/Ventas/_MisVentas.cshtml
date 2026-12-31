@@ -367,6 +367,8 @@
         function abrirDetalleVenta(idVenta) {
             if (!idVenta) return;
 
+            // Se abre desde Mis ventas: el detalle vuelve aca y no a Mis actividades (ver _DetalleVentaCard).
+            window.DetalleVentaDesdeActividades = 0;
             if (@(desdePos ? "true" : "false") && window.POSVentas && typeof window.POSVentas.abrirDetalle === "function") {
                 window.POSVentas.abrirDetalle(idVenta);
                 return;
